@@ -41,7 +41,8 @@ existing deployment is upgraded. The rehearsal finds them before then.
 6. It boots the newer build on `obp_upgrade` with `migration_scripts.enabled=true` and
    `migration_scripts.execute_all=true`.
 7. The rehearsal passes when all of these hold:
-   - the newer build answers `200` on `/obp/v4.0.0/root`;
+   - the newer build answers `200` on `/obp/v4.0.0/root` or `/obp/v5.1.0/root` (newer builds no
+     longer serve the v4.0.0 one);
    - its log has no schema error;
    - `check-schema.sql` finds every unique index and NOT NULL column of `obp_reference` in
      `obp_upgrade`.

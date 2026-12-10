@@ -252,11 +252,15 @@ wait_for_root() {
       log "$1 failed during Boot: $(grep -m1 -E 'SQLServerException|Caused by' "$2" | cut -c1-300)"
       return 1
     fi
-    code="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$API_PORT/obp/v4.0.0/root" || true)"
-    if [ "$code" = 200 ]; then
-      log "$1 answered 200 on /obp/v4.0.0/root after $((SECONDS - started))s"
-      return 0
-    fi
+    # Newer builds no longer serve /obp/v4.0.0/root (old-version-only endpoints are commented out),
+    # so accept the v5.1.0 root as well.
+    for root in /obp/v4.0.0/root /obp/v5.1.0/root; do
+      code="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$API_PORT$root" || true)"
+      if [ "$code" = 200 ]; then
+        log "$1 answered 200 on $root after $((SECONDS - started))s"
+        return 0
+      fi
+    done
     sleep 5
   done
   log "$1 did not answer 200 within ${BOOT_TIMEOUT}s"
