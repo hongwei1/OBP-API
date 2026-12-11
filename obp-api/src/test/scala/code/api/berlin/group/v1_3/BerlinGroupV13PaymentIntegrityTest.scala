@@ -393,7 +393,7 @@ class BerlinGroupV13PaymentIntegrityTest extends BerlinGroupServerSetupV1_3 with
       val debited = accountOf(ibanAccounts.head)
       val bookings = new java.util.concurrent.atomic.AtomicInteger(0)
 
-      withSlowPaymentCallOutsideObp(bookings) {
+      withPaymentsMadeOverRest(bookings, answerAfter = 2.seconds, transactionId = None) {
         // As ResourceDocMiddleware runs an answer: in a request transaction, with the error turned into a
         // response as executeAndRespond does. The request is cancelled while the booking is still running,
         // as the endpoint timeout or a client that hangs up does. The claim (RCVD to PENDING) is written in
@@ -404,12 +404,15 @@ class BerlinGroupV13PaymentIntegrityTest extends BerlinGroupServerSetupV1_3 with
         )
         val fiber = request.start.unsafeRunSync()
         Thread.sleep(500)
-        fiber.cancel.unsafeRunSync()
-        withClue("awaiting the booking could be cancelled, so the request transaction holding the claim was not committed: ") {
-          fiber.join.unsafeRunSync().isSuccess should equal(true)
+        // Cancelling waits until the booking has ended, so it is bounded here: a booking that waits for the
+        // lock its own request holds would never end.
+        val ended = (fiber.cancel *> fiber.join).unsafeRunTimed(60.seconds)
+        withClue("the booking never ended, because it waits on another connection for the row its own request has locked: ") {
+          ended.isDefined should equal(true)
         }
-        val deadline = System.currentTimeMillis() + 10000
-        while (bookings.get() == 0 && System.currentTimeMillis() < deadline) Thread.sleep(100)
+        withClue("awaiting the booking could be cancelled, so the request transaction holding the claim was not committed: ") {
+          ended.exists(_.isSuccess) should equal(true)
+        }
         bookings.get() should equal(1)
       }
 
@@ -419,30 +422,71 @@ class BerlinGroupV13PaymentIntegrityTest extends BerlinGroupServerSetupV1_3 with
     }
   }
 
-  /**
-   * Runs `body` with a connector whose request to move money (makePaymentv210) takes two seconds and then
-   * fails, as a core banking system outside OBP that is slow to answer. `bookings` counts the requests.
-   */
-  private def withSlowPaymentCallOutsideObp[A](bookings: java.util.concurrent.atomic.AtomicInteger)(body: => A): A = {
-    import scala.concurrent.ExecutionContext.Implicits.global
-    val original = code.bankconnectors.Connector.connector.vend
-    val handler = new java.lang.reflect.InvocationHandler {
-      override def invoke(proxy: AnyRef, method: java.lang.reflect.Method, args: Array[AnyRef]): AnyRef =
-        if (method.getName == "makePaymentv210")
-          scala.concurrent.Future {
-            Thread.sleep(2000)
-            bookings.incrementAndGet()
-            (net.liftweb.common.Failure("the core banking system answered too late"), args.last)
-          }
-        else
-          try method.invoke(original, Option(args).getOrElse(Array.empty[AnyRef]): _*)
-          catch { case e: java.lang.reflect.InvocationTargetException => throw e.getCause }
+  Feature("a payment in the mapped store that the REST connector books") {
+
+    Scenario("the answer books it once and marks it COMPLETED", BerlinGroupV13PaymentIntegrity) {
+      setPropsValues("suggested_default_sca_method" -> "DUMMY")
+      val lodged = initiateAsPsu("2004")
+      lodged.code should equal(201)
+      val paymentId = lodged.body.extract[InitiatePaymentResponseJson].paymentId
+      val authorisations = V1_3_BG / payments / sepa / paymentId / "authorisations"
+      val started = makePostRequest(authorisations.POST <@ (user1), StartAuthorisationBody)
+      started.code should equal(201)
+      val authorisationId = started.body.extract[StartPaymentAuthorisationJson].authorisationId
+      val bookings = new java.util.concurrent.atomic.AtomicInteger(0)
+      val transactionId = java.util.UUID.randomUUID().toString
+
+      val answered = withPaymentsMadeOverRest(bookings, answerAfter = 100.millis, transactionId = Some(transactionId)) {
+        makePutRequest((authorisations / authorisationId).PUT <@ (user1), CorrectAnswerBody)
+      }
+
+      bookings.get() should equal(1)
+      withClue("the REST connector answers on a thread of its own, and the work after it left the request's connection: ") {
+        withClue(s"${answered.body}: ")(answered.code should equal(200))
+        val stored = code.transactionrequests.TransactionRequests.transactionRequestProvider.vend
+          .getMappedTransactionRequest(TransactionRequestId(paymentId)).openOrThrowException("the payment must be stored")
+        stored.mStatus.get should equal("COMPLETED")
+        stored.mTransactionIDs.get should equal(transactionId)
+      }
     }
-    val replacement = java.lang.reflect.Proxy
-      .newProxyInstance(classOf[code.bankconnectors.Connector].getClassLoader, Array(classOf[code.bankconnectors.Connector]), handler)
-      .asInstanceOf[code.bankconnectors.Connector]
-    code.bankconnectors.Connector.connector.default.set(replacement)
-    try body finally code.bankconnectors.Connector.connector.default.set(original)
+  }
+
+  /**
+   * Runs `body` while requests to move money (makePaymentv210) are routed to the REST connector, which calls
+   * a core banking system outside OBP. That system answers after `answerAfter`: with `transactionId` when
+   * there is one, otherwise with an error. `bookings` counts the requests it got.
+   *
+   * The REST connector answers on a thread of its HTTP client, which knows nothing of the OBP request, as
+   * the RabbitMQ and gRPC connectors do on theirs.
+   */
+  private def withPaymentsMadeOverRest[A](bookings: java.util.concurrent.atomic.AtomicInteger, answerAfter: FiniteDuration,
+                                          transactionId: Option[String])(body: => A): A = {
+    import code.methodrouting.{MethodRoutingCommons, MethodRoutingParam, MethodRoutingProvider}
+    val coreBankingSystem = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0)
+    coreBankingSystem.createContext("/makePaymentv210", exchange => {
+      exchange.getRequestBody.readAllBytes()
+      Thread.sleep(answerAfter.toMillis)
+      bookings.incrementAndGet()
+      val (code, answer) = transactionId match {
+        case Some(id) => (200,
+          s"""{"inboundAdapterCallContext":{"correlationId":"1"},"status":{"errorCode":"","backendMessages":[]},"data":{"value":"$id"}}""")
+        case None => (500, """{"code":500,"message":"the core banking system answered too late"}""")
+      }
+      val bytes = answer.getBytes("UTF-8")
+      exchange.getResponseHeaders.add("Content-Type", "application/json")
+      exchange.sendResponseHeaders(code, bytes.length)
+      exchange.getResponseBody.write(bytes)
+      exchange.close()
+    })
+    coreBankingSystem.start()
+    try {
+      val url = s"http://127.0.0.1:${coreBankingSystem.getAddress.getPort}/makePaymentv210"
+      val routing = MethodRoutingProvider.connectorMethodProvider.vend.createOrUpdate(
+        MethodRoutingCommons("makePaymentv210", "rest_vMar2019", isBankIdExactMatch = false, Some(".*"),
+          List(MethodRoutingParam("url", url)))
+      ).openOrThrowException("the method routing must be stored")
+      try body finally MethodRoutingProvider.connectorMethodProvider.vend.delete(routing.methodRoutingId.get)
+    } finally coreBankingSystem.stop(0)
   }
 
   /**

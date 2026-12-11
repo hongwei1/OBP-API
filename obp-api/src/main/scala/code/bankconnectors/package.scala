@@ -40,6 +40,7 @@ import code.metrics.{ConnectorTraceProvider, ConnectorMetricsProvider, Connector
 import code.util.Helper
 import code.util.Helper.MdcLoggable
 import com.openbankproject.commons.model.{AccountId, BankId}
+import com.openbankproject.commons.ExecutionContext
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import net.liftweb.common.{Box, Empty, EmptyBox, Failure, Full, ParamFailure}
 import net.liftweb.util.Helpers.now
@@ -131,7 +132,15 @@ package object bankconnectors extends MdcLoggable {
       ConnectorCountsRedis.incrementOutbound(connectorName, methodName)
       val t0 = System.currentTimeMillis()
 
-      val (connectorMethodResult, connectorMethod) = invokeMethod(method, args)
+      val (invocationResult, connectorMethod) = invokeMethod(method, args)
+      // A connector that calls a system outside OBP answers on a thread of its client library (HTTP, RabbitMQ,
+      // gRPC), which does not know the request's database connection. Without it, the work after the call would
+      // take another connection. That one is outside the request's transaction, and it waits for ever for a row
+      // the request has changed and not committed yet.
+      val connectorMethodResult: AnyRef = invocationResult match {
+        case future: Future[_] => ExecutionContext.keepThreadLocals(future)
+        case other => other
+      }
 
       // Track metrics for Future results
       if (connectorMethodResult.isInstanceOf[Future[_]]) {

@@ -363,6 +363,37 @@ class RequestScopeConnectionTest extends AnyFeatureSpec with Matchers with Given
       acquireCalled shouldBe false
     }
 
+    Scenario("Work after a call answered on a thread outside the OBP ExecutionContext keeps the proxy") {
+      Given("A request proxy, and a call that a thread of a client library answers")
+      val proxy = RequestScopeConnection.makeProxy(trackingConn(new ConnectionTracker))
+      val call = scala.concurrent.Promise[Unit]()
+      def observedAfter(keep: Future[Unit] => Future[Unit]): IO[Connection] =
+        RequestScopeConnection.fromFuture(
+          keep(call.future).map(_ => Thread.sleep(20)).map(_ => RequestScopeConnection.currentProxy.get()))
+
+      When("The call is answered while the request waits for it")
+      val (kept, lost) = (for {
+        _ <- RequestScopeConnection.requestProxyLocal.set(Some(proxy))
+        kept <- observedAfter(com.openbankproject.commons.ExecutionContext.keepThreadLocals(_)).start
+        lost <- observedAfter(identity).start
+        _ <- IO.sleep(scala.concurrent.duration.DurationInt(200).millis)
+        seenByClient <- IO.async_[Connection] { done =>
+          val client = new Thread(() => {
+            call.success(())
+            done(Right(RequestScopeConnection.currentProxy.get()))
+          })
+          client.start()
+        }
+        _ = withClue("the client's own thread was left with the request's proxy: ") { seenByClient shouldBe null }
+        k <- kept.joinWithNever
+        l <- lost.joinWithNever
+      } yield (k, l)).unsafeRunSync()
+
+      Then("The work after it sees the request's proxy only when the thread locals were kept")
+      kept shouldBe theSameInstanceAs(proxy)
+      lost shouldBe null
+    }
+
     Scenario("fromFuture returns the value produced by the Future") {
       Given("A simple Future that returns a known value")
       val program = for {
