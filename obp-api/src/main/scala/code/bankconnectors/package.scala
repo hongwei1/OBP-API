@@ -132,15 +132,7 @@ package object bankconnectors extends MdcLoggable {
       ConnectorCountsRedis.incrementOutbound(connectorName, methodName)
       val t0 = System.currentTimeMillis()
 
-      val (invocationResult, connectorMethod) = invokeMethod(method, args)
-      // A connector that calls a system outside OBP answers on a thread of its client library (HTTP, RabbitMQ,
-      // gRPC), which does not know the request's database connection. Without it, the work after the call would
-      // take another connection. That one is outside the request's transaction, and it waits for ever for a row
-      // the request has changed and not committed yet.
-      val connectorMethodResult: AnyRef = invocationResult match {
-        case future: Future[_] => ExecutionContext.keepThreadLocals(future)
-        case other => other
-      }
+      val (connectorMethodResult, connectorMethod) = invokeMethod(method, args)
 
       // Track metrics for Future results
       if (connectorMethodResult.isInstanceOf[Future[_]]) {
@@ -167,7 +159,15 @@ package object bankconnectors extends MdcLoggable {
       }
       logger.debug(s"do required field validation for ${connectorMethod.toGenericString}")
       val apiVersion = ApiVersionHolder.getApiVersion
-      validateRequiredFields(connectorMethodResult, connectorMethod.getGenericReturnType, apiVersion)
+      // A connector that calls a system outside OBP answers on a thread of its client library (HTTP, RabbitMQ,
+      // gRPC), which does not know the request's database connection. Without it, the caller's work after the
+      // call would take another connection. That one is outside the request's transaction, and it waits for ever
+      // for a row the request has changed and not committed yet.
+      val resultForCaller: AnyRef = connectorMethodResult match {
+        case future: Future[_] => ExecutionContext.keepThreadLocals(future)
+        case other => other
+      }
+      validateRequiredFields(resultForCaller, connectorMethod.getGenericReturnType, apiVersion)
     }
 
     val intercept: InvocationHandler = new InvocationHandler {

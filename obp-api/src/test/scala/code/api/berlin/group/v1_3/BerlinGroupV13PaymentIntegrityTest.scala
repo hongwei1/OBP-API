@@ -403,7 +403,8 @@ class BerlinGroupV13PaymentIntegrityTest extends BerlinGroupServerSetupV1_3 with
             .attempt.map(_ => Response[IO](Status.Ok))
         )
         val fiber = request.start.unsafeRunSync()
-        Thread.sleep(500)
+        val deadline = System.currentTimeMillis() + 30000
+        while (bookings.get() == 0 && System.currentTimeMillis() < deadline) Thread.sleep(50)
         // Cancelling waits until the booking has ended, so it is bounded here: a booking that waits for the
         // lock its own request holds would never end.
         val ended = (fiber.cancel *> fiber.join).unsafeRunTimed(60.seconds)
@@ -465,8 +466,8 @@ class BerlinGroupV13PaymentIntegrityTest extends BerlinGroupServerSetupV1_3 with
     val coreBankingSystem = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0)
     coreBankingSystem.createContext("/makePaymentv210", exchange => {
       exchange.getRequestBody.readAllBytes()
-      Thread.sleep(answerAfter.toMillis)
       bookings.incrementAndGet()
+      Thread.sleep(answerAfter.toMillis)
       val (code, answer) = transactionId match {
         case Some(id) => (200,
           s"""{"inboundAdapterCallContext":{"correlationId":"1"},"status":{"errorCode":"","backendMessages":[]},"data":{"value":"$id"}}""")

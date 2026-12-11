@@ -367,16 +367,20 @@ class RequestScopeConnectionTest extends AnyFeatureSpec with Matchers with Given
       Given("A request proxy, and a call that a thread of a client library answers")
       val proxy = RequestScopeConnection.makeProxy(trackingConn(new ConnectionTracker))
       val call = scala.concurrent.Promise[Unit]()
+      val waiting = new java.util.concurrent.CountDownLatch(2)
       def observedAfter(keep: Future[Unit] => Future[Unit]): IO[Connection] =
-        RequestScopeConnection.fromFuture(
-          keep(call.future).map(_ => Thread.sleep(20)).map(_ => RequestScopeConnection.currentProxy.get()))
+        RequestScopeConnection.fromFuture {
+          val observed = keep(call.future).map(_ => Thread.sleep(20)).map(_ => RequestScopeConnection.currentProxy.get())
+          waiting.countDown()
+          observed
+        }
 
       When("The call is answered while the request waits for it")
       val (kept, lost) = (for {
         _ <- RequestScopeConnection.requestProxyLocal.set(Some(proxy))
         kept <- observedAfter(com.openbankproject.commons.ExecutionContext.keepThreadLocals(_)).start
         lost <- observedAfter(identity).start
-        _ <- IO.sleep(scala.concurrent.duration.DurationInt(200).millis)
+        _ <- IO.blocking(waiting.await())
         seenByClient <- IO.async_[Connection] { done =>
           val client = new Thread(() => {
             call.success(())
