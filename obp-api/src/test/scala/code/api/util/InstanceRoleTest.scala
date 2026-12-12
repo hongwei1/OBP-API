@@ -30,9 +30,10 @@ import cats.effect.IO
 import cats.effect.unsafe.implicits.global
 import code.api.util.http4s.ProbeApp
 import org.http4s.{Method, Request, Status, Uri}
-import org.scalatest.{FlatSpec, Matchers}
+import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.matchers.should.Matchers
 
-class InstanceRoleTest extends FlatSpec with Matchers {
+class InstanceRoleTest extends AnyFlatSpec with Matchers {
 
   "The default role" should "do everything, as a process without the prop always has" in {
     InstanceRole.current shouldBe InstanceRole.All

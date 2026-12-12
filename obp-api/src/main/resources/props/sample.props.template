@@ -497,6 +497,16 @@ public_obp_stripe_url=http://localhost:4242
 ## To start the server, use: java -jar obp-api/target/obp-api.jar
 dev.port=8080
 
+## What this process does (optional). Leave it out to run everything in one process.
+## To run the same build as several processes that share a database and a Redis, give each one a role:
+##   all       everything (the default)
+##   migrator  creates and migrates the schema, adds the data OBP needs, then ends with exit code 0
+##   web       answers API requests, and gRPC when grpc.server.enabled=true. Run as many as you like
+##   worker    runs the background jobs and the message listeners. Run one
+##   realtime  serves gRPC only, when grpc.server.enabled=true
+## An unknown value stops the process. See docs/operations/SPLIT_DEPLOYMENT.md
+#instance.role=all
+
 ## Bind address for http4s server (optional)
 ## If not set, the server will parse and use the host from the hostname property above
 ## Use this if you need to bind to a different address than what's in hostname

@@ -39,12 +39,12 @@ class InstanceRoleSchemaTest extends ServerSetup {
 
   private def missingStatements: List[String] = Schemifier.schemify(false, Schemifier.neverF _, ToSchemify.models: _*)
 
-  feature("A process that does not prepare the schema checks it") {
-    scenario("the schema is ready: nothing is missing") {
+  Feature("A process that does not prepare the schema checks it") {
+    Scenario("the schema is ready: nothing is missing") {
       missingStatements shouldBe Nil
     }
 
-    scenario("a column is missing: the check names its table") {
+    Scenario("a column is missing: the check names its table") {
       val table = code.scheduler.JobScheduler.dbTableName
       DB.runUpdate(s"ALTER TABLE $table DROP COLUMN apiinstanceid", Nil)
       try missingStatements.mkString("\n").toLowerCase should include(table.toLowerCase)
