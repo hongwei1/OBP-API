@@ -34,38 +34,45 @@ A part becomes its own process only if all three hold:
 
 | Module | Packages under `code` | Files | Lines |
 |---|---|---:|---:|
-| `core` | `api/util`, `api/cache`, `model`, `views`, `entitlement`, `consent`, `users`, and every package not listed below | 513 | 110,683 |
+| `core` | `api/util`, `api/cache`, `model`, `views`, `entitlement`, `consent`, `users`, and every package not listed below | 522 | 112,357 |
 | `connectors` | `bankconnectors` | 50 | 40,352 |
 | `api-obp` | `api/v1_2` to `api/v7_0_0`, `api/ResourceDocs1_4_0` | 77 | 100,362 |
 | `standard-ukob` | `api/UKOpenBanking` | 38 | 27,862 |
 | `standard-bg` | `api/berlin` | 333 | 15,165 |
 | `dynamic` | `api/dynamic`, `abacrule`, `dynamic*`, `api/util/DynamicUtil.scala` | 68 | 17,125 |
 | `realtime` | `obp/grpc`, `chat`, `signal`, `logcache`, `metricsstream` | 75 | 14,562 |
-| `jobs` | `scheduler`, `retention`, `messageoutbox`, `telemetry` | 22 | 4,266 |
+| `jobs` | `scheduler`, `retention` | 13 | 2,592 |
 
 Rules:
 
 - `core` and `connectors` form the base. They refer to each other today (31 and 39 files), so they are treated
-  as one layer.
+  as one layer. Telemetry and the message outbox belong to the base, because every module uses them.
 - Every other module may depend on the base. The base must not depend on any of them.
-- The two standards must not depend on each other.
-- `Http4sApp` and `Boot` assemble the application and may refer to everything.
+- `api-obp` may also use `dynamic`, `realtime` and `jobs`, because it holds their management endpoints.
+- `jobs` may also use `dynamic` and `realtime`, because it cleans up and archives their data.
+- The two standards must not depend on each other, nor on `api-obp`.
+- `Http4sApp`, `ResourceDocRegistry`, `TelemetryBindings` and `Boot` assemble the application and may refer to
+  everything.
 
-The code does not follow these rules yet. The largest exceptions, counted in files
-(`Http4sApp` is included in the `core` rows):
+`ModuleBoundaryTest` checks these rules. The references that break a rule today are listed in
+`module_boundary_exceptions.txt`, one file per line:
 
 | From | To | Files |
 |---|---|---:|
-| `core` | `jobs` | 21 |
-| `core` | `dynamic` | 20 |
-| `standard-ukob` | `standard-bg` | 20 |
-| `core` | `api-obp` | 17 |
-| `connectors` | `api-obp` | 14 |
-| `core` | `standard-bg` | 8 |
-| `core` | `realtime` | 7 |
+| base | `api-obp` | 29 |
+| base | `dynamic` | 21 |
+| base | `realtime` | 6 |
+| base | `standard-bg` | 6 |
+| `dynamic` | `api-obp` | 6 |
+| `api-obp` | `standard-bg` | 5 |
+| `realtime` | `api-obp` | 3 |
+| `api-obp` | `standard-ukob` | 2 |
+| base | `jobs` | 1 |
+| `jobs` | `standard-bg` | 1 |
+| `standard-ukob` | `api-obp` | 1 |
 
-A test will record the current exceptions and fail when a new one is added. Separate Maven modules come later,
-once the exceptions are gone.
+A new exception fails the test, and so does a line that is no longer needed, so the list can only become
+shorter. Separate Maven modules come later, once the exceptions are gone.
 
 ## Processes
 
@@ -99,8 +106,9 @@ many replicas are needed. Before that the streams stay in `obp-web`.
 **`obp-dynamic`** isolates the run-time Scala compiler, so that only one process can execute submitted code. Its
 paths are `/management/connector-methods`, `/management/dynamic-resource-docs`, `/management/dynamic-message-docs`,
 `/management/abac-rules`, `/management/abac-policies`, `/management/dynamic-code-approval-config`, and the
-bank-level variants of the resource docs and message docs. Twelve files refer to the compiler directly
-today, so it first needs an interface that lets `obp-web` run without the compiler. A deployment that uses ABAC rules
+bank-level variants of the resource docs and message docs. A proxy can send these paths to a separate `web`
+process today. That alone does not take the compiler out of `obp-web`: twelve files refer to it directly, so it
+first needs an interface that lets `obp-web` run without it. A deployment that uses ABAC rules
 for account access, or serves compiled dynamic endpoints, needs the compiler in `obp-web` as well, because both
 run during ordinary requests.
 
@@ -132,6 +140,7 @@ independent teams, and OBP-API is developed by a small group. The published expe
 
 1. This document.
 2. A test that checks the module rules.
-3. Make several `obp-web` replicas safe: one scheduler at a time, and a review of state held in memory.
+3. Make several `obp-web` replicas safe: one scheduler at a time, and a review of state held in memory. What
+   still does not work across replicas is listed in `docs/operations/SPLIT_DEPLOYMENT.md`.
 4. `instance.role` in `Boot`, with deployment notes in `docs/operations`.
 5. Measure a real deployment, then decide on `obp-realtime` and `obp-dynamic`.
