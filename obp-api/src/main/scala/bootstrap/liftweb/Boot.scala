@@ -383,15 +383,7 @@ class Boot extends MdcLoggable {
     registerShutdownHook()
   }
 
-  /** Everything a process that keeps running needs, and the parts its role asks for. */
-  private def startProcess(role: InstanceRole): Unit = {
-    //launch the scheduler to clean the database from the expired tokens and nonces, 1 hour
-    if (role.runsJobs) DataBaseCleanerScheduler.start(intervalInSeconds = 60*60)
-
-//    if (Props.devMode || Props.testMode) {
-//      StoredProceduresMockedData.createOrDropMockedPostgresStoredProcedures()
-//    }
-
+  private def logDatabaseQueriesIfAsked(): Unit =
     if (APIUtil.getPropsAsBoolValue("logging.database.queries.enable", false)) {
       DB.addLogFunc
      {
@@ -406,6 +398,17 @@ class Boot extends MdcLoggable {
        }
      }
     }
+
+  /** Everything a process that keeps running needs, and the parts its role asks for. */
+  private def startProcess(role: InstanceRole): Unit = {
+    //launch the scheduler to clean the database from the expired tokens and nonces, 1 hour
+    if (role.runsJobs) DataBaseCleanerScheduler.start(intervalInSeconds = 60*60)
+
+//    if (Props.devMode || Props.testMode) {
+//      StoredProceduresMockedData.createOrDropMockedPostgresStoredProcedures()
+//    }
+
+    logDatabaseQueriesIfAsked()
 
     // start RabbitMq Adapter(using mapped connector as mockded CBS)
     if (role.runsJobs && APIUtil.getPropsAsBoolValue("rabbitmq.adapter.enabled", false)) {
