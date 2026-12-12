@@ -27,35 +27,12 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.berlin.group
 
-import code.api.util.APIUtil
-import com.openbankproject.commons.util.ApiVersion.berlinGroupV13
+import code.api.util.BerlinGroupVocabulary
 import com.openbankproject.commons.util.ScannedApiVersion
-import net.liftweb.common.Full
 
+/** The Berlin Group names of BerlinGroupVocabulary, under the name the standard's own code uses. */
 object ConstantsBG {
-  val berlinGroupVersion1: ScannedApiVersion = APIUtil.getPropsValue("berlin_group_version_1_canonical_path") match {
-    case Full(props) => berlinGroupV13.copy(apiShortVersion = props)
-    case _ => berlinGroupV13
-  }
-  val berlinGroupVersion2: ScannedApiVersion = ScannedApiVersion("berlin-group", "BG", "v2")
-  object SigningBasketsStatus extends Enumeration {
-    type SigningBasketsStatus = Value
-    // Only the codes
-    // 1) RCVD (Received),
-    // 2) PATC (PartiallyAcceptedTechnical Correct) The payment initiation needs multiple authentications, where some but not yet all have been performed. Syntactical and semantical validations are successful.,
-    // 3) ACTC (AcceptedTechnicalValidation) ,
-    // 4) CANC (Cancelled) and
-    // 5) RJCT (Rejected) are supported for signing baskets.
-    val RCVD, PATC, ACTC, CANC, RJCT = Value
-
-    /**
-     * Stored from the moment a correct answer claims the basket until its payments have been booked. It is
-     * never reported: to a TPP a basket in this state is still RCVD, since the authorisation has not
-     * completed from its point of view.
-     */
-    val AUTHORISING_INTERNAL = "AUTHORISING"
-
-    def external(storedStatus: String): String =
-      if (storedStatus == AUTHORISING_INTERNAL) RCVD.toString else storedStatus
-  }
+  val berlinGroupVersion1: ScannedApiVersion = BerlinGroupVocabulary.berlinGroupVersion1
+  val berlinGroupVersion2: ScannedApiVersion = BerlinGroupVocabulary.berlinGroupVersion2
+  val SigningBasketsStatus: BerlinGroupVocabulary.SigningBasketsStatus.type = BerlinGroupVocabulary.SigningBasketsStatus
 }

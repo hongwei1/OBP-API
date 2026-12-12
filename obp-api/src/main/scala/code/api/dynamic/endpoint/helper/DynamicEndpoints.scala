@@ -286,7 +286,7 @@ case class CompiledObjects(exampleRequestBody: Option[JValue], successResponseBo
   // carried as JSON, which the resource-docs serialisation renders as they are.
   private def exampleOf(json: Option[JValue]): Product =
     if (!isQuery) toCaseObject(json)
-    else json.filter(j => j != JNothing && j != JNull).map(code.api.berlin.group.v1_3.JvalueCaseClass(_)).getOrElse(EmptyBody)
+    else json.filter(j => j != JNothing && j != JNull).map(code.api.util.JvalueCaseClass(_)).getOrElse(EmptyBody)
 
   val requestBody: Product = exampleRequestBody match {
       //this case means, we accept the empty string "" from json post body, we need to map it to None.

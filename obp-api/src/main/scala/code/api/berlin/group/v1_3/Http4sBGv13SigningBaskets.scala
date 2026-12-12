@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.berlin.group.v1_3
 
+import code.api.util.JvalueCaseClass
 import org.json4s._
 import cats.data.{Kleisli, OptionT}
 import cats.effect._

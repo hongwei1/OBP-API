@@ -5526,7 +5526,7 @@ object Http4s400 {
     private def refusalOf(consent: code.consent.ConsentTrait, requested: ConsentStatus.Value): Option[ConsentStatus.Value] =
       if ((requested == ConsentStatus.REJECTED || requested == ConsentStatus.rejected) &&
           awaitingAuthorisation.contains(consent.status))
-        Some(if (consent.apiStandard == code.api.berlin.group.ConstantsBG.berlinGroupVersion1.apiStandard)
+        Some(if (consent.apiStandard == code.api.util.BerlinGroupVocabulary.berlinGroupVersion1.apiStandard)
           ConsentStatus.rejected else ConsentStatus.REJECTED)
       else None
 

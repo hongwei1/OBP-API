@@ -27,7 +27,7 @@
 package code.api.v5_1_0
 
 import code.api.Constant
-import code.api.berlin.group.ConstantsBG
+import code.api.util.BerlinGroupVocabulary
 import code.api.berlin.group.v1_3.JSONFactory_BERLIN_GROUP_1_3.ConsentAccessJson
 import code.api.util.APIUtil.{DateWithDay, DateWithSeconds, gitCommit, stringOrNull}
 import code.api.util.ErrorMessages.MandatoryPropertyIsNotSet
@@ -1123,8 +1123,8 @@ object JSONFactory510 extends CustomJsonFormats with MdcLoggable {
           // null is what the MappingException branch above yields for an unparseable JWT;
           // keep it rather than collapsing it to Empty, so the rendered field does not change.
           jwt_payload = jwtPayload.map(j => if (j == null) null else ConsentJWTV510.fromConsentJWT(j)),
-          frequency_per_day = if(c.apiStandard == ConstantsBG.berlinGroupVersion1.apiStandard) Some(c.frequencyPerDay) else None,
-          remaining_requests = if(c.apiStandard == ConstantsBG.berlinGroupVersion1.apiStandard) Some(c.frequencyPerDay - c.usesSoFarTodayCounter) else None,
+          frequency_per_day = if(c.apiStandard == BerlinGroupVocabulary.berlinGroupVersion1.apiStandard) Some(c.frequencyPerDay) else None,
+          remaining_requests = if(c.apiStandard == BerlinGroupVocabulary.berlinGroupVersion1.apiStandard) Some(c.frequencyPerDay - c.usesSoFarTodayCounter) else None,
           api_standard = c.apiStandard,
           api_version = c.apiVersion,
           note = c.note

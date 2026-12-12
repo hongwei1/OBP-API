@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.berlin.group.v1_3
 
+import code.api.util.JvalueCaseClass
 import org.json4s._
 import cats.data.{Kleisli, OptionT}
 import cats.effect._
@@ -35,7 +36,7 @@ import code.api.Constant.{SYSTEM_READ_ACCOUNTS_BERLIN_GROUP_VIEW_ID, SYSTEM_READ
 import code.api.berlin.group.ConstantsBG
 import code.api.berlin.group.v1_3.JSONFactory_BERLIN_GROUP_1_3._
 import code.api.berlin.group.v1_3.model._
-import code.api.berlin.group.v1_3.{BgSpecValidation, JSONFactory_BERLIN_GROUP_1_3, JvalueCaseClass}
+import code.api.berlin.group.v1_3.{BgSpecValidation, JSONFactory_BERLIN_GROUP_1_3}
 import code.api.RequestHeader
 import code.api.util.APIUtil
 import code.api.util.{OBPFromDate, OBPLimit, OBPQueryParam, OBPToDate}

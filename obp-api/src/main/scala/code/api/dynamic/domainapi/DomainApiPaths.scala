@@ -30,7 +30,7 @@ package code.api.dynamic.domainapi
 import cats.effect.IO
 import cats.effect.unsafe.implicits.global
 import code.api.Constant.ApiPathZero
-import code.api.berlin.group.ConstantsBG
+import code.api.util.BerlinGroupVocabulary
 import code.api.util.APIUtil.ResourceDoc.isPathVariable
 import code.domainapi.DomainApiRoute
 import code.dynamicEntity.DynamicEntityProvider
@@ -75,7 +75,7 @@ object DomainApiPaths {
    * request chain, after every OBP route, as a second line of defence.
    */
   def reservedFirstSegments: Set[String] = Set(
-    obp, ApiPathZero, "open-banking", ConstantsBG.berlinGroupVersion1.urlPrefix, ConstantsBG.berlinGroupVersion2.urlPrefix,
+    obp, ApiPathZero, "open-banking", BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix, BerlinGroupVocabulary.berlinGroupVersion2.urlPrefix,
     "my", "apps", "status", "health", "alive", "banks", "oauth", "dauth", "siwe", ".well-known", "static",
     "openapi.json", "openapi.yaml"
   )

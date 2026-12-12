@@ -33,7 +33,6 @@ import code.abacrule.AbacRuleEngine
 import code.accountholders.AccountHolders
 import code.api.Constant._
 import code.api._
-import code.api.berlin.group.ConstantsBG
 import code.api.berlin.group.v1_3.JSONFactory_BERLIN_GROUP_1_3.{ErrorMessageBG, ErrorMessagesBG}
 import code.api.cache.Caching
 import code.api.dynamic.endpoint.OBPAPIDynamicEndpoint
@@ -579,7 +578,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
     val mirrorByProperties = getPropsValue("mirror_request_headers_to_response", "").split(",").toList.map(_.trim)
 
     val mirrorRequestHeadersToResponse: List[String] =
-      if (callContext.exists(_.url.contains(ConstantsBG.berlinGroupVersion1.urlPrefix))) {
+      if (callContext.exists(_.url.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix))) {
         // Berlin Group Specification
         RequestHeader.`X-Request-ID` :: mirrorByProperties
       } else {
@@ -617,10 +616,10 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
 
   def getRequestHeadersBerlinGroup(callContext: Option[CallContextLight]): CustomResponseHeaders = {
     val aspspScaApproach = getPropsValue("berlin_group_aspsp_sca_approach", defaultValue = "redirect")
-    logger.debug(s"ConstantsBG.berlinGroupVersion1.urlPrefix: ${ConstantsBG.berlinGroupVersion1.urlPrefix}")
+    logger.debug(s"BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix: ${BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix}")
     logger.debug(s"callContext.map(_.url): ${callContext.map(_.url)}")
     callContext match {
-      case Some(cc) if cc.url.contains(ConstantsBG.berlinGroupVersion1.urlPrefix) && cc.url.endsWith("/consents") =>
+      case Some(cc) if cc.url.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix) && cc.url.endsWith("/consents") =>
         CustomResponseHeaders(List(
           (ResponseHeader.`ASPSP-SCA-Approach`, aspspScaApproach)
         ))
@@ -792,7 +791,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
       }
     def composeErrorMessage() = {
       val path = callContextLight.map(_.url).getOrElse("")
-      if (path.contains(ConstantsBG.berlinGroupVersion1.urlPrefix)) {
+      if (path.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix)) {
         val path =
           if(APIUtil.getPropsAsBoolValue("berlin_group_error_message_show_path", defaultValue = true))
             callContextLight.map(_.url)
@@ -2901,7 +2900,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
       } else if (BerlinGroupCheck.hasUnwantedConsentIdHeaderForBGEndpoint(url, reqHeaders)) {
         val message = ErrorMessages.InvalidConsentIdUsage
         Future { (fullBoxOrException(Empty ~> APIFailureNewStyle(message, 400, Some(cc.toLight))), Some(cc)) }
-      } else if (url.contains(ConstantsBG.berlinGroupVersion1.urlPrefix) && APIUtil.`hasConsent-ID`(reqHeaders) &&
+      } else if (url.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix) && APIUtil.`hasConsent-ID`(reqHeaders) &&
         hasAnOAuth2Header(cc.authReqHeaderField)) { // Berlin Group's Consent, read by a TPP that proves itself with its own token
         // The TPP is the Consumer of its client-credentials token, found by the token's azp and iss, never one
         // named in a header. The token's own user takes no part: under a consent, the consent says who the PSU
@@ -2916,7 +2915,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
           case failure: Failure => Future((fullBoxOrException(failure ~> APIFailureNewStyle(failure.msg, 401, Some(cc.toLight))), Some(cc)))
           case _ => Future((fullBoxOrException(Empty ~> APIFailureNewStyle(ErrorMessages.Oauth2IJwtCannotBeVerified, 401, Some(cc.toLight))), Some(cc)))
         }
-      } else if (url.contains(ConstantsBG.berlinGroupVersion1.urlPrefix) && APIUtil.`hasConsent-ID`(reqHeaders)) { // Berlin Group's Consent
+      } else if (url.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix) && APIUtil.`hasConsent-ID`(reqHeaders)) { // Berlin Group's Consent
         berlinGroupConsentWithoutToken
       } else if (APIUtil.hasConsentJWT(reqHeaders) && hasAnOAuth2Header(cc.authReqHeaderField)) { // Open Bank Project's or UK Open Banking's Consent, read by a TPP that proves itself with its own token
         // As for Berlin Group above: the TPP is the Consumer of its client-credentials token, found by the
