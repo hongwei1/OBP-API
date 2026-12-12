@@ -43,9 +43,16 @@ object Http4sServer extends IOApp with MdcLoggable {
   try new bootstrap.liftweb.Boot().boot
   catch {
     case e: Throwable if InstanceRole.current != InstanceRole.All =>
-      logger.error(s"Boot failed, so this ${InstanceRole.current.name} process ends.", e)
+      // Not the logger: its thread would wait for this object, which is still being created here.
+      System.err.println(s"Boot failed, so this ${InstanceRole.current.name} process ends.")
+      e.printStackTrace()
       sys.exit(1)
   }
+
+  // Here and not in `run`: IOApp's shutdown hook waits for `run` to finish, so `run` can never finish
+  // by ending the process. sys.exit is needed because threads that never end, such as those of the
+  // connection pool, keep the process alive after `main` returns.
+  if (InstanceRole.current.endsAfterBoot) sys.exit(0)
 
   // Get bind address: use bind_address prop if set, otherwise parse from hostname
   // Note: hostname prop must remain unchanged as it may be used for local_provider_name fallback
@@ -56,13 +63,7 @@ object Http4sServer extends IOApp with MdcLoggable {
   // answers the probes of the platform it runs on.
   lazy val httpApp = if (InstanceRole.current.servesApi) Http4sApp.httpApp else ProbeApp.httpApp
 
-  override def run(args: List[String]): IO[ExitCode] =
-    // sys.exit, because returning from main waits for threads that never end, such as those of the
-    // connection pool.
-    if (InstanceRole.current.endsAfterBoot) IO.blocking(sys.exit(0))
-    else serve
-
-  private def serve: IO[ExitCode] = {
+  override def run(args: List[String]): IO[ExitCode] = {
     // Force the peer-trust configuration at boot. It is a lazy val first needed when a request
     // carries certificate material, so without this an unparseable mtls.trusted_proxy.N DN (logged
     // at ERROR, proxy silently untrusted) would surface mid-traffic instead of in the boot log.
