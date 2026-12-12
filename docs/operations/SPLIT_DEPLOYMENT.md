@@ -53,3 +53,4 @@ scripts to run. The other processes ignore those props.
 [`split-deployment-example.yaml`](split-deployment-example.yaml) runs the migrator as a Job, two `web`
 replicas, one `worker` and one `realtime` process. It expects a Secret `obp-db` with the key `url` and a Redis
 reachable as `redis`. Props are environment variables: `instance.role` becomes `OBP_INSTANCE_ROLE`.
+Replace the image name `obp-api:your-build` with the image of your build, the same one in every process.

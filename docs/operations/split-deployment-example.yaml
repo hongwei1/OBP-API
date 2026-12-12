@@ -12,6 +12,8 @@ data:
   OBP_DEV_PORT: "8080"
   OBP_CACHE_REDIS_URL: redis
   OBP_CACHE_REDIS_PORT: "6379"
+  # The heap may take 60% of the memory limit. Without this the JVM takes 25%.
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60"
 ---
 apiVersion: batch/v1
 kind: Job
@@ -22,9 +24,13 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      automountServiceAccountToken: false
       containers:
         - name: obp-api
-          image: obp-api
+          image: obp-api:your-build
+          resources:
+            requests: { cpu: 250m, memory: 1Gi, ephemeral-storage: 256Mi }
+            limits: { memory: 2Gi, ephemeral-storage: 1Gi }
           envFrom: [{ configMapRef: { name: obp-common } }]
           env:
             - { name: OBP_INSTANCE_ROLE, value: migrator }
@@ -42,9 +48,13 @@ spec:
   template:
     metadata: { labels: { app: obp-web } }
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: obp-api
-          image: obp-api
+          image: obp-api:your-build
+          resources:
+            requests: { cpu: 250m, memory: 1Gi, ephemeral-storage: 256Mi }
+            limits: { memory: 2Gi, ephemeral-storage: 1Gi }
           envFrom: [{ configMapRef: { name: obp-common } }]
           env:
             - { name: OBP_INSTANCE_ROLE, value: web }
@@ -74,9 +84,13 @@ spec:
   template:
     metadata: { labels: { app: obp-worker } }
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: obp-api
-          image: obp-api
+          image: obp-api:your-build
+          resources:
+            requests: { cpu: 250m, memory: 1Gi, ephemeral-storage: 256Mi }
+            limits: { memory: 2Gi, ephemeral-storage: 1Gi }
           envFrom: [{ configMapRef: { name: obp-common } }]
           env:
             - { name: OBP_INSTANCE_ROLE, value: worker }
@@ -95,9 +109,13 @@ spec:
   template:
     metadata: { labels: { app: obp-realtime } }
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: obp-api
-          image: obp-api
+          image: obp-api:your-build
+          resources:
+            requests: { cpu: 250m, memory: 1Gi, ephemeral-storage: 256Mi }
+            limits: { memory: 2Gi, ephemeral-storage: 1Gi }
           envFrom: [{ configMapRef: { name: obp-common } }]
           env:
             - { name: OBP_INSTANCE_ROLE, value: realtime }
