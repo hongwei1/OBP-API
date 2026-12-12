@@ -27,7 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v1_4_0
 
-import code.api.berlin.group.v1_3.JvalueCaseClass
+import code.api.util.JvalueCaseClass
 import code.api.util.CustomJsonFormats
 import org.json4s._
 import com.openbankproject.commons.util.JsonAliases._

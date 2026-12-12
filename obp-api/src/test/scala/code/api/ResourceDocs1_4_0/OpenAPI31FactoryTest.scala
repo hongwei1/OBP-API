@@ -27,7 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.ResourceDocs1_4_0
 
-import code.api.berlin.group.v1_3.JvalueCaseClass
+import code.api.util.JvalueCaseClass
 import code.api.util.APIUtil.EmptyBody
 import code.api.v1_4_0.JSONFactory1_4_0
 import code.setup.ServerSetup
