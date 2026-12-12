@@ -27,7 +27,6 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.util
 
-import code.api.berlin.group.ConstantsBG
 import code.api.util.APIUtil.ResourceDoc
 import com.openbankproject.commons.util.ApiVersion._
 import com.openbankproject.commons.util.{ApiStandards, ApiVersion, ScannedApiVersion}
@@ -112,7 +111,7 @@ object ResourceDocRegistry {
    * then Berlin Group). A standard that is not listed ranks below all of them.
    */
   private val standardPrecedence: List[String] =
-    List(ApiVersion.ukOpenBankingV20.apiStandard, ConstantsBG.berlinGroupVersion1.apiStandard)
+    List(ApiVersion.ukOpenBankingV20.apiStandard, BerlinGroupVocabulary.berlinGroupVersion1.apiStandard)
 
   /** Below every entry of standardPrecedence, whose lowest index is -1 for an unlisted standard. */
   private val derivedStandardRank: Int = -2

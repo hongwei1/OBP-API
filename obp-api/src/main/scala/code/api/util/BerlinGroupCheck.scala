@@ -27,7 +27,6 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.util
 
-import code.api.berlin.group.ConstantsBG
 import code.api.berlin.group.v1_3.BgSpecValidation
 import code.api.{APIFailureNewStyle, RequestHeader}
 import code.api.util.APIUtil.{HTTPParam, OBPReturnType, fullBoxOrException}
@@ -72,7 +71,7 @@ object BerlinGroupCheck extends MdcLoggable {
   private val CardAccountsSegment = "card-accounts"
 
   def requiresConsentIdHeader(verb: String, url: String): Boolean = {
-    val prefix = s"/${ConstantsBG.berlinGroupVersion1.urlPrefix}/${ConstantsBG.berlinGroupVersion1.apiShortVersion}/"
+    val prefix = s"/${BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix}/${BerlinGroupVocabulary.berlinGroupVersion1.apiShortVersion}/"
     val path = url.takeWhile(_ != '?').stripSuffix("/")
     val start = path.indexOf(prefix)
     verb.equalsIgnoreCase("GET") && start >= 0 && {
@@ -103,7 +102,7 @@ object BerlinGroupCheck extends MdcLoggable {
    * basket creation.
    */
   def requiresPsuIpAddressHeader(verb: String, url: String): Boolean = {
-    val prefix = s"/${ConstantsBG.berlinGroupVersion1.urlPrefix}/${ConstantsBG.berlinGroupVersion1.apiShortVersion}/"
+    val prefix = s"/${BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix}/${BerlinGroupVocabulary.berlinGroupVersion1.apiShortVersion}/"
     val path = url.takeWhile(_ != '?').stripSuffix("/")
     val start = path.indexOf(prefix)
     verb.equalsIgnoreCase("POST") && start >= 0 && {
@@ -128,7 +127,7 @@ object BerlinGroupCheck extends MdcLoggable {
       case authorisationId :: "authorisations" :: consentId :: "consents" :: restOfThePath => true
       case _ => false
     }
-    doesNotRequireConsentId && hasConsentIdId && path.contains(ConstantsBG.berlinGroupVersion1.urlPrefix)
+    doesNotRequireConsentId && hasConsentIdId && path.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix)
   }
 
   /**
@@ -159,7 +158,7 @@ object BerlinGroupCheck extends MdcLoggable {
 
     val missingHeaders: List[String] = {
       // The path decides, not the raw url: "/consents?x=1" is still the consent-creation endpoint.
-      if (url.contains(ConstantsBG.berlinGroupVersion1.urlPrefix) && url.takeWhile(_ != '?').stripSuffix("/").endsWith("/consents"))
+      if (url.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix) && url.takeWhile(_ != '?').stripSuffix("/").endsWith("/consents"))
         (berlinGroupMandatoryHeaders ++ berlinGroupMandatoryHeaderConsent).filterNot(RequestHeadersUtil.exists(reqHeaders, _))
       else
         berlinGroupMandatoryHeaders.filterNot(RequestHeadersUtil.exists(reqHeaders, _))
@@ -371,7 +370,7 @@ object BerlinGroupCheck extends MdcLoggable {
    * {payment-service}/{payment-product}/{paymentId}), which the front end shows to the PSU and lets them refuse.
    */
   def isScaFrontEndRequest(verb: String, url: String): Boolean = {
-    val prefix = s"/${ConstantsBG.berlinGroupVersion1.urlPrefix}/${ConstantsBG.berlinGroupVersion1.apiShortVersion}/"
+    val prefix = s"/${BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix}/${BerlinGroupVocabulary.berlinGroupVersion1.apiShortVersion}/"
     val path = url.takeWhile(_ != '?').stripSuffix("/")
     val start = path.indexOf(prefix)
     def authorisation(rest: List[String]): Boolean = rest match {
@@ -418,11 +417,11 @@ object BerlinGroupCheck extends MdcLoggable {
     Seq(RequestHeader.`Consent-ID`, RequestHeader.`Consent-JWT`).exists(RequestHeadersUtil.find(reqHeaders, _).isDefined)
 
   def validate(body: Box[String], verb: String, url: String, reqHeaders: List[HTTPParam], forwardResult: (Box[User], Option[CallContext])): OBPReturnType[Box[User]] = {
-    if (url.contains(ConstantsBG.berlinGroupVersion1.urlPrefix) && isScaFrontEndCall(verb, url, reqHeaders, forwardResult)) {
+    if (url.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix) && isScaFrontEndCall(verb, url, reqHeaders, forwardResult)) {
       // The URL is left out: it carries the consent id or the payment id.
       logger.debug(s"Berlin Group TPP header and signature checks skipped for a $verb call from the SCA front end")
       Future(forwardResult)
-    } else if(url.contains(ConstantsBG.berlinGroupVersion1.urlPrefix)) {
+    } else if(url.contains(BerlinGroupVocabulary.berlinGroupVersion1.urlPrefix)) {
       validateHeaders(verb, url, reqHeaders, forwardResult) match {
         case (user, _) if user.isDefined || user == Empty => // All good. Chain another check
           // Verify signed request (Berlin Group)
