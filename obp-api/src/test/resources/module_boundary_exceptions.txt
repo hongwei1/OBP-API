@@ -57,6 +57,7 @@ base -> dynamic entitlement/MappedEntitlements.scala
 base -> dynamic model/dataAccess/AuthUser.scala
 base -> dynamic organisation/Organisation.scala
 base -> dynamic scope/MappedScopesProvider.scala
+base -> jobs api/util/migration/Migration.scala
 base -> realtime api/cache/RedisLogger.scala
 base -> realtime api/cache/RedisMessaging.scala
 base -> realtime api/util/Glossary.scala

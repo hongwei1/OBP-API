@@ -26,7 +26,8 @@ TESOBE (http://www.tesobe.com/)
   */
 package code.api.util
 
-import org.scalatest.{FlatSpec, Matchers}
+import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.matchers.should.Matchers
 
 import java.nio.file.{Files, Path, Paths}
 import scala.io.Source
@@ -40,7 +41,7 @@ import scala.jdk.CollectionConverters._
  * test fails when a file that is not listed breaks a rule, and when a listed file no longer does, so the list
  * can only become shorter.
  */
-class ModuleBoundaryTest extends FlatSpec with Matchers {
+class ModuleBoundaryTest extends AnyFlatSpec with Matchers {
 
   import ModuleBoundaryTest._
 
