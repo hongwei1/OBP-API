@@ -28,8 +28,8 @@ TESOBE (http://www.tesobe.com/)
 package bootstrap.http4s
 
 import cats.effect._
-import code.api.util.APIUtil
-import code.api.util.http4s.{Http4sApp, Http4sConfigUtil}
+import code.api.util.{APIUtil, InstanceRole}
+import code.api.util.http4s.{Http4sApp, Http4sConfigUtil, ProbeApp}
 import code.util.Helper.MdcLoggable
 import com.comcast.ip4s._
 import org.http4s.ember.server._
@@ -38,15 +38,30 @@ object Http4sServer extends IOApp with MdcLoggable {
 
   //Start OBP relevant objects and settings; this step MUST be executed first
   // new bootstrap.http4s.Http4sBoot().boot
-  new bootstrap.liftweb.Boot().boot
+  // A process with its own role that cannot boot has to end, so that the platform it runs on starts it
+  // again: threads started before the failure would otherwise keep it alive, doing nothing.
+  try new bootstrap.liftweb.Boot().boot
+  catch {
+    case e: Throwable if InstanceRole.endsWhenBootFails =>
+      // Not the logger: its thread would wait for this object, which is still being created here.
+      System.err.println("Boot failed, so this process ends.")
+      e.printStackTrace()
+      sys.exit(1)
+  }
+
+  // Here and not in `run`: IOApp's shutdown hook waits for `run` to finish, so `run` can never finish
+  // by ending the process. sys.exit is needed because threads that never end, such as those of the
+  // connection pool, keep the process alive after `main` returns.
+  if (InstanceRole.current.endsAfterBoot) sys.exit(0)
 
   // Get bind address: use bind_address prop if set, otherwise parse from hostname
   // Note: hostname prop must remain unchanged as it may be used for local_provider_name fallback
   val host =  Http4sConfigUtil.parseHostname(APIUtil.getPropsValue("bind_address",code.api.Constant.HostName))
   val port = APIUtil.getPropsAsIntValue("dev.port",8080)
 
-  // Use shared httpApp configuration (same as tests)
-  val httpApp = Http4sApp.httpApp
+  // Use shared httpApp configuration (same as tests). A process that serves no API requests still
+  // answers the probes of the platform it runs on.
+  lazy val httpApp = if (InstanceRole.current.servesApi) Http4sApp.httpApp else ProbeApp.httpApp
 
   override def run(args: List[String]): IO[ExitCode] = {
     // Force the peer-trust configuration at boot. It is a lazy val first needed when a request

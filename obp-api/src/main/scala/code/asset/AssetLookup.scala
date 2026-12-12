@@ -47,9 +47,11 @@ import net.liftweb.util.Helpers.tryo
  *   with the built-in decimal places, until amounts in those units are converted (section 7, Part C).
  * - A code the registry does not hold gets the built-in decimal places, as it did before.
  *
- * The registry is read once into memory and read again after any write through [[Assets]]. If it
- * cannot be read (no database, as in pure unit tests) or is still empty (before the boot seed has
- * run), the built-in answers are used and nothing is kept, so the next call tries the registry again.
+ * The registry is kept in memory and read again after any write through [[Assets]]. Another process
+ * that uses the same database sees that write within [[MaxAgeMillis]], when its own copy is too old.
+ * If the registry cannot be read (no database, as in pure unit tests) or is still empty (before the
+ * boot seed has run), the last copy is used, or the built-in answers when there is none. The next
+ * call then tries the registry again.
  * Until the precisions are corrected (section 7, Part B) the built-in answers and the registry's
  * agree for every code, because the seed copies them.
  */
@@ -61,25 +63,37 @@ object AssetLookup extends MdcLoggable {
   /** What is kept in memory about a registered asset. */
   private case class Registered(decimalPlaces: Int, assetType: String)
 
-  /** Every registered asset, keyed by its code exactly as stored. */
-  @volatile private var assetsByCode: Option[Map[String, Registered]] = None
+  /** How long the copy in memory is used before the registry is read again. */
+  private[asset] val MaxAgeMillis: Long = 10000L
+
+  /** Every registered asset, keyed by its code exactly as stored, and when it was read. */
+  private case class Copy(assetsByCode: Map[String, Registered], readAtMillis: Long)
+  @volatile private var copy: Option[Copy] = None
 
   /** Forgets what was read, so the next lookup reads the registry again. Called after every write. */
-  def invalidate(): Unit = assetsByCode = None
+  def invalidate(): Unit = copy = None
 
-  private def registeredAssets: Option[Map[String, Registered]] = assetsByCode.orElse {
-    tryo(Assets.getAssets().map(asset => asset.assetCode -> Registered(asset.decimalPlaces, asset.assetType)).toMap) match {
-      case Full(loaded) if loaded.nonEmpty =>
-        assetsByCode = Some(loaded)
-        assetsByCode
-      case Full(_) =>
-        logger.debug("registry says: the asset registry is empty; using the built-in currency list")
-        None
-      case failure =>
-        logger.debug(s"registry says: could not read the asset registry, using the built-in currency list: $failure")
-        None
-    }
+  private def registeredAssets: Option[Map[String, Registered]] = registeredAssetsAt(System.currentTimeMillis())
+
+  private def registeredAssetsAt(nowMillis: Long): Option[Map[String, Registered]] = copy match {
+    case Some(current) if nowMillis - current.readAtMillis < MaxAgeMillis => Some(current.assetsByCode)
+    case tooOldOrNone =>
+      tryo(Assets.getAssets().map(asset => asset.assetCode -> Registered(asset.decimalPlaces, asset.assetType)).toMap) match {
+        case Full(loaded) if loaded.nonEmpty =>
+          copy = Some(Copy(loaded, nowMillis))
+          Some(loaded)
+        case Full(_) =>
+          logger.debug("registry says: the asset registry is empty")
+          tooOldOrNone.map(_.assetsByCode)
+        case failure =>
+          logger.debug(s"registry says: could not read the asset registry: $failure")
+          tooOldOrNone.map(_.assetsByCode)
+      }
   }
+
+  /** The codes in the registry as this process sees them at `nowMillis`. For tests of the copy's age. */
+  private[asset] def registeredCodesAt(nowMillis: Long): Set[String] =
+    registeredAssetsAt(nowMillis).map(_.keySet).getOrElse(Set.empty)
 
   private def registry: Option[Map[String, Int]] = registeredAssets.map(_.map { case (code, asset) => code -> asset.decimalPlaces })
 

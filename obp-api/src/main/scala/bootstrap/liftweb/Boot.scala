@@ -260,6 +260,11 @@ class Boot extends MdcLoggable {
 
     logger.info("Boot says: Hello from the Open Bank Project API. This is Boot.scala. The gitCommit is : " + APIUtil.gitCommit)
 
+    // What this process does (the prop instance.role). Read first, so that an unknown value stops the
+    // process before it touches the database.
+    val role = InstanceRole.current
+    logger.info(s"Boot says: ${InstanceRole.PropName} is ${role.name}")
+
     logger.debug("Boot says:Using database driver: " + APIUtil.driver)
 
     DB.defineConnectionManager(net.liftweb.util.DefaultConnectionIdentifier,
@@ -276,59 +281,7 @@ class Boot extends MdcLoggable {
      */
     MapperRules.createForeignKeys_? = (_) => APIUtil.getPropsAsBoolValue("mapper_rules.create_foreign_keys", false)
 
-    // Pre-Schemifier dedup: drop natural-key duplicate rows in mapperaccountholders /
-    // mappedentitlement BEFORE schemifyAll() issues their CREATE UNIQUE INDEX (declared in
-    // MapperAccountHolders / MappedEntitlement dbIndexes). On a long-lived DB that still holds
-    // duplicates the index DDL would otherwise abort boot.
-    //
-    // This MUST stay here and must NOT be moved into Migration.database.executeScripts:
-    //  - both executeScripts passes below run AFTER schemifyAll() (the index is already created
-    //    by then — the "executed before Schemifier" comment on the true-pass is historical), and
-    //  - executeScripts is gated by migration_scripts.* props (off in tests), whereas Schemifier —
-    //    and therefore this dedup — must run ungated in every environment, incl. the H2 test DB.
-    // The method self-guards (skips when the table is absent or has no duplicates), so running it
-    // on every boot is a cheap no-op on fresh/clean/test databases.
-    //
-    // The same applies to every other step that has to reshape existing data before Schemifier
-    // creates a unique index over it; Migration.database.prepareSchemaBeforeSchemifier lists them.
-    Migration.database.prepareSchemaBeforeSchemifier()
-    schemifyAll()
-
-    logger.info("Mapper database info: " + Migration.DbFunction.mapperDatabaseInfo)
-
-    // NOTE: both executeScripts passes below run AFTER schemifyAll() above. The
-    // `startedBeforeSchemifier = true` argument does NOT mean this pass runs before Schemifier — it
-    // marks the existing-DB pass, in which migrations that require post-Schemifier schema skip
-    // themselves (see Migration.executeScripts). The "before Schemifier" wording is historical: the
-    // call once sat before schemifyAll() but was moved ahead of it in 2021 (commit ea4537029).
-    DbFunction.tableExists(ResourceUser) match {
-      case true => // DB already exists
-        Migration.database.executeScripts(startedBeforeSchemifier = true)
-        logger.info("The Mapper database already exists. Running the existing-DB migration pass (post-Schemifier; migrations needing fresh schema skip themselves).")
-      case false => // Fresh DB — its migrations run in the catch-all pass below (after Schemifier)
-        logger.info("The Mapper database is still not created. The scripts are going to be executed AFTER Lift Mapper Schemifier.")
-    }
-
-    // Migration Scripts are used to update the model of OBP-API DB to a latest version.
-
-    // Please note that migration scripts are executed after Lift Mapper Schemifier
-    Migration.database.executeScripts(startedBeforeSchemifier = false)
-
-    // Code hashes cover the programming language as well as the body; move existing rows (and the
-    // approvals still valid for them) to that form once. Must run before the seed below.
-    code.dynamicchangerequest.MakerChecker.rehashDynamicCodeWithLanguage()
-
-    // Maker/checker for dynamic code: when first enabled, pre-existing code rows get their current
-    // body hash recorded as approved so enabling the feature does not silently disable them.
-    code.dynamicchangerequest.MakerChecker.seedApprovedHashesIfEnabled()
-
-    // Idempotent seed of country-qualified routing schemes (TZ.MSISDN, bill, utility, etc.).
-    // Toggle off via routing_schemes.seed_defaults_at_boot=false in environments that don't want defaults.
-    code.routingscheme.RoutingSchemeSeed.runIfEnabled()
-
-    // Idempotent seed of the asset registry (ISO currencies, precious metals, accounting units,
-    // XBT, ADA, ETH) at the decimal places OBP uses today. Currency validation and decimal places read it.
-    code.asset.AssetSeed.run()
+    if (role.preparesSchema) prepareSchema() else requireSchema(role)
 
     // Report which static Glossary Items the database is currently displacing. A developer editing
     // Glossary.scala has no other way to find out that their text is being overridden.
@@ -341,7 +294,7 @@ class Boot extends MdcLoggable {
         "use only on test/sandbox instances.")
     }
 
-    if (APIUtil.getPropsAsBoolValue("create_system_views_at_boot", true)) {
+    if (role.preparesSchema && APIUtil.getPropsAsBoolValue("create_system_views_at_boot", true)) {
       // Create system views
       val owner = Views.views.vend.getOrCreateSystemView(SYSTEM_OWNER_VIEW_ID).isDefined
       val auditor = Views.views.vend.getOrCreateSystemView(SYSTEM_AUDITOR_VIEW_ID).isDefined
@@ -404,9 +357,11 @@ class Boot extends MdcLoggable {
     ApiWarnings.systemViewNamesCheck()
 
     //see the notes for this method:
-    createDefaultBankAndDefaultAccountsIfNotExisting()
+    if (role.preparesSchema) {
+      createDefaultBankAndDefaultAccountsIfNotExisting()
 
-    createBootstrapSuperUser()
+      createBootstrapSuperUser()
+    }
 
     warnAboutSuperAdminUsers()
 
@@ -416,17 +371,19 @@ class Boot extends MdcLoggable {
 
     OAuth2Login.logConfigWarnings()
 
-    createBootstrapOidcOperatorUser()
+    if (role.preparesSchema) {
+      createBootstrapOidcOperatorUser()
 
-    createBootstrapOidcOperatorConsumer()
+      createBootstrapOidcOperatorConsumer()
+    }
 
-    //launch the scheduler to clean the database from the expired tokens and nonces, 1 hour
-    DataBaseCleanerScheduler.start(intervalInSeconds = 60*60)
+    if (role.endsAfterBoot) logger.info(s"Boot says: the schema is ready. The ${role.name} process has nothing else to do.")
+    else startProcess(role)
 
-//    if (Props.devMode || Props.testMode) {
-//      StoredProceduresMockedData.createOrDropMockedPostgresStoredProcedures()
-//    }
+    registerShutdownHook()
+  }
 
+  private def logDatabaseQueriesIfAsked(): Unit =
     if (APIUtil.getPropsAsBoolValue("logging.database.queries.enable", false)) {
       DB.addLogFunc
      {
@@ -442,8 +399,19 @@ class Boot extends MdcLoggable {
      }
     }
 
+  /** Everything a process that keeps running needs, and the parts its role asks for. */
+  private def startProcess(role: InstanceRole): Unit = {
+    //launch the scheduler to clean the database from the expired tokens and nonces, 1 hour
+    if (role.runsJobs) DataBaseCleanerScheduler.start(intervalInSeconds = 60*60)
+
+//    if (Props.devMode || Props.testMode) {
+//      StoredProceduresMockedData.createOrDropMockedPostgresStoredProcedures()
+//    }
+
+    logDatabaseQueriesIfAsked()
+
     // start RabbitMq Adapter(using mapped connector as mockded CBS)
-    if (APIUtil.getPropsAsBoolValue("rabbitmq.adapter.enabled", false)) {
+    if (role.runsJobs && APIUtil.getPropsAsBoolValue("rabbitmq.adapter.enabled", false)) {
       code.bankconnectors.rabbitmq.Adapter.startRabbitMqAdapter.main(Array(""))
     }
 
@@ -610,6 +578,22 @@ class Boot extends MdcLoggable {
     // SiteMap removed - API-only mode, all routing via statelessDispatch
 
 
+    if (role.runsJobs) startBackgroundJobs()
+
+
+    // connector.name.export.as.endpoints: check the exported connector fits the `connector` prop.
+    // The routes themselves are served by ConnectorEndpoints.routes in Http4sApp.
+    ConnectorEndpoints.validateExportedConnectorName()
+
+    if (role.servesGrpc && APIUtil.getPropsAsBoolValue("grpc.server.enabled", false)) {
+      val server = new ObpGrpcServer(code.api.util.BlockingIoExecutionContext.ec)
+      server.start()
+      grpcServer = Some(server)
+    }
+  }
+
+  /** The background jobs and the message listeners. Of several processes only the worker starts them. */
+  private def startBackgroundJobs(): Unit = {
     try {
       val useMessageQueue = APIUtil.getPropsAsBoolValue("messageQueue.createBankAccounts", false)
       if(useMessageQueue)
@@ -655,11 +639,96 @@ class Boot extends MdcLoggable {
 
     // Data retention: runs the enabled retention policies (see RETENTION_PLAN.md). Off by default.
     code.scheduler.RetentionScheduler.startIfEnabled()
+  }
 
+  @volatile private var grpcServer: Option[ObpGrpcServer] = None
 
-    // connector.name.export.as.endpoints: check the exported connector fits the `connector` prop.
-    // The routes themselves are served by ConnectorEndpoints.routes in Http4sApp.
-    ConnectorEndpoints.validateExportedConnectorName()
+  /**
+   * One hook that closes things in order. The JVM runs all shutdown hooks at the same time, so with a
+   * hook for each, a gRPC request could still be using the database while its connections are closed.
+   * gRPC stops first and finishes its requests; then the database and Redis connections are closed. A
+   * step that fails does not skip the next one.
+   */
+  private def registerShutdownHook(): Unit =
+    Runtime.getRuntime.addShutdownHook(new Thread(() => {
+      grpcServer.foreach { server =>
+        try server.stop() catch { case e: Throwable => logger.warn("gRPC server.stop() failed during shutdown", e) }
+      }
+      try APIUtil.vendor.closeAllConnections_!() catch { case e: Throwable => logger.warn("DB closeAllConnections_!() failed during shutdown", e) }
+      try Redis.jedisPoolDestroy catch { case e: Throwable => logger.warn("Redis jedisPoolDestroy failed during shutdown", e) }
+    }))
+
+  /**
+   * Creates and migrates the schema, and adds the rows the code depends on. Of several processes that
+   * share a database only one does this, the one whose role has `preparesSchema`.
+   */
+  private def prepareSchema(): Unit = {
+    // Pre-Schemifier dedup: drop natural-key duplicate rows in mapperaccountholders /
+    // mappedentitlement BEFORE schemifyAll() issues their CREATE UNIQUE INDEX (declared in
+    // MapperAccountHolders / MappedEntitlement dbIndexes). On a long-lived DB that still holds
+    // duplicates the index DDL would otherwise abort boot.
+    //
+    // This MUST stay here and must NOT be moved into Migration.database.executeScripts:
+    //  - both executeScripts passes below run AFTER schemifyAll() (the index is already created
+    //    by then — the "executed before Schemifier" comment on the true-pass is historical), and
+    //  - executeScripts is gated by migration_scripts.* props (off in tests), whereas Schemifier —
+    //    and therefore this dedup — must run ungated in every environment, incl. the H2 test DB.
+    // The method self-guards (skips when the table is absent or has no duplicates), so running it
+    // on every boot is a cheap no-op on fresh/clean/test databases.
+    //
+    // The same applies to every other step that has to reshape existing data before Schemifier
+    // creates a unique index over it; Migration.database.prepareSchemaBeforeSchemifier lists them.
+    Migration.database.prepareSchemaBeforeSchemifier()
+    schemifyAll()
+
+    logger.info("Mapper database info: " + Migration.DbFunction.mapperDatabaseInfo)
+
+    // NOTE: both executeScripts passes below run AFTER schemifyAll() above. The
+    // `startedBeforeSchemifier = true` argument does NOT mean this pass runs before Schemifier — it
+    // marks the existing-DB pass, in which migrations that require post-Schemifier schema skip
+    // themselves (see Migration.executeScripts). The "before Schemifier" wording is historical: the
+    // call once sat before schemifyAll() but was moved ahead of it in 2021 (commit ea4537029).
+    DbFunction.tableExists(ResourceUser) match {
+      case true => // DB already exists
+        Migration.database.executeScripts(startedBeforeSchemifier = true)
+        logger.info("The Mapper database already exists. Running the existing-DB migration pass (post-Schemifier; migrations needing fresh schema skip themselves).")
+      case false => // Fresh DB — its migrations run in the catch-all pass below (after Schemifier)
+        logger.info("The Mapper database is still not created. The scripts are going to be executed AFTER Lift Mapper Schemifier.")
+    }
+
+    // Migration Scripts are used to update the model of OBP-API DB to a latest version.
+
+    // Please note that migration scripts are executed after Lift Mapper Schemifier
+    Migration.database.executeScripts(startedBeforeSchemifier = false)
+
+    // Code hashes cover the programming language as well as the body; move existing rows (and the
+    // approvals still valid for them) to that form once. Must run before the seed below.
+    code.dynamicchangerequest.MakerChecker.rehashDynamicCodeWithLanguage()
+
+    // Maker/checker for dynamic code: when first enabled, pre-existing code rows get their current
+    // body hash recorded as approved so enabling the feature does not silently disable them.
+    code.dynamicchangerequest.MakerChecker.seedApprovedHashesIfEnabled()
+
+    // Idempotent seed of country-qualified routing schemes (TZ.MSISDN, bill, utility, etc.).
+    // Toggle off via routing_schemes.seed_defaults_at_boot=false in environments that don't want defaults.
+    code.routingscheme.RoutingSchemeSeed.runIfEnabled()
+
+    // Idempotent seed of the asset registry (ISO currencies, precious metals, accounting units,
+    // XBT, ADA, ETH) at the decimal places OBP uses today. Currency validation and decimal places read it.
+    code.asset.AssetSeed.run()
+  }
+
+  /**
+   * Stops a process that does not prepare the schema itself when the schema is not the one this build
+   * needs. Serving requests on it would fail one request at a time.
+   */
+  private def requireSchema(role: InstanceRole): Unit = {
+    val missing = Schemifier.schemify(false, Schemifier.neverF _, ToSchemify.models: _*)
+    if (missing.nonEmpty) {
+      missing.take(10).foreach(statement => logger.error(s"Boot says: the schema needs: $statement"))
+      throw new IllegalStateException(s"The database schema is not ready for this build: ${missing.size} statements are missing. " +
+        s"Run a process with ${InstanceRole.PropName}=${InstanceRole.Migrator.name} first, then start the ${role.name} process again.")
+    }
   }
 
   def schemifyAll() = {
@@ -1207,28 +1276,5 @@ object ToSchemify extends MdcLoggable {
     code.chat.ChatEmailDigestState,
     code.chat.Reaction
   )
-
-  // start grpc server
-  // start grpc server (optional)
-  val grpcServerOpt: Option[ObpGrpcServer] =
-    if (APIUtil.getPropsAsBoolValue("grpc.server.enabled", false)) {
-      val server = new ObpGrpcServer(code.api.util.BlockingIoExecutionContext.ec)
-      server.start()
-      Some(server)
-    } else None
-
-  // Single ORDERED shutdown hook (replaces the former two CONCURRENT hooks: the DB/Redis
-  // close that used to sit earlier in boot, and the gRPC stop here). JVM runs every
-  // addShutdownHook thread concurrently with no ordering guarantee, so the old pair could
-  // race: gRPC might still be serving an in-flight request that touches the DB while the
-  // connection pool is being closed. Here we stop gRPC FIRST (drains in-flight requests),
-  // THEN close DB + Redis. Each step is guarded so one failure doesn't skip the rest.
-  Runtime.getRuntime.addShutdownHook(new Thread(() => {
-    grpcServerOpt.foreach { s =>
-      try s.stop() catch { case e: Throwable => logger.warn("gRPC server.stop() failed during shutdown", e) }
-    }
-    try APIUtil.vendor.closeAllConnections_!() catch { case e: Throwable => logger.warn("DB closeAllConnections_!() failed during shutdown", e) }
-    try Redis.jedisPoolDestroy catch { case e: Throwable => logger.warn("Redis jedisPoolDestroy failed during shutdown", e) }
-  }))
 
 }

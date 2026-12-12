@@ -72,6 +72,20 @@ class AssetLookupTest extends ServerSetup with RestoresSeededAssetRegistry {
       Helper.convertToSmallestCurrencyUnits(BigDecimal("1.2345"), "TOKENAB") shouldBe 12345L
     }
 
+    Scenario("An asset another process added is seen once this process's copy is too old") {
+      seedRegistry()
+      val readAt = System.currentTimeMillis()
+      AssetLookup.registeredCodesAt(readAt) should contain("EUR")
+
+      When("a row is added without this process knowing")
+      Asset.create.AssetCode("TOKENCD").AssetType(AssetTypes.DEPOSIT_TOKEN).Name("Token CD").DecimalPlaces(4)
+        .Status(AssetStatuses.ACTIVE).CreatedByUserId("user-1").saveMe()
+
+      Then("it is missing while the copy is still used, and there when the copy is too old")
+      AssetLookup.registeredCodesAt(readAt + AssetLookup.MaxAgeMillis - 1) should not contain "TOKENCD"
+      AssetLookup.registeredCodesAt(readAt + AssetLookup.MaxAgeMillis) should contain("TOKENCD")
+    }
+
     Scenario("With the registry empty, the built-in answers are used") {
       Asset.bulkDelete_!!()
       AssetLookup.invalidate()
