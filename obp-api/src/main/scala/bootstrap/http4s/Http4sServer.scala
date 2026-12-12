@@ -42,9 +42,9 @@ object Http4sServer extends IOApp with MdcLoggable {
   // again: threads started before the failure would otherwise keep it alive, doing nothing.
   try new bootstrap.liftweb.Boot().boot
   catch {
-    case e: Throwable if InstanceRole.current != InstanceRole.All =>
+    case e: Throwable if InstanceRole.endsWhenBootFails =>
       // Not the logger: its thread would wait for this object, which is still being created here.
-      System.err.println(s"Boot failed, so this ${InstanceRole.current.name} process ends.")
+      System.err.println("Boot failed, so this process ends.")
       e.printStackTrace()
       sys.exit(1)
   }

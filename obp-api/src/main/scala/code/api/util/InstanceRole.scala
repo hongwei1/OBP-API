@@ -74,4 +74,11 @@ object InstanceRole {
     case Full(value) => parse(value).fold(problem => throw new IllegalArgumentException(problem), identity)
     case _ => All
   }
+
+  /** Whether this process has to end when it cannot boot, so that the platform it runs on starts it again. */
+  def endsWhenBootFails: Boolean = endsWhenBootFails(APIUtil.getPropsValue(PropName).toOption)
+
+  /** Reads the prop, not `current`: a misspelt role is itself a reason why the boot fails. */
+  private[util] def endsWhenBootFails(configured: Option[String]): Boolean =
+    !configured.forall(parse(_) == Right(All))
 }

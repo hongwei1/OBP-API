@@ -42,6 +42,8 @@ a process that started too early recovers once the migrator is done.
 
 Set `migration_scripts.enabled=true` and `migration_scripts.execute_all=true` on the `migrator`, or list the
 scripts to run. The other processes ignore those props.
+The `migrator` also creates the first admin user, so give it `super_admin_username`,
+`super_admin_inital_password` and `super_admin_email`. Give `super_admin_user_ids` to every process.
 
 ## What does not work across several `web` processes
 

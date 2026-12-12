@@ -64,6 +64,13 @@ class InstanceRoleTest extends AnyFlatSpec with Matchers {
     InstanceRole.values.foreach(role => problem should include(role.name))
   }
 
+  "A process that cannot boot" should "end when it has its own role, or a role that does not exist" in {
+    InstanceRole.endsWhenBootFails(None) shouldBe false
+    InstanceRole.endsWhenBootFails(Some("all")) shouldBe false
+    InstanceRole.endsWhenBootFails(Some("worker")) shouldBe true
+    InstanceRole.endsWhenBootFails(Some("wroker")) shouldBe true
+  }
+
   "ProbeApp" should "answer the liveness probe and no API request" in {
     def statusOf(path: String): Status =
       ProbeApp.httpApp.run(Request[IO](Method.GET, Uri.unsafeFromString(path))).map(_.status).unsafeRunSync()
