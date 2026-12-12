@@ -27,7 +27,8 @@ TESOBE (http://www.tesobe.com/)
 
 package code.scheduler
 
-import code.api.berlin.group.ConstantsBG
+import code.api.util.BerlinGroupVocabulary
+import code.api.util.Consent.currentDate
 import code.api.util.{APIUtil, Consent}
 import code.consent.{ConsentStatus, MappedConsent}
 import code.util.Helper.MdcLoggable
@@ -35,16 +36,11 @@ import com.openbankproject.commons.util.{ApiStandards, ApiVersion}
 import net.liftweb.common.Full
 import net.liftweb.mapper.{By, By_<}
 
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import scala.util.{Failure, Success, Try}
 
 
 object ConsentScheduler extends MdcLoggable {
-  // SimpleDateFormat is not thread-safe; build a fresh instance per call (low frequency).
-  def currentDate: String = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss", Locale.ENGLISH).format(new Date())
-
   // Starts multiple scheduled tasks with different intervals.
   // All tasks are enabled by default. Set the interval prop to 0 to disable a task.
   // Default intervals use prime-ish offsets (599, 597, 595) to avoid tasks firing at the same time
@@ -108,7 +104,7 @@ object ConsentScheduler extends MdcLoggable {
 
       val outdatedConsents = MappedConsent.findAll(
         By(MappedConsent.mStatus, ConsentStatus.received.toString),
-        By(MappedConsent.mApiStandard, ConstantsBG.berlinGroupVersion1.apiStandard),
+        By(MappedConsent.mApiStandard, BerlinGroupVocabulary.berlinGroupVersion1.apiStandard),
         By_<(MappedConsent.updatedAt, SchedulerUtil.someSecondsAgo(seconds))
       )
 
@@ -146,13 +142,13 @@ object ConsentScheduler extends MdcLoggable {
 
       val expiredConsentsLowerCase: List[MappedConsent] = MappedConsent.findAll(
         By(MappedConsent.mStatus, ConsentStatus.valid.toString),
-        By(MappedConsent.mApiStandard, ConstantsBG.berlinGroupVersion1.apiStandard),
+        By(MappedConsent.mApiStandard, BerlinGroupVocabulary.berlinGroupVersion1.apiStandard),
         By_<(MappedConsent.mValidUntil, new Date())
       )
 
       val expiredConsentsUpperCase: List[MappedConsent] = MappedConsent.findAll(
         By(MappedConsent.mStatus, ConsentStatus.valid.toString.toUpperCase()), // Handle uppercase as well; should appear only during the transition period
-        By(MappedConsent.mApiStandard, ConstantsBG.berlinGroupVersion1.apiStandard),
+        By(MappedConsent.mApiStandard, BerlinGroupVocabulary.berlinGroupVersion1.apiStandard),
         By_<(MappedConsent.mValidUntil, new Date())
       )
 
