@@ -46,7 +46,6 @@ import java.util.Date
 import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.Future
 import scala.language.postfixOps
-import scala.reflect.runtime.universe._
 
 // The message examples (the xDoc defs) come from CommonConnectorMessageDocs
 trait GrpcConnector_vFeb2026 extends Connector with CommonConnectorMessageDocs with MdcLoggable {
@@ -747,6 +746,15 @@ trait GrpcConnector_vFeb2026 extends Connector with CommonConnectorMessageDocs w
         val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, transactionId)
         val response: Future[Box[InBound]] = sendRequest[InBound]("obp_cancel_payment_v400", req, callContext)
         response.map(convertToTuple[CancelPayment](callContext))
+  }
+
+  messageDocs += confirmPaymentCancellationDoc
+
+  override def confirmPaymentCancellation(transactionRequestId: TransactionRequestId, transactionId: TransactionId, challengeId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+        import com.openbankproject.commons.dto.{InBoundConfirmPaymentCancellation => InBound, OutBoundConfirmPaymentCancellation => OutBound}
+        val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, transactionRequestId, transactionId, challengeId)
+        val response: Future[Box[InBound]] = sendRequest[InBound]("obp_confirm_payment_cancellation", req, callContext)
+        response.map(convertToTuple[Boolean](callContext))
   }
 
   messageDocs += getTransactionRequestTypeChargesDoc
@@ -1526,7 +1534,7 @@ trait GrpcConnector_vFeb2026 extends Connector with CommonConnectorMessageDocs w
     result
   }
 
-  private[this] def sendRequest[T <: InBoundTrait[_]: TypeTag : Manifest](process: String, outBound: TopicTrait, callContext: Option[CallContext]): Future[Box[T]] = {
+  private[this] def sendRequest[T <: InBoundTrait[_]: Manifest](process: String, outBound: TopicTrait, callContext: Option[CallContext]): Future[Box[T]] = {
     //transfer accountId to accountReference and customerId to customerReference in outBound
     Helper.convertToReference(outBound)
     GrpcUtils
