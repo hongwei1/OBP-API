@@ -88,6 +88,7 @@
     <!-- Domain services: each is its own process with its own database. They depend on
          obp-commons only. See docs/architecture/DOMAIN_SERVICES.md. -->
     <module>obp-service-kit</module>
+    <module>obp-atms</module>
   </modules>
 
   <!--
