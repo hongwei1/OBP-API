@@ -90,6 +90,7 @@
     <module>obp-service-kit</module>
     <module>obp-atms</module>
     <module>obp-kyc</module>
+    <module>obp-meetings</module>
   </modules>
 
   <!--
