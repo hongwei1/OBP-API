@@ -1450,6 +1450,9 @@ featured_apis=elasticSearchWarehouseV300
 # rabbitmq_connector.password=obp
 # rabbitmq_connector.virtual_host=/
 # rabbitmq_connector.request_queue=obp_rpc_queue
+# A Method Routing can send a method to another queue: give it the parameter "queue" with the
+# name of that queue. So the methods of one domain can go to the service that owns the domain.
+# A method without that parameter uses the queue above.
 # rabbitmq_connector.response_queue_prefix=obp_reply_queue
 # -- RabbitMQ Adapter --------------------------------------------
 #rabbitmq.adapter.enabled=false

@@ -80,6 +80,27 @@ class ResponseCallback(val rabbitCorrelationId: String, channel: Channel) extend
 }
 
 /**
+ * Chooses the queue a request goes to.
+ *
+ * A Method Routing can name the queue in its parameter `queue`. So the methods of one domain
+ * can go to the service that owns that domain, each service with a queue of its own. Without
+ * the parameter the request goes to the queue of the prop rabbitmq_connector.request_queue.
+ *
+ * It is outside `object RabbitMQUtils` for the same reason as ResponseCallback: a test can use
+ * it without the mandatory rabbitmq_connector.* props.
+ */
+object RabbitMQRequestQueue {
+  val RoutingParameter = "queue"
+
+  def of(methodRouting: Box[code.methodrouting.MethodRoutingT], defaultQueue: String): String =
+    methodRouting.toOption
+      .flatMap(_.parameters.find(_.key == RoutingParameter))
+      .map(_.value.trim)
+      .filter(_.nonEmpty)
+      .getOrElse(defaultQueue)
+}
+
+/**
  * RabbitMQ utils.
  * The reason of extract this util: if not call RabbitMQ connector method, the db connection of RabbitMQ will not be initialized.
  */
@@ -126,6 +147,8 @@ object RabbitMQUtils extends MdcLoggable{
   def sendRequestUndGetResponseFromRabbitMQ[T: Manifest](messageId: String, outBound: TopicTrait): Future[Box[T]] = {
 
     val rabbitRequestJsonString: String = write(outBound) // convert OutBound to json string
+    // Read on the caller's thread: the Method Routing of this call is a thread local.
+    val requestQueue: String = RabbitMQRequestQueue.of(code.bankconnectors.MethodRoutingHolder.methodRouting, RPC_QUEUE_NAME)
 
     var connectionOpt: Option[com.rabbitmq.client.Connection] = None
 
@@ -137,7 +160,7 @@ object RabbitMQUtils extends MdcLoggable{
         val queueExists = try {
           val tempChannel = connection.createChannel()
           try {
-            tempChannel.queueDeclarePassive(RPC_QUEUE_NAME)
+            tempChannel.queueDeclarePassive(requestQueue)
             true
           } finally {
             if (tempChannel.isOpen) tempChannel.close()
@@ -150,7 +173,7 @@ object RabbitMQUtils extends MdcLoggable{
         // Only declare queue if it doesn't already exist (avoids argument conflicts with external adapters)
         if (!queueExists) {
           channel.queueDeclare(
-            RPC_QUEUE_NAME,  // Queue name
+            requestQueue,    // Queue name
             true,            // durable: non-persis, here set durable = true
             false,           // exclusive: non-excl4, here set exclusive = false
             false,           // autoDelete: delete, here set autoDelete = false
@@ -167,7 +190,7 @@ object RabbitMQUtils extends MdcLoggable{
         ).getQueue
 
         logger.debug(s"${RabbitMQConnector_vOct2024.toString} outBoundJson: $messageId = $rabbitRequestJsonString")
-        logger.info(s"[RabbitMQ] Sending message to queue: $RPC_QUEUE_NAME, messageId: $messageId, replyTo: $replyQueueName")
+        logger.info(s"[RabbitMQ] Sending message to queue: $requestQueue, messageId: $messageId, replyTo: $replyQueueName")
         
         val rabbitMQCorrelationId = UUID.randomUUID().toString
         val rabbitMQProps = new BasicProperties.Builder()
@@ -176,7 +199,7 @@ object RabbitMQUtils extends MdcLoggable{
           .correlationId(rabbitMQCorrelationId)
           .replyTo(replyQueueName)
           .build()
-        channel.basicPublish("", RPC_QUEUE_NAME, rabbitMQProps, rabbitRequestJsonString.getBytes("UTF-8"))
+        channel.basicPublish("", requestQueue, rabbitMQProps, rabbitRequestJsonString.getBytes("UTF-8"))
         logger.info(s"[RabbitMQ] Message published, correlationId: $rabbitMQCorrelationId, waiting for response on: $replyQueueName")
 
         val responseCallback = new ResponseCallback(rabbitMQCorrelationId, channel)
