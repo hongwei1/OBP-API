@@ -1442,6 +1442,74 @@ trait RabbitMQConnector_vOct2024 extends Connector with CommonConnectorMessageDo
 // ---------- created on 2025-06-10T12:05:04Z
 //---------------- dynamic end ---------------------please don't modify this line
 
+  // ATM and branch writes. They are written by hand, below the generated part, in the same form the
+  // generator gives. So a service that owns ATMs and branches can take the writes as well as the
+  // reads. If the connector is generated again and these methods appear above, delete them here.
+
+  override def createOrUpdateBranch(branch: BranchT, callContext: Option[CallContext]): OBPReturnType[Box[BranchT]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateOrUpdateBranch => InBound, OutBoundCreateOrUpdateBranch => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, branch)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_or_update_branch", req, callContext)
+    response.map(convertToTuple[BranchTCommons](callContext))
+  }
+
+  override def createOrUpdateAtm(atm: AtmT, callContext: Option[CallContext]): OBPReturnType[Box[AtmT]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateOrUpdateAtm => InBound, OutBoundCreateOrUpdateAtm => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, atm)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_or_update_atm", req, callContext)
+    response.map(convertToTuple[AtmTCommons](callContext))
+  }
+
+  override def deleteAtm(atm: AtmT, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteAtm => InBound, OutBoundDeleteAtm => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, atm)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_atm", req, callContext)
+    response.map(convertToTuple[Boolean](callContext))
+  }
+
+  override def updateAtmSupportedLanguages(bankId: BankId, atmId: AtmId, supportedLanguages: List[String], callContext: Option[CallContext]): Future[Box[(AtmT, Option[CallContext])]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateAtmSupportedLanguages => InBound, OutBoundUpdateAtmSupportedLanguages => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, atmId, supportedLanguages)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_atm_supported_languages", req, callContext)
+    response.map(convertToTuple[AtmTCommons](callContext))
+  }
+
+  override def updateAtmSupportedCurrencies(bankId: BankId, atmId: AtmId, supportedCurrencies: List[String], callContext: Option[CallContext]): Future[Box[(AtmT, Option[CallContext])]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateAtmSupportedCurrencies => InBound, OutBoundUpdateAtmSupportedCurrencies => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, atmId, supportedCurrencies)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_atm_supported_currencies", req, callContext)
+    response.map(convertToTuple[AtmTCommons](callContext))
+  }
+
+  override def updateAtmAccessibilityFeatures(bankId: BankId, atmId: AtmId, accessibilityFeatures: List[String], callContext: Option[CallContext]): Future[Box[(AtmT, Option[CallContext])]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateAtmAccessibilityFeatures => InBound, OutBoundUpdateAtmAccessibilityFeatures => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, atmId, accessibilityFeatures)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_atm_accessibility_features", req, callContext)
+    response.map(convertToTuple[AtmTCommons](callContext))
+  }
+
+  override def updateAtmServices(bankId: BankId, atmId: AtmId, supportedCurrencies: List[String], callContext: Option[CallContext]): Future[Box[(AtmT, Option[CallContext])]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateAtmServices => InBound, OutBoundUpdateAtmServices => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, atmId, supportedCurrencies)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_atm_services", req, callContext)
+    response.map(convertToTuple[AtmTCommons](callContext))
+  }
+
+  override def updateAtmNotes(bankId: BankId, atmId: AtmId, notes: List[String], callContext: Option[CallContext]): Future[Box[(AtmT, Option[CallContext])]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateAtmNotes => InBound, OutBoundUpdateAtmNotes => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, atmId, notes)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_atm_notes", req, callContext)
+    response.map(convertToTuple[AtmTCommons](callContext))
+  }
+
+  override def updateAtmLocationCategories(bankId: BankId, atmId: AtmId, locationCategories: List[String], callContext: Option[CallContext]): Future[Box[(AtmT, Option[CallContext])]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateAtmLocationCategories => InBound, OutBoundUpdateAtmLocationCategories => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, atmId, locationCategories)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_atm_location_categories", req, callContext)
+    response.map(convertToTuple[AtmTCommons](callContext))
+  }
+
+
   // ─── Open Corridor Interface C messages (OBP-API → Bank Node) ──────────────
   //
   // These two MessageDocs LOCK the Open Corridor wire format. The consuming side
