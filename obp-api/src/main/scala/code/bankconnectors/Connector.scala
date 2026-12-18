@@ -118,7 +118,8 @@ object Connector extends SimpleInjector {
 
   }
 
-  def extractAdapterResponse[T: Manifest](responseJson: String, inBoundMapping: Box[JObject]): Box[T] = {
+  /** Reads an adapter's answer. `messageName` says in an error which procedure or message gave it. */
+  def extractAdapterResponse[T: Manifest](responseJson: String, inBoundMapping: Box[JObject], messageName: String): Box[T] = {
     val clazz = manifest[T].runtimeClass
     val boxJValue: Box[Box[JValue]] = tryo {
       val jValue = inBoundMapping match {
@@ -135,9 +136,18 @@ object Connector extends SimpleInjector {
 
     boxJValue match {
       case Full(Full(jValue)) =>
+        // a problem in describing the answer must not stop it from being read
+        lazy val deviations = tryo(AdapterAnswerShape.deviations[T](jValue)).getOrElse(Nil)
+        if (APIUtil.getPropsAsBoolValue("connector.log_answer_deviations", false) && deviations.nonEmpty)
+          AdapterAnswerShape.warn(messageName, deviations)
         tryo {
           jValue.extract[T](CustomJsonFormats.nullTolerateFormats, manifest[T])
-        } ~> APIFailureNewStyle(s"INTERNAL-$InvalidJsonFormat The Json body should be the ${clazz.getName} ", 400)
+        } match {
+          case read: Full[T] => read
+          case failure =>
+            val details = if (deviations.isEmpty) "" else s"$messageName: ${AdapterAnswerShape.describe(deviations)}"
+            failure ~> APIFailureNewStyle(s"INTERNAL-$InvalidJsonFormat The Json body should be the ${clazz.getName} $details", 400)
+        }
 
       case Full(failure) => failure.asInstanceOf[Box[T]]
       case empty: EmptyBox => empty
@@ -258,7 +268,8 @@ trait Connector extends MdcLoggable {
 
   protected def convertToTuple[T](callContext: Option[CallContext])(inbound: Box[InBoundTrait[T]]): (Box[T], Option[CallContext]) = {
     val boxedResult = inbound match {
-      case Full(in) if (in.status.hasNoError) => Full(in.data)
+      // an adapter can answer `"data": null` without an error: nothing was found
+      case Full(in) if (in.status.hasNoError) => Box !! in.data
       case Full(inbound) if (inbound.status.hasError) => {
         val errorMessage = s"CoreBank - Status.errorCode: ${inbound.status.errorCode}. Error.details:" + inbound.status.backendMessages
         val errorCode: Int = try {
@@ -268,7 +279,7 @@ trait Connector extends MdcLoggable {
         }
         ParamFailure(errorMessage, Empty, Empty, APIFailure(errorMessage, errorCode))
       }
-      case failureOrEmpty: Failure => failureOrEmpty
+      case failureOrEmpty: EmptyBox => failureOrEmpty
     }
 
     (boxedResult, callContext)
@@ -1055,7 +1066,10 @@ trait Connector extends MdcLoggable {
    *
    * cancelPaymentV400 only says whether a payment can be cancelled and whether the PSU has to authorise that.
    * When they have to, this is called once the authorisation is finalised, with the challenge that authorised it.
-   * Full(true) means the payment is cancelled at the bank; anything else leaves it as it was.
+   * Full(true) means the payment is cancelled at the bank; Full(false) or a Failure means the bank refused and the
+   * payment is left as it was. A Failure that says no answer came (a timeout, a 5xx, an answer that cannot be read)
+   * or a failed Future means it is not known whether the bank cancelled. It can be called again for the same payment when an earlier answer was lost, so a
+   * payment the bank has cancelled already is answered with Full(true) too.
    */
   def confirmPaymentCancellation(transactionRequestId: TransactionRequestId,
                                  transactionId: TransactionId,

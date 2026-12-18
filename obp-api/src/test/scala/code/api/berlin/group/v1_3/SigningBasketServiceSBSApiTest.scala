@@ -770,7 +770,7 @@ class SigningBasketServiceSBSApiTest extends BerlinGroupConsentFixtures {
       import scala.concurrent.ExecutionContext.Implicits.global
       (1 to 5).foreach { round =>
         val started = startedBasket()
-        val answers = (1 to 2).map(_ => Future(answerAuthorisation(started.basketId, started.authorisationId)))
+        val answers = (1 to 2).map(_ => Future(scala.concurrent.blocking(answerAuthorisation(started.basketId, started.authorisationId))))
         val codes = Await.result(Future.sequence(answers), 60.seconds).map(_.code).sorted
         withClue(s"round $round: ") {
           codes should equal(List(200, 409))
@@ -831,6 +831,39 @@ class SigningBasketServiceSBSApiTest extends BerlinGroupConsentFixtures {
       storedBasketStatus(started.basketId) should equal(Some("ACTC"))
     }
 
+    Scenario("a basket waits for a payment another request is changing before it books any payment", BerlinGroupV1_3, SBS, updateSigningBasketPsuData) {
+      val ibanFrom = ibanAccounts.head
+      val started = startedBasket(paymentCount = 2)
+      // Another request holds the second payment and then needs the account both payments are made from, as
+      // an answer to that payment's own authorisation does. If the basket had booked the first payment
+      // already, it would hold the account and wait for the payment, and the two requests would be deadlocked.
+      val other = code.api.util.APIUtil.vendor.HikariDatasource.ds.getConnection()
+      def update(sql: String, id: String): Int = {
+        val statement = other.prepareStatement(sql)
+        try { statement.setString(1, id); statement.executeUpdate() } finally statement.close()
+      }
+      import scala.concurrent.ExecutionContext.Implicits.global
+      val answered = try {
+        other.setAutoCommit(false)
+        update("UPDATE mappedtransactionrequest SET mstatus = mstatus WHERE mtransactionrequestid = ?", started.paymentIds.last) should equal(1)
+        val answering = scala.concurrent.Future(scala.concurrent.blocking(answerAuthorisation(started.basketId, started.authorisationId)))
+        // Long enough for the basket to have reached its payments, short of H2's lock timeout.
+        Thread.sleep(700)
+        withClue("the basket holds the account while it waits for a payment: ") {
+          scala.util.Try(update("UPDATE mappedbankaccount SET accountlabel = accountlabel WHERE theaccountid = ?",
+            ibanFrom.accountId.value)).map(_ > 0) should equal(scala.util.Success(true))
+        }
+        other.commit()
+        scala.concurrent.Await.result(answering, scala.concurrent.duration.Duration(60, "s"))
+      } finally {
+        other.rollback()
+        other.close()
+      }
+      answered.code should equal(200)
+      started.paymentIds.foreach(storedPaymentStatus(_) should equal("COMPLETED"))
+      storedBasketStatus(started.basketId) should equal(Some("ACTC"))
+    }
+
     Scenario("S4: a payment that cannot be booked leaves the basket RCVD, the earlier payment booked, and says so", BerlinGroupV1_3, SBS, updateSigningBasketPsuData) {
       enableBasketAuthorisation()
       val ibanFrom = ibanAccounts.head
@@ -885,8 +918,8 @@ class SigningBasketServiceSBSApiTest extends BerlinGroupConsentFixtures {
       import scala.concurrent.ExecutionContext.Implicits.global
       (1 to 5).foreach { round =>
         val started = startedBasket()
-        val put = Future(answerAuthorisation(started.basketId, started.authorisationId))
-        val delete = Future(makeDeleteRequest(basketUrl(started.basketId).DELETE <@ (user1)))
+        val put = Future(scala.concurrent.blocking(answerAuthorisation(started.basketId, started.authorisationId)))
+        val delete = Future(scala.concurrent.blocking(makeDeleteRequest(basketUrl(started.basketId).DELETE <@ (user1))))
         val (putResponse, deleteResponse) = (Await.result(put, 60.seconds), Await.result(delete, 60.seconds))
         withClue(s"round $round (put ${putResponse.code}, delete ${deleteResponse.code}): ") {
           (putResponse.code == 200 && deleteResponse.code == 204) should be(false)

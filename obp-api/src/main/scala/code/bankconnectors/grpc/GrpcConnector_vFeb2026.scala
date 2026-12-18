@@ -1537,10 +1537,15 @@ trait GrpcConnector_vFeb2026 extends Connector with CommonConnectorMessageDocs w
   private[this] def sendRequest[T <: InBoundTrait[_]: Manifest](process: String, outBound: TopicTrait, callContext: Option[CallContext]): Future[Box[T]] = {
     //transfer accountId to accountReference and customerId to customerReference in outBound
     Helper.convertToReference(outBound)
-    GrpcUtils
-      .sendRequest[T](process, outBound)
+    // The answer comes in on a thread of the client's own. keepThreadLocals brings the request's values back for the
+    // work that follows, so that work stays on the request's database connection.
+    com.openbankproject.commons.ExecutionContext.keepThreadLocals(GrpcUtils.sendRequest[T](process, outBound))
       .map(Helper.convertToId(_))
       .recoverWith {
+        // The adapter says it does not have this call, so the core banking system was never asked.
+        case e: io.grpc.StatusRuntimeException if e.getStatus.getCode == io.grpc.Status.Code.UNIMPLEMENTED =>
+          logger.error(s"$AdapterFunctionNotImplemented $process", e)
+          Future(Failure(s"$AdapterFunctionNotImplemented $process"))
         case e: Exception => Future(Failure(ErrorUtil.adapterUnknownError(e)))
       }
   }
