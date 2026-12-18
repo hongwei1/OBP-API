@@ -89,6 +89,7 @@
          obp-commons only. See docs/architecture/DOMAIN_SERVICES.md. -->
     <module>obp-service-kit</module>
     <module>obp-atms</module>
+    <module>obp-kyc</module>
   </modules>
 
   <!--
