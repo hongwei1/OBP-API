@@ -109,7 +109,7 @@ object Http4s140 {
           for {
             ucls <- Future { UserCustomerLink.userCustomerLink.vend.getUserCustomerLinksByUserId(user.userId) }
             matchingUcl <- Future {
-              ucls.find(x => CustomerX.customerProvider.vend.getBankIdByCustomerId(x.customerId) == bank.bankId.value)
+              ucls.find(x => code.customer.CustomerLookup.bankIdOf(x.customerId).toOption.contains(bank.bankId.value))
                 .getOrElse(throw new RuntimeException(UserCustomerLinksNotFoundForUser))
             }
             (customer, _) <- NewStyle.function.getCustomerByCustomerId(matchingUcl.customerId, Some(cc))
@@ -436,9 +436,8 @@ object Http4s140 {
             ) {
               APIUtil.hasAllEntitlements(bank.bankId.value, user.userId, canCreateCustomer :: canCreateUserCustomerLink :: Nil)
             }
-            _ <- code.util.Helper.booleanToFuture(CustomerNumberAlreadyExists, cc = Some(cc)) {
-              CustomerX.customerProvider.vend.checkCustomerNumberAvailable(bank.bankId, body.customer_number)
-            }
+            (available, _) <- Connector.connector.vend.checkCustomerNumberAvailable(bank.bankId, body.customer_number, Some(cc))
+            _ <- code.util.Helper.booleanToFuture(CustomerNumberAlreadyExists, cc = Some(cc)) { available.openOr(false) }
             userId = if (body.user_id.nonEmpty) body.user_id else user.userId
             (customerUser, _) <- NewStyle.function.findByUserId(userId, Some(cc))
             // An explicit user_id must name an original user: a Customer is linked to a human,
@@ -449,29 +448,28 @@ object Http4s140 {
               failCode = 400, cc = Some(cc)) {
               body.user_id.isEmpty || !customerUser.isConsentUser
             }
-            customer <- Future {
-              CustomerX.customerProvider.vend.addCustomer(
-                bankId                   = bank.bankId,
-                number                   = body.customer_number,
-                legalName                = body.legal_name,
-                mobileNumber             = body.mobile_phone_number,
-                email                    = body.email,
-                faceImage                = CustomerFaceImage(body.face_image.date, body.face_image.url),
-                dateOfBirth              = body.date_of_birth,
-                relationshipStatus       = body.relationship_status,
-                dependents               = body.dependants,
-                dobOfDependents          = body.dob_of_dependants,
-                highestEducationAttained = body.highest_education_attained,
-                employmentStatus         = body.employment_status,
-                kycStatus                = body.kyc_status,
-                lastOkDate               = body.last_ok_date,
-                creditRating             = None,
-                creditLimit              = None,
-                title                    = body.title,
-                branchId                 = body.branchId,
-                nameSuffix               = body.nameSuffix
-              ).getOrElse(throw new RuntimeException("Could not create customer"))
-            }
+            (created, _) <- Connector.connector.vend.createCustomerC2(
+              bankId                   = bank.bankId,
+              legalName                = body.legal_name,
+              customerNumber           = body.customer_number,
+              mobileNumber             = body.mobile_phone_number,
+              email                    = body.email,
+              faceImage                = CustomerFaceImage(body.face_image.date, body.face_image.url),
+              dateOfBirth              = body.date_of_birth,
+              relationshipStatus       = body.relationship_status,
+              dependents               = body.dependants,
+              dobOfDependents          = body.dob_of_dependants,
+              highestEducationAttained = body.highest_education_attained,
+              employmentStatus         = body.employment_status,
+              kycStatus                = body.kyc_status,
+              lastOkDate               = body.last_ok_date,
+              creditRating             = None,
+              creditLimit              = None,
+              title                    = body.title,
+              branchId                 = body.branchId,
+              nameSuffix               = body.nameSuffix,
+              callContext              = Some(cc))
+            customer = created.getOrElse(throw new RuntimeException("Could not create customer"))
             _ <- Future {
               UserCustomerLink.userCustomerLink.vend
                 .createUserCustomerLink(userId, customer.customerId, DateWithMsExampleObject, true)

@@ -8651,7 +8651,7 @@ object Http4s400 {
               .getUserCustomerLinksByUserId(userId, Some(cc))
             // only links to customers of the bank in the path
             bankCustomerIds <- Future {
-              code.customer.CustomerX.customerProvider.vend.getCustomersByUserId(userId)
+              code.customer.CustomerLookup.byUserId(userId)
                 .filter(_.bankId == bank.bankId.value).map(_.customerId).toSet
             }
           } yield code.api.v2_0_0.JSONFactory200.createUserCustomerLinkJSONs(

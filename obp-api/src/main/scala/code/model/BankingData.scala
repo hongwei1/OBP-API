@@ -199,7 +199,7 @@ case class BankAccountExtended(val bankAccount: BankAccount) extends MdcLoggable
   final def customerOwners: Set[Customer] = {
     val customerList = for{
       accountHolder <- (AccountHolders.accountHolders.vend.getAccountHolders(bankId, accountId).toList)
-      customers <- CustomerX.customerProvider.vend.getCustomersByUserId(accountHolder.userId)
+      customers <- code.customer.CustomerLookup.byUserId(accountHolder.userId)
     } yield {
       customers
     }

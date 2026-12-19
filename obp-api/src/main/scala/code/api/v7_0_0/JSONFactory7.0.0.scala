@@ -1776,7 +1776,7 @@ object JSONFactory700 extends MdcLoggable with code.api.util.CustomJsonFormats {
           callContext
         ).map {
           case (Full(link :: _), cc) =>
-            CustomerX.customerProvider.vend.getCustomerByCustomerId(link.customerId) match {
+            code.customer.CustomerLookup.byId(link.customerId) match {
               case Full(customer) =>
                 (Some(TransactionRequestOriginatorJsonV700(
                   name = customer.legalName,

@@ -2409,7 +2409,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
   def getCustomers(ids: List[String]): List[Customer] = {
     val customers = {
       for {id <- ids
-           c = CustomerX.customerProvider.vend.getCustomerByCustomerId(id)
+           c = code.customer.CustomerLookup.byId(id)
            u <- c
            } yield {
         u
@@ -4304,7 +4304,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
     for{
       holder <- AccountHolders.accountHolders.vend.getAccountHolders(bankId, accountId).toList
       userCustomerLink <- UserCustomerLink.userCustomerLink.vend.getUserCustomerLinksByUserId(holder.userId)
-      customer <- CustomerX.customerProvider.vend.getCustomerByCustomerId(userCustomerLink.customerId)
+      customer <- code.customer.CustomerLookup.byId(userCustomerLink.customerId)
     } yield {
       (customer.legalName, customer.mobileNumber)
     }
@@ -4319,7 +4319,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
   def getPhoneNumbersByUserId(userId: String): List[(String, String)] = {
     for{
       userCustomerLink <- UserCustomerLink.userCustomerLink.vend.getUserCustomerLinksByUserId(userId)
-      customer <- CustomerX.customerProvider.vend.getCustomerByCustomerId(userCustomerLink.customerId)
+      customer <- code.customer.CustomerLookup.byId(userCustomerLink.customerId)
     } yield {
       (customer.legalName, customer.mobileNumber)
     }
@@ -4332,7 +4332,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
   def getEmailsByUserId(userId: String): List[(String, String)] = {
     for{
       userCustomerLink <- UserCustomerLink.userCustomerLink.vend.getUserCustomerLinksByUserId(userId)
-      customer <- CustomerX.customerProvider.vend.getCustomerByCustomerId(userCustomerLink.customerId)
+      customer <- code.customer.CustomerLookup.byId(userCustomerLink.customerId)
     } yield {
       (customer.legalName, customer.email)
     }

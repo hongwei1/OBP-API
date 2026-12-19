@@ -126,7 +126,7 @@ object Http4s700CustomerEmails {
             reference.forall(_.length <= MaxReferenceLength)
           }
           // A Customer of another bank is not found here: the space only emails its own Customers.
-          customer <- Future(CustomerX.customerProvider.vend.getCustomerByCustomerId(customerId).filter(_.bankId == bankIdInUrl))
+          customer <- Future(code.customer.CustomerLookup.byId(customerId).filter(_.bankId == bankIdInUrl))
             .map(unboxFullOrFail(_, Some(cc), s"$CustomerNotFoundByCustomerId Current CUSTOMER_ID is $customerId", 404))
           address = Option(customer.email).map(_.trim).getOrElse("")
           _ <- Helper.booleanToFuture(CustomerHasNoEmail, 400, Some(cc))(plausibleAddress(address))
