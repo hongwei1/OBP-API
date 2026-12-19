@@ -1728,6 +1728,58 @@ trait RabbitMQConnector_vOct2024 extends Connector with CommonConnectorMessageDo
     case _ => callContext
   }
 
+
+  // Product writes and fees, written by hand like the ATM writes above, so that a service that owns
+  // products can take every product call.
+
+  override def createOrUpdateProduct(bankId: String, code: String, parentProductCode: Option[String], name: String, category: String,
+                                     family: String, superFamily: String, moreInfoUrl: String, termsAndConditionsUrl: String,
+                                     details: String, description: String, metaLicenceId: String, metaLicenceName: String,
+                                     callContext: Option[CallContext]): OBPReturnType[Box[Product]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateOrUpdateProduct => InBound, OutBoundCreateOrUpdateProduct => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, code, parentProductCode, name, category, family,
+      superFamily, moreInfoUrl, termsAndConditionsUrl, details, description, metaLicenceId, metaLicenceName)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_or_update_product", req, callContext)
+    response.map(convertToTuple[ProductCommons](callContext))
+  }
+
+  override def getProductTree(bankId: BankId, productCode: ProductCode, callContext: Option[CallContext]): OBPReturnType[Box[List[Product]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetProductTree => InBound, OutBoundGetProductTree => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, productCode)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_product_tree", req, callContext)
+    response.map(convertToTuple[List[ProductCommons]](callContext))
+  }
+
+  override def createOrUpdateProductFee(bankId: BankId, productCode: ProductCode, productFeeId: Option[String], name: String,
+                                        isActive: Boolean, moreInfo: String, currency: String, amount: BigDecimal, frequency: String,
+                                        `type`: String, callContext: Option[CallContext]): OBPReturnType[Box[ProductFeeTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateOrUpdateProductFee => InBound, OutBoundCreateOrUpdateProductFee => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, productCode, productFeeId, name, isActive, moreInfo,
+      currency, amount, frequency, `type`)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_or_update_product_fee", req, callContext)
+    response.map(convertToTuple[ProductFeeTraitCommons](callContext))
+  }
+
+  override def getProductFeesFromProvider(bankId: BankId, productCode: ProductCode, callContext: Option[CallContext]): OBPReturnType[Box[List[ProductFeeTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetProductFeesFromProvider => InBound, OutBoundGetProductFeesFromProvider => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, productCode)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_product_fees_from_provider", req, callContext)
+    response.map(convertToTuple[List[ProductFeeTraitCommons]](callContext))
+  }
+
+  override def getProductFeeById(productFeeId: String, callContext: Option[CallContext]): OBPReturnType[Box[ProductFeeTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetProductFeeById => InBound, OutBoundGetProductFeeById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, productFeeId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_product_fee_by_id", req, callContext)
+    response.map(convertToTuple[ProductFeeTraitCommons](callContext))
+  }
+
+  override def deleteProductFee(productFeeId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteProductFee => InBound, OutBoundDeleteProductFee => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, productFeeId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_product_fee", req, callContext)
+    response.map(convertToTuple[Boolean](callContext))
+  }
 }
 object RabbitMQConnector_vOct2024 extends RabbitMQConnector_vOct2024
 

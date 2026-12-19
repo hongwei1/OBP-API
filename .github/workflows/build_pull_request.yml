@@ -52,7 +52,7 @@ jobs:
           cache: maven
 
       - name: Test obp-service-kit, obp-atms, obp-kyc and obp-meetings
-        run: mvn -B install -pl obp-service-kit,obp-atms,obp-kyc,obp-meetings -am
+        run: mvn -B install -pl obp-service-kit,obp-atms,obp-kyc,obp-meetings,obp-products -am
 
   # --------------------------------------------------------------------------
   # Job 1: compile

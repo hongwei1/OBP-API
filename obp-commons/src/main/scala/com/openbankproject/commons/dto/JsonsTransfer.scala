@@ -1270,6 +1270,12 @@ case class OutBoundGetProduct(outboundAdapterCallContext: OutboundAdapterCallCon
 
 case class InBoundGetProduct(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: ProductCommons) extends InBoundTrait[ProductCommons]
 
+case class OutBoundCreateOrUpdateProduct(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: String, code: String,
+  parentProductCode: Option[String], name: String, category: String, family: String, superFamily: String, moreInfoUrl: String,
+  termsAndConditionsUrl: String, details: String, description: String, metaLicenceId: String, metaLicenceName: String) extends TopicTrait
+
+case class InBoundCreateOrUpdateProduct(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: ProductCommons) extends InBoundTrait[ProductCommons]
+
 case class OutBoundGetCurrentFxRate(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId, fromCurrencyCode: String, toCurrencyCode: String) extends TopicTrait
 
 case class InBoundGetCurrentFxRate(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: FXRateCommons) extends InBoundTrait[FXRateCommons]

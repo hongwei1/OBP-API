@@ -91,6 +91,7 @@
     <module>obp-atms</module>
     <module>obp-kyc</module>
     <module>obp-meetings</module>
+    <module>obp-products</module>
   </modules>
 
   <!--
