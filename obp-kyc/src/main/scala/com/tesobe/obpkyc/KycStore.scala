@@ -1,13 +1,13 @@
 package com.tesobe.obpkyc
 
 import com.openbankproject.commons.model._
-import com.tesobe.obpservicekit.Database
+import com.tesobe.obpservicekit.{Database, Refused}
 
 import java.sql.{PreparedStatement, ResultSet, Timestamp}
 import java.util.{Date, UUID}
 
 /** Thrown when an id is already used by another customer. The message is the one OBP-API uses. */
-class IdAlreadyUsed(message: String) extends RuntimeException(message)
+class IdAlreadyUsed(message: String) extends Refused(400, message)
 
 /**
   * Reads and writes the KYC tables. It behaves as the local store in OBP-API does

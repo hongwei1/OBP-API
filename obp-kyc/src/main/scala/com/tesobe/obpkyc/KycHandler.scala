@@ -2,12 +2,15 @@ package com.tesobe.obpkyc
 
 import com.openbankproject.commons.dto._
 import com.openbankproject.commons.model._
-import com.tesobe.obpservicekit.ConnectorHandler
+import com.tesobe.obpservicekit.{ConnectorHandler, Refused}
 import org.json4s._
 
 /**
   * The connector calls about KYC and tax residences. Each key is the name that
   * RabbitMQConnector_vOct2024 in OBP-API sends for the Connector method.
+  *
+  * The store throws Refused for an id another customer already uses. The client then sees the
+  * same error as with the local store of OBP-API.
   */
 class KycHandler(store: KycStore) extends ConnectorHandler("obp-kyc") {
 
@@ -36,17 +39,13 @@ class KycHandler(store: KycStore) extends ConnectorHandler("obp-kyc") {
     },
     "obp_create_or_update_kyc_document" -> { json =>
       val req = json.extract[OutBoundCreateOrUpdateKycDocument]
-      val cc = inbound(req.outboundAdapterCallContext)
-      try InBoundCreateOrUpdateKycDocument(cc, okStatus, store.saveDocument(KycDocumentCommons(req.bankId, req.customerId, req.id,
-        req.customerNumber, req.`type`, req.number, req.issueDate, req.issuePlace, req.expiryDate)))
-      catch { case e: IdAlreadyUsed => InBoundCreateOrUpdateKycDocument(cc, errorStatus("400", e.getMessage), null) }
+      InBoundCreateOrUpdateKycDocument(inbound(req.outboundAdapterCallContext), okStatus, store.saveDocument(KycDocumentCommons(
+        req.bankId, req.customerId, req.id, req.customerNumber, req.`type`, req.number, req.issueDate, req.issuePlace, req.expiryDate)))
     },
     "obp_create_or_update_kyc_media" -> { json =>
       val req = json.extract[OutBoundCreateOrUpdateKycMedia]
-      val cc = inbound(req.outboundAdapterCallContext)
-      try InBoundCreateOrUpdateKycMedia(cc, okStatus, store.saveMedia(KycMediaCommons(req.bankId, req.customerId, req.id,
-        req.customerNumber, req.`type`, req.url, req.date, req.relatesToKycDocumentId, req.relatesToKycCheckId)))
-      catch { case e: IdAlreadyUsed => InBoundCreateOrUpdateKycMedia(cc, errorStatus("400", e.getMessage), null) }
+      InBoundCreateOrUpdateKycMedia(inbound(req.outboundAdapterCallContext), okStatus, store.saveMedia(KycMediaCommons(
+        req.bankId, req.customerId, req.id, req.customerNumber, req.`type`, req.url, req.date, req.relatesToKycDocumentId, req.relatesToKycCheckId)))
     },
     "obp_create_or_update_kyc_status" -> { json =>
       val req = json.extract[OutBoundCreateOrUpdateKycStatus]
@@ -64,9 +63,8 @@ class KycHandler(store: KycStore) extends ConnectorHandler("obp-kyc") {
     },
     "obp_delete_tax_residence" -> { json =>
       val req = json.extract[OutBoundDeleteTaxResidence]
-      val cc = inbound(req.outboundAdapterCallContext)
-      if (store.deleteTaxResidence(req.taxResourceId)) InBoundDeleteTaxResidence(cc, okStatus, true)
-      else InBoundDeleteTaxResidence(cc, errorStatus("404", KycStore.TaxResidenceNotFound), false)
+      if (!store.deleteTaxResidence(req.taxResourceId)) throw new Refused(404, KycStore.TaxResidenceNotFound)
+      InBoundDeleteTaxResidence(inbound(req.outboundAdapterCallContext), okStatus, true)
     }
   )
 }

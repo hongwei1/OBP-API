@@ -72,9 +72,9 @@ class KycHandlerSpec extends AnyFlatSpec with Matchers with BeforeAndAfterEach {
     def save(customerId: String) = call("obp_create_or_update_kyc_document", OutBoundCreateOrUpdateKycDocument(cc, "bank-1",
       customerId, "doc-1", "100", "passport", "C01X00T47", day, "Berlin", day))
     save("cust-1")
-    val refused = save("cust-2")
-    (refused \ "status" \ "errorCode").extract[String] shouldBe "400"
-    (refused \ "status" \ "backendMessages")(0).\("text").extract[String] should startWith("OBP-30663")
+    val refused = save("cust-2").extract[ErrorMessage]
+    refused.code shouldBe 400
+    refused.message should startWith("OBP-30663")
     store.documents("cust-2") shouldBe Nil
     store.documents("cust-1").size shouldBe 1
   }
@@ -84,7 +84,7 @@ class KycHandlerSpec extends AnyFlatSpec with Matchers with BeforeAndAfterEach {
       "media-1", "100", "image", "https://example.com/passport.png", day, "doc-1", "check-1"))
     save("cust-1").extract[InBoundCreateOrUpdateKycMedia].data.url shouldBe "https://example.com/passport.png"
     call("obp_get_kyc_medias", OutBoundGetKycMedias(cc, "cust-1")).extract[InBoundGetKycMedias].data.map(_.relatesToKycDocumentId) shouldBe List("doc-1")
-    (save("cust-2") \ "status" \ "backendMessages")(0).\("text").extract[String] should startWith("OBP-30664")
+    save("cust-2").extract[ErrorMessage].message should startWith("OBP-30664")
   }
 
   "A KYC status" should "be one for each customer of a bank, so the second save replaces the first" in {
@@ -104,8 +104,9 @@ class KycHandlerSpec extends AnyFlatSpec with Matchers with BeforeAndAfterEach {
   }
 
   it should "answer an error when the id to delete is not known" in {
-    val answer = call("obp_delete_tax_residence", OutBoundDeleteTaxResidence(cc, "no-such-id"))
-    (answer \ "status" \ "errorCode").extract[String] shouldBe "404"
+    val answer = call("obp_delete_tax_residence", OutBoundDeleteTaxResidence(cc, "no-such-id")).extract[ErrorMessage]
+    answer.code shouldBe 404
+    answer.message should startWith("OBP-30300")
   }
 
   it should "be refused when the customer already has the same domain and tax number" in {
