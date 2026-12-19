@@ -34,6 +34,27 @@ env:
 jobs:
 
   # --------------------------------------------------------------------------
+  # Job: domain-services
+  # The unit tests of the domain services and the code they share. The test shards
+  # below run only obp-commons and obp-api. See docs/architecture/DOMAIN_SERVICES.md.
+  # --------------------------------------------------------------------------
+  domain-services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: "25"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Test obp-service-kit, obp-atms, obp-kyc and obp-meetings
+        run: mvn -B install -pl obp-service-kit,obp-atms,obp-kyc,obp-meetings -am
+
+  # --------------------------------------------------------------------------
   # Job 1: compile
   # --------------------------------------------------------------------------
   compile:
