@@ -1895,6 +1895,175 @@ object RabbitMQConnector_vOct2024 extends RabbitMQConnector_vOct2024 {
     val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_card_attribute", req, callContext)
     response.map(convertToTuple[Boolean](callContext))
   }
+
+  // Customers, written by hand. A service that owns customers answers these calls, which the
+  // generated connector does not send. The links between users and customers stay in OBP-API, so
+  // the user's customers are worked out here and asked for by id.
+
+  private def toCustomerLink(l: CustomerLinkCommons): code.customerlinks.CustomerLinkTrait = new code.customerlinks.CustomerLinkTrait {
+    override def customerLinkId: String = l.customerLinkId
+    override def bankId: String = l.bankId
+    override def customerId: String = l.customerId
+    override def otherBankId: String = l.otherBankId
+    override def otherCustomerId: String = l.otherCustomerId
+    override def relationshipTo: String = l.relationshipTo
+    override def dateInserted: Date = l.dateInserted
+    override def dateUpdated: Date = l.dateUpdated
+  }
+
+  override def getCustomersByUserId(userId: String, callContext: Option[CallContext]): Future[Box[(List[Customer], Option[CallContext])]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomersByCustomerIds => InBound, OutBoundGetCustomersByCustomerIds => OutBound}
+    val customerIds = code.usercustomerlinks.UserCustomerLink.userCustomerLink.vend.getUserCustomerLinksByUserId(userId).map(_.customerId)
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerIds)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customers_by_customer_ids", req, callContext)
+    response.map(convertToTuple[List[CustomerCommons]](callContext)).map(it => it._1.map(list => (list: List[Customer], it._2)))
+  }
+
+  override def getCustomerByCustomerIdLegacy(customerId: String, callContext: Option[CallContext]): Box[(Customer, Option[CallContext])] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerByCustomerIdLegacy => InBound, OutBoundGetCustomerByCustomerIdLegacy => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_by_customer_id_legacy", req, callContext)
+    val answer: (Box[Customer], Option[CallContext]) = response.map(convertToTuple[CustomerCommons](callContext))
+    answer._1.map(c => (c, answer._2))
+  }
+
+  override def createCustomerAccountLink(customerId: String, bankId: String, accountId: String, relationshipType: String, callContext: Option[CallContext]): OBPReturnType[Box[CustomerAccountLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateCustomerAccountLink => InBound, OutBoundCreateCustomerAccountLink => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerId, bankId, accountId, relationshipType)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_customer_account_link", req, callContext)
+    response.map(convertToTuple[CustomerAccountLinkTraitCommons](callContext))
+  }
+
+  override def getCustomerAccountLink(customerId: String, accountId: String, callContext: Option[CallContext]): OBPReturnType[Box[CustomerAccountLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerAccountLink => InBound, OutBoundGetCustomerAccountLink => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerId, accountId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_account_link", req, callContext)
+    response.map(convertToTuple[CustomerAccountLinkTraitCommons](callContext))
+  }
+
+  override def getCustomerAccountLinkById(customerAccountLinkId: String, callContext: Option[CallContext]): OBPReturnType[Box[CustomerAccountLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerAccountLinkById => InBound, OutBoundGetCustomerAccountLinkById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerAccountLinkId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_account_link_by_id", req, callContext)
+    response.map(convertToTuple[CustomerAccountLinkTraitCommons](callContext))
+  }
+
+  override def getCustomerAccountLinksByBankIdAccountId(bankId: String, accountId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[CustomerAccountLinkTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerAccountLinksByBankIdAccountId => InBound, OutBoundGetCustomerAccountLinksByBankIdAccountId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, accountId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_account_links_by_bank_id_account_id", req, callContext)
+    response.map(convertToTuple[List[CustomerAccountLinkTraitCommons]](callContext))
+  }
+
+  override def getCustomerAccountLinksByCustomerId(customerId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[CustomerAccountLinkTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerAccountLinksByCustomerId => InBound, OutBoundGetCustomerAccountLinksByCustomerId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_account_links_by_customer_id", req, callContext)
+    response.map(convertToTuple[List[CustomerAccountLinkTraitCommons]](callContext))
+  }
+
+  override def updateCustomerAccountLinkById(customerAccountLinkId: String, relationshipType: String, callContext: Option[CallContext]): OBPReturnType[Box[CustomerAccountLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateCustomerAccountLinkById => InBound, OutBoundUpdateCustomerAccountLinkById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerAccountLinkId, relationshipType)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_customer_account_link_by_id", req, callContext)
+    response.map(convertToTuple[CustomerAccountLinkTraitCommons](callContext))
+  }
+
+  override def deleteCustomerAccountLinkById(customerAccountLinkId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteCustomerAccountLinkById => InBound, OutBoundDeleteCustomerAccountLinkById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerAccountLinkId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_customer_account_link_by_id", req, callContext)
+    response.map(convertToTuple[Boolean](callContext))
+  }
+
+  override def createCustomerLink(bankId: String, customerId: String, otherBankId: String, otherCustomerId: String, relationshipTo: String, callContext: Option[CallContext]): OBPReturnType[Box[code.customerlinks.CustomerLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateCustomerLink => InBound, OutBoundCreateCustomerLink => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, customerId, otherBankId, otherCustomerId, relationshipTo)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_customer_link", req, callContext)
+    response.map(convertToTuple[CustomerLinkCommons](callContext)).map(it => (it._1.map(toCustomerLink), it._2))
+  }
+
+  override def getCustomerLinkById(customerLinkId: String, callContext: Option[CallContext]): OBPReturnType[Box[code.customerlinks.CustomerLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerLinkById => InBound, OutBoundGetCustomerLinkById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerLinkId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_link_by_id", req, callContext)
+    response.map(convertToTuple[CustomerLinkCommons](callContext)).map(it => (it._1.map(toCustomerLink), it._2))
+  }
+
+  override def getCustomerLinksByBankId(bankId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[code.customerlinks.CustomerLinkTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerLinksByBankId => InBound, OutBoundGetCustomerLinksByBankId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_links_by_bank_id", req, callContext)
+    response.map(convertToTuple[List[CustomerLinkCommons]](callContext)).map(it => (it._1.map(_.map(toCustomerLink)), it._2))
+  }
+
+  override def getCustomerLinksByCustomerId(customerId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[code.customerlinks.CustomerLinkTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerLinksByCustomerId => InBound, OutBoundGetCustomerLinksByCustomerId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_links_by_customer_id", req, callContext)
+    response.map(convertToTuple[List[CustomerLinkCommons]](callContext)).map(it => (it._1.map(_.map(toCustomerLink)), it._2))
+  }
+
+  override def updateCustomerLinkById(customerLinkId: String, relationshipTo: String, callContext: Option[CallContext]): OBPReturnType[Box[code.customerlinks.CustomerLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateCustomerLinkById => InBound, OutBoundUpdateCustomerLinkById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerLinkId, relationshipTo)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_customer_link_by_id", req, callContext)
+    response.map(convertToTuple[CustomerLinkCommons](callContext)).map(it => (it._1.map(toCustomerLink), it._2))
+  }
+
+  override def deleteCustomerLinkById(customerLinkId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteCustomerLinkById => InBound, OutBoundDeleteCustomerLinkById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customerLinkId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_customer_link_by_id", req, callContext)
+    response.map(convertToTuple[Boolean](callContext))
+  }
+
+  override def createCustomerMessage(customer: Customer, bankId: BankId, transport: String, message: String, fromDepartment: String, fromPerson: String, callContext: Option[CallContext]): OBPReturnType[Box[CustomerMessage]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateCustomerMessage => InBound, OutBoundCreateCustomerMessage => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customer, bankId, transport, message, fromDepartment, fromPerson)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_customer_message", req, callContext)
+    response.map(convertToTuple[CustomerMessageCommons](callContext))
+  }
+
+  override def getCustomerMessages(customer: Customer, bankId: BankId, callContext: Option[CallContext]): OBPReturnType[Box[List[CustomerMessage]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomerMessages => InBound, OutBoundGetCustomerMessages => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, customer, bankId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customer_messages", req, callContext)
+    response.map(convertToTuple[List[CustomerMessageCommons]](callContext))
+  }
+
+  override def getCustomersByCustomerLegalName(bankId: BankId, legalName: String, callContext: Option[CallContext]): OBPReturnType[Box[List[Customer]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomersByCustomerLegalName => InBound, OutBoundGetCustomersByCustomerLegalName => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, legalName)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customers_by_customer_legal_name", req, callContext)
+    response.map(convertToTuple[List[CustomerCommons]](callContext))
+  }
+
+  override def getCustomersByParentCustomerId(bankId: BankId, parentCustomerId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[Customer]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomersByParentCustomerId => InBound, OutBoundGetCustomersByParentCustomerId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, parentCustomerId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customers_by_parent_customer_id", req, callContext)
+    response.map(convertToTuple[List[CustomerCommons]](callContext))
+  }
+
+  override def getCustomersAtAllBanks(callContext: Option[CallContext], queryParams: List[OBPQueryParam]): OBPReturnType[Box[List[Customer]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomersAtAllBanks => InBound, OutBoundGetCustomersAtAllBanks => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, OBPQueryParam.getLimit(queryParams), OBPQueryParam.getOffset(queryParams), OBPQueryParam.getFromDate(queryParams), OBPQueryParam.getToDate(queryParams))
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customers_at_all_banks", req, callContext)
+    response.map(convertToTuple[List[CustomerCommons]](callContext))
+  }
+
+  override def getCustomersByCustomerTypes(bankId: BankId, customerTypes: List[String], callContext: Option[CallContext], queryParams: List[OBPQueryParam]): OBPReturnType[Box[List[Customer]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCustomersByCustomerTypes => InBound, OutBoundGetCustomersByCustomerTypes => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, customerTypes, OBPQueryParam.getLimit(queryParams), OBPQueryParam.getOffset(queryParams), OBPQueryParam.getFromDate(queryParams), OBPQueryParam.getToDate(queryParams))
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_customers_by_customer_types", req, callContext)
+    response.map(convertToTuple[List[CustomerCommons]](callContext))
+  }
+
+  override def createCustomerC2(bankId: BankId, legalName: String, customerNumber: String, mobileNumber: String, email: String, faceImage: CustomerFaceImageTrait, dateOfBirth: Date, relationshipStatus: String, dependents: Int, dobOfDependents: List[Date], highestEducationAttained: String, employmentStatus: String, kycStatus: Boolean, lastOkDate: Date, creditRating: Option[CreditRatingTrait], creditLimit: Option[AmountOfMoneyTrait], title: String, branchId: String, nameSuffix: String, customerType: String, parentCustomerId: String, callContext: Option[CallContext]): OBPReturnType[Box[Customer]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateCustomerC2 => InBound, OutBoundCreateCustomerC2 => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, legalName, customerNumber, mobileNumber, email, faceImage, dateOfBirth, relationshipStatus, dependents, dobOfDependents, highestEducationAttained, employmentStatus, kycStatus, lastOkDate, creditRating, creditLimit, title, branchId, nameSuffix, customerType, parentCustomerId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_customer_c2", req, callContext)
+    response.map(convertToTuple[CustomerCommons](callContext))
+  }
 }
-
-

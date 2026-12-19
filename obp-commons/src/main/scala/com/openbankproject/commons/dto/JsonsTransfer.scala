@@ -2154,6 +2154,55 @@ case class OutBoundCreateOrUpdateAttributeDefinition(outboundAdapterCallContext:
 
 
 
+// Customer calls that a customer service answers. The generated connector has no messages for them.
+
+case class OutBoundGetCustomersAtAllBanks(outboundAdapterCallContext: OutboundAdapterCallContext, limit: Int, offset: Int, fromDate: String,
+  toDate: String) extends TopicTrait
+
+case class InBoundGetCustomersAtAllBanks(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[CustomerCommons]) extends InBoundTrait[List[CustomerCommons]]
+
+case class OutBoundGetCustomersByCustomerTypes(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId, customerTypes: List[String],
+  limit: Int, offset: Int, fromDate: String, toDate: String) extends TopicTrait
+
+case class InBoundGetCustomersByCustomerTypes(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[CustomerCommons]) extends InBoundTrait[List[CustomerCommons]]
+
+case class OutBoundGetCustomersByParentCustomerId(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId, parentCustomerId: String) extends TopicTrait
+
+case class InBoundGetCustomersByParentCustomerId(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[CustomerCommons]) extends InBoundTrait[List[CustomerCommons]]
+
+case class OutBoundGetCustomersByCustomerIds(outboundAdapterCallContext: OutboundAdapterCallContext, customerIds: List[String]) extends TopicTrait
+
+case class InBoundGetCustomersByCustomerIds(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[CustomerCommons]) extends InBoundTrait[List[CustomerCommons]]
+
+/** A link between two customers, as the customer link calls carry it. */
+case class CustomerLinkCommons(customerLinkId: String, bankId: String, customerId: String, otherBankId: String, otherCustomerId: String,
+  relationshipTo: String, dateInserted: Date, dateUpdated: Date)
+
+case class OutBoundCreateCustomerLink(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: String, customerId: String,
+  otherBankId: String, otherCustomerId: String, relationshipTo: String) extends TopicTrait
+
+case class InBoundCreateCustomerLink(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: CustomerLinkCommons) extends InBoundTrait[CustomerLinkCommons]
+
+case class OutBoundGetCustomerLinkById(outboundAdapterCallContext: OutboundAdapterCallContext, customerLinkId: String) extends TopicTrait
+
+case class InBoundGetCustomerLinkById(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: CustomerLinkCommons) extends InBoundTrait[CustomerLinkCommons]
+
+case class OutBoundGetCustomerLinksByBankId(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: String) extends TopicTrait
+
+case class InBoundGetCustomerLinksByBankId(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[CustomerLinkCommons]) extends InBoundTrait[List[CustomerLinkCommons]]
+
+case class OutBoundGetCustomerLinksByCustomerId(outboundAdapterCallContext: OutboundAdapterCallContext, customerId: String) extends TopicTrait
+
+case class InBoundGetCustomerLinksByCustomerId(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[CustomerLinkCommons]) extends InBoundTrait[List[CustomerLinkCommons]]
+
+case class OutBoundUpdateCustomerLinkById(outboundAdapterCallContext: OutboundAdapterCallContext, customerLinkId: String, relationshipTo: String) extends TopicTrait
+
+case class InBoundUpdateCustomerLinkById(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: CustomerLinkCommons) extends InBoundTrait[CustomerLinkCommons]
+
+case class OutBoundDeleteCustomerLinkById(outboundAdapterCallContext: OutboundAdapterCallContext, customerLinkId: String) extends TopicTrait
+
+case class InBoundDeleteCustomerLinkById(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: Boolean) extends InBoundTrait[Boolean]
+
 // --------------------- some special connector methods corresponding InBound and OutBound -- end --
 
 //---------------- dynamic start -------------------please don't modify this line

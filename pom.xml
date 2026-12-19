@@ -94,6 +94,7 @@
     <module>obp-products</module>
     <module>obp-fx</module>
     <module>obp-cards</module>
+    <module>obp-customers</module>
   </modules>
 
   <!--
