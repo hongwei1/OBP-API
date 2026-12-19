@@ -95,6 +95,7 @@
     <module>obp-fx</module>
     <module>obp-cards</module>
     <module>obp-customers</module>
+    <module>obp-mandates</module>
   </modules>
 
   <!--

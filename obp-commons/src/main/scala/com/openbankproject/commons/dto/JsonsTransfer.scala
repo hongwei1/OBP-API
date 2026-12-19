@@ -2203,6 +2203,68 @@ case class OutBoundDeleteCustomerLinkById(outboundAdapterCallContext: OutboundAd
 
 case class InBoundDeleteCustomerLinkById(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: Boolean) extends InBoundTrait[Boolean]
 
+// Mandates, their provisions and signatory panels. OBP-API's own traits for these live in obp-api,
+// so the messages carry these plain records.
+case class MandateCommons(mandateId: String, bankId: String, accountId: String, customerId: String, mandateName: String,
+  mandateReference: String, legalText: String, description: String, status: String, validFrom: Date, validTo: Date,
+  createdByUserId: String, updatedByUserId: String)
+case class MandateProvisionCommons(provisionId: String, mandateId: String, provisionName: String, provisionDescription: String,
+  legalReference: String, provisionType: String, conditions: String, signatoryRequirements: String, linkedViewId: String,
+  linkedAbacRuleId: String, linkedChallengeType: String, isActive: Boolean, sortOrder: Int)
+case class SignatoryPanelCommons(panelId: String, mandateId: String, panelName: String, description: String, userIds: String)
+
+case class OutBoundCreateMandate(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId, accountId: AccountId, customerId: String, mandateName: String, mandateReference: String, legalText: String, description: String, status: String, validFrom: Date, validTo: Date, createdByUserId: String) extends TopicTrait
+case class InBoundCreateMandate(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: MandateCommons) extends InBoundTrait[MandateCommons]
+
+case class OutBoundGetMandateById(outboundAdapterCallContext: OutboundAdapterCallContext, mandateId: String) extends TopicTrait
+case class InBoundGetMandateById(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: MandateCommons) extends InBoundTrait[MandateCommons]
+
+case class OutBoundUpdateMandate(outboundAdapterCallContext: OutboundAdapterCallContext, mandateId: String, mandateName: String, mandateReference: String, legalText: String, description: String, status: String, validFrom: Date, validTo: Date, updatedByUserId: String) extends TopicTrait
+case class InBoundUpdateMandate(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: MandateCommons) extends InBoundTrait[MandateCommons]
+
+case class OutBoundDeleteMandate(outboundAdapterCallContext: OutboundAdapterCallContext, mandateId: String) extends TopicTrait
+case class InBoundDeleteMandate(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: Boolean) extends InBoundTrait[Boolean]
+
+case class OutBoundGetMandatesByBankAndAccount(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId, accountId: AccountId) extends TopicTrait
+case class InBoundGetMandatesByBankAndAccount(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[MandateCommons]) extends InBoundTrait[List[MandateCommons]]
+
+case class OutBoundGetActiveMandatesByBankAndAccount(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId, accountId: AccountId) extends TopicTrait
+case class InBoundGetActiveMandatesByBankAndAccount(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[MandateCommons]) extends InBoundTrait[List[MandateCommons]]
+
+case class OutBoundCreateMandateProvision(outboundAdapterCallContext: OutboundAdapterCallContext, mandateId: String, provisionName: String, provisionDescription: String, legalReference: String, provisionType: String,
+  conditions: String, signatoryRequirements: String, linkedViewId: String, linkedAbacRuleId: String, linkedChallengeType: String,
+  isActive: Boolean, sortOrder: Int) extends TopicTrait
+case class InBoundCreateMandateProvision(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: MandateProvisionCommons) extends InBoundTrait[MandateProvisionCommons]
+
+case class OutBoundGetMandateProvisionById(outboundAdapterCallContext: OutboundAdapterCallContext, provisionId: String) extends TopicTrait
+case class InBoundGetMandateProvisionById(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: MandateProvisionCommons) extends InBoundTrait[MandateProvisionCommons]
+
+case class OutBoundGetMandateProvisionsByMandateId(outboundAdapterCallContext: OutboundAdapterCallContext, mandateId: String) extends TopicTrait
+case class InBoundGetMandateProvisionsByMandateId(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[MandateProvisionCommons]) extends InBoundTrait[List[MandateProvisionCommons]]
+
+case class OutBoundUpdateMandateProvision(outboundAdapterCallContext: OutboundAdapterCallContext, provisionId: String, provisionName: String, provisionDescription: String, legalReference: String, provisionType: String,
+  conditions: String, signatoryRequirements: String, linkedViewId: String, linkedAbacRuleId: String, linkedChallengeType: String,
+  isActive: Boolean, sortOrder: Int) extends TopicTrait
+case class InBoundUpdateMandateProvision(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: MandateProvisionCommons) extends InBoundTrait[MandateProvisionCommons]
+
+case class OutBoundDeleteMandateProvision(outboundAdapterCallContext: OutboundAdapterCallContext, provisionId: String) extends TopicTrait
+case class InBoundDeleteMandateProvision(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: Boolean) extends InBoundTrait[Boolean]
+
+case class OutBoundCreateSignatoryPanel(outboundAdapterCallContext: OutboundAdapterCallContext, mandateId: String, panelName: String, description: String, userIds: String) extends TopicTrait
+case class InBoundCreateSignatoryPanel(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: SignatoryPanelCommons) extends InBoundTrait[SignatoryPanelCommons]
+
+case class OutBoundGetSignatoryPanelById(outboundAdapterCallContext: OutboundAdapterCallContext, panelId: String) extends TopicTrait
+case class InBoundGetSignatoryPanelById(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: SignatoryPanelCommons) extends InBoundTrait[SignatoryPanelCommons]
+
+case class OutBoundGetSignatoryPanelsByMandateId(outboundAdapterCallContext: OutboundAdapterCallContext, mandateId: String) extends TopicTrait
+case class InBoundGetSignatoryPanelsByMandateId(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[SignatoryPanelCommons]) extends InBoundTrait[List[SignatoryPanelCommons]]
+
+case class OutBoundUpdateSignatoryPanel(outboundAdapterCallContext: OutboundAdapterCallContext, panelId: String, panelName: String, description: String, userIds: String) extends TopicTrait
+case class InBoundUpdateSignatoryPanel(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: SignatoryPanelCommons) extends InBoundTrait[SignatoryPanelCommons]
+
+case class OutBoundDeleteSignatoryPanel(outboundAdapterCallContext: OutboundAdapterCallContext, panelId: String) extends TopicTrait
+case class InBoundDeleteSignatoryPanel(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: Boolean) extends InBoundTrait[Boolean]
+
 // --------------------- some special connector methods corresponding InBound and OutBound -- end --
 
 //---------------- dynamic start -------------------please don't modify this line

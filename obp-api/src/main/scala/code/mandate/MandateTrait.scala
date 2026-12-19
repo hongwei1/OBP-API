@@ -518,3 +518,50 @@ object MappedMandateProvider extends MandateProvider {
     } yield deleted
   }
 }
+
+// ==================== Records from a connector ====================
+
+/** Turns the records a connector answers with into the traits the endpoints use. */
+object MandateRecords {
+  import com.openbankproject.commons.dto.{MandateCommons, MandateProvisionCommons, SignatoryPanelCommons}
+
+  def toMandate(c: MandateCommons): MandateTrait = new MandateTrait {
+    override def mandateId: String = c.mandateId
+    override def bankId: String = c.bankId
+    override def accountId: String = c.accountId
+    override def customerId: String = c.customerId
+    override def mandateName: String = c.mandateName
+    override def mandateReference: String = c.mandateReference
+    override def legalText: String = c.legalText
+    override def description: String = c.description
+    override def status: String = c.status
+    override def validFrom: Date = c.validFrom
+    override def validTo: Date = c.validTo
+    override def createdByUserId: String = c.createdByUserId
+    override def updatedByUserId: String = c.updatedByUserId
+  }
+
+  def toProvision(c: MandateProvisionCommons): MandateProvisionTrait = new MandateProvisionTrait {
+    override def provisionId: String = c.provisionId
+    override def mandateId: String = c.mandateId
+    override def provisionName: String = c.provisionName
+    override def provisionDescription: String = c.provisionDescription
+    override def legalReference: String = c.legalReference
+    override def provisionType: String = c.provisionType
+    override def conditions: String = c.conditions
+    override def signatoryRequirements: String = c.signatoryRequirements
+    override def linkedViewId: String = c.linkedViewId
+    override def linkedAbacRuleId: String = c.linkedAbacRuleId
+    override def linkedChallengeType: String = c.linkedChallengeType
+    override def isActive: Boolean = c.isActive
+    override def sortOrder: Int = c.sortOrder
+  }
+
+  def toPanel(c: SignatoryPanelCommons): SignatoryPanelTrait = new SignatoryPanelTrait {
+    override def panelId: String = c.panelId
+    override def mandateId: String = c.mandateId
+    override def panelName: String = c.panelName
+    override def description: String = c.description
+    override def userIds: String = c.userIds
+  }
+}

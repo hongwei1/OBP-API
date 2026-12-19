@@ -2066,4 +2066,133 @@ object RabbitMQConnector_vOct2024 extends RabbitMQConnector_vOct2024 {
     val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_customer_c2", req, callContext)
     response.map(convertToTuple[CustomerCommons](callContext))
   }
+
+  // ---- Mandates, provisions, signatory panels and standing orders: answered by obp-mandates when routed there.
+  // OBP-API's own traits for mandates live in obp-api, so the answers are plain records that MandateRecords turns
+  // into the traits. A delete answers false when there was nothing to delete; that is read as not found, as before.
+
+  override def createMandate(bankId: BankId, accountId: AccountId, customerId: String, mandateName: String, mandateReference: String, legalText: String, description: String, status: String, validFrom: Date, validTo: Date, createdByUserId: String, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.MandateTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateMandate => InBound, OutBoundCreateMandate => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, accountId, customerId, mandateName, mandateReference, legalText, description, status, validFrom, validTo, createdByUserId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_mandate", req, callContext)
+    response.map(convertToTuple[MandateCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toMandate), it._2))
+  }
+
+  override def getMandateById(mandateId: String, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.MandateTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetMandateById => InBound, OutBoundGetMandateById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, mandateId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_mandate_by_id", req, callContext)
+    response.map(convertToTuple[MandateCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toMandate), it._2))
+  }
+
+  override def updateMandate(mandateId: String, mandateName: String, mandateReference: String, legalText: String, description: String, status: String, validFrom: Date, validTo: Date, updatedByUserId: String, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.MandateTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateMandate => InBound, OutBoundUpdateMandate => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, mandateId, mandateName, mandateReference, legalText, description, status, validFrom, validTo, updatedByUserId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_mandate", req, callContext)
+    response.map(convertToTuple[MandateCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toMandate), it._2))
+  }
+
+  override def deleteMandate(mandateId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteMandate => InBound, OutBoundDeleteMandate => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, mandateId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_mandate", req, callContext)
+    response.map(convertToTuple[Boolean](callContext)).map(it => (it._1.flatMap(deleted => if (deleted) Full(true) else Empty), it._2))
+  }
+
+  override def getMandatesByBankAndAccount(bankId: BankId, accountId: AccountId, callContext: Option[CallContext]): OBPReturnType[Box[List[code.mandate.MandateTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetMandatesByBankAndAccount => InBound, OutBoundGetMandatesByBankAndAccount => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, accountId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_mandates_by_bank_and_account", req, callContext)
+    response.map(convertToTuple[List[MandateCommons]](callContext)).map(it => (it._1.map(_.map(code.mandate.MandateRecords.toMandate)), it._2))
+  }
+
+  override def getActiveMandatesByBankAndAccount(bankId: BankId, accountId: AccountId, callContext: Option[CallContext]): OBPReturnType[Box[List[code.mandate.MandateTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetActiveMandatesByBankAndAccount => InBound, OutBoundGetActiveMandatesByBankAndAccount => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, accountId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_active_mandates_by_bank_and_account", req, callContext)
+    response.map(convertToTuple[List[MandateCommons]](callContext)).map(it => (it._1.map(_.map(code.mandate.MandateRecords.toMandate)), it._2))
+  }
+
+  override def createMandateProvision(mandateId: String, provisionName: String, provisionDescription: String, legalReference: String, provisionType: String, conditions: String, signatoryRequirements: String, linkedViewId: String, linkedAbacRuleId: String, linkedChallengeType: String, isActive: Boolean, sortOrder: Int, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.MandateProvisionTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateMandateProvision => InBound, OutBoundCreateMandateProvision => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, mandateId, provisionName, provisionDescription, legalReference, provisionType, conditions, signatoryRequirements, linkedViewId, linkedAbacRuleId, linkedChallengeType, isActive, sortOrder)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_mandate_provision", req, callContext)
+    response.map(convertToTuple[MandateProvisionCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toProvision), it._2))
+  }
+
+  override def getMandateProvisionById(provisionId: String, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.MandateProvisionTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetMandateProvisionById => InBound, OutBoundGetMandateProvisionById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, provisionId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_mandate_provision_by_id", req, callContext)
+    response.map(convertToTuple[MandateProvisionCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toProvision), it._2))
+  }
+
+  override def getMandateProvisionsByMandateId(mandateId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[code.mandate.MandateProvisionTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetMandateProvisionsByMandateId => InBound, OutBoundGetMandateProvisionsByMandateId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, mandateId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_mandate_provisions_by_mandate_id", req, callContext)
+    response.map(convertToTuple[List[MandateProvisionCommons]](callContext)).map(it => (it._1.map(_.map(code.mandate.MandateRecords.toProvision)), it._2))
+  }
+
+  override def updateMandateProvision(provisionId: String, provisionName: String, provisionDescription: String, legalReference: String, provisionType: String, conditions: String, signatoryRequirements: String, linkedViewId: String, linkedAbacRuleId: String, linkedChallengeType: String, isActive: Boolean, sortOrder: Int, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.MandateProvisionTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateMandateProvision => InBound, OutBoundUpdateMandateProvision => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, provisionId, provisionName, provisionDescription, legalReference, provisionType, conditions, signatoryRequirements, linkedViewId, linkedAbacRuleId, linkedChallengeType, isActive, sortOrder)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_mandate_provision", req, callContext)
+    response.map(convertToTuple[MandateProvisionCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toProvision), it._2))
+  }
+
+  override def deleteMandateProvision(provisionId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteMandateProvision => InBound, OutBoundDeleteMandateProvision => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, provisionId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_mandate_provision", req, callContext)
+    response.map(convertToTuple[Boolean](callContext)).map(it => (it._1.flatMap(deleted => if (deleted) Full(true) else Empty), it._2))
+  }
+
+  override def createSignatoryPanel(mandateId: String, panelName: String, description: String, userIds: String, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.SignatoryPanelTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateSignatoryPanel => InBound, OutBoundCreateSignatoryPanel => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, mandateId, panelName, description, userIds)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_signatory_panel", req, callContext)
+    response.map(convertToTuple[SignatoryPanelCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toPanel), it._2))
+  }
+
+  override def getSignatoryPanelById(panelId: String, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.SignatoryPanelTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetSignatoryPanelById => InBound, OutBoundGetSignatoryPanelById => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, panelId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_signatory_panel_by_id", req, callContext)
+    response.map(convertToTuple[SignatoryPanelCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toPanel), it._2))
+  }
+
+  override def getSignatoryPanelsByMandateId(mandateId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[code.mandate.SignatoryPanelTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetSignatoryPanelsByMandateId => InBound, OutBoundGetSignatoryPanelsByMandateId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, mandateId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_signatory_panels_by_mandate_id", req, callContext)
+    response.map(convertToTuple[List[SignatoryPanelCommons]](callContext)).map(it => (it._1.map(_.map(code.mandate.MandateRecords.toPanel)), it._2))
+  }
+
+  override def updateSignatoryPanel(panelId: String, panelName: String, description: String, userIds: String, callContext: Option[CallContext]): OBPReturnType[Box[code.mandate.SignatoryPanelTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateSignatoryPanel => InBound, OutBoundUpdateSignatoryPanel => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, panelId, panelName, description, userIds)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_signatory_panel", req, callContext)
+    response.map(convertToTuple[SignatoryPanelCommons](callContext)).map(it => (it._1.map(code.mandate.MandateRecords.toPanel), it._2))
+  }
+
+  override def deleteSignatoryPanel(panelId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteSignatoryPanel => InBound, OutBoundDeleteSignatoryPanel => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, panelId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_signatory_panel", req, callContext)
+    response.map(convertToTuple[Boolean](callContext)).map(it => (it._1.flatMap(deleted => if (deleted) Full(true) else Empty), it._2))
+  }
+
+  /** The amount is rounded to the currency here, as OBP-API stored it before, so the currency list stays in OBP-API. */
+  override def createStandingOrder(bankId: String, accountId: String, customerId: String, userId: String, counterpartyId: String,
+                                   amountValue: BigDecimal, amountCurrency: String, whenFrequency: String, whenDetail: String,
+                                   dateSigned: Date, dateStarts: Date, dateExpires: Option[Date],
+                                   callContext: Option[CallContext]): OBPReturnType[Box[StandingOrderTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateStandingOrder => InBound, OutBoundCreateStandingOrder => OutBound}
+    val rounded = Helper.smallestCurrencyUnitToBigDecimal(Helper.convertToSmallestCurrencyUnits(amountValue, amountCurrency), amountCurrency)
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, accountId, customerId, userId, counterpartyId,
+      rounded, amountCurrency, whenFrequency, whenDetail, dateSigned, dateStarts, dateExpires)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_standing_order", req, callContext)
+    response.map(convertToTuple[StandingOrderTraitCommons](callContext))
+  }
 }

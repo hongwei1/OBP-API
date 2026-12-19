@@ -51,8 +51,8 @@ jobs:
           distribution: "temurin"
           cache: maven
 
-      - name: Test obp-service-kit, obp-atms, obp-kyc and obp-meetings
-        run: mvn -B install -pl obp-service-kit,obp-atms,obp-kyc,obp-meetings,obp-products,obp-fx,obp-cards,obp-customers -am
+      - name: Test obp-service-kit and the domain services
+        run: mvn -B install -pl obp-service-kit,obp-atms,obp-kyc,obp-meetings,obp-products,obp-fx,obp-cards,obp-customers,obp-mandates -am
 
   # --------------------------------------------------------------------------
   # Job 1: compile
