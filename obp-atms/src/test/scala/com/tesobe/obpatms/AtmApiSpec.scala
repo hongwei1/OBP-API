@@ -106,4 +106,19 @@ class AtmApiSpec extends AnyFlatSpec with Matchers with BeforeAndAfterEach {
   it should "answer 400 for a body that is not the expected JSON" in {
     intercept[ApiError](call("POST", "/obp-atms/v1/banks/bank-1/atms/bulk", authorization = "DirectLogin token=staff", body = "{ not json")).status shouldBe 400
   }
+
+  "GET atms/statistics" should "need a logged in user" in {
+    intercept[ApiError](call("GET", "/obp-atms/v1/banks/bank-1/atms/statistics")).status shouldBe 401
+  }
+
+  it should "count the ATMs of the bank, their cities and those that take deposits" in {
+    repo.upsert(atm("a", 1, 1))
+    repo.upsert(atm("b", 2, 2).copy(hasDepositCapability = Some(true)))
+    repo.upsert(atm("c", 3, 3).copy(address = Address("2 Side St", "", "", "Augsburg", None, "Bavaria", "86150", "DE")))
+    repo.upsert(atm("other-bank", 4, 4, bankId = "bank-2"))
+
+    val response = call("GET", "/obp-atms/v1/banks/bank-1/atms/statistics", authorization = "DirectLogin token=plain")
+    response.status shouldBe 200
+    response.json.extract[AtmStatisticsJson] shouldBe AtmStatisticsJson("bank-1", atms = 3, cities = 2, with_deposit = 1)
+  }
 }

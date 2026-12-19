@@ -9,6 +9,7 @@ import org.json4s.native.JsonMethods.parse
 case class NearestAtmJson(atm_id: String, bank_id: String, name: String, city: String, latitude: Double, longitude: Double, distance_km: Double)
 case class NearestAtmsJson(atms: List[NearestAtmJson])
 case class AtmIdsJson(bank_id: String, atm_ids: List[String])
+case class AtmStatisticsJson(bank_id: String, atms: Int, cities: Int, with_deposit: Int)
 
 /**
   * The endpoints this service adds on top of the ATM endpoints of OBP-API. They are released
@@ -51,7 +52,16 @@ class AtmApi(atms: AtmRepo, identity: ObpIdentity) {
       Response(201, HttpApi.json(AtmIdsJson(bankId, posted.map(atms.upsert(_).atmId.value))))
     })
 
-  val routes: List[Route] = List(nearest, createMany)
+  private val statistics = Route("GET", s"$base/banks/BANK_ID/atms/statistics",
+    "How many ATMs a bank has, in how many cities, and how many of them take deposits", "A logged in user", { request =>
+      identity.caller(request)
+      val bankId = request.param("BANK_ID")
+      val found = atms.findByBank(BankId(bankId))
+      Response(200, HttpApi.json(AtmStatisticsJson(bankId, found.size, found.map(_.address.city).distinct.size,
+        found.count(_.hasDepositCapability.contains(true)))))
+    })
+
+  val routes: List[Route] = List(nearest, createMany, statistics)
 }
 
 object AtmApi {
