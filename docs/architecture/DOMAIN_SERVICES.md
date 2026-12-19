@@ -4,15 +4,21 @@ A domain service is a process of its own that owns the data of one business doma
 own Maven module, its own database and its own image, and it is released on its own. OBP-API
 stays the place where a request is authenticated and authorised.
 
-Three services exist. All are test work on the branch `test/service-decomposition`.
+Seven services exist. All are test work on the branch `test/service-decomposition`.
 
 | Module | Owns | Connector calls | Endpoints of its own |
 |---|---|---|---|
 | `obp-atms` | ATMs and branches | 13 | `atms/nearest`, `atms/bulk`, `atms/statistics` |
 | `obp-kyc` | KYC checks, documents, media and statuses, and tax residences | 11 | `kyc-summary` |
 | `obp-meetings` | Meetings and their invitees | 3 | `meetings/upcoming` |
+| `obp-products` | Products, product attributes, fees and collections | 17 | `products/PRODUCT_CODE/fee-summary` |
+| `obp-fx` | Exchange rates | 3 | `fx/FROM/TO/convert` |
+| `obp-cards` | Physical cards and card attributes | 13 | `cards/expiring` |
+| `obp-customers` | Customers, customer attributes, addresses, links to accounts and to other customers, and customer messages | 41 | `customers/CUSTOMER_ID/network` |
 
-`obp-service-kit` holds the code the three share. A service depends on `obp-service-kit`, which
+`obp-service-kit` holds the code they share. Besides SQL tables, it offers `Documents`: a table
+that keeps each record as JSON plus the columns it is searched by. The last four services store
+the `obp-commons` model objects this way, so their answers are the objects OBP-API already knows. A service depends on `obp-service-kit`, which
 depends on `obp-commons`. No service depends on `obp-api`.
 
 ## The two ways into a service
@@ -80,7 +86,12 @@ Health checks are `/health/live` and `/health/ready`.
 6. Start everything with `DomainService.run` in `Main`.
 7. If the RabbitMQ connector of OBP-API has no override for a Connector method, write one by
    hand after the generated part, in the form of the generated ones. Do not generate the
-   connector again.
+   connector again. When the class already has a generated override that needs a change, put
+   the new one in the body of `object RabbitMQConnector_vOct2024`. Call `sendRequest` on the
+   caller's thread, not inside a `Future` callback: the queue comes from the Method Routing,
+   which is held in a thread local while the call runs.
+8. Code outside the connector that reads the domain's provider directly bypasses the routing.
+   Change it to ask the connector. `code.customer.CustomerLookup` does this for customers.
 
 Test the handler by writing the OutBound message with `JsonSerializers.nullTolerateFormats` and
 reading the answer as the InBound message. These are the Formats OBP-API uses, so the test fails
@@ -88,12 +99,19 @@ when the two sides disagree.
 
 ## What was checked in a cluster
 
-Namespace `obp-micro` in k3d, 2026-12-19: one Postgres with four databases and four users,
+Namespace `obp-micro` in k3d, 2026-12-19: one Postgres with eight databases and eight users,
 Redis, RabbitMQ, OBP-API as a migrator, two web replicas and a worker, one replica of each
-service, and an Ingress as the gateway.
+service, and an Ingress as the gateway. There are 101 Method Routings. The integration test
+(116 checks) goes through the gateway only.
 
 - Data written through the OBP-API endpoints is in the database of the service. The tables of
-  the core for these domains stay empty.
+  the core for these domains stay empty. This holds for ATMs, branches, KYC data, tax
+  residences, meetings, products and fees, exchange rates, cards and card attributes, customers
+  and their attributes, addresses, account links, customer links and messages.
+- Business errors keep their codes: a taken customer number answers `OBP-30006`, a card number
+  and serial number already used at the bank answer `OBP-30060`.
+- A card read through OBP-API shows its account: `obp-cards` stores only the account id, and
+  OBP-API fills in the account from the core.
 - A service's database user can open its own database. The core database refuses it.
 - With `obp-kyc` stopped, a KYC endpoint answers an error after 5 seconds. ATMs, banks and
   meetings still answer 200. When the service is back, the endpoint works again without a
@@ -101,8 +119,10 @@ service, and an Ingress as the gateway.
 - A new endpoint of `obp-atms` went live with a release of `obp-atms` alone. The OBP-API pods
   were not changed, and 65 ATM reads through OBP-API during the release all answered 200.
 - Two replicas of `obp-atms` share one queue.
-- Reading an ATM through `obp-atms` took a median of 20 to 36 ms. Reading a bank from the core
-  took 11 to 22 ms. One trip over RabbitMQ costs about 10 to 20 ms.
+- Reading an ATM through `obp-atms` took a median of 20 to 36 ms with three services, and 86 to
+  108 ms with seven. Reading a bank from the core took 11 to 22 ms. With every customer call
+  routed, each request that checks a customer makes its own trip over RabbitMQ, so the cost
+  grows with the number of routed calls in one request.
 
 ## What does not work yet
 
@@ -110,13 +130,19 @@ service, and an Ingress as the gateway.
   returned once the routing exists. Copy the rows once before you switch a domain over.
 - **Deleting a branch has no Connector method.** `DELETE .../branches/BRANCH_ID` answers 200 and
   the row stays in `obp-atms`.
-- **Methods without a transfer object stay in the core.** These are `getAllAtms` and the three
-  methods for ATM attributes. The sandbox data import also writes the core tables directly.
+- **Methods without a transfer object stay in the core.** These are `getAllAtms`, the three
+  methods for ATM attributes and `sendCustomerNotification`. The sandbox data import also writes
+  the core tables directly.
+- **Some data stays in the core on purpose.** The links between users and customers, customer
+  agents and product tags stay in OBP-API. To find a user's customers, OBP-API reads the user's
+  links and asks `obp-customers` for those ids.
+- **Background work reads the core tables directly.** The cascade deletes of banks, customers,
+  accounts and products, the retention jobs and the investigation report do not see the data in
+  the services.
+- **A missing exchange rate falls back to OBP-API's built-in rates**, as before the split. The
+  service is asked first.
 - **No transaction spans two databases.** A write to the core and a write to a service in one
   request can end with only one of them done. This is acceptable for data that hangs off a
   customer or a bank. It is the reason accounts and transactions are not candidates.
-- **Cards are not split.** A card carries a whole account object, so a card service would have
-  to copy accounts or call back for each one. Change the transfer object to carry the account id
-  first.
 - **The services trust the network.** Nothing authenticates OBP-API to a service or the other
   way round, beyond the RabbitMQ login.
