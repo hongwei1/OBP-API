@@ -8,6 +8,13 @@ import org.json4s.native.JsonMethods.parse
 import org.json4s.native.Serialization.write
 
 /**
+  * Thrown by a call to refuse a request for a reason the client should see, such as an id that
+  * another customer already uses. Start the message with the OBP error code (OBP-30663: ...):
+  * OBP-API shows a client only the errors that start with one.
+  */
+class Refused(val code: Int, message: String) extends RuntimeException(message)
+
+/**
   * Answers the connector calls of one domain service.
   *
   * A service lists its calls in `calls`: the key is the name OBP-API sends (obp_get_atm), the
@@ -38,7 +45,8 @@ abstract class ConnectorHandler(serviceName: String) {
   /**
     * Returns the JSON to send back. A call this service does not know, and a call that throws,
     * get an ErrorMessage(code, message). OBP-API recognises that shape for every call, so the
-    * caller gets an error at once and does not wait for the timeout.
+    * caller gets an error at once and does not wait for the timeout. A call that throws Refused
+    * gets its message unchanged, so the client sees it.
     */
   def handle(messageId: String, body: String): String =
     calls.get(messageId) match {
@@ -47,6 +55,7 @@ abstract class ConnectorHandler(serviceName: String) {
       case Some(call) =>
         try write(call(parse(body)))
         catch {
+          case refused: Refused => write(ErrorMessage(refused.code, refused.getMessage))
           case t: Throwable =>
             write(ErrorMessage(500, s"$serviceName: ${Option(t.getMessage).getOrElse(t.toString)}"))
         }

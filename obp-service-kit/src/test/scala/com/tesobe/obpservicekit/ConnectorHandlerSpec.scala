@@ -19,7 +19,8 @@ class ConnectorHandlerSpec extends AnyFlatSpec with Matchers {
         InBoundGetTaxResidence(inbound(request.outboundAdapterCallContext), okStatus,
           List(TaxResidenceCommons(request.customerId, "t-1", "DE", "123")))
       },
-      "obp_fails" -> (_ => throw new IllegalStateException("the table is gone"))
+      "obp_fails" -> (_ => throw new IllegalStateException("the table is gone")),
+      "obp_refuses" -> (_ => throw new Refused(400, "OBP-30663: Another customer already has this id."))
     )
   }
 
@@ -42,5 +43,10 @@ class ConnectorHandlerSpec extends AnyFlatSpec with Matchers {
     val json = parse(Handler.handle("obp_fails", request))
     ErrorMessage.isErrorMessage(json) shouldBe true
     json.extract[ErrorMessage].message should include("the table is gone")
+  }
+
+  "A call that refuses the request" should "get the message unchanged, so OBP-API shows it to the client" in {
+    val answer = parse(Handler.handle("obp_refuses", request)).extract[ErrorMessage]
+    answer shouldBe ErrorMessage(400, "OBP-30663: Another customer already has this id.")
   }
 }
