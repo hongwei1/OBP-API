@@ -1280,6 +1280,10 @@ case class OutBoundGetCurrentFxRate(outboundAdapterCallContext: OutboundAdapterC
 
 case class InBoundGetCurrentFxRate(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: FXRateCommons) extends InBoundTrait[FXRateCommons]
 
+case class OutBoundGetCurrentCurrencies(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId) extends TopicTrait
+
+case class InBoundGetCurrentCurrencies(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[String]) extends InBoundTrait[List[String]]
+
 case class OutBoundCreateOrUpdateFXRate(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: String, fromCurrencyCode: String, toCurrencyCode: String, conversionValue: Double, inverseConversionValue: Double, effectiveDate: Date) extends TopicTrait
 
 case class InBoundCreateOrUpdateFXRate(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: FXRateCommons) extends InBoundTrait[FXRateCommons]

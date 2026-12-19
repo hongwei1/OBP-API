@@ -1780,6 +1780,32 @@ trait RabbitMQConnector_vOct2024 extends Connector with CommonConnectorMessageDo
     val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_product_fee", req, callContext)
     response.map(convertToTuple[Boolean](callContext))
   }
+
+  // Exchange rates, written by hand like the writes above, so that a service can own the rates.
+
+  override def getCurrentFxRate(bankId: BankId, fromCurrencyCode: String, toCurrencyCode: String, callContext: Option[CallContext]): Box[FXRate] = {
+    import com.openbankproject.commons.dto.{InBoundGetCurrentFxRate => InBound, OutBoundGetCurrentFxRate => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, fromCurrencyCode, toCurrencyCode)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_current_fx_rate", req, callContext)
+    val answer: (Box[FXRate], Option[CallContext]) = response.map(convertToTuple[FXRateCommons](callContext))
+    answer._1
+  }
+
+  override def createOrUpdateFXRate(bankId: String, fromCurrencyCode: String, toCurrencyCode: String, conversionValue: Double,
+                                    inverseConversionValue: Double, effectiveDate: Date, callContext: Option[CallContext]): OBPReturnType[Box[FXRate]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateOrUpdateFXRate => InBound, OutBoundCreateOrUpdateFXRate => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, fromCurrencyCode, toCurrencyCode, conversionValue,
+      inverseConversionValue, effectiveDate)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_or_update_fx_rate", req, callContext)
+    response.map(convertToTuple[FXRateCommons](callContext))
+  }
+
+  override def getCurrentCurrencies(bankId: BankId, callContext: Option[CallContext]): OBPReturnType[Box[List[String]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetCurrentCurrencies => InBound, OutBoundGetCurrentCurrencies => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_current_currencies", req, callContext)
+    response.map(convertToTuple[List[String]](callContext))
+  }
 }
 object RabbitMQConnector_vOct2024 extends RabbitMQConnector_vOct2024
 

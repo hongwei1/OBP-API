@@ -92,6 +92,7 @@
     <module>obp-kyc</module>
     <module>obp-meetings</module>
     <module>obp-products</module>
+    <module>obp-fx</module>
   </modules>
 
   <!--
