@@ -1580,6 +1580,19 @@ case class OutBoundGetPhysicalCardByCardNumber(outboundAdapterCallContext: Outbo
 
 case class InBoundGetPhysicalCardByCardNumber(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: PhysicalCardTraitCommons) extends InBoundTrait[PhysicalCardTraitCommons]
 
+case class OutBoundGetPhysicalCardsForAccounts(outboundAdapterCallContext: OutboundAdapterCallContext, accounts: List[BankIdAccountId]) extends TopicTrait
+
+case class InBoundGetPhysicalCardsForAccounts(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[PhysicalCard]) extends InBoundTrait[List[PhysicalCard]]
+
+case class OutBoundGetPhysicalCardsAtBank(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: BankId, customerId: Option[String],
+  accountId: Option[String]) extends TopicTrait
+
+case class InBoundGetPhysicalCardsAtBank(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[PhysicalCard]) extends InBoundTrait[List[PhysicalCard]]
+
+case class OutBoundDeleteCardAttribute(outboundAdapterCallContext: OutboundAdapterCallContext, cardAttributeId: String) extends TopicTrait
+
+case class InBoundDeleteCardAttribute(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: Boolean) extends InBoundTrait[Boolean]
+
 
 case class OutBoundSaveDoubleEntryBookTransaction(outboundAdapterCallContext: OutboundAdapterCallContext,
   doubleEntryTransaction: DoubleEntryTransaction) extends TopicTrait

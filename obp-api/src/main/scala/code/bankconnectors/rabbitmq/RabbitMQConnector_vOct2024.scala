@@ -1703,7 +1703,7 @@ trait RabbitMQConnector_vOct2024 extends Connector with CommonConnectorMessageDo
     result
   }
 
-  private[this] def sendRequest[T <: InBoundTrait[_]: Manifest](process: String, outBound: TopicTrait, callContext: Option[CallContext]): Future[Box[T]] = {
+  protected def sendRequest[T <: InBoundTrait[_]: Manifest](process: String, outBound: TopicTrait, callContext: Option[CallContext]): Future[Box[T]] = {
     //transfer accountId to accountReference and customerId to customerReference in outBound
     Helper.convertToReference(outBound)
     // The answer comes in on a thread of the client's own. keepThreadLocals brings the request's values back for the
@@ -1807,6 +1807,94 @@ trait RabbitMQConnector_vOct2024 extends Connector with CommonConnectorMessageDo
     response.map(convertToTuple[List[String]](callContext))
   }
 }
-object RabbitMQConnector_vOct2024 extends RabbitMQConnector_vOct2024
+object RabbitMQConnector_vOct2024 extends RabbitMQConnector_vOct2024 {
+
+  // Physical cards, written by hand. An adapter that owns cards may not own accounts: it answers
+  // each card with an account that carries the bank id and account id only. These overrides fill
+  // in that account from OBP-API's own accounts, send the filters the generated calls leave out,
+  // and work out a user's accounts here, since the adapter cannot. They are in this object because
+  // the generated card methods are in the class body above, which must not be edited by hand.
+
+  private def withAccount(card: PhysicalCard, callContext: Option[CallContext]): PhysicalCard = {
+    val account = code.bankconnectors.Connector.connector.vend
+      .getBankAccountLegacy(card.account.bankId, card.account.accountId, callContext).map(_._1)
+    card.copy(account = account.openOr(card.account))
+  }
+
+  private def withAccounts[T](answer: (Box[T], Option[CallContext]))(fill: T => T): (Box[T], Option[CallContext]) =
+    (answer._1.map(fill), answer._2)
+
+  private def sendCards(process: String, req: TopicTrait, callContext: Option[CallContext]): OBPReturnType[Box[List[PhysicalCard]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetPhysicalCardsForAccounts => InBound}
+    val response: Future[Box[InBound]] = sendRequest[InBound](process, req, callContext)
+    response.map(convertToTuple[List[PhysicalCard]](callContext)).map(withAccounts(_)(_.map(withAccount(_, callContext))))
+  }
+
+  override def getPhysicalCardsForUser(user: User, callContext: Option[CallContext]): OBPReturnType[Box[List[PhysicalCard]]] = {
+    import com.openbankproject.commons.dto.{OutBoundGetPhysicalCardsForAccounts => OutBound}
+    val accounts = code.views.Views.views.vend.getPrivateBankAccounts(user)
+    sendCards("obp_get_physical_cards_for_accounts", OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, accounts), callContext)
+  }
+
+  override def getPhysicalCardsForBank(bank: Bank, user: User, queryParams: List[OBPQueryParam], callContext: Option[CallContext]): OBPReturnType[Box[List[PhysicalCard]]] = {
+    import com.openbankproject.commons.dto.{OutBoundGetPhysicalCardsAtBank => OutBound}
+    val customerId = queryParams.collectFirst { case code.api.util.OBPCustomerId(value) => value }
+    val accountId = queryParams.collectFirst { case code.api.util.OBPAccountId(value) => value }
+    sendCards("obp_get_physical_cards_at_bank", OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bank.bankId, customerId, accountId), callContext)
+  }
+
+  override def getPhysicalCardForBank(bankId: BankId, cardId: String, callContext: Option[CallContext]): OBPReturnType[Box[PhysicalCardTrait]] =
+    super.getPhysicalCardForBank(bankId, cardId, callContext).map(withAccounts(_)(c => withAccount(PhysicalCard.toCommons(c), callContext)))
+
+  override def getPhysicalCardByCardNumber(bankCardNumber: String, callContext: Option[CallContext]): OBPReturnType[Box[PhysicalCardTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundGetPhysicalCardByCardNumber => InBound, OutBoundGetPhysicalCardByCardNumber => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankCardNumber)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_physical_card_by_card_number", req, callContext)
+    response.map(convertToTuple[PhysicalCardTraitCommons](callContext))
+      .map(withAccounts(_)(c => withAccount(PhysicalCard.toCommons(c), callContext)))
+  }
+
+  override def createPhysicalCard(bankCardNumber: String, nameOnCard: String, cardType: String, issueNumber: String, serialNumber: String,
+                                  validFrom: Date, expires: Date, enabled: Boolean, cancelled: Boolean, onHotList: Boolean, technology: String,
+                                  networks: List[String], allows: List[String], accountId: String, bankId: String,
+                                  replacement: Option[CardReplacementInfo], pinResets: List[PinResetInfo], collected: Option[CardCollectionInfo],
+                                  posted: Option[CardPostedInfo], customerId: String, cvv: String, brand: String,
+                                  callContext: Option[CallContext]): OBPReturnType[Box[PhysicalCard]] =
+    super.createPhysicalCard(bankCardNumber, nameOnCard, cardType, issueNumber, serialNumber, validFrom, expires, enabled, cancelled,
+      onHotList, technology, networks, allows, accountId, bankId, replacement, pinResets, collected, posted, customerId, cvv, brand,
+      callContext).map(withAccounts(_)(withAccount(_, callContext)))
+
+  override def createPhysicalCardLegacy(bankCardNumber: String, nameOnCard: String, cardType: String, issueNumber: String, serialNumber: String,
+                                        validFrom: Date, expires: Date, enabled: Boolean, cancelled: Boolean, onHotList: Boolean,
+                                        technology: String, networks: List[String], allows: List[String], accountId: String, bankId: String,
+                                        replacement: Option[CardReplacementInfo], pinResets: List[PinResetInfo],
+                                        collected: Option[CardCollectionInfo], posted: Option[CardPostedInfo], customerId: String,
+                                        cvv: String, brand: String, callContext: Option[CallContext]): Box[PhysicalCard] = {
+    import com.openbankproject.commons.dto.{InBoundCreatePhysicalCardLegacy => InBound, OutBoundCreatePhysicalCardLegacy => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankCardNumber, nameOnCard, cardType, issueNumber,
+      serialNumber, validFrom, expires, enabled, cancelled, onHotList, technology, networks, allows, accountId, bankId, replacement,
+      pinResets, collected, posted, customerId, cvv, brand)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_physical_card_legacy", req, callContext)
+    val answer: (Box[PhysicalCard], Option[CallContext]) = response.map(convertToTuple[PhysicalCard](callContext))
+    answer._1.map(withAccount(_, callContext))
+  }
+
+  override def updatePhysicalCard(cardId: String, bankCardNumber: String, nameOnCard: String, cardType: String, issueNumber: String,
+                                  serialNumber: String, validFrom: Date, expires: Date, enabled: Boolean, cancelled: Boolean,
+                                  onHotList: Boolean, technology: String, networks: List[String], allows: List[String], accountId: String,
+                                  bankId: String, replacement: Option[CardReplacementInfo], pinResets: List[PinResetInfo],
+                                  collected: Option[CardCollectionInfo], posted: Option[CardPostedInfo], customerId: String,
+                                  callContext: Option[CallContext]): OBPReturnType[Box[PhysicalCardTrait]] =
+    super.updatePhysicalCard(cardId, bankCardNumber, nameOnCard, cardType, issueNumber, serialNumber, validFrom, expires, enabled,
+      cancelled, onHotList, technology, networks, allows, accountId, bankId, replacement, pinResets, collected, posted, customerId,
+      callContext).map(withAccounts(_)(c => withAccount(PhysicalCard.toCommons(c), callContext)))
+
+  override def deleteCardAttribute(cardAttributeId: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundDeleteCardAttribute => InBound, OutBoundDeleteCardAttribute => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, cardAttributeId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_delete_card_attribute", req, callContext)
+    response.map(convertToTuple[Boolean](callContext))
+  }
+}
 
 

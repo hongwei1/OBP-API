@@ -93,6 +93,7 @@
     <module>obp-meetings</module>
     <module>obp-products</module>
     <module>obp-fx</module>
+    <module>obp-cards</module>
   </modules>
 
   <!--
