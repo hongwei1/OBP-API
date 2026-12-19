@@ -56,6 +56,7 @@ class ModuleBoundaryTest extends AnyFlatSpec with Matchers {
     moduleOf("dynamicEntity/DynamicEntityProvider.scala") shouldBe Dynamic
     moduleOf("obp/grpc/ObpGrpcServer.scala") shouldBe Realtime
     moduleOf("scheduler/JobScheduler.scala") shouldBe Jobs
+    moduleOf("transactionstatus/TransactionRequestStatusScheduler.scala") shouldBe Jobs
   }
 
   "referencesIn" should "find imports and qualified names, and ignore comments and text" in {
@@ -131,7 +132,8 @@ object ModuleBoundaryTest {
     case "api" :: "dynamic" :: _ => Dynamic
     case name :: _ if name.toLowerCase.startsWith("dynamic") || name == "abacrule" => Dynamic
     case ("obp" | "chat" | "signal" | "logcache" | "metricsstream") :: _ => Realtime
-    case ("scheduler" | "retention") :: _ => Jobs
+    // The transaction request status job is in the folder transactionstatus and the package transactionStatusScheduler.
+    case ("scheduler" | "retention" | "transactionstatus" | "transactionStatusScheduler") :: _ => Jobs
     case _ => Base
   }
 

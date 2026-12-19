@@ -41,7 +41,7 @@ A part becomes its own process only if all three hold:
 | `standard-bg` | `api/berlin` | 333 | 15,165 |
 | `dynamic` | `api/dynamic`, `abacrule`, `dynamic*`, `api/util/DynamicUtil.scala` | 68 | 17,125 |
 | `realtime` | `obp/grpc`, `chat`, `signal`, `logcache`, `metricsstream` | 75 | 14,562 |
-| `jobs` | `scheduler`, `retention` | 13 | 2,592 |
+| `jobs` | `scheduler`, `retention`, `transactionstatus` | 14 | 2,650 |
 
 Rules:
 
