@@ -18,6 +18,9 @@ case class CustomerRecord(customer: CustomerCommons, updatedAt: Date)
 case class MessageRecord(message: CustomerMessageCommons, customerId: String, bankId: String)
 
 /** The filters and paging of the customer lists, as the connector sends them. */
+/** Whether a customer is an agent. In OBP-API every new customer is a pending agent that is not confirmed. */
+case class AgentFlagsRecord(isPendingAgent: Boolean, isConfirmedAgent: Boolean)
+
 case class ListParams(limit: Int, offset: Int, fromDate: String, toDate: String)
 
 object CustomerStore {
@@ -27,7 +30,9 @@ object CustomerStore {
   val AccountLinks = DocumentTable("customer_account_links", List("customer_id", "bank_id", "account_id"))
   val Links = DocumentTable("customer_links", List("bank_id", "customer_id", "other_customer_id"))
   val Messages = DocumentTable("customer_messages", List("customer_id", "bank_id"))
-  val schema: Seq[String] = Seq(Customers, Attributes, Addresses, AccountLinks, Links, Messages).flatMap(_.ddl)
+  /** The two agent flags of a customer, under the customer id. A customer without a record has the flags of a new customer. */
+  val AgentFlags = DocumentTable("agent_flags", Nil)
+  val schema: Seq[String] = Seq(Customers, Attributes, Addresses, AccountLinks, Links, Messages, AgentFlags).flatMap(_.ddl)
 
   val CustomerNotFoundByCustomerId = "OBP-30046: Customer not found. Please specify a valid value for CUSTOMER_ID."
   val CustomerNumberAlreadyExists = "OBP-30006: Customer Number already exists. Please specify a different value for BANK_ID or CUSTOMER_NUMBER."
@@ -208,4 +213,31 @@ class CustomerStore(db: Database, now: () => Date = () => new Date()) {
   /** The messages to a customer at a bank, newest first, as in OBP-API. */
   def messages(customerId: String, bankId: String): List[CustomerMessageCommons] =
     documents.find[MessageRecord](Messages, "customer_id" -> customerId, "bank_id" -> bankId).map(_.message).reverse
+
+  // ---- agents
+  // An agent is a customer with two flags, as in OBP-API: an agent's id is its customer id, its number is the
+  // customer number, and its links to accounts are customer account links with the relationship Owner.
+
+  private def flags(customerId: String): AgentFlagsRecord =
+    documents.get[AgentFlagsRecord](AgentFlags, customerId).getOrElse(AgentFlagsRecord(isPendingAgent = true, isConfirmedAgent = false))
+
+  def agentOf(c: CustomerCommons): AgentCommons = {
+    val f = flags(c.customerId)
+    AgentCommons(c.customerId, c.bankId, c.number, c.legalName, c.mobileNumber, f.isConfirmedAgent, f.isPendingAgent)
+  }
+
+  def agent(id: String): Option[AgentCommons] = customer(id).map(agentOf)
+  def agentByNumber(bankId: String, number: String): Option[AgentCommons] = byNumber(bankId, number).map(agentOf)
+  def agents(bankId: String, p: ListParams): List[AgentCommons] = atBank(bankId, p).map(agentOf)
+
+  /** A new agent is a customer with only these fields set, pending and not confirmed. */
+  def createAgent(bankId: String, legalName: String, mobileNumber: String, number: String): AgentCommons =
+    agentOf(create(NewCustomer(bankId, number, legalName, mobileNumber, "", CustomerFaceImage(null, ""), null, "", 0, Nil, "", "",
+      kycStatus = false, null, None, None, "", "", "", None, None)))
+
+  def updateAgentStatus(id: String, isPendingAgent: Boolean, isConfirmedAgent: Boolean): Option[AgentCommons] =
+    customer(id).map { c =>
+      documents.put(AgentFlags, id, Map.empty, AgentFlagsRecord(isPendingAgent, isConfirmedAgent))
+      agentOf(c)
+    }
 }

@@ -2265,6 +2265,11 @@ case class InBoundUpdateSignatoryPanel(inboundAdapterCallContext: InboundAdapter
 case class OutBoundDeleteSignatoryPanel(outboundAdapterCallContext: OutboundAdapterCallContext, panelId: String) extends TopicTrait
 case class InBoundDeleteSignatoryPanel(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: Boolean) extends InBoundTrait[Boolean]
 
+// The agents of a bank, with the list parameters of getCustomers.
+case class OutBoundGetAgents(outboundAdapterCallContext: OutboundAdapterCallContext, bankId: String, limit: Int, offset: Int,
+  fromDate: String, toDate: String) extends TopicTrait
+case class InBoundGetAgents(inboundAdapterCallContext: InboundAdapterCallContext, status: Status, data: List[AgentCommons]) extends InBoundTrait[List[AgentCommons]]
+
 // --------------------- some special connector methods corresponding InBound and OutBound -- end --
 
 //---------------- dynamic start -------------------please don't modify this line

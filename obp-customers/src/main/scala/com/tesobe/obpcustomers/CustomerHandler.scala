@@ -223,6 +223,42 @@ class CustomerHandler(store: CustomerStore, now: () => Date = () => new Date()) 
     "obp_get_customer_messages" -> { json =>
       val r = json.extract[OutBoundGetCustomerMessages]
       InBoundGetCustomerMessages(inbound(r.outboundAdapterCallContext), okStatus, store.messages(r.customer.customerId, r.bankId.value))
+    },
+    // ---- agents
+    "obp_check_agent_number_available" -> { json =>
+      val r = json.extract[OutBoundCheckAgentNumberAvailable]
+      InBoundCheckAgentNumberAvailable(inbound(r.outboundAdapterCallContext), okStatus, store.numberAvailable(r.bankId.value, r.agentNumber))
+    },
+    "obp_create_agent" -> { json =>
+      val r = json.extract[OutBoundCreateAgent]
+      InBoundCreateAgent(inbound(r.outboundAdapterCallContext), okStatus, store.createAgent(r.bankId, r.legalName, r.mobileNumber, r.agentNumber))
+    },
+    "obp_get_agent_by_agent_id" -> { json =>
+      val r = json.extract[OutBoundGetAgentByAgentId]
+      InBoundGetAgentByAgentId(inbound(r.outboundAdapterCallContext), okStatus, store.agent(r.agentId).orNull)
+    },
+    "obp_get_agent_by_agent_number" -> { json =>
+      val r = json.extract[OutBoundGetAgentByAgentNumber]
+      InBoundGetAgentByAgentNumber(inbound(r.outboundAdapterCallContext), okStatus, store.agentByNumber(r.bankId.value, r.agentNumber).orNull)
+    },
+    "obp_get_agents" -> { json =>
+      val r = json.extract[OutBoundGetAgents]
+      InBoundGetAgents(inbound(r.outboundAdapterCallContext), okStatus, store.agents(r.bankId, ListParams(r.limit, r.offset, r.fromDate, r.toDate)))
+    },
+    "obp_update_agent_status" -> { json =>
+      val r = json.extract[OutBoundUpdateAgentStatus]
+      InBoundUpdateAgentStatus(inbound(r.outboundAdapterCallContext), okStatus,
+        store.updateAgentStatus(r.agentId, r.isPendingAgent, r.isConfirmedAgent).orNull)
+    },
+    "obp_create_agent_account_link" -> { json =>
+      val r = json.extract[OutBoundCreateAgentAccountLink]
+      val link = store.saveAccountLink(CustomerAccountLinkTraitCommons(UUID.randomUUID().toString, r.agentId, r.bankId, r.accountId, "Owner"))
+      InBoundCreateAgentAccountLink(inbound(r.outboundAdapterCallContext), okStatus,
+        AgentAccountLinkTraitCommons(link.customerAccountLinkId, link.customerId, link.bankId, link.accountId))
+    },
+    "obp_get_agent_account_links_by_agent_id" -> { json =>
+      val r = json.extract[OutBoundGetAgentAccountLinksByAgentId]
+      InBoundGetAgentAccountLinksByAgentId(inbound(r.outboundAdapterCallContext), okStatus, store.accountLinks("customer_id" -> r.agnetId))
     }
   )
 }

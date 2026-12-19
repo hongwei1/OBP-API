@@ -2195,4 +2195,63 @@ object RabbitMQConnector_vOct2024 extends RabbitMQConnector_vOct2024 {
     val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_standing_order", req, callContext)
     response.map(convertToTuple[StandingOrderTraitCommons](callContext))
   }
+
+  // ---- Agents: answered by obp-customers when routed there. An agent is a customer with two flags, and its links
+  // to accounts are customer account links, so agents live with the customers.
+
+  override def checkAgentNumberAvailable(bankId: BankId, agentNumber: String, callContext: Option[CallContext]): OBPReturnType[Box[Boolean]] = {
+    import com.openbankproject.commons.dto.{InBoundCheckAgentNumberAvailable => InBound, OutBoundCheckAgentNumberAvailable => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, agentNumber)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_check_agent_number_available", req, callContext)
+    response.map(convertToTuple[Boolean](callContext))
+  }
+
+  override def createAgent(bankId: String, legalName: String, mobileNumber: String, agentNumber: String, callContext: Option[CallContext]): OBPReturnType[Box[Agent]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateAgent => InBound, OutBoundCreateAgent => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, legalName, mobileNumber, agentNumber)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_agent", req, callContext)
+    response.map(convertToTuple[AgentCommons](callContext))
+  }
+
+  override def getAgentByAgentId(agentId: String, callContext: Option[CallContext]): OBPReturnType[Box[Agent]] = {
+    import com.openbankproject.commons.dto.{InBoundGetAgentByAgentId => InBound, OutBoundGetAgentByAgentId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, agentId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_agent_by_agent_id", req, callContext)
+    response.map(convertToTuple[AgentCommons](callContext))
+  }
+
+  override def getAgentByAgentNumber(bankId: BankId, agentNumber: String, callContext: Option[CallContext]): OBPReturnType[Box[Agent]] = {
+    import com.openbankproject.commons.dto.{InBoundGetAgentByAgentNumber => InBound, OutBoundGetAgentByAgentNumber => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, agentNumber)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_agent_by_agent_number", req, callContext)
+    response.map(convertToTuple[AgentCommons](callContext))
+  }
+
+  override def getAgents(bankId: String, queryParams: List[OBPQueryParam], callContext: Option[CallContext]): OBPReturnType[Box[List[Agent]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetAgents => InBound, OutBoundGetAgents => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, bankId, OBPQueryParam.getLimit(queryParams), OBPQueryParam.getOffset(queryParams), OBPQueryParam.getFromDate(queryParams), OBPQueryParam.getToDate(queryParams))
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_agents", req, callContext)
+    response.map(convertToTuple[List[AgentCommons]](callContext))
+  }
+
+  override def updateAgentStatus(agentId: String, isPendingAgent: Boolean, isConfirmedAgent: Boolean, callContext: Option[CallContext]): OBPReturnType[Box[Agent]] = {
+    import com.openbankproject.commons.dto.{InBoundUpdateAgentStatus => InBound, OutBoundUpdateAgentStatus => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, agentId, isPendingAgent, isConfirmedAgent)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_update_agent_status", req, callContext)
+    response.map(convertToTuple[AgentCommons](callContext))
+  }
+
+  override def createAgentAccountLink(agentId: String, bankId: String, accountId: String, callContext: Option[CallContext]): OBPReturnType[Box[AgentAccountLinkTrait]] = {
+    import com.openbankproject.commons.dto.{InBoundCreateAgentAccountLink => InBound, OutBoundCreateAgentAccountLink => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, agentId, bankId, accountId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_create_agent_account_link", req, callContext)
+    response.map(convertToTuple[AgentAccountLinkTraitCommons](callContext))
+  }
+
+  override def getAgentAccountLinksByAgentId(agnetId: String, callContext: Option[CallContext]): OBPReturnType[Box[List[CustomerAccountLinkTrait]]] = {
+    import com.openbankproject.commons.dto.{InBoundGetAgentAccountLinksByAgentId => InBound, OutBoundGetAgentAccountLinksByAgentId => OutBound}
+    val req = OutBound(callContext.map(_.toOutboundAdapterCallContext).orNull, agnetId)
+    val response: Future[Box[InBound]] = sendRequest[InBound]("obp_get_agent_account_links_by_agent_id", req, callContext)
+    response.map(convertToTuple[List[CustomerAccountLinkTraitCommons]](callContext))
+  }
 }

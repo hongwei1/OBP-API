@@ -188,8 +188,52 @@ class CustomerHandlerSpec extends AnyFlatSpec with Matchers with BeforeAndAfterE
   }
 
   "The handler" should "answer every customer call of the connector but the user's customers, which OBP-API works out" in {
-    handler.callNames.size shouldBe 41
+    handler.callNames.size shouldBe 49
     handler.callNames should not contain "obp_get_customers_by_user_id"
+  }
+
+  // ---- agents
+
+  private def createAgent(number: String) =
+    call("obp_create_agent", OutBoundCreateAgent(cc, "bank-1", s"Agent $number", "+49 170 9", number)).extract[InBoundCreateAgent].data
+
+  "An agent" should "be a new customer that is pending and not confirmed, found by id and by number" in {
+    val agent = createAgent("A-1")
+    (agent.number, agent.isPendingAgent, agent.isConfirmedAgent) shouldBe (("A-1", true, false))
+    store.customer(agent.agentId).map(_.legalName) shouldBe Some("Agent A-1")
+    call("obp_get_agent_by_agent_id", OutBoundGetAgentByAgentId(cc, agent.agentId)).extract[InBoundGetAgentByAgentId].data shouldBe agent
+    call("obp_get_agent_by_agent_number", OutBoundGetAgentByAgentNumber(cc, BankId("bank-1"), "A-1")).extract[InBoundGetAgentByAgentNumber]
+      .data shouldBe agent
+    (call("obp_get_agent_by_agent_id", OutBoundGetAgentByAgentId(cc, "nope")) \ "data") shouldBe JNull
+  }
+
+  it should "share the customer numbers of the bank" in {
+    createC2("C-1")
+    def available(n: String) = call("obp_check_agent_number_available", OutBoundCheckAgentNumberAvailable(cc, BankId("bank-1"), n))
+      .extract[InBoundCheckAgentNumberAvailable].data
+    (available("C-1"), available("A-2")) shouldBe ((false, true))
+    createAgent("A-2")
+    available("A-2") shouldBe false
+  }
+
+  it should "keep a changed status, and every customer of the bank is listed as an agent" in {
+    val agent = createAgent("A-3")
+    createC2("C-3")
+    call("obp_update_agent_status", OutBoundUpdateAgentStatus(cc, agent.agentId, isPendingAgent = false, isConfirmedAgent = true))
+      .extract[InBoundUpdateAgentStatus].data.isConfirmedAgent shouldBe true
+    (call("obp_update_agent_status", OutBoundUpdateAgentStatus(cc, "nope", false, true)) \ "data") shouldBe JNull
+    val all = call("obp_get_agents", OutBoundGetAgents(cc, "bank-1", 0, 0, "", "")).extract[InBoundGetAgents].data
+    all.map(a => (a.number, a.isPendingAgent, a.isConfirmedAgent)).toSet shouldBe Set(("A-3", false, true), ("C-3", true, false))
+  }
+
+  it should "be linked to accounts as the Owner, through the customer account links" in {
+    val agent = createAgent("A-4")
+    val link = call("obp_create_agent_account_link", OutBoundCreateAgentAccountLink(cc, agent.agentId, "bank-1", "acc-1"))
+      .extract[InBoundCreateAgentAccountLink].data
+    (link.agentId, link.accountId) shouldBe ((agent.agentId, "acc-1"))
+    val links = call("obp_get_agent_account_links_by_agent_id", OutBoundGetAgentAccountLinksByAgentId(cc, agent.agentId))
+      .extract[InBoundGetAgentAccountLinksByAgentId].data
+    links.map(l => (l.customerAccountLinkId, l.relationshipType)) shouldBe List((link.agentAccountLinkId, "Owner"))
   }
 
   // ---- the service's own endpoint
@@ -199,6 +243,8 @@ class CustomerHandlerSpec extends AnyFlatSpec with Matchers with BeforeAndAfterE
       case "DirectLogin token=reader" =>
         (200, """{"user_id":"u-1","username":"reader","entitlements":{"list":[{"bank_id":"bank-1","role_name":"CanGetCustomerLinks"}]}}""")
       case "DirectLogin token=plain" => (200, """{"user_id":"u-2","username":"plain","entitlements":{"list":[]}}""")
+      case "DirectLogin token=approver" =>
+        (200, """{"user_id":"u-3","username":"approver","entitlements":{"list":[{"bank_id":"","role_name":"CanUpdateAgentStatusAtAnyBank"}]}}""")
       case _ => (401, """{"code":401,"message":"OBP-20001: User not logged in. Authentication is required!"}""")
     }
   })
@@ -230,5 +276,26 @@ class CustomerHandlerSpec extends AnyFlatSpec with Matchers with BeforeAndAfterE
     ((json \ "linked_from")(0) \ "customer_id") shouldBe JString(b)
     (json \ "child_customer_ids") shouldBe JArray(List(JString(child)))
     (json \ "account_ids") shouldBe JArray(List(JString("acc-9")))
+  }
+
+  private def pendingAgents(authorization: String) = {
+    val route = new CustomerApi(store, identity).routes(1)
+    val path = "/obp-customers/v1/banks/bank-1/agents/pending"
+    val params = route.matches("GET", path.split("/").toList.filter(_.nonEmpty)).get
+    route.handler(Request("GET", path, params, Map.empty, if (authorization.isEmpty) Map.empty else Map("authorization" -> authorization), ""))
+  }
+
+  "GET pending agents" should "need a login and a role to change agent status, at the bank or at any bank" in {
+    intercept[ApiError](pendingAgents("")).status shouldBe 401
+    intercept[ApiError](pendingAgents("DirectLogin token=reader")).status shouldBe 403
+  }
+
+  it should "list the agents still to be decided on, with their accounts" in {
+    val waiting = createAgent("A-5")
+    val confirmed = createAgent("A-6")
+    call("obp_update_agent_status", OutBoundUpdateAgentStatus(cc, confirmed.agentId, isPendingAgent = false, isConfirmedAgent = true))
+    call("obp_create_agent_account_link", OutBoundCreateAgentAccountLink(cc, waiting.agentId, "bank-1", "acc-9"))
+    val agents = (pendingAgents("DirectLogin token=approver").json \ "agents").extract[List[PendingAgentJson]]
+    agents.map(a => (a.agent_number, a.account_ids)) shouldBe List(("A-5", List("acc-9")))
   }
 }

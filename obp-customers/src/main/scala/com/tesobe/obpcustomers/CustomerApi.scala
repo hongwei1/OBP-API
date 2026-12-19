@@ -5,6 +5,8 @@ import com.tesobe.obpservicekit.{ApiError, HttpApi, ObpIdentity, Response, Route
 case class RelatedCustomerJson(customer_link_id: String, customer_id: String, bank_id: String, legal_name: String, relationship: String)
 case class CustomerNetworkJson(customer_id: String, bank_id: String, legal_name: String, links_to: List[RelatedCustomerJson],
                                linked_from: List[RelatedCustomerJson], child_customer_ids: List[String], account_ids: List[String])
+case class PendingAgentJson(agent_id: String, agent_number: String, legal_name: String, mobile_phone_number: String, account_ids: List[String])
+case class PendingAgentsJson(bank_id: String, agents: List[PendingAgentJson])
 
 /**
   * The endpoints this service adds on top of the customer endpoints of OBP-API. They are released
@@ -31,5 +33,17 @@ class CustomerApi(store: CustomerStore, identity: ObpIdentity) {
         store.accountLinks("customer_id" -> customer.customerId).map(_.accountId).distinct)))
     })
 
-  val routes: List[Route] = List(network)
+  private val agentRoles = List("CanUpdateAgentStatusAtOneBank", "CanUpdateAgentStatusAtAnyBank")
+
+  /** The agents still to be decided on, with the accounts they are linked to: the work list of whoever confirms agents. */
+  private val pendingAgents = Route("GET", s"$base/banks/BANK_ID/agents/pending",
+    "The agents of the bank that are pending and not confirmed yet, with the accounts they are linked to", agentRoles.mkString(" or "), { request =>
+      val bankId = request.param("BANK_ID")
+      identity.requireOneOf(identity.caller(request), bankId, agentRoles)
+      val pending = store.agents(bankId, ListParams(0, 0, "", "")).filter(a => a.isPendingAgent && !a.isConfirmedAgent)
+      Response(200, HttpApi.json(PendingAgentsJson(bankId, pending.map(a => PendingAgentJson(a.agentId, a.number, a.legalName, a.mobileNumber,
+        store.accountLinks("customer_id" -> a.agentId).map(_.accountId).distinct)))))
+    })
+
+  val routes: List[Route] = List(network, pendingAgents)
 }
