@@ -4,7 +4,7 @@ A domain service is a process of its own that owns the data of one business doma
 own Maven module, its own database and its own image, and it is released on its own. OBP-API
 stays the place where a request is authenticated and authorised.
 
-Seven services exist. All are test work on the branch `test/service-decomposition`.
+Eight services exist. All are test work on the branch `test/service-decomposition`.
 
 | Module | Owns | Connector calls | Endpoints of its own |
 |---|---|---|---|
@@ -14,11 +14,14 @@ Seven services exist. All are test work on the branch `test/service-decompositio
 | `obp-products` | Products, product attributes, fees and collections | 17 | `products/PRODUCT_CODE/fee-summary` |
 | `obp-fx` | Exchange rates | 3 | `fx/FROM/TO/convert` |
 | `obp-cards` | Physical cards and card attributes | 13 | `cards/expiring` |
-| `obp-customers` | Customers, customer attributes, addresses, links to accounts and to other customers, and customer messages | 41 | `customers/CUSTOMER_ID/network` |
+| `obp-customers` | Customers, customer attributes, addresses, links to accounts and to other customers, customer messages, and agents | 49 | `customers/CUSTOMER_ID/network`, `agents/pending` |
+| `obp-mandates` | Mandates, their provisions and signatory panels, standing orders and direct debits | 18 | `accounts/ACCOUNT_ID/mandates/summary` |
 
 `obp-service-kit` holds the code they share. Besides SQL tables, it offers `Documents`: a table
-that keeps each record as JSON plus the columns it is searched by. The last four services store
-the `obp-commons` model objects this way, so their answers are the objects OBP-API already knows. A service depends on `obp-service-kit`, which
+that keeps each record as JSON plus the columns it is searched by. The services from `obp-products` on store
+the `obp-commons` model objects this way (`obp-mandates` stores the plain records `MandateCommons`,
+`MandateProvisionCommons` and `SignatoryPanelCommons`, because the mandate traits live in `obp-api`;
+`code.mandate.MandateRecords` turns them back into the traits), so their answers are the objects OBP-API already knows. A service depends on `obp-service-kit`, which
 depends on `obp-commons`. No service depends on `obp-api`.
 
 ## The two ways into a service
@@ -92,6 +95,11 @@ Health checks are `/health/live` and `/health/ready`.
    which is held in a thread local while the call runs.
 8. Code outside the connector that reads the domain's provider directly bypasses the routing.
    Change it to ask the connector. `code.customer.CustomerLookup` does this for customers.
+9. A delete whose InBound data is a `Boolean` cannot answer `data: null`. Answer `false` when
+   nothing was deleted, and turn `Full(false)` into `Empty` in the override, so the endpoint
+   gives the not-found error it gave before.
+10. A value OBP-API rounds or checks with data only the core has, such as the decimal places of
+   a currency, is rounded or checked in the override before the message is sent.
 
 Test the handler by writing the OutBound message with `JsonSerializers.nullTolerateFormats` and
 reading the answer as the InBound message. These are the Formats OBP-API uses, so the test fails
@@ -99,17 +107,23 @@ when the two sides disagree.
 
 ## What was checked in a cluster
 
-Namespace `obp-micro` in k3d, 2026-12-19: one Postgres with eight databases and eight users,
+Namespace `obp-micro` in k3d, 2026-12-19: one Postgres with nine databases and nine users,
 Redis, RabbitMQ, OBP-API as a migrator, two web replicas and a worker, one replica of each
-service, and an Ingress as the gateway. There are 101 Method Routings. The integration test
-(116 checks) goes through the gateway only.
+service, and an Ingress as the gateway. There are 127 Method Routings. The integration test
+(152 checks) goes through the gateway only. The full test suite of OBP-API passed on H2 and on
+Postgres for the same commit.
 
 - Data written through the OBP-API endpoints is in the database of the service. The tables of
   the core for these domains stay empty. This holds for ATMs, branches, KYC data, tax
   residences, meetings, products and fees, exchange rates, cards and card attributes, customers
-  and their attributes, addresses, account links, customer links and messages.
+  and their attributes, addresses, account links, customer links and messages, agents and their
+  flags and account links, mandates, provisions, signatory panels, standing orders and direct
+  debits.
 - Business errors keep their codes: a taken customer number answers `OBP-30006`, a card number
-  and serial number already used at the bank answer `OBP-30060`.
+  and serial number already used at the bank answer `OBP-30060`. A taken agent number, an unknown
+  mandate and a second delete of a provision get the errors OBP-API gave before.
+- Creating an agent writes to two places in one request: the agent and its account link to
+  `obp-customers`, and the agent's new EUR account to the core.
 - A card read through OBP-API shows its account: `obp-cards` stores only the account id, and
   OBP-API fills in the account from the core.
 - A service's database user can open its own database. The core database refuses it.
@@ -119,8 +133,10 @@ service, and an Ingress as the gateway. There are 101 Method Routings. The integ
 - A new endpoint of `obp-atms` went live with a release of `obp-atms` alone. The OBP-API pods
   were not changed, and 65 ATM reads through OBP-API during the release all answered 200.
 - Two replicas of `obp-atms` share one queue.
-- Reading an ATM through `obp-atms` took a median of 20 to 36 ms with three services, and 86 to
-  108 ms with seven. Reading a bank from the core took 11 to 22 ms. With every customer call
+- Reading an ATM through `obp-atms` took a median of 20 to 36 ms with three services, 86 to
+  108 ms with seven, and 183 to 200 ms with eight; reading a mandate through `obp-mandates` took
+  180 to 193 ms. An OBP-API image without the eighth service was not faster in the same cluster,
+  so the cause is not in the code that changed; it has not been found yet. Reading a bank from the core took 11 to 22 ms. With every customer call
   routed, each request that checks a customer makes its own trip over RabbitMQ, so the cost
   grows with the number of routed calls in one request.
 
@@ -130,11 +146,13 @@ service, and an Ingress as the gateway. There are 101 Method Routings. The integ
   returned once the routing exists. Copy the rows once before you switch a domain over.
 - **Deleting a branch has no Connector method.** `DELETE .../branches/BRANCH_ID` answers 200 and
   the row stays in `obp-atms`.
-- **Methods without a transfer object stay in the core.** These are `getAllAtms`, the three
-  methods for ATM attributes and `sendCustomerNotification`. The sandbox data import also writes
+- **ATM attributes stay in the core.** Their Connector methods return the Lift Mapper class
+  `code.atmattribute.AtmAttribute`, not an `obp-commons` type, so a service cannot answer them
+  until the signatures change. `getAllAtms` has no caller. `sendCustomerNotification` has no
+  transfer object. The sandbox data import also writes
   the core tables directly.
-- **Some data stays in the core on purpose.** The links between users and customers, customer
-  agents and product tags stay in OBP-API. To find a user's customers, OBP-API reads the user's
+- **Some data stays in the core on purpose.** The links between users and customers and product
+  tags stay in OBP-API. To find a user's customers, OBP-API reads the user's
   links and asks `obp-customers` for those ids.
 - **Background work reads the core tables directly.** The cascade deletes of banks, customers,
   accounts and products, the retention jobs and the investigation report do not see the data in
