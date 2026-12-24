@@ -133,6 +133,15 @@ object AccountAccess {
     one(fr"""WHERE bank_id = ${opt(bankId.value)} AND account_id = ${opt(accountId.value)}
              AND view_id = ${opt(viewId.value)} AND user_fk = ${userPrimaryKey.value}""")
 
+  /** The `id` of the row the lookup above returns. The API reports it as `account_access_id`. */
+  def findRowIdByBankIdAccountIdViewIdUserPrimaryKey(bankId: BankId, accountId: AccountId, viewId: ViewId,
+                                                     userPrimaryKey: UserPrimaryKey): Option[Long] =
+    DoobieUtil.runQuery(
+      (fr"""SELECT id FROM accountaccess
+            WHERE bank_id = ${opt(bankId.value)} AND account_id = ${opt(accountId.value)}
+            AND view_id = ${opt(viewId.value)} AND user_fk = ${userPrimaryKey.value}""" ++
+        DoobieUtil.firstRowOf(fr"ORDER BY id ASC")).query[Long].to[List]).headOption
+
   def findByBankIdAccountIdViewIdConsumerId(bankId: BankId, accountId: AccountId, viewId: ViewId,
                                             consumerId: String): Box[AccountAccess] =
     one(fr"""WHERE bank_id = ${opt(bankId.value)} AND account_id = ${opt(accountId.value)}

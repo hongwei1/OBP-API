@@ -2557,15 +2557,13 @@ object Http4s600 {
                 case _ => Views.views.vend.systemViewFuture(viewId)
               }
             }.flatten.map(unboxFullOrFail(_, Some(cc), s"$ViewNotFound Current ViewId is ${viewId.value}"))
-            accessOpt <- Future(code.views.system.AccountAccess.findByBankIdAccountIdViewIdUserPrimaryKey(
+            rowId <- Future(code.views.system.AccountAccess.findRowIdByBankIdAccountIdViewIdUserPrimaryKey(
               bankId, accountId, viewId, user.userPrimaryKey))
-          } yield accessOpt match {
-            case Full(aa) => JSONFactory600.HasAccountAccessJsonV600(
+          } yield rowId match {
+            case Some(id) => JSONFactory600.HasAccountAccessJsonV600(
               has_account_access = true,
               access_source = "ACCOUNT_ACCESS",
-              // The row has no surrogate id in the store; the unique index is its identity, so
-              // the five-column tuple stands in for the numeric key the JSON used to carry.
-              account_access_id = s"${aa.bankId}-${aa.accountId}-${aa.viewId}-${aa.userPrimaryKey}-${aa.consumerId}",
+              account_access_id = id.toString,
               abac_rule_id = "")
             case _ => JSONFactory600.HasAccountAccessJsonV600(
               has_account_access = false, access_source = "",
