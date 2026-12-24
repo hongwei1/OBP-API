@@ -46,7 +46,7 @@ jobs:
       EXERCISE: ${{ matrix.exercise || 'true' }}
       FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
       FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
-      TO_REF: ${{ inputs.to_ref || (github.event_name == 'push' && 'af11af174a77f8e0ee0900261378b8196513a4c0') || github.sha }}
+      TO_REF: ${{ inputs.to_ref || github.sha }}
     steps:
       # Outside the checkout, which the script clones from.
       - run: echo "WORK_DIR=$RUNNER_TEMP/upgrade-rehearsal" >> "$GITHUB_ENV"

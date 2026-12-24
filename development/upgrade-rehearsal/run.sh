@@ -277,6 +277,8 @@ cache.redis.port=$REDIS_PORT
 migration_scripts.enabled=$3
 migration_scripts.execute_all=$3
 hikari.maximumPoolSize=20
+transactionRequests_enabled=true
+transactionRequests_supported_types=SANDBOX_TAN
 super_admin_username=rehearsal.admin
 super_admin_inital_password=$ADMIN_PASSWORD
 super_admin_email=rehearsal-admin@example.com
@@ -376,22 +378,8 @@ boot_to() {
   APP_PID=$!
 }
 
-# 1. The older build creates its schema, and is used.
-log "Booting FROM on the empty $UPGRADE_DB database"
-boot_from "$UPGRADE_DB"
-wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
-if [ "$EXERCISE" = true ]; then
-  log "Storing data and dynamic code on FROM"
-  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
-    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
-  exercise checks --base "$BASE_URL" --state "$STATE" --label from --out "$LOG_DIR/checks-from.json" || fail "the checks did not run on FROM"
-  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-1 --out "$LOG_DIR/answers-from-1.json" || fail "no snapshot of FROM"
-  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-2 --out "$LOG_DIR/answers-from-2.json" || fail "no second snapshot of FROM"
-fi
-stop_app
-
-# 2. The newer build on an empty database: its schema is the reference. It gets a Redis of its
-# own, so that the first one keeps only what FROM cached.
+# 1. The newer build on an empty database: its schema is the reference. It gets a Redis of its
+# own, so that the other one only ever holds what FROM and then the upgraded TO cached.
 log "Booting TO on the empty $REFERENCE_DB database, to get the schema it creates from scratch"
 docker run -d --name "$REDIS_CONTAINER-reference" -p "$((REDIS_PORT + 1)):6379" "$REDIS_IMAGE" >/dev/null
 REDIS_PORT=$((REDIS_PORT + 1)) boot_to "$REFERENCE_DB" boot-to-reference.log
@@ -400,7 +388,18 @@ wait_for_root "TO (reference)" "$LOG_DIR/boot-to-reference.log" \
 stop_app
 docker rm -f "$REDIS_CONTAINER-reference" >/dev/null
 
-# 3. Rows the newer build cannot index as they are.
+# 2. The older build creates its schema, and is used.
+log "Booting FROM on the empty $UPGRADE_DB database"
+boot_from "$UPGRADE_DB"
+wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+if [ "$EXERCISE" = true ]; then
+  log "Storing data and dynamic code on FROM"
+  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  exercise checks --base "$BASE_URL" --state "$STATE" --label from --out "$LOG_DIR/checks-from.json" || fail "the checks did not run on FROM"
+fi
+
+# 3. Rows the newer build cannot index as they are, added while FROM still runs.
 log "Adding rows the TO schema cannot take as they are"
 if [ "$DB_VENDOR" = postgres ]; then
   pg() { python3 "$HERE/pg.py" "$1" --container "$POSTGRES_CONTAINER" "${@:2}"; }
@@ -416,6 +415,13 @@ else
 fi
 grep -E '^(CANDIDATE|SEEDED|SKIPPED)' "$LOG_DIR/seed.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
 grep -q '^SEEDED' "$LOG_DIR/seed.txt" || fail "nothing was seeded, so the rehearsal would test nothing"
+
+if [ "$EXERCISE" = true ]; then
+  # After the seeded rows, so that both builds are asked about the same data.
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-1 --out "$LOG_DIR/answers-from-1.json" || fail "no snapshot of FROM"
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-2 --out "$LOG_DIR/answers-from-2.json" || fail "no second snapshot of FROM"
+fi
+stop_app
 
 # 4. The upgrade. Redis still holds what FROM cached, as in a deployment that is upgraded in place.
 log "Booting TO on $UPGRADE_DB"

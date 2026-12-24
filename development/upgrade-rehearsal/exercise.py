@@ -206,6 +206,8 @@ def seed(args):
     step("sandbox import", call(base, "POST", "/obp/v6.0.0/sandbox/data-import", sandbox, admin, timeout=900))
 
     roles = step("list roles", call(base, "GET", "/obp/v6.0.0/roles", token=admin))["roles"]
+    # This one is marked as needing a bank and is also asked for at system level.
+    step("grant CanCreateDynamicEntityDefinition", grant("CanCreateDynamicEntityDefinition"), 200, 201, 400, 409)
     refused = []
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
         wanted = [(r["role"], b) for r in roles for b in ([BANK, OTHER_BANK] if r["requires_bank_id"] else [""])]
@@ -373,7 +375,7 @@ def checks(args):
 
     unique = str(int(time.time() * 1000))
     check("create a bank", lambda: want(call(base, "POST", "/obp/v6.0.0/banks", {
-        "bank_id": f"rehearsal-{args.label}-{unique}", "bank_code": "RHB", "full_name": "Rehearsal", "logo": "l", "website": "w",
+        "bank_id": f"rh-{args.label}-{unique[-9:]}", "bank_code": "RHB", "full_name": "Rehearsal", "logo": "l", "website": "w",
         "bank_routings": [{"scheme": "BIC", "address": f"R{unique[-10:]}"}]}, admin)) and "")
     new_user = {"email": f"r{unique}@example.com", "username": f"rehearsal.{unique}", "password": "Rh!Passw0rd-2026", "first_name": "R", "last_name": "H"}
     check("create a user", lambda: want(call(base, "POST", "/obp/v6.0.0/users", new_user)) and "")
@@ -441,6 +443,9 @@ def differences(a, b, path=""):
             else:
                 yield from differences(a[key], b[key], f"{path}.{key}")
     elif isinstance(a, list) and isinstance(b, list):
+        if a != b and all(not isinstance(x, (dict, list)) for x in a + b) and sorted(map(repr, a)) == sorted(map(repr, b)):
+            yield f"{path}[]", "order", a[:5], b[:5]
+            return
         for key in KEYS:
             if a and b and all(isinstance(x, dict) and isinstance(x.get(key), str) for x in a + b):
                 left, right = {x[key]: x for x in a}, {x[key]: x for x in b}
