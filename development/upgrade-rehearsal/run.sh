@@ -404,7 +404,7 @@ log "Adding rows the TO schema cannot take as they are"
 if [ "$DB_VENDOR" = postgres ]; then
   pg() { python3 "$HERE/pg.py" "$1" --container "$POSTGRES_CONTAINER" "${@:2}"; }
   # Before the seeded rows: the newer build has to remove some of those, and nothing else.
-  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-before.json" || fail "could not read the data of $UPGRADE_DB"
+  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-unseeded.json" || fail "could not read the data of $UPGRADE_DB"
   pg seed --upgrade "$UPGRADE_DB" --reference "$REFERENCE_DB" > "$LOG_DIR/seed.txt" 2>&1 \
     || { cat "$LOG_DIR/seed.txt"; fail "seeding failed, see seed.txt"; }
 else
@@ -422,6 +422,11 @@ if [ "$EXERCISE" = true ]; then
   exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-2 --out "$LOG_DIR/answers-from-2.json" || fail "no second snapshot of FROM"
 fi
 stop_app
+if [ "$DB_VENDOR" = postgres ]; then
+  # The database exactly as the upgrade will find it.
+  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-before.json" --like "$LOG_DIR/data-unseeded.json" \
+    || fail "could not read the data of $UPGRADE_DB"
+fi
 
 # 4. The upgrade. Redis still holds what FROM cached, as in a deployment that is upgraded in place.
 log "Booting TO on $UPGRADE_DB"
@@ -430,7 +435,7 @@ booted=true
 wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || booted=false
 [ "$DB_VENDOR" = postgres ] && [ "$booted" = true ] && {
   pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-after.json" --like "$LOG_DIR/data-before.json"
-  python3 "$HERE/pg.py" data --before "$LOG_DIR/data-before.json" --after "$LOG_DIR/data-after.json" > "$LOG_DIR/data.txt" 2>&1 || true
+  python3 "$HERE/pg.py" data --unseeded "$LOG_DIR/data-unseeded.json" --before "$LOG_DIR/data-before.json" --after "$LOG_DIR/data-after.json" > "$LOG_DIR/data.txt" 2>&1 || true
   tee -a "$LOG_DIR/rehearsal.log" < "$LOG_DIR/data.txt"
 }
 
