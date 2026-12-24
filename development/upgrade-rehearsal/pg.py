@@ -8,7 +8,12 @@
 
 It runs psql inside the database container, so it needs no driver.
 """
-import argparse, csv, io, json, subprocess, sys
+import argparse, csv, io, json, re, subprocess, sys
+
+# Tables the legacy migration scripts copy aside, named after the moment they ran.
+BACKUP = re.compile(r"_backup_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}_\d+$")
+# Columns a database built from scratch has and an upgraded one may lack, with the reason.
+UNUSED = {("mappedentitlement", "process"): "a column the older builds stopped writing; nothing reads it"}
 
 UNIQUE = """
 SELECT t.relname, string_agg(a.attname, ',' ORDER BY a.attname)
@@ -104,18 +109,22 @@ def schema(args):
     missing = [f"unique index|{t}|{c}" for t, c in sorted(wanted_unique - unique)]
     notes = [f"unique index|{t}|{c}" for t, c in sorted(unique - wanted_unique)]
     for table, cols in wanted.items():
+        if BACKUP.search(table):
+            continue
         if table not in columns:
             missing.append(f"table|{table}|")
             continue
         for name, (kind, size, nullable, _) in cols.items():
             have = columns[table].get(name)
-            if have is None:
+            if have is None and (table, name) in UNUSED:
+                notes.append(f"column not added|{table}|{name}: {UNUSED[table, name]}")
+            elif have is None:
                 missing.append(f"column|{table}|{name}")
             elif not nullable and have[2]:
                 missing.append(f"NOT NULL column|{table}|{name}")
             elif have[:2] != (kind, size):
                 notes.append(f"column type|{table}|{name}: upgraded {have[0]}({have[1]}), from scratch {kind}({size})")
-    notes += [f"table|{t}|" for t in sorted(set(columns) - set(wanted))]
+    notes += [f"table|{t}|" for t in sorted(set(columns) - set(wanted)) if not BACKUP.search(t)]
     for line in missing:
         print("MISSING|" + line)
     for line in notes:
@@ -127,41 +136,45 @@ def schema(args):
 
 def fingerprint(args):
     _, columns = layout(args.container, args.db)
+    like = json.load(open(args.like)) if args.like else {}
     result = {}
     for table, cols in columns.items():
-        # Columns by name, so that a column the newer build adds does not change the checksum.
-        names = sorted(json.load(open(args.like))[table]["columns"]) if args.like and table in json.load(open(args.like)) else sorted(cols)
-        names = [n for n in names if n in cols]
+        # Columns by name, so that a column the newer build adds does not change the checksums.
+        names = [n for n in (like[table]["columns"] if table in like else sorted(cols)) if n in cols]
+        sums = ", ".join(f'coalesce(md5(string_agg(md5(coalesce("{n}"::text, \'<null>\')), \'\' ORDER BY md5(coalesce("{n}"::text, \'<null>\')))), \'\')' for n in names)
         row = " || '|' || ".join(f'coalesce("{n}"::text, \'<null>\')' for n in names)
         count, digest = query(args.container, args.db, f'SELECT count(*), coalesce(md5(string_agg(md5(r), \'\' ORDER BY md5(r))), \'\') FROM (SELECT {row} AS r FROM "{table}") x;')[0]
-        result[table] = {"rows": int(count), "md5": digest, "columns": names}
+        per_column = query(args.container, args.db, f'SELECT {sums} FROM "{table}";')[0]
+        result[table] = {"rows": int(count), "md5": digest, "columns": names, "sums": dict(zip(names, per_column))}
     with open(args.out, "w") as f:
         json.dump(result, f)
 
 
 def data(args):
-    before, after = json.load(open(args.before)), json.load(open(args.after))
-    lost = 0
+    """Rows are counted against the database before the duplicate rows were added, so that removing
+    those is not a loss. Content is compared with the database as the upgrade found it."""
+    seeded, before, after = (json.load(open(p)) for p in (args.unseeded, args.before, args.after))
+    lost = same = 0
     for table, was in sorted(before.items()):
-        now = after.get(table)
+        now, minimum = after.get(table), seeded.get(table, {"rows": 0})["rows"]
         if now is None:
             print(f"DATA|{table}|the table is gone; it had {was['rows']} rows")
             lost += 1
-        elif now["rows"] < was["rows"]:
-            print(f"DATA|{table}|rows went from {was['rows']} to {now['rows']}")
+        elif now["rows"] < minimum:
+            print(f"DATA|{table}|rows went from {was['rows']} to {now['rows']}; {minimum} were there before the duplicates")
             lost += 1
-        elif now["rows"] > was["rows"]:
-            print(f"DATA|{table}|rows went from {was['rows']} to {now['rows']} (added at start)")
         elif now["md5"] != was["md5"]:
-            print(f"DATA|{table}|{was['rows']} rows, content changed")
-    same = sum(1 for t, w in before.items() if t in after and after[t]["rows"] == w["rows"] and after[t]["md5"] == w["md5"])
+            changed = [n for n, digest in was["sums"].items() if now["sums"].get(n) != digest]
+            print(f"DATA|{table}|rows {was['rows']} -> {now['rows']}|columns that differ: {', '.join(changed)}")
+        else:
+            same += 1
     print(f"DATA|{same} of {len(before)} tables are exactly as before; {lost} lost rows")
 
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sub = parser.add_subparsers(required=True)
 for name, function, options in [("seed", seed, ["container", "upgrade", "reference"]), ("schema", schema, ["container", "upgrade", "reference"]),
-                                ("fingerprint", fingerprint, ["container", "db", "out"]), ("data", data, ["before", "after"])]:
+                                ("fingerprint", fingerprint, ["container", "db", "out"]), ("data", data, ["unseeded", "before", "after"])]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)
     for option in options:
