@@ -10,7 +10,7 @@ Only the Python standard library is used. The state file holds the logins of a t
 """
 import argparse, concurrent.futures, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 
-ADMIN = "rehearsal-admin"
+ADMIN = "rehearsal.admin"
 BANK, OTHER_BANK = "obp-bank-x-gh", "obp-bank-y-gh"
 
 
@@ -375,7 +375,7 @@ def checks(args):
     check("create a bank", lambda: want(call(base, "POST", "/obp/v6.0.0/banks", {
         "bank_id": f"rehearsal-{args.label}-{unique}", "bank_code": "RHB", "full_name": "Rehearsal", "logo": "l", "website": "w",
         "bank_routings": [{"scheme": "BIC", "address": f"R{unique[-10:]}"}]}, admin)) and "")
-    new_user = {"email": f"r{unique}@example.com", "username": f"rehearsal-{unique}", "password": "Rh!Passw0rd-2026", "first_name": "R", "last_name": "H"}
+    new_user = {"email": f"r{unique}@example.com", "username": f"rehearsal.{unique}", "password": "Rh!Passw0rd-2026", "first_name": "R", "last_name": "H"}
     check("create a user", lambda: want(call(base, "POST", "/obp/v6.0.0/users", new_user)) and "")
 
     with open(args.out, "w") as f:
