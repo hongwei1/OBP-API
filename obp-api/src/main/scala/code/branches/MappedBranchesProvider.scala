@@ -43,12 +43,9 @@ import net.liftweb.common.{Box, Empty, Full}
  * Strings would throw at write time. The lobby times are the exception: the connector defaults
  * them to "00:00", so they are never null in practice.
  *
- * `branchRouting` looks like it falls back to "BRANCH_ID" and the branch id when the routing
- * columns are unset, but it never does: the Lift accessor compared the FIELD OBJECT to null and to
- * "" rather than its value, and a MappedString object is neither. The fallback has therefore never
- * fired, and the stored value — including null — is what callers have always seen. Preserved
- * verbatim; correcting it would start returning "BRANCH_ID" to every caller of a branch that has
- * no routing scheme.
+ * `branchRouting` falls back to "BRANCH_ID" and the branch id when a routing column holds an empty
+ * string, as the Lift accessor did: a Mapper field compared its value in `== ""`. A column that holds
+ * NULL is reported as null, which is also what Lift did.
  */
 case class MappedBranch(
   private val branchIdRaw: String,
@@ -110,10 +107,10 @@ case class MappedBranch(
   override def bankId: BankId = BankId(bankIdRaw)
   override def name: String = nameRaw
 
-  // See the class comment: this fallback is dead code in Lift too, and is kept that way.
+  // If not set, use BRANCH_ID and the branch id.
   override def branchRouting: Option[RoutingT] = Some(new RoutingT {
-    override def scheme: String = branchRoutingSchemeRaw
-    override def address: String = branchRoutingAddressRaw
+    override def scheme: String = if (branchRoutingSchemeRaw == "") "BRANCH_ID" else branchRoutingSchemeRaw
+    override def address: String = if (branchRoutingAddressRaw == "") branchIdRaw else branchRoutingAddressRaw
   })
 
   override def address: Address = Address(

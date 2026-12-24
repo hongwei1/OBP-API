@@ -2,6 +2,7 @@ package code.api.v6_0_0
 
 import code.api.util.APIUtil.OAuth._
 import code.api.util.ApiRole
+import code.branches.MappedBranch
 import code.entitlement.Entitlement
 import code.setup.DefaultUsers
 import org.json4s._
@@ -44,6 +45,44 @@ class ResponsesKeptAcrossScala3UpgradeTest extends V600ServerSetup with DefaultU
       (response.body \ "has_account_access") should equal(JBool(true))
       val JString(id) = (response.body \ "account_access_id"): @unchecked
       id should fullyMatch regex "[0-9]+"
+    }
+  }
+
+  Feature("Branch routing") {
+    def branch(id: String, scheme: String, address: String) = MappedBranch.createOrUpdate(
+      branchIdRaw = id, bankIdRaw = testBankId1.value, nameRaw = "n",
+      line1 = "l", line2 = "", line3 = "", city = "c", county = "", state = "", postCode = "p", countryCode = "GB",
+      latitude = 0, longitude = 0, licenseId = "l", licenseName = "l", lobbyHours = "", driveUpHours = "",
+      branchRoutingSchemeRaw = scheme, branchRoutingAddressRaw = address,
+      lobbyOpenMonday = "00:00", lobbyCloseMonday = "00:00", lobbyOpenTuesday = "00:00", lobbyCloseTuesday = "00:00",
+      lobbyOpenWednesday = "00:00", lobbyCloseWednesday = "00:00", lobbyOpenThursday = "00:00", lobbyCloseThursday = "00:00",
+      lobbyOpenFriday = "00:00", lobbyCloseFriday = "00:00", lobbyOpenSaturday = "00:00", lobbyCloseSaturday = "00:00",
+      lobbyOpenSunday = "00:00", lobbyCloseSunday = "00:00",
+      driveUpOpenMonday = null, driveUpCloseMonday = null, driveUpOpenTuesday = null, driveUpCloseTuesday = null,
+      driveUpOpenWednesday = null, driveUpCloseWednesday = null, driveUpOpenThursday = null, driveUpCloseThursday = null,
+      driveUpOpenFriday = null, driveUpCloseFriday = null, driveUpOpenSaturday = null, driveUpCloseSaturday = null,
+      driveUpOpenSunday = null, driveUpCloseSunday = null,
+      isAccessibleRaw = null, accessibleFeaturesRaw = null, branchTypeRaw = null, moreInfoRaw = null,
+      phoneNumberRaw = null, isDeletedRaw = false)
+
+    Scenario("an empty routing is reported as BRANCH_ID and the branch id") {
+      branch("rehearsal-empty-routing", "", "")
+
+      val response = makeGetRequest((v6_0_0_Request / "banks" / testBankId1.value / "branches" / "rehearsal-empty-routing").GET <@ (user1))
+
+      response.code should equal(200)
+      (response.body \ "branch_routing" \ "scheme") should equal(JString("BRANCH_ID"))
+      (response.body \ "branch_routing" \ "address") should equal(JString("rehearsal-empty-routing"))
+    }
+
+    Scenario("a stored routing is reported as it is") {
+      branch("rehearsal-own-routing", "OBP", "addr-1")
+
+      val response = makeGetRequest((v6_0_0_Request / "banks" / testBankId1.value / "branches" / "rehearsal-own-routing").GET <@ (user1))
+
+      response.code should equal(200)
+      (response.body \ "branch_routing" \ "scheme") should equal(JString("OBP"))
+      (response.body \ "branch_routing" \ "address") should equal(JString("addr-1"))
     }
   }
 }
