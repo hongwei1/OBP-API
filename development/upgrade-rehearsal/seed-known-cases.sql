@@ -20,7 +20,8 @@ IF OBJECT_ID('mappedentitlement', 'U') IS NULL
   SELECT 'SKIPPED|dynamic entity role rename|no mappedentitlement table';
 ELSE
 BEGIN
-  DECLARE @user nvarchar(255) = N'rehearsal-role-rename-user';
+  -- The newest user: it exists, so listing the entitlements works on both builds, and it holds none of these yet.
+  DECLARE @user nvarchar(255) = COALESCE((SELECT TOP 1 userid_ FROM resourceuser ORDER BY id DESC), N'rehearsal-role-rename-user');
   BEGIN TRY
     INSERT INTO mappedentitlement (mentitlementid, mbankid, muserid, mrolename)
     VALUES
