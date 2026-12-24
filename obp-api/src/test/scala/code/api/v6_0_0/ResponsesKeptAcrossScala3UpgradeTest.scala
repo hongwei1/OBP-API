@@ -48,6 +48,25 @@ class ResponsesKeptAcrossScala3UpgradeTest extends V600ServerSetup with DefaultU
     }
   }
 
+  Feature("last_marketing_agreement_signed_date of a User who has not signed") {
+    Scenario("is returned as null") {
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, ApiRole.canGetAnyUser.toString)
+      val base = baseRequest / "obp"
+      val userId = resourceUser2.userId
+
+      List(
+        base / "v4.0.0" / "users" / "user_id" / userId,
+        base / "v5.1.0" / "users" / "user_id" / userId,
+        base / "v6.0.0" / "users" / "user-id" / userId
+      ).foreach { request =>
+        val response = makeGetRequest(request.GET <@ (user1))
+
+        response.code should equal(200)
+        (response.body \ "last_marketing_agreement_signed_date") should equal(JNull)
+      }
+    }
+  }
+
   Feature("Branch routing") {
     def branch(id: String, scheme: String, address: String) = MappedBranch.createOrUpdate(
       branchIdRaw = id, bankIdRaw = testBankId1.value, nameRaw = "n",
