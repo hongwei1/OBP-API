@@ -91,7 +91,7 @@ def seed(args):
             VALUES ('rehearsal-same-id', 'rehearsal-user', 'rehearsal_one'), ('rehearsal-same-id', 'rehearsal-user', 'rehearsal_two');""",
         # The older build no longer has the unique index on the social media handle.
         "the same social media handle at two banks": """
-            INSERT INTO mappedsocialmedia (mbank, mcustomernumber, mtype, mhandle)
+            INSERT INTO mappedsocialmedia (bank, mcustomernumber, mtype, mhandle)
             VALUES ('obp-bank-x-gh', 'rehearsal-1', 't', 'h'), ('obp-bank-y-gh', 'rehearsal-1', 't', 'h');""",
         "a metric url longer than an index can hold": """
             INSERT INTO metricarchive (url, correlationid) SELECT string_agg(md5(i::text), ''), 'rehearsal' FROM generate_series(1, 200) i;""",
