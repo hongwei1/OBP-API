@@ -1,63 +1,77 @@
-# Upgrade rehearsal on SQL Server
+# Upgrade rehearsal
 
-This rehearsal upgrades a SQL Server database written by an older build of OBP-API to a newer
-build, and checks that the newer build starts.
+This rehearsal upgrades a database written by an older build of OBP-API to a newer build. It runs
+on PostgreSQL or SQL Server. It checks that the newer build starts, that the schema and the rows
+are as they should be, and that stored data and stored code still work.
 
-The test suites start from an empty database. On an empty database Schemifier simply creates every
-table and index. On an existing database it adds the new columns and indexes to tables that
-already hold rows, and that can fail. For example, SQL Server refuses a unique index over rows that
-repeat its key, and it allows only one NULL in a unique index. These failures only show up when an
-existing deployment is upgraded. The rehearsal finds them before then.
+The test suites start from an empty database. An existing deployment has tables that already hold
+rows, and Users have stored data and code in them. Failures of this kind only show up when a
+deployment is upgraded. The rehearsal finds them before then.
 
 ## What it does
 
-`run.sh` takes two refs: `FROM_REF` (the older build) and `TO_REF` (the newer build).
+`run.sh` takes two refs: `FROM_REF` (the older build) and `TO_REF` (the newer build). The default
+`FROM_REF` is the last commit built with Scala 2.
 
-1. It builds both. The older build is a WAR file, built with JDK 11 and run with Jetty Runner. The
-   newer build is a jar, built with JDK 25. Each build is cached by its commit.
-2. It starts SQL Server (by default 2017 CU20) and Redis in Docker.
-3. It boots the older build on an empty database, `obp_upgrade`, which gets the older schema.
-4. It boots the newer build on a second empty database, `obp_reference`, which gets the schema the
-   newer build creates from scratch.
-5. `seed-dirty-data.sql` compares the two schemas. For each table that exists in the older schema:
-   - If the table gets a new unique index, it adds two rows with the same key. A key column that
-     the newer build adds is NULL in both rows, as in every row an older build wrote, and SQL
-     Server counts two NULLs as a duplicate.
-   - If the table gets a new NOT NULL column, it adds two rows.
+First it builds both refs and caches each build by its commit. An older release builds a WAR file,
+which runs with Jetty Runner. Later builds are a jar with a `lib` directory. It then starts the
+database and Redis in Docker.
 
-   The other columns get the values Lift Mapper writes when it is not given one: `''` for a
-   string, `0` for a number or a boolean, and NULL for a date. So the rows look like rows the
-   older build wrote, and a failure points at the newer build rather than at the seed.
+1. It boots the newer build on an empty database, `obp_reference`. This gives the schema the newer
+   build creates from scratch.
+2. It boots the older build on a second empty database, `obp_upgrade`. Then `exercise.py` imports
+   the sandbox data, grants every Role, and stores dynamic code, such as ABAC rules, Dynamic
+   Entities and dynamic resource docs. It runs a set of checks against what it stored.
+3. While the older build runs, it adds rows that the newer build cannot take as they are (see
+   below). It then saves the answers of the documented GET endpoints, twice. Answers that differ
+   between the two runs change by themselves, so the comparison ignores them.
+4. It boots the newer build on `obp_upgrade`. It compares the schema with `obp_reference`, and on
+   PostgreSQL it compares the rows of every table before and after. It saves the GET answers again,
+   first with the Redis content the older build left, then with an empty Redis. It runs the same
+   checks and reports the differences.
+5. It boots the older build on the upgraded database again, to see whether going back works. This
+   result is reported and does not decide whether the rehearsal passes.
 
-   `seed-known-cases.sql` then adds rows for migrations that rewrite values already stored. The
-   schemas cannot show these: a migration that renames a value can make two rows equal under a
-   unique index that already exists, and only the migration's code says which values it renames.
-   So these cases are written by hand, one per migration. The first is the Dynamic Entity Role
-   rename, where several old Role names become one new name. When you write a migration that
-   rewrites a column of a unique key, add a case for it.
+### The rows it adds
 
-   The list comes from the schemas, not from a list written by hand, so a unique index added by a
-   later change is covered without editing the rehearsal.
-6. It boots the newer build on `obp_upgrade` with `migration_scripts.enabled=true` and
-   `migration_scripts.execute_all=true`.
-7. The rehearsal passes when all of these hold:
-   - the newer build answers `200` on `/obp/v4.0.0/root` or `/obp/v5.1.0/root` (newer builds no
-     longer serve the v4.0.0 one);
-   - its log has no schema error;
-   - `check-schema.sql` finds every unique index and NOT NULL column of `obp_reference` in
-     `obp_upgrade`.
+`seed-dirty-data.sql` (SQL Server) and `pg.py seed` (PostgreSQL) compare the two schemas. For each
+table that exists in the older schema:
 
-The rows the rehearsal adds stand in for what an older deployment may hold. They are the smallest
-rows that break each new index, not a copy of real data.
+- If the table gets a new unique index, they add two rows with the same key.
+- If the table gets a new NOT NULL column, they add two rows.
+
+So a unique index added by a later change is covered without editing the rehearsal.
+
+Some migrations rewrite values already stored, and the schemas cannot show these cases, because
+only the migration's code says which values it renames. So each one is written by hand, in
+`seed-known-cases.sql` for SQL Server and in `pg.py` for PostgreSQL. When you write a migration
+that rewrites a column of a unique key, add a case to both.
+
+### When it passes
+
+All of these must hold:
+
+- the newer build answers `200` on its root endpoint;
+- its log has no database error;
+- the upgraded database has every unique index and column of `obp_reference` that is in use;
+- every check that passed on the older build passes on the newer one;
+- the GET endpoints give the same status codes.
+
+A difference in the answers does not always mean a fault. Documentation endpoints, counters and
+timestamps change between builds. Read `compare-warm.txt` and `compare-cold.txt` to decide.
+
+The row comparison is for you to read. It does not decide the result, because an upgrade is
+expected to remove some duplicate rows.
 
 ## Running it on a Mac
 
-You need Docker, Maven, JDK 11 and JDK 25. The script finds each JDK with `/usr/libexec/java_home`;
-you can also set `JAVA_HOME_FROM` and `JAVA_HOME_TO`. The SQL Server images are built for amd64
-only, so Docker emulates them on Apple silicon, which makes the boots slower.
+You need Docker, Maven, Python 3 and JDK 25. An older release may also need JDK 11. The script
+finds each JDK with `/usr/libexec/java_home`; you can also set `JAVA_HOME_FROM` and `JAVA_HOME_TO`.
+The SQL Server images are built for amd64 only, so Docker emulates them on Apple silicon, which
+makes the boots slower.
 
 ```bash
-development/upgrade-rehearsal/run.sh                       # from the default older build to HEAD
+development/upgrade-rehearsal/run.sh                       # from the last Scala 2 build to HEAD
 development/upgrade-rehearsal/run.sh <from-ref> <to-ref>
 ```
 
@@ -68,38 +82,42 @@ Settings, all optional:
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `DB_VENDOR` | `postgres` | `postgres` or `sqlserver` |
+| `EXERCISE` | `true` | `false` skips the HTTP data, checks and answers |
+| `FROM_MIGRATIONS` | `true` | Whether the older build runs its migration scripts |
+| `JDK_FROM` | `25` | JDK major version of the older build |
+| `BUILD_ONLY` | `false` | `true` builds both refs and stops |
 | `WORK_DIR` | `$TMPDIR/obp-upgrade-rehearsal` | Sources, builds and props |
 | `CACHE_DIR` | `$WORK_DIR/cache` | Builds, kept by commit |
-| `LOG_DIR` | `$WORK_DIR/logs` | Logs; the password is removed from them at the end |
+| `LOG_DIR` | `$WORK_DIR/logs` | Logs; the passwords are removed from them at the end |
+| `POSTGRES_IMAGE` | `postgres:16-alpine` | PostgreSQL version |
 | `MSSQL_IMAGE` | `mcr.microsoft.com/mssql/server:2017-CU20-ubuntu` | SQL Server version |
-| `MSSQL_PORT`, `REDIS_PORT`, `API_PORT` | `14334`, `16380`, `18086` | Local ports |
+| `POSTGRES_PORT`, `MSSQL_PORT`, `REDIS_PORT`, `API_PORT` | `15432`, `14334`, `16380`, `18086` | Local ports; `REDIS_PORT` + 1 is used too |
 | `BOOT_TIMEOUT` | `900` | Seconds each boot may take to answer |
-| `KEEP_CONTAINERS` | `false` | `true` keeps SQL Server running afterwards, to look at the data |
+| `KEEP_CONTAINERS` | `false` | `true` keeps the containers running afterwards |
 | `MAVEN_ARGS` | | Passed to Maven, e.g. `-Dmaven.repo.local=...` |
 
 ## Reading the logs
 
 | File | Content |
 |---|---|
-| `rehearsal.log` | What was done, with timings, the seeded tables and the result |
-| `seed.txt` | `CANDIDATE`, `SEEDED` and `SKIPPED` lines from the seeding |
-| `seed-known-cases.txt` | `SEEDED` and `SKIPPED` lines from the hand-written cases |
-| `boot-from.log`, `boot-to-reference.log`, `boot-to-upgrade.log` | Output of the three boots |
-| `schema-errors.txt` | Schema errors found in `boot-to-upgrade.log` |
-| `check-schema.txt` | `MISSING` lines, or a single `OK` line |
+| `rehearsal.log` | What was done, with timings, the main findings and the result |
+| `exercise.log` | `SEED` and `CHECK` lines from `exercise.py` |
+| `seed.txt` | `CANDIDATE`, `SEEDED` and `SKIPPED` lines from the added rows |
+| `data.txt` | PostgreSQL: the tables whose rows changed |
+| `check-schema.txt` | `MISSING` and `ONLYUPGRADED` lines, or a single `OK` line |
+| `schema-errors.txt` | Database errors found in `boot-to-upgrade.log` |
+| `compare-warm.txt`, `compare-cold.txt` | `BROKEN`, `STATUS`, `SHAPE`, `VALUE` and `ORDER` lines |
+| `checks-*.json`, `answers-*.json` | The full check results and GET answers |
+| `boot-*.log` | Output of each boot |
 | `build-from.log`, `build-to.log` | Maven output, when a build ran |
 
-A `SKIPPED` line means that the older schema itself refused the duplicate rows, for example
-because it already had a unique index that is narrower than the new one. Such a table cannot hold
-duplicates for the new index either.
+A `SKIPPED` line means that the older schema itself refused the added rows, for example because it
+already had a narrower unique index. Such a table cannot hold duplicates for the new index either.
 
 ## In GitHub Actions
 
-`.github/workflows/upgrade_rehearsal_sqlserver.yml` runs the same script. Start it from the Actions
-tab with `from_ref`, `to_ref` (empty means the commit it runs on) and `mssql_image`. With
-`expect: fail` it checks the opposite: it passes when the rehearsal catches a build that is known
-to break the upgrade. A pull request also starts it when it changes the migrations, `Boot.scala`
-or the rehearsal, or adds or changes an index or a NOT NULL column in a model file. A short first
-job reads the diff to decide, so other pull requests skip the two builds. A change it cannot see,
-such as a migration that rewrites values in another file, needs a run started by hand. The logs
-are uploaded as the `rehearsal-logs-<commit>` artifact.
+`.github/workflows/upgrade_rehearsal.yml` runs the same script for three cases: PostgreSQL and SQL
+Server 2022 from the last Scala 2 build, and SQL Server 2017 from an older release. Start it from
+the Actions tab with `from_ref` and `to_ref`, both optional. It also runs on a push to the branch
+`feature/scala3-upgrade-rehearsal`. The logs are uploaded as `rehearsal-logs-<number>` artifacts.
