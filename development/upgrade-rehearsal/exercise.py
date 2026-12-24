@@ -12,6 +12,8 @@ import argparse, concurrent.futures, json, re, sys, time, urllib.error, urllib.p
 
 ADMIN = "rehearsal.admin"
 BANK, OTHER_BANK = "obp-bank-x-gh", "obp-bank-y-gh"
+# The bank id under which Roles for system level Dynamic Entities are granted.
+SYSTEM_SPACE = "SYS"
 
 
 def call(base, method, path, body=None, token=None, headers=None, timeout=60):
@@ -206,11 +208,9 @@ def seed(args):
     step("sandbox import", call(base, "POST", "/obp/v6.0.0/sandbox/data-import", sandbox, admin, timeout=900))
 
     roles = step("list roles", call(base, "GET", "/obp/v6.0.0/roles", token=admin))["roles"]
-    # This one is marked as needing a bank and is also asked for at system level.
-    step("grant CanCreateDynamicEntityDefinition", grant("CanCreateDynamicEntityDefinition"), 200, 201, 400, 409)
     refused = []
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
-        wanted = [(r["role"], b) for r in roles for b in ([BANK, OTHER_BANK] if r["requires_bank_id"] else [""])]
+        wanted = [(r["role"], b) for r in roles for b in ([BANK, OTHER_BANK, SYSTEM_SPACE] if r["requires_bank_id"] else [""])]
         for (role, bank), (status, body) in zip(wanted, pool.map(lambda w: grant(*w), wanted)):
             if status not in (200, 201, 400, 409):
                 refused.append(f"{role}@{bank}: {status} {short(body, 120)}")
@@ -269,7 +269,7 @@ def seed(args):
                     "number": {"type": "integer", "example": 698761728},
                     "price": {"type": "number", "example": 1.5},
                     "flag": {"type": "boolean", "example": True}}}}, admin))
-        for bank in ([BANK] if scope == "bank" else [""]):
+        for bank in ([BANK] if scope == "bank" else [SYSTEM_SPACE]):
             for verb in ("Create", "Get", "Update", "Delete"):
                 for role in (f"Can{verb}DynamicEntityRecord_{entity}", f"Can{verb}DynamicEntity_{entity}", f"Can{verb}DynamicEntity_System{entity}"):
                     grant(role, bank)
@@ -375,7 +375,7 @@ def checks(args):
 
     unique = str(int(time.time() * 1000))
     check("create a bank", lambda: want(call(base, "POST", "/obp/v6.0.0/banks", {
-        "bank_id": f"rh-{args.label}-{unique[-9:]}", "bank_code": "RHB", "full_name": "Rehearsal", "logo": "l", "website": "w",
+        "bank_id": f"rh{unique[-10:]}", "bank_code": "RHB", "full_name": "Rehearsal", "logo": "l", "website": "w",
         "bank_routings": [{"scheme": "BIC", "address": f"R{unique[-10:]}"}]}, admin)) and "")
     new_user = {"email": f"r{unique}@example.com", "username": f"rehearsal.{unique}", "password": "Rh!Passw0rd-2026", "first_name": "R", "last_name": "H"}
     check("create a user", lambda: want(call(base, "POST", "/obp/v6.0.0/users", new_user)) and "")
@@ -431,7 +431,7 @@ def snapshot(args):
         json.dump(answers, f)
 
 
-KEYS = ["operation_id", "abac_rule_id", "entitlement_id", "user_id", "id", "bank_id", "role", "name", "process", "title"]
+KEYS = ["operation_id", "view_id", "abac_rule_id", "entitlement_id", "user_id", "id", "bank_id", "role", "name", "process", "title"]
 
 
 def differences(a, b, path=""):
@@ -443,7 +443,7 @@ def differences(a, b, path=""):
             else:
                 yield from differences(a[key], b[key], f"{path}.{key}")
     elif isinstance(a, list) and isinstance(b, list):
-        if a != b and all(not isinstance(x, (dict, list)) for x in a + b) and sorted(map(repr, a)) == sorted(map(repr, b)):
+        if a != b and sorted(json.dumps(x, sort_keys=True) for x in a) == sorted(json.dumps(x, sort_keys=True) for x in b):
             yield f"{path}[]", "order", a[:5], b[:5]
             return
         for key in KEYS:
