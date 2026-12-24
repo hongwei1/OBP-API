@@ -1,0 +1,530 @@
+#!/usr/bin/env python3
+"""Uses OBP-API over HTTP before and after an upgrade, and compares what it answers.
+
+  seed      on the older build: imports the sandbox data, grants every role, and stores dynamic code
+  checks    on either build: runs the stored code, logs in, reads and writes; one line per check
+  snapshot  on either build: calls the GET endpoints the build documents and stores the answers
+  compare   reports the differences between the checks and snapshots of the two builds
+
+Only the Python standard library is used. The state file holds the logins of a throwaway server.
+"""
+import argparse, concurrent.futures, json, re, sys, time, urllib.error, urllib.parse, urllib.request
+
+ADMIN = "rehearsal-admin"
+BANK, OTHER_BANK = "obp-bank-x-gh", "obp-bank-y-gh"
+
+
+def call(base, method, path, body=None, token=None, headers=None, timeout=60):
+    """Returns (status, parsed body). Status 0 means that no answer came."""
+    data = None if body is None else (body if isinstance(body, str) else json.dumps(body)).encode()
+    request = urllib.request.Request(base + path, data=data, method=method)
+    request.add_header("Content-Type", "application/json")
+    if token:
+        request.add_header("DirectLogin", f"token={token}")
+    for name, value in (headers or {}).items():
+        request.add_header(name, value)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            status, raw = response.status, response.read()
+    except urllib.error.HTTPError as e:
+        status, raw = e.code, e.read()
+    except Exception as e:
+        return 0, f"no answer: {type(e).__name__}: {e}"
+    text = raw.decode("utf-8", "replace")
+    try:
+        return status, json.loads(text) if text else None
+    except ValueError:
+        return status, text
+
+
+def short(value, size=300):
+    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True)
+    return text if len(text) <= size else text[:size] + "..."
+
+
+def login(base, state, username, password):
+    header = f'username="{username}",password="{password}",consumer_key="{state["consumer_key"]}"'
+    status, body = call(base, "POST", "/my/logins/direct", "", headers={"DirectLogin": header})
+    if status != 201 or not isinstance(body, dict) or "token" not in body:
+        raise RuntimeError(f"login of {username} answered {status}: {short(body)}")
+    return body["token"]
+
+
+# Scala 2 as people write it. Each snippet is a Boolean that is true. A snippet the older build itself
+# refuses is left out, so a failure after the upgrade is always a change in behaviour.
+SCALA_SNIPPETS = {
+    "plain": 'authenticatedUser.userId.nonEmpty',
+    "do-while": 'var i = 0; do { i += 1 } while (i < 3); i == 3',
+    "procedure-syntax": 'var n = 0; def add(k: Int) { n += k }; add(2); n == 2',
+    "symbol-literal": "val s = 'abc; s.name == \"abc\"",
+    "name-enum": 'val enum = 1; enum == 1',
+    "name-export": 'val export = 1; export == 1',
+    "name-given": 'val given = 1; given == 1',
+    "name-then": 'val then = 1; then == 1',
+    "soft-name-using": 'val using = 1; using == 1',
+    "soft-name-extension": 'val extension = 1; extension == 1',
+    "auto-application": 'def size() = 3; size == 3',
+    "empty-parens-on-java": '"abc".length() == 3 && "abc".length == 3',
+    "eta-underscore": 'def twice(k: Int) = k * 2; val f = twice _; f(2) == 4',
+    "lambda-without-parens": 'List(1, 2).map { x: Int => x + 1 } == List(2, 3)',
+    "wildcard-type": 'val l: List[_] = List(1); l.size == 1',
+    "existential-forSome": 'val l: List[T] forSome { type T } = List(1); l.size == 1',
+    "varargs-splat": 'val l = List("a", "b"); List(l: _*) == l',
+    "vararg-pattern": 'List(1, 2, 3) match { case List(a, rest @ _*) => rest.size == 2; case _ => false }',
+    "refutable-val": 'val Some(x) = Option(1); x == 1',
+    "refutable-for": 'val l: List[Any] = List(1, "a"); (for { (a: Int) <- l } yield a) == List(1)',
+    "tuple-pattern-for": '(for ((a, b) <- List((1, 2), (3, 4))) yield a + b) == List(3, 7)',
+    "implicit-val-untyped": 'implicit val factor = 3; def by(k: Int)(implicit f: Int) = k * f; by(2) == 6',
+    "implicit-conversion": 'implicit def toText(i: Int): String = i.toString; val s: String = 5; s == "5"',
+    "implicit-class": 'implicit class Doubled(i: Int) { def dbl = i * 2 }; 2.dbl == 4',
+    "implicit-lambda": 'def run(f: Int => Int) = f(1); run { implicit x => x + 1 } == 2',
+    "any2stringadd": 'val o: Any = 1; (o + "a") == "1a"',
+    "octal-like-long": '1l == 1L',
+    "numeric-widening": 'val d: Double = 1; val l: List[Double] = List(1, 2.5); d == 1.0 && l.head == 1.0',
+    "xml-literal": 'val x = <a>1</a>; x.text == "1"',
+    "string-interpolation": 'val a = 1; s"$a-${a + 1}" == "1-2" && f"$a%02d" == "01"',
+    "return-in-def": 'def f(k: Int): Int = { if (k > 0) return 1; 2 }; f(1) == 1',
+    "nested-return-in-lambda": 'def f(l: List[Int]): Int = { l.foreach(k => if (k == 2) return k); 0 }; f(List(1, 2)) == 2',
+    "case-class-local": 'case class P(a: Int, b: String); P(1, "x").copy(a = 2) == P(2, "x")',
+    "case-class-private-apply": 'case class P(a: Int); List(1, 2).map(P) == List(P(1), P(2))',
+    "sealed-trait-local": 'sealed trait S; case object A extends S; case object B extends S; val s: S = A; (s match { case A => 1; case B => 2 }) == 1',
+    "trait-with-early-init": 'trait T { val a: Int; val b = a + 1 }; val t = new { val a = 1 } with T; t.b == 2',
+    "anonymous-class-member": 'val o = new { def hello = "hi" }; o.hello == "hi"',
+    "private-this": 'class C { private[this] val a = 1; def get = a }; new C().get == 1',
+    "type-projection": 'trait O { type I = Int }; val i: O#I = 1; i == 1',
+    "comparison-of-unrelated": 'val a: Any = 1; a == 1',
+    "infix-method": 'val l = List(1, 2, 3); (l filter (_ > 1) map (_ * 2)) == List(4, 6)',
+    "postfix-operator": 'import scala.language.postfixOps; val l = List(1, 2) size; l == 2',
+    "try-catch-partial": 'val r = try { "x".toInt } catch { case _: NumberFormatException => -1 }; r == -1',
+    "java-converters": 'import scala.collection.JavaConverters._; List(1, 2).asJava.size == 2',
+    "jdk-collection-converters": 'import scala.jdk.CollectionConverters._; List(1, 2).asJava.size == 2',
+    "breakout-view": 'List(1, 2).view.map(_ + 1).toList == List(2, 3)',
+    "map-values": 'Map("a" -> 1).mapValues(_ + 1).toMap == Map("a" -> 2)',
+    "either-projection": '(Right(1): Either[String, Int]).right.get == 1',
+    "future-await": 'import scala.concurrent._; import scala.concurrent.duration._; import scala.concurrent.ExecutionContext.Implicits.global; Await.result(Future(1).map(_ + 1), 5.seconds) == 2',
+    "lift-box": 'val b: Box[Int] = Full(1); (b match { case Full(x) => x; case _ => 0 }) == 1 && b.openOr(0) == 1',
+    "lift-box-for": '(for { a <- Box(Some(1)); b <- Full(2) } yield a + b) == Full(3)',
+    "date-and-bigdecimal": 'new java.util.Date(0).getTime == 0L && BigDecimal("1.10") + 1 == BigDecimal("2.10")',
+    "regex-extractor": 'val R = "(\\\\d+)-(\\\\w+)".r; ("12-ab" match { case R(n, w) => n + w; case _ => "" }) == "12ab"',
+    "collect-first": 'List(1, "a").collectFirst { case s: String => s } == Some("a")',
+    "structural-type": 'import scala.language.reflectiveCalls; def close(c: { def hi: String }) = c.hi; close(new { def hi = "x" }) == "x"',
+    "default-and-named-args": 'def f(a: Int = 1, b: Int = 2) = a - b; f(b = 1) == 0',
+    "by-name": 'var n = 0; def twice(f: => Unit) { f; f }; twice { n += 1 }; n == 2',
+    "partial-function-val": 'val pf: PartialFunction[Int, String] = { case 1 => "one" }; pf.isDefinedAt(1) && !pf.isDefinedAt(2)',
+    "user-fields": 'userOpt.exists(u => u.name != null && u.provider != null && u.idGivenByProvider != null)',
+    "entitlement-exists": 'authenticatedUserEntitlements.exists(e => e.roleName == "CanCreateEntitlementAtAnyBank")',
+    "call-context": 'callContext.isDefined && callContext.exists(_.url.nonEmpty)',
+    "obp-util": 'code.api.util.APIUtil.getPropsValue("no_such_prop", "x") == "x"',
+    "obp-json-parse": 'import org.json4s._; implicit val formats: Formats = DefaultFormats; (com.openbankproject.commons.util.JsonAliases.parse("{\\"a\\":1}") \\ "a").extract[Int] == 1',
+    "obp-json-write": 'import org.json4s._; import org.json4s.native.Serialization.write; implicit val formats: Formats = DefaultFormats; write(Map("a" -> 1)) == "{\\"a\\":1}"',
+    "obp-provider-lookup": 'code.users.Users.users.vend.getUserByUserId(authenticatedUser.userId).map(_.userId).toOption == Some(authenticatedUser.userId)',
+    "multi-line": 'val a = List(1, 2, 3)\n  val b = a\n    .filter(_ > 1)\n    .map { k =>\n      val twice = k * 2\n      twice + 1\n    }\n  b.sum == 12',
+    "if-without-else": 'var n = 0\n  if (authenticatedUser != null)\n    n = 1\n  n == 1',
+    "indentation-odd": 'val a = 1\n      val b = 2\n  a + b == 3',
+}
+
+ENDPOINT_BODY = '''
+    val myUserId = pathParams("MY_USER_ID")
+    val requestEntity = callContext.httpBody.filter(_.nonEmpty) match {
+      case Some(rawBody) =>
+        try {
+          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[RequestRootJsonClass]
+        } catch {
+          case e: MappingException =>
+            return errorResponse(s"$InvalidJsonFormat ${e.msg}")
+        }
+      case None =>
+        return errorResponse(s"$InvalidRequestPayload Current request has no payload")
+    }
+    %s
+    val responseBody:ResponseRootJsonClass = ResponseRootJsonClass(s"${myUserId}_from_path", requestEntity.name, requestEntity.age, requestEntity.hobby)
+    Future.successful {
+      (responseBody, HttpCode.`200`(callContext.callContext))
+    }
+'''
+
+JAVA_BODY = '''package code.api.util.dynamic;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
+public class RehearsalJavaDoc implements Supplier<Function<Object[], Object>> {
+    private Object apply(Object[] args) {
+        @SuppressWarnings("unchecked")
+        Map<String, String> pathParams = (Map<String, String>) args[1];
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("from_path", pathParams.get("MY_USER_ID"));
+        return response;
+    }
+    @Override
+    public Function<Object[], Object> get() { return this::apply; }
+}
+'''
+
+# Reads an account through code the operator stored. The routing sends only this bank id to it.
+CONNECTOR_BODY = '''
+      Future.successful(
+        Full((BankCommons(BankId("rehearsal-dynamic-bank"), "short", "full", "logo", "site", "OBP", "addr", "bic", "nid"), None))
+      )
+'''
+
+
+def dynamic_doc(name, body, language="Scala"):
+    return {
+        "partial_function_name": name, "request_verb": "POST", "request_url": f"/{name}/MY_USER_ID",
+        "summary": f"Rehearsal {name}", "description": f"Rehearsal {name}",
+        "example_request_body": {"name": "Jhon", "age": 12, "hobby": ["coding"], "_optional_fields_": ["hobby"]},
+        "success_response_body": {"my_user_id": "x", "name": "Jhon", "age": 12, "hobby": ["coding"], "_optional_fields_": ["hobby"]},
+        "error_response_bodies": "OBP-50000: Unknown Error.,OBP-20001: User not logged in. Authentication is required!",
+        "tags": "Rehearsal", "roles": "", "method_body": urllib.parse.quote(body, safe=""), "programming_lang": language,
+    }
+
+
+def seed(args):
+    base, problems = args.base, []
+    state = {"consumer_key": args.consumer_key, "admin_password": args.admin_password}
+
+    def step(name, answer, *accepted):
+        status, body = answer
+        good = status in (accepted or (200, 201))
+        print(f"SEED|{name}|{status}" + ("" if good else f"|{short(body)}"))
+        if not good:
+            problems.append(name)
+        return body if good else None
+
+    admin = state["admin_token"] = login(base, state, ADMIN, args.admin_password)
+    me = step("current user", call(base, "GET", "/obp/v6.0.0/users/current", token=admin))
+    state["admin_user_id"] = me["user_id"]
+
+    def grant(role, bank=""):
+        return call(base, "POST", f"/obp/v6.0.0/users/{state['admin_user_id']}/entitlements",
+                    {"bank_id": bank, "role_name": role}, admin)
+
+    step("grant CanCreateSandbox", grant("CanCreateSandbox"), 200, 201, 400, 409)
+    with open(args.sandbox) as f:
+        sandbox = json.load(f)
+    step("sandbox import", call(base, "POST", "/obp/v6.0.0/sandbox/data-import", sandbox, admin, timeout=900))
+
+    roles = step("list roles", call(base, "GET", "/obp/v6.0.0/roles", token=admin))["roles"]
+    refused = []
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        wanted = [(r["role"], b) for r in roles for b in ([BANK, OTHER_BANK] if r["requires_bank_id"] else [""])]
+        for (role, bank), (status, body) in zip(wanted, pool.map(lambda w: grant(*w), wanted)):
+            if status not in (200, 201, 400, 409):
+                refused.append(f"{role}@{bank}: {status} {short(body, 120)}")
+    print(f"SEED|roles|{len(wanted)} asked, {len(refused)} refused {refused[:3]}")
+
+    owner = next(u for a in sandbox["accounts"] if a["bank"] == BANK for u in sandbox["users"] if u["user_name"] == a["owners"][0])
+    accounts = [a for a in sandbox["accounts"] if owner["user_name"] in a["owners"] and a["bank"] == BANK]
+    state["owner"] = {"username": owner["user_name"], "password": owner["password"], "account": accounts[0]["id"],
+                      "currency": accounts[0]["balance"]["currency"]}
+    state["owner"]["token"] = login(base, state, owner["user_name"], owner["password"])
+    target = next(a for a in sandbox["accounts"] if a["id"] != accounts[0]["id"] and a["balance"]["currency"] == state["owner"]["currency"])
+    state["target"] = {"bank": target["bank"], "account": target["id"]}
+
+    # ABAC rules: arbitrary Scala that is compiled again when the newer build first runs it.
+    state["rules"] = {}
+    for name, snippet in SCALA_SNIPPETS.items():
+        code = "userOpt.isDefined && {\n  " + snippet + "\n}"
+        status, body = call(base, "POST", "/obp/v6.0.0/management/abac-rules", {
+            "rule_name": f"rehearsal {name}", "rule_code": code, "description": name,
+            "policy": "account-access", "is_active": True}, admin)
+        if status == 201:
+            state["rules"][name] = {"id": body["abac_rule_id"], "code": code}
+        else:
+            print(f"SKIPPED|abac rule {name}|the older build refuses it: {status} {short(body, 200)}")
+    print(f"SEED|abac rules|{len(state['rules'])} of {len(SCALA_SNIPPETS)} stored")
+    if not state["rules"]:
+        problems.append("abac rules")
+
+    state["docs"] = {}
+    for name, body, language in [
+        ("rehearsalPlain", ENDPOINT_BODY % "", "Scala"),
+        ("rehearsalDoWhile", ENDPOINT_BODY % "var i = 0; do { i += 1 } while (i < 3)", "Scala"),
+        ("rehearsalJava", JAVA_BODY, "Java"),
+    ]:
+        stored = step(f"dynamic resource doc {name}", call(
+            base, "POST", "/obp/v4.0.0/management/dynamic-resource-docs", dynamic_doc(name, body, language), admin))
+        if stored:
+            state["docs"][name] = stored.get("dynamic_resource_doc_id")
+
+    step("connector method", call(base, "POST", "/obp/v4.0.0/management/connector-methods", {
+        "method_name": "getBank", "programming_lang": "Scala",
+        "method_body": urllib.parse.quote(CONNECTOR_BODY, safe="")}, admin))
+    step("method routing", call(base, "POST", "/obp/v3.1.0/management/method_routings", {
+        "method_name": "getBank", "connector_name": "internal", "is_bank_id_exact_match": True,
+        "bank_id_pattern": "rehearsal-dynamic-bank", "parameters": []}, admin))
+
+    for scope, path, records in [
+        ("system", "/obp/v6.0.0/management/system-dynamic-entities", "/obp/dynamic-entity/rehearsal_system"),
+        ("bank", f"/obp/v6.0.0/management/banks/{BANK}/dynamic-entities", f"/obp/dynamic-entity/banks/{BANK}/rehearsal_bank"),
+    ]:
+        entity = f"rehearsal_{scope}"
+        step(f"dynamic entity {entity}", call(base, "POST", path, {
+            "entity_name": entity, "has_personal_entity": True, "schema": {
+                "description": "rehearsal", "required": ["name"], "properties": {
+                    "name": {"type": "string", "example": "James"},
+                    "number": {"type": "integer", "example": 698761728},
+                    "price": {"type": "number", "example": 1.5},
+                    "flag": {"type": "boolean", "example": True}}}}, admin))
+        for bank in ([BANK] if scope == "bank" else [""]):
+            for verb in ("Create", "Get", "Update", "Delete"):
+                for role in (f"Can{verb}DynamicEntityRecord_{entity}", f"Can{verb}DynamicEntity_{entity}", f"Can{verb}DynamicEntity_System{entity}"):
+                    grant(role, bank)
+        for i in range(3):
+            step(f"record {i} of {entity}", call(base, "POST", records, {
+                "name": f"näme “{i}” 中文", "number": 9007199254740993 + i, "price": 0.1 + i, "flag": i % 2 == 0}, admin))
+
+    with open(args.state, "w") as f:
+        json.dump(state, f)
+    if problems:
+        print(f"SEEDFAIL|{len(problems)} step(s): {', '.join(problems)}")
+    # A step that both builds refuse is reported, not fatal; without a login there is nothing to test.
+
+
+def checks(args):
+    base = args.base
+    with open(args.state) as f:
+        state = json.load(f)
+    results = {}
+
+    def check(name, run):
+        try:
+            results[name] = {"ok": True, "detail": short(run() or "")}
+        except Exception as e:
+            results[name] = {"ok": False, "detail": short(str(e) or type(e).__name__, 900)}
+        print(f"CHECK|{args.label}|{'ok' if results[name]['ok'] else 'FAILED'}|{name}|{results[name]['detail'][:400]}")
+
+    def want(answer, *statuses):
+        status, body = answer
+        if status not in (statuses or (200, 201)):
+            raise RuntimeError(f"answered {status}: {short(body, 600)}")
+        return body
+
+    def expect(condition, message):
+        if not condition:
+            raise RuntimeError(message)
+
+    owner, admin = state["owner"], state["admin_token"]
+    check("token issued by the older build still works (admin)", lambda: want(call(base, "GET", "/obp/v6.0.0/users/current", token=admin))["user_id"])
+    check("token issued by the older build still works (owner)", lambda: want(call(base, "GET", "/obp/v6.0.0/users/current", token=owner["token"]))["user_id"])
+    check("login with a password the older build stored (admin)", lambda: bool(login(base, state, ADMIN, state["admin_password"])) and "")
+    check("login with a password the older build stored (owner)", lambda: bool(login(base, state, owner["username"], owner["password"])) and "")
+
+    def wrong_password():
+        status, _ = call(base, "POST", "/my/logins/direct", "", headers={
+            "DirectLogin": f'username="{owner["username"]}",password="Wrong!Passw0rd",consumer_key="{state["consumer_key"]}"'})
+        expect(status == 401, f"a wrong password answered {status}")
+    check("login with a wrong password is refused", wrong_password)
+
+    for name, rule in state["rules"].items():
+        def run(rule=rule):
+            body = want(call(base, "POST", f"/obp/v6.0.0/management/abac-rules/{rule['id']}/execute", {"user_id": state["admin_user_id"]}, admin, timeout=180))
+            if body.get("result") is not True:
+                status, why = call(base, "POST", "/obp/v6.0.0/management/abac-rules/validate", {"rule_code": rule["code"]}, admin, timeout=180)
+                raise RuntimeError(f"result {body.get('result')}; validate says {status}: {short(why, 700)}")
+        check(f"stored ABAC rule: {name}", run)
+
+    for name in state["docs"]:
+        def run(name=name):
+            body = want(call(base, "POST", f"/obp/dynamic-endpoint/dynamic-resource-doc/{name}/user-1", {"name": "Jhon", "age": 12, "hobby": ["coding"]}, admin, timeout=180))
+            expect("user-1" in json.dumps(body), f"unexpected answer {short(body)}")
+            return body
+        check(f"stored dynamic resource doc: {name}", run)
+
+    def dynamic_bank():
+        body = want(call(base, "GET", "/obp/v6.0.0/banks/rehearsal-dynamic-bank", token=admin, timeout=180))
+        expect("full" in json.dumps(body), f"unexpected answer {short(body)}")
+        return body
+    check("stored connector method getBank", dynamic_bank)
+
+    for records in ("/obp/dynamic-entity/rehearsal_system", f"/obp/dynamic-entity/banks/{BANK}/rehearsal_bank"):
+        entity = records.rsplit("/", 1)[1]
+
+        def stored(records=records, entity=entity):
+            rows = want(call(base, "GET", records, token=admin))[f"{entity}_list"]
+            seeded = [r for r in rows if r["name"].startswith("näme")]
+            numbers = sorted(r["number"] for r in seeded)
+            expect(numbers == [9007199254740993 + i for i in range(3)], f"numbers are {numbers}")
+            expect(all("“" in r["name"] and "中文" in r["name"] for r in seeded), f"names are {[r['name'] for r in seeded]}")
+        check(f"records of {entity} are unchanged", stored)
+
+        def lifecycle(records=records, entity=entity):
+            row = want(call(base, "POST", records, {"name": "new", "number": 1, "price": 1.5, "flag": True}, admin))[entity]
+            key = row[f"{entity}_id"]
+            want(call(base, "PUT", f"{records}/{key}", {"name": "changed", "number": 2, "price": 2.5, "flag": False}, admin))
+            changed = want(call(base, "GET", f"{records}/{key}", token=admin))[entity]
+            expect(changed["name"] == "changed" and changed["number"] == 2, short(changed))
+            want(call(base, "DELETE", f"{records}/{key}", token=admin), 200, 204)
+        check(f"create, update and delete a record of {entity}", lifecycle)
+
+    account = f"/obp/v6.0.0/banks/{BANK}/accounts/{owner['account']}"
+
+    def payment():
+        def balance():
+            return float(want(call(base, "GET", f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}/account", token=owner["token"]))["balance"]["amount"])
+        before = balance()
+        body = want(call(base, "POST", f"{account}/owner/transaction-request-types/SANDBOX_TAN/transaction-requests", {
+            "to": {"bank_id": state["target"]["bank"], "account_id": state["target"]["account"]},
+            "value": {"currency": owner["currency"], "amount": "1.25"}, "description": "rehearsal"}, owner["token"]))
+        expect(body.get("status") == "COMPLETED", f"status is {body.get('status')}")
+        expect(abs(before - balance() - 1.25) < 0.001, f"the balance went from {before} to {balance()}")
+    check("payment changes the balance", payment)
+
+    unique = str(int(time.time() * 1000))
+    check("create a bank", lambda: want(call(base, "POST", "/obp/v6.0.0/banks", {
+        "bank_id": f"rehearsal-{args.label}-{unique}", "bank_code": "RHB", "full_name": "Rehearsal", "logo": "l", "website": "w",
+        "bank_routings": [{"scheme": "BIC", "address": f"R{unique[-10:]}"}]}, admin)) and "")
+    new_user = {"email": f"r{unique}@example.com", "username": f"rehearsal-{unique}", "password": "Rh!Passw0rd-2026", "first_name": "R", "last_name": "H"}
+    check("create a user", lambda: want(call(base, "POST", "/obp/v6.0.0/users", new_user)) and "")
+
+    with open(args.out, "w") as f:
+        json.dump(results, f, indent=1)
+
+
+DOC_VERSIONS = ["v3.1.0", "v4.0.0", "v5.0.0", "v5.1.0", "v6.0.0", "v7.0.0", "BGv1.3", "BGv2", "UKv3.1", "UKv4.0.1"]
+# Endpoints that never end, or that change something although they are GETs.
+NOT_CALLED = re.compile(r"stream|/logout|/signal/|/sse|webhook-test", re.I)
+
+
+def snapshot(args):
+    base = args.base
+    with open(args.state) as f:
+        state = json.load(f)
+    admin, owner = state["admin_token"], state["owner"]
+    answers, paths = {}, {}
+
+    documents = [f"/obp/v6.0.0/resource-docs/{v}/obp" for v in DOC_VERSIONS] + \
+                [f"/obp/v6.0.0/resource-docs/{v}/swagger" for v in DOC_VERSIONS] + \
+                [f"/obp/v6.0.0/resource-docs/{v}/openapi" for v in DOC_VERSIONS] + \
+                [f"/obp/v6.0.0/message-docs/{c}" for c in ("rabbitmq_vOct2024", "rest_vMar2019", "stored_procedure_vDec2019")]
+    for path in documents:
+        status, body = call(base, "GET", path, token=admin, timeout=600)
+        answers["GET " + path] = {"status": status, "body": body}
+        if status == 200 and path.endswith("/obp"):
+            for doc in body.get("resource_docs", []):
+                if doc["request_verb"] == "GET":
+                    paths[doc["specified_url"]] = doc["operation_id"]
+
+    transactions = call(base, "GET", f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}/transactions?limit=1", token=owner["token"])[1]
+    transaction = (transactions.get("transactions") or [{}])[0].get("id", "none") if isinstance(transactions, dict) else "none"
+    known = {"BANK_ID": BANK, "ACCOUNT_ID": owner["account"], "VIEW_ID": "owner", "TRANSACTION_ID": transaction,
+             "USER_ID": state["admin_user_id"], "USERNAME": ADMIN, "PROVIDER": "http%3A%2F%2F127.0.0.1%3A8080", "EMAIL": "robert.x.0.gh@example.com",
+             "API_VERSION": "v6.0.0", "CONNECTOR": "rest_vMar2019", "SCHEME": "OBP"}
+
+    def one(template):
+        path = "/".join(known.get(part, "rehearsal-none" if re.fullmatch(r"[A-Z][A-Z0-9_]+", part) else part) for part in template.split("/"))
+        as_owner = "ACCOUNT_ID" in template or "/my/" in template or not template.startswith("/obp/")
+        status, body = call(base, "GET", path, token=owner["token"] if as_owner else admin, timeout=60)
+        return "GET " + template, {"status": status, "body": body}
+
+    wanted = sorted(p for p in paths if not NOT_CALLED.search(p) and "/resource-docs/" not in p and "/message-docs/" not in p)
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        answers.update(pool.map(one, wanted))
+    statuses = {}
+    for a in answers.values():
+        statuses[a["status"]] = statuses.get(a["status"], 0) + 1
+    print(f"SNAPSHOT|{args.label}|{len(answers)} answers, by status {dict(sorted(statuses.items()))}")
+    with open(args.out, "w") as f:
+        json.dump(answers, f)
+
+
+KEYS = ["operation_id", "abac_rule_id", "entitlement_id", "user_id", "id", "bank_id", "role", "name", "process", "title"]
+
+
+def differences(a, b, path=""):
+    """Yields (path, kind, a, b). kind is 'shape' for a missing field or another type, else 'value'."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in sorted(set(a) | set(b)):
+            if key not in a or key not in b:
+                yield f"{path}.{key}", "shape", a.get(key, "<absent>"), b.get(key, "<absent>")
+            else:
+                yield from differences(a[key], b[key], f"{path}.{key}")
+    elif isinstance(a, list) and isinstance(b, list):
+        for key in KEYS:
+            if a and b and all(isinstance(x, dict) and isinstance(x.get(key), str) for x in a + b):
+                left, right = {x[key]: x for x in a}, {x[key]: x for x in b}
+                if len(left) == len(a) and len(right) == len(b):
+                    for k in sorted(set(left) | set(right)):
+                        if k not in left or k not in right:
+                            yield f"{path}[]", "shape", k if k in left else "<absent>", k if k in right else "<absent>"
+                        else:
+                            yield from differences(left[k], right[k], f"{path}[]")
+                    if list(left) != list(right) and set(left) == set(right):
+                        yield f"{path}[]", "order", list(left)[:5], list(right)[:5]
+                    return
+        if len(a) != len(b):
+            yield f"{path}[]", "shape", f"{len(a)} items", f"{len(b)} items"
+        for x, y in zip(a, b):
+            yield from differences(x, y, f"{path}[]")
+    elif type(a) is not type(b) and not (isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool)):
+        yield path, "shape", a, b
+    elif a != b:
+        yield path, "value", a, b
+
+
+def compare(args):
+    """The older build is asked twice. What differs between those two answers changes on its own and is ignored."""
+    def load(path):
+        with open(path) as f:
+            return json.load(f)
+    failed = False
+    before, after = load(args.checks_from), load(args.checks_to)
+    broken = [n for n, r in before.items() if r["ok"] and not after.get(n, {"ok": False})["ok"]]
+    not_tested = [n for n, r in before.items() if not r["ok"]]
+    lines = [f"CHECKS|{len(before) - len(not_tested)} passed on the older build, {len(broken)} of those fail on the newer one, {len(not_tested)} already fail on the older one"]
+    for n in broken:
+        lines.append(f"BROKEN|{n}|{after.get(n, {}).get('detail', 'not run')}")
+        failed = True
+    for n in not_tested:
+        lines.append(f"NOTTESTED|{n}|older build: {before[n]['detail'][:300]}|newer build ok: {after.get(n, {}).get('ok')}")
+
+    first, second, new = load(args.first), load(args.second), load(args.new)
+    counts = {"status": 0, "shape": 0, "value": 0, "order": 0, "same": 0}
+    for key in sorted(set(first) | set(new)):
+        if key not in first or key not in new:
+            lines.append(f"ENDPOINT|{key}|only on the {'newer' if key in new else 'older'} build")
+            counts["shape"] += 1
+            continue
+        a, b = first[key], new[key]
+        repeat = second.get(key, a)
+        if a["status"] != b["status"]:
+            if repeat["status"] == a["status"]:
+                counts["status"] += 1
+                lines.append(f"STATUS|{key}|{a['status']} -> {b['status']}|{short(a['body'], 160)}|{short(b['body'], 240)}")
+            continue
+        unstable = {d[0] for d in differences(a["body"], repeat["body"])}
+        found = {}
+        for path, kind, x, y in differences(a["body"], b["body"]):
+            if any(path == u or path.startswith(u + ".") or path.startswith(u + "[") for u in unstable):
+                continue
+            entry = found.setdefault((path, kind), [0, x, y])
+            entry[0] += 1
+        if not found:
+            counts["same"] += 1
+        for kind in {k for _, k in found}:
+            counts[kind] += 1
+        for (path, kind), (n, x, y) in sorted(found.items(), key=lambda i: i[0][1])[:12]:
+            lines.append(f"{kind.upper()}|{key}|{path or '.'} ({n}x)|{short(x, 160)}|{short(y, 160)}")
+    lines.insert(1, f"ANSWERS|{len(first)} compared: {counts['same']} the same, status differs in {counts['status']}, shape in {counts['shape']}, values in {counts['value']}, order in {counts['order']}")
+    text = "\n".join(line.replace("\n", "\\n") for line in lines)
+    with open(args.out, "w") as f:
+        f.write(text + "\n")
+    print(text)
+    sys.exit(1 if failed or counts["status"] else 0)
+
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+sub = parser.add_subparsers(required=True)
+for name, function, options in [
+    ("seed", seed, ["base", "state", "sandbox", "consumer-key", "admin-password"]),
+    ("checks", checks, ["base", "state", "label", "out"]),
+    ("snapshot", snapshot, ["base", "state", "label", "out"]),
+    ("compare", compare, ["checks-from", "checks-to", "first", "second", "new", "out"]),
+]:
+    p = sub.add_parser(name)
+    p.set_defaults(run=function)
+    for option in options:
+        p.add_argument(f"--{option}", required=True)
+arguments = parser.parse_args()
+arguments.run(arguments)
