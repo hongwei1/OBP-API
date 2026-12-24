@@ -3956,17 +3956,22 @@ object Http4s400 {
     // Batch 1 — simple GETs (mostly mechanical)
     // ═══════════════════════════════════════════════════════════════════════════
 
+    // The two endpoints below answer with the whole CallContext. Its Consumer is the application making
+    // the call, whose key and secret must not be given to whoever is logged in through it.
+    private def withoutConsumerCredentials(cc: CallContext): CallContext =
+      cc.copy(consumer = cc.consumer.map(_.copy(key = "", secret = "")))
+
     lazy val getCallContext: Http4sRoute = Http4sRoute {
       case req @ GET -> `prefixPath` / "development" / "call_context" =>
         EndpointHelpers.withUser(req) { (_, cc) =>
-          Future(cc)
+          Future(withoutConsumerCredentials(cc))
         }
     }
 
     lazy val verifyRequestSignResponse: Http4sRoute = Http4sRoute {
       case req @ GET -> `prefixPath` / "development" / "echo" / "jws-verified-request-jws-signed-response" =>
         EndpointHelpers.withUser(req) { (_, cc) =>
-          Future(cc)
+          Future(withoutConsumerCredentials(cc))
         }
     }
 
