@@ -1,0 +1,111 @@
+name: Upgrade rehearsal
+
+# Builds an older and a newer OBP-API, fills a database through the older one, starts the newer one
+# on it and compares the two. See development/upgrade-rehearsal/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_ref:
+        description: 'Older build (empty: the last Scala 2 commit)'
+        default: ''
+      to_ref:
+        description: 'Newer build (empty: the commit this workflow runs on)'
+        default: ''
+  push:
+    branches: [feature/scala3-upgrade-rehearsal]
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Postgres from the last Scala 2 build
+            vendor: postgres
+          - name: SQL Server 2022 from the last Scala 2 build
+            vendor: sqlserver
+            image: mcr.microsoft.com/mssql/server:2022-latest
+          - name: SQL Server 2017 from an older release
+            vendor: sqlserver
+            image: mcr.microsoft.com/mssql/server:2017-CU20-ubuntu
+            from: b6c783b3d99a6d48697eb8ef986f8948f646e63e
+            jdk_from: '11'
+            exercise: 'false'
+            from_migrations: 'false'
+    env:
+      DB_VENDOR: ${{ matrix.vendor }}
+      MSSQL_IMAGE: ${{ matrix.image }}
+      JDK_FROM: ${{ matrix.jdk_from || '25' }}
+      EXERCISE: ${{ matrix.exercise || 'true' }}
+      FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
+      FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
+      TO_REF: ${{ inputs.to_ref || (github.event_name == 'push' && 'af11af174a77f8e0ee0900261378b8196513a4c0') || github.sha }}
+    steps:
+      # Outside the checkout, which the script clones from.
+      - run: echo "WORK_DIR=$RUNNER_TEMP/upgrade-rehearsal" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: refs
+        run: |
+          echo "from=$(git rev-parse "$FROM_REF^{commit}")" >> "$GITHUB_OUTPUT"
+          echo "to=$(git rev-parse "$TO_REF^{commit}")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          java-version: |
+            11
+            25
+          distribution: temurin
+          cache: maven
+      - id: from-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/from-${{ steps.refs.outputs.from }}
+          key: rehearsal-from-v1-${{ steps.refs.outputs.from }}
+      - id: to-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/to-${{ steps.refs.outputs.to }}
+          key: rehearsal-to-v1-${{ steps.refs.outputs.to }}
+      - name: Build both versions
+        env:
+          BUILD_ONLY: 'true'
+        run: development/upgrade-rehearsal/run.sh "${{ steps.refs.outputs.from }}" "${{ steps.refs.outputs.to }}"
+      - name: Upload the build logs of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ strategy.job-index }}
+          path: ${{ env.WORK_DIR }}/logs/
+      - if: steps.from-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/from-${{ steps.refs.outputs.from }}
+          key: rehearsal-from-v1-${{ steps.refs.outputs.from }}
+      - if: steps.to-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/to-${{ steps.refs.outputs.to }}
+          key: rehearsal-to-v1-${{ steps.refs.outputs.to }}
+      - name: Rehearse
+        run: development/upgrade-rehearsal/run.sh "${{ steps.refs.outputs.from }}" "${{ steps.refs.outputs.to }}"
+      - name: Summary
+        if: always()
+        run: |
+          { echo '```'; cut -c1-600 "$WORK_DIR/logs/rehearsal.log" | head -400; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-logs-${{ strategy.job-index }}
+          path: ${{ env.WORK_DIR }}/logs/
+          retention-days: 14

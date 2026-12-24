@@ -1,0 +1,491 @@
+#!/usr/bin/env bash
+#
+# Upgrade rehearsal on PostgreSQL or SQL Server (DB_VENDOR).
+#
+# It boots an older build (FROM_REF) on an empty database, so the database gets that
+# build's schema. It then adds rows that the newer build (TO_REF) cannot index as they are:
+# duplicates under each unique index the newer build adds to an existing table, and rows in each
+# existing table that gets a new NOT NULL column. Finally it boots the newer build on that database
+# and checks that it starts and that it created every unique index it declares.
+#
+# The list of indexes and columns is not written by hand. The newer build is first booted on a
+# second, empty database. Comparing that schema with the older one gives the list.
+#
+# The rehearsal passes when the newer build answers on its root endpoint, its log has no schema
+# error, and the upgraded database has every unique index the empty one has.
+#
+# With EXERCISE=true it also uses both builds over HTTP: exercise.py stores data and dynamic code on
+# the older build, then checks on the newer build that all of it still works and that the GET
+# endpoints answer the same.
+#
+# Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
+# See development/upgrade-rehearsal/README.md for the settings and how to read the result.
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="${REPO:-$(git -C "$HERE" rev-parse --show-toplevel)}"
+
+FROM_REF="${1:-${FROM_REF:-5cf322eee41e5f5231e42101dc103079830a66f5}}"
+TO_REF="${2:-${TO_REF:-HEAD}}"
+
+WORK_DIR="${WORK_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/obp-upgrade-rehearsal}"
+WORK_DIR="${WORK_DIR%/}"
+CACHE_DIR="${CACHE_DIR:-$WORK_DIR/cache}"
+LOG_DIR="${LOG_DIR:-$WORK_DIR/logs}"
+
+DB_VENDOR="${DB_VENDOR:-postgres}"
+EXERCISE="${EXERCISE:-true}"
+# Whether the older build runs its migration scripts, as a deployment that keeps them on does.
+FROM_MIGRATIONS="${FROM_MIGRATIONS:-true}"
+JDK_FROM="${JDK_FROM:-25}"
+POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}"
+POSTGRES_PORT="${POSTGRES_PORT:-15432}"
+MSSQL_IMAGE="${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2017-CU20-ubuntu}"
+REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
+MSSQL_PORT="${MSSQL_PORT:-14334}"
+REDIS_PORT="${REDIS_PORT:-16380}"
+API_PORT="${API_PORT:-18086}"
+BOOT_TIMEOUT="${BOOT_TIMEOUT:-900}"
+KEEP_CONTAINERS="${KEEP_CONTAINERS:-false}"
+SANDBOX_FILE="${SANDBOX_FILE:-$REPO/obp-api/src/main/scala/code/api/sandbox/example_data/example_import.json}"
+JETTY_RUNNER_VERSION="${JETTY_RUNNER_VERSION:-9.4.58.v20250814}"
+
+CONTAINER_PREFIX="${CONTAINER_PREFIX:-obp-upgrade-rehearsal}"
+MSSQL_CONTAINER="$CONTAINER_PREFIX-mssql"
+POSTGRES_CONTAINER="$CONTAINER_PREFIX-postgres"
+REDIS_CONTAINER="$CONTAINER_PREFIX-redis"
+UPGRADE_DB="obp_upgrade"
+REFERENCE_DB="obp_reference"
+
+# A throwaway password for a container that is removed at the end. It is kept out of the logs.
+SA_PASSWORD="${SA_PASSWORD:-Rh1!$(openssl rand -hex 12)}"
+# Logins of the throwaway server the rehearsal talks to.
+ADMIN_PASSWORD="Rh1!$(openssl rand -hex 12)Aa"
+CONSUMER_KEY="$(openssl rand -hex 20)"
+CONSUMER_SECRET="$(openssl rand -hex 20)"
+
+START_SECONDS=$SECONDS
+APP_PID=""
+
+log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$LOG_DIR/rehearsal.log"; }
+fail() { log "FAIL: $*"; echo "FAIL: $*" > "$LOG_DIR/result.txt"; exit 1; }
+
+java_home_for() {
+  # $1 is the major version. GitHub's setup-java exports JAVA_HOME_<v>_X64; macOS has java_home.
+  local version="$1" from_env
+  from_env="$(printenv "JAVA_HOME_${version}_X64" || true)"
+  if [ -n "$from_env" ]; then echo "$from_env"; return; fi
+  from_env="$(printenv "JAVA_HOME_${version}_ARM64" || true)"
+  if [ -n "$from_env" ]; then echo "$from_env"; return; fi
+  if [ -x /usr/libexec/java_home ]; then /usr/libexec/java_home -v "$version"; return; fi
+  echo "No JDK $version found. Set JAVA_HOME_FROM or JAVA_HOME_TO." >&2
+  return 1
+}
+
+sqlcmd() {
+  # Runs sqlcmd inside the SQL Server container. The 2017 and 2019 images have mssql-tools,
+  # the 2022 image has mssql-tools18, which also needs -C to accept the self-signed certificate.
+  if docker exec "$MSSQL_CONTAINER" test -x /opt/mssql-tools18/bin/sqlcmd; then
+    docker exec "$MSSQL_CONTAINER" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -b "$@"
+  else
+    docker exec "$MSSQL_CONTAINER" /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -b "$@"
+  fi
+}
+
+run_sql_file() {
+  # $1 database, $2 SQL file; the rest is passed to sqlcmd (e.g. -v NAME=value).
+  local db="$1" file="$2"; shift 2
+  # unique-keys.sql is included by other files with :r, so it goes into the container as well.
+  docker cp "$HERE/unique-keys.sql" "$MSSQL_CONTAINER:/tmp/unique-keys.sql" >/dev/null
+  docker cp "$file" "$MSSQL_CONTAINER:/tmp/$(basename "$file")" >/dev/null
+  sqlcmd -d "$db" -I -W -s '|' "$@" -i "/tmp/$(basename "$file")"
+}
+
+stop_app() {
+  if [ -n "$APP_PID" ] && kill -0 "$APP_PID" 2>/dev/null; then
+    kill "$APP_PID" 2>/dev/null || true
+    for _ in $(seq 1 60); do kill -0 "$APP_PID" 2>/dev/null || break; sleep 1; done
+    kill -9 "$APP_PID" 2>/dev/null || true
+  fi
+  APP_PID=""
+}
+
+redact_logs() {
+  # The logs get uploaded, so the throwaway logins are taken out of them.
+  local f secret
+  for f in "$LOG_DIR"/*; do
+    [ -f "$f" ] || continue
+    for secret in "$SA_PASSWORD" "$ADMIN_PASSWORD" "$CONSUMER_KEY" "$CONSUMER_SECRET"; do
+      sed -i.bak "s/$(printf '%s' "$secret" | sed 's/[][\/.*^$!]/\\&/g')/***/g" "$f" && rm -f "$f.bak"
+    done
+  done
+}
+
+cleanup() {
+  local status=$?
+  stop_app
+  if [ "$KEEP_CONTAINERS" != "true" ]; then
+    docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$WORK_DIR/src-from" "$WORK_DIR/src-to"
+  [ -d "$LOG_DIR" ] && redact_logs
+  log "Finished in $((SECONDS - START_SECONDS))s with exit code $status. Logs: $LOG_DIR"
+  exit $status
+}
+
+mkdir -p "$WORK_DIR" "$CACHE_DIR" "$LOG_DIR"
+rm -f "$LOG_DIR"/*.log "$LOG_DIR"/*.txt
+trap cleanup EXIT
+
+FROM_SHA="$(git -C "$REPO" rev-parse --verify "$FROM_REF^{commit}")"
+TO_SHA="$(git -C "$REPO" rev-parse --verify "$TO_REF^{commit}")"
+JAVA_HOME_FROM="${JAVA_HOME_FROM:-$(java_home_for "$JDK_FROM")}"
+JAVA_HOME_TO="${JAVA_HOME_TO:-$(java_home_for 25)}"
+log "FROM $FROM_REF = $FROM_SHA (JDK $JAVA_HOME_FROM)"
+log "TO   $TO_REF = $TO_SHA (JDK $JAVA_HOME_TO)"
+log "Database $DB_VENDOR"
+
+# ---------------------------------------------------------------------------------------------
+# Build both refs. Each build is cached by commit, so a second run with the same refs skips it.
+# ---------------------------------------------------------------------------------------------
+
+checkout() {
+  # $1 commit, $2 directory. A clone that shares this repository's objects, not a linked worktree:
+  # the git plugins of the builds use JGit, which cannot read a linked worktree's .git file.
+  rm -rf "$2"
+  git clone -q --shared --no-checkout "$REPO" "$2"
+  git -C "$2" checkout -q --detach "$1"
+}
+
+build() {
+  # $1 source directory, $2 JDK home, $3 log file. A failed dependency download leaves a marker
+  # in the local Maven repository, and Maven does not try that dependency again until -U says so,
+  # so a failed build is tried once more with -U.
+  local attempt
+  for attempt in 1 2; do
+    ( cd "$1" && JAVA_HOME="$2" PATH="$2/bin:$PATH" MAVEN_OPTS="-Xmx3G -Xss2m -XX:MaxMetaspaceSize=1G" \
+        mvn -B $([ "$attempt" = 2 ] && echo -U) clean package -Pprod -DskipTests -Dmaven.test.skip=true ) \
+      >> "$3" 2>&1 && return 0
+    [ "$attempt" = 1 ] && log "Build in $1 failed; trying once more with -U"
+  done
+  return 1
+}
+
+FROM_DIR="$CACHE_DIR/from-$FROM_SHA"
+if [ ! -f "$FROM_DIR/obp-api.jar" ] && [ ! -f "$FROM_DIR/obp-api.war" ]; then
+  log "Building FROM (older build)"
+  checkout "$FROM_SHA" "$WORK_DIR/src-from"
+  t=$SECONDS
+  build "$WORK_DIR/src-from" "$JAVA_HOME_FROM" "$LOG_DIR/build-from.log" \
+    || fail "the FROM build failed, see build-from.log"
+  mkdir -p "$FROM_DIR"
+  # Old releases build a WAR file; later ones build a jar with its lib directory.
+  if [ -f "$WORK_DIR/src-from/obp-api/target/obp-api.jar" ]; then
+    cp -R "$WORK_DIR/src-from/obp-api/target/lib" "$FROM_DIR/"
+    cp "$WORK_DIR/src-from/obp-api/target/obp-api.jar" "$FROM_DIR/"
+  else
+    cp "$(ls "$WORK_DIR"/src-from/obp-api/target/obp-api-*.war | head -1)" "$FROM_DIR/obp-api.war"
+  fi
+  log "FROM built in $((SECONDS - t))s"
+else
+  log "FROM build found in the cache"
+fi
+
+TO_JAR_DIR="$CACHE_DIR/to-$TO_SHA"
+if [ ! -f "$TO_JAR_DIR/obp-api.jar" ]; then
+  log "Building TO (newer build, a jar with its lib directory)"
+  checkout "$TO_SHA" "$WORK_DIR/src-to"
+  t=$SECONDS
+  build "$WORK_DIR/src-to" "$JAVA_HOME_TO" "$LOG_DIR/build-to.log" \
+    || fail "the TO build failed, see build-to.log"
+  rm -rf "$TO_JAR_DIR" && mkdir -p "$TO_JAR_DIR"
+  cp -R "$WORK_DIR/src-to/obp-api/target/lib" "$TO_JAR_DIR/"
+  cp "$WORK_DIR/src-to/obp-api/target/obp-api.jar" "$TO_JAR_DIR/"
+  log "TO built in $((SECONDS - t))s"
+else
+  log "TO build found in the cache"
+fi
+
+if [ "${BUILD_ONLY:-false}" = true ]; then exit 0; fi
+
+JETTY_RUNNER="$CACHE_DIR/jetty-runner-$JETTY_RUNNER_VERSION.jar"
+if [ -f "$FROM_DIR/obp-api.war" ] && [ ! -f "$JETTY_RUNNER" ]; then
+  curl -fsSL --proto '=https' --tlsv1.2 -o "$JETTY_RUNNER" \
+    "https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-runner/$JETTY_RUNNER_VERSION/jetty-runner-$JETTY_RUNNER_VERSION.jar"
+fi
+
+# ---------------------------------------------------------------------------------------------
+# Databases
+# ---------------------------------------------------------------------------------------------
+
+log "Starting $DB_VENDOR and Redis"
+docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$REDIS_CONTAINER" >/dev/null 2>&1 || true
+docker run -d --name "$REDIS_CONTAINER" -p "$REDIS_PORT:6379" "$REDIS_IMAGE" >/dev/null
+if [ "$DB_VENDOR" = postgres ]; then
+  docker run -d --name "$POSTGRES_CONTAINER" -e "POSTGRES_PASSWORD=$SA_PASSWORD" \
+    -p "$POSTGRES_PORT:5432" "$POSTGRES_IMAGE" -c max_connections=200 >/dev/null
+  for i in $(seq 1 60); do
+    # Over TCP: the image first runs a server that only listens on the socket.
+    docker exec "$POSTGRES_CONTAINER" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+    [ "$i" = 60 ] && fail "PostgreSQL did not start"
+    sleep 2
+  done
+  for db in "$UPGRADE_DB" "$REFERENCE_DB"; do
+    docker exec "$POSTGRES_CONTAINER" createdb -U postgres "$db"
+  done
+else
+  # The SQL Server images are built for amd64 only; on an arm64 Mac Docker emulates them.
+  docker run -d --name "$MSSQL_CONTAINER" --platform linux/amd64 -e ACCEPT_EULA=Y \
+    -e "SA_PASSWORD=$SA_PASSWORD" -e "MSSQL_SA_PASSWORD=$SA_PASSWORD" \
+    -p "$MSSQL_PORT:1433" "$MSSQL_IMAGE" >/dev/null
+  for i in $(seq 1 90); do
+    sqlcmd -Q "SELECT 1" >/dev/null 2>&1 && break
+    [ "$i" = 90 ] && fail "SQL Server did not start"
+    sleep 2
+  done
+  sqlcmd -Q "CREATE DATABASE $UPGRADE_DB; CREATE DATABASE $REFERENCE_DB;" >/dev/null
+  sqlcmd -h -1 -Q "SET NOCOUNT ON; SELECT @@VERSION" | head -1 | tee -a "$LOG_DIR/rehearsal.log"
+fi
+
+# ---------------------------------------------------------------------------------------------
+# Booting a build
+# ---------------------------------------------------------------------------------------------
+
+db_props() {
+  # $1 database. With & inside, so it is not passed through eval anywhere.
+  if [ "$DB_VENDOR" = postgres ]; then
+    echo "db.driver=org.postgresql.Driver"
+    echo "db.url=jdbc:postgresql://localhost:$POSTGRES_PORT/$1?user=postgres&password=$SA_PASSWORD"
+  else
+    echo "db.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver"
+    echo "db.url=jdbc:sqlserver://localhost:$MSSQL_PORT;databaseName=$1;user=sa;password=$SA_PASSWORD;encrypt=false"
+  fi
+}
+
+write_props() {
+  # $1 props directory, $2 database, $3 whether migration scripts run
+  mkdir -p "$1"
+  cat > "$1/production.default.props" <<EOF
+connector=star
+starConnector_supported_types=mapped,internal
+hostname=http://localhost:$API_PORT
+dev.port=$API_PORT
+$(db_props "$2")
+cache.redis.url=localhost
+cache.redis.port=$REDIS_PORT
+migration_scripts.enabled=$3
+migration_scripts.execute_all=$3
+hikari.maximumPoolSize=20
+super_admin_username=rehearsal-admin
+super_admin_inital_password=$ADMIN_PASSWORD
+super_admin_email=rehearsal-admin@example.com
+oidc_operator_username=rehearsal-oidc
+oidc_operator_initial_password=$ADMIN_PASSWORD
+oidc_operator_email=rehearsal-oidc@example.com
+oidc_operator_consumer_key=$CONSUMER_KEY
+oidc_operator_consumer_secret=$CONSUMER_SECRET
+allow_sandbox_data_import=true
+allow_public_views=true
+allow_user_generated_scala_code=true
+allow_user_generated_scala_code_without_sandbox=true
+authUser.skipEmailValidation=true
+methodRouting.cache.ttl.seconds=0
+EOF
+  chmod 600 "$1/production.default.props"
+  # The same settings as OBP_* environment variables, which every build reads before its props
+  # file: the newer build reads hostname before Boot has found the props directory.
+  grep -v '^#' "$1/production.default.props" | grep '=' | while IFS='=' read -r key value; do
+    printf 'OBP_%s=%s\n' "$(printf '%s' "$key" | tr '.' '_' | tr '[:lower:]' '[:upper:]')" "$value"
+  done > "$1/env"
+  chmod 600 "$1/env"
+}
+
+props_env() {
+  # $1 props directory. Prints the environment variables written by write_props, one per line.
+  cat "$1/env"
+}
+
+wait_for_root() {
+  # $1 label, $2 log file. Succeeds when the root endpoint answers 200.
+  local started=$SECONDS code
+  while [ $((SECONDS - started)) -lt "$BOOT_TIMEOUT" ]; do
+    if ! kill -0 "$APP_PID" 2>/dev/null; then
+      log "$1 exited before it answered on its root endpoint"
+      return 1
+    fi
+    # A failed Boot can leave the JVM running without a server; do not wait for the timeout.
+    if grep -qE 'Exception in thread "main"' "$2"; then
+      log "$1 failed during Boot: $(grep -m1 -E 'SQLServerException|PSQLException|Caused by' "$2" | cut -c1-300)"
+      return 1
+    fi
+    # Newer builds no longer serve /obp/v4.0.0/root (old-version-only endpoints are commented out),
+    # so accept the v5.1.0 root as well.
+    for root in /obp/v6.0.0/root /obp/v5.1.0/root /obp/v4.0.0/root; do
+      code="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$API_PORT$root" || true)"
+      if [ "$code" = 200 ]; then
+        log "$1 answered 200 on $root after $((SECONDS - started))s"
+        return 0
+      fi
+    done
+    sleep 5
+  done
+  log "$1 did not answer 200 within ${BOOT_TIMEOUT}s"
+  return 1
+}
+
+ADD_OPENS=(--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED
+  --add-opens java.base/java.lang.invoke=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED
+  --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED
+  --add-opens java.base/java.util.jar=ALL-UNNAMED --add-opens java.base/java.security=ALL-UNNAMED
+  --add-opens java.base/sun.reflect.generics.reflectiveObjects=ALL-UNNAMED)
+
+exercise() { python3 -u "$HERE/exercise.py" "$@" 2>&1 | tee -a "$LOG_DIR/exercise.log"; return "${PIPESTATUS[0]}"; }
+BASE_URL="http://localhost:$API_PORT"
+STATE="$WORK_DIR/state.json"   # holds logins, so it stays out of the log directory
+
+boot_from() {
+  # $1 database, $2 log file name
+  local props="$WORK_DIR/props-from"
+  write_props "$props" "$1" "$FROM_MIGRATIONS"
+  local -a vars=(); local line   # a read loop, not mapfile: macOS ships bash 3.2
+  while IFS= read -r line; do vars+=("$line"); done < <(props_env "$props")
+  if [ -f "$FROM_DIR/obp-api.jar" ]; then
+    # Started the way its own Dockerfile starts it.
+    ( cd "$FROM_DIR" && exec env "${vars[@]}" "$JAVA_HOME_FROM/bin/java" -Xmx3G -Xss8m \
+        -Drun.mode=production -Dprops.resource.dir="$props/" \
+        -jar obp-api.jar ) > "$LOG_DIR/${2:-boot-from.log}" 2>&1 &
+  else
+    ( cd "$WORK_DIR" && exec env "${vars[@]}" "$JAVA_HOME_FROM/bin/java" -Xmx2G -Xss8m \
+        -Drun.mode=production -Dprops.resource.dir="$props/" \
+        -jar "$JETTY_RUNNER" --port "$API_PORT" "$FROM_DIR/obp-api.war" ) > "$LOG_DIR/${2:-boot-from.log}" 2>&1 &
+  fi
+  APP_PID=$!
+}
+
+boot_to() {
+  # $1 database, $2 log file name
+  local props="$WORK_DIR/props-to-$1"
+  write_props "$props" "$1" true
+  local -a vars=(); local line   # a read loop, not mapfile: macOS ships bash 3.2
+  while IFS= read -r line; do vars+=("$line"); done < <(props_env "$props")
+  # -cp, not -jar: stored Scala code is compiled against java.class.path (see README.md of the repository).
+  ( cd "$TO_JAR_DIR" && exec env "${vars[@]}" "$JAVA_HOME_TO/bin/java" -Xmx3G -Xss8m "${ADD_OPENS[@]}" \
+      -Drun.mode=production -Dprops.resource.dir="$props/" \
+      -cp "obp-api.jar:lib/*" bootstrap.http4s.Http4sServer ) > "$LOG_DIR/$2" 2>&1 &
+  APP_PID=$!
+}
+
+# 1. The older build creates its schema, and is used.
+log "Booting FROM on the empty $UPGRADE_DB database"
+boot_from "$UPGRADE_DB"
+wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+if [ "$EXERCISE" = true ]; then
+  log "Storing data and dynamic code on FROM"
+  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  exercise checks --base "$BASE_URL" --state "$STATE" --label from --out "$LOG_DIR/checks-from.json" || fail "the checks did not run on FROM"
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-1 --out "$LOG_DIR/answers-from-1.json" || fail "no snapshot of FROM"
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-2 --out "$LOG_DIR/answers-from-2.json" || fail "no second snapshot of FROM"
+fi
+stop_app
+
+# 2. The newer build on an empty database: its schema is the reference. It gets a Redis of its
+# own, so that the first one keeps only what FROM cached.
+log "Booting TO on the empty $REFERENCE_DB database, to get the schema it creates from scratch"
+docker run -d --name "$REDIS_CONTAINER-reference" -p "$((REDIS_PORT + 1)):6379" "$REDIS_IMAGE" >/dev/null
+REDIS_PORT=$((REDIS_PORT + 1)) boot_to "$REFERENCE_DB" boot-to-reference.log
+wait_for_root "TO (reference)" "$LOG_DIR/boot-to-reference.log" \
+  || fail "the TO build did not start on an empty database, see boot-to-reference.log"
+stop_app
+docker rm -f "$REDIS_CONTAINER-reference" >/dev/null
+
+# 3. Rows the newer build cannot index as they are.
+log "Adding rows the TO schema cannot take as they are"
+if [ "$DB_VENDOR" = postgres ]; then
+  pg() { python3 "$HERE/pg.py" "$1" --container "$POSTGRES_CONTAINER" "${@:2}"; }
+  # Before the seeded rows: the newer build has to remove some of those, and nothing else.
+  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-before.json" || fail "could not read the data of $UPGRADE_DB"
+  pg seed --upgrade "$UPGRADE_DB" --reference "$REFERENCE_DB" > "$LOG_DIR/seed.txt" 2>&1 \
+    || { cat "$LOG_DIR/seed.txt"; fail "seeding failed, see seed.txt"; }
+else
+  run_sql_file "$UPGRADE_DB" "$HERE/seed-dirty-data.sql" -v REFERENCE_DB="$REFERENCE_DB" > "$LOG_DIR/seed.txt" 2>&1 \
+    || { cat "$LOG_DIR/seed.txt"; fail "seeding failed, see seed.txt"; }
+  run_sql_file "$UPGRADE_DB" "$HERE/seed-known-cases.sql" >> "$LOG_DIR/seed.txt" 2>&1 \
+    || { cat "$LOG_DIR/seed.txt"; fail "seeding the known cases failed, see seed.txt"; }
+fi
+grep -E '^(CANDIDATE|SEEDED|SKIPPED)' "$LOG_DIR/seed.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
+grep -q '^SEEDED' "$LOG_DIR/seed.txt" || fail "nothing was seeded, so the rehearsal would test nothing"
+
+# 4. The upgrade. Redis still holds what FROM cached, as in a deployment that is upgraded in place.
+log "Booting TO on $UPGRADE_DB"
+boot_to "$UPGRADE_DB" boot-to-upgrade.log
+booted=true
+wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || booted=false
+[ "$DB_VENDOR" = postgres ] && [ "$booted" = true ] && {
+  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-after.json" --like "$LOG_DIR/data-before.json"
+  python3 "$HERE/pg.py" data --before "$LOG_DIR/data-before.json" --after "$LOG_DIR/data-after.json" > "$LOG_DIR/data.txt" 2>&1 || true
+  tee -a "$LOG_DIR/rehearsal.log" < "$LOG_DIR/data.txt"
+}
+
+SCHEMA_ERRORS='CREATE UNIQUE INDEX statement terminated|duplicate key was found|Cannot insert the value NULL|SQLServerException|PSQLException|LiquibaseException'
+grep -nE "$SCHEMA_ERRORS" "$LOG_DIR/boot-to-upgrade.log" > "$LOG_DIR/schema-errors.txt" || true
+
+log "Comparing the schema of $UPGRADE_DB with $REFERENCE_DB"
+schema_ok=true
+if [ "$DB_VENDOR" = postgres ]; then
+  pg schema --upgrade "$UPGRADE_DB" --reference "$REFERENCE_DB" > "$LOG_DIR/check-schema.txt" 2>&1 || schema_ok=false
+else
+  run_sql_file "$UPGRADE_DB" "$HERE/check-schema.sql" -v REFERENCE_DB="$REFERENCE_DB" > "$LOG_DIR/check-schema.txt" 2>&1 || schema_ok=false
+fi
+grep -E '^(MISSING|ONLYUPGRADED|OK)' "$LOG_DIR/check-schema.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
+
+same=true
+if [ "$EXERCISE" = true ] && [ "$booted" = true ]; then
+  log "Using TO on the upgraded database, first with the Redis content FROM left, then with an empty Redis"
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label to-warm --out "$LOG_DIR/answers-to-warm.json" || same=false
+  stop_app
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  boot_to "$UPGRADE_DB" boot-to-second.log
+  if wait_for_root "TO (second start)" "$LOG_DIR/boot-to-second.log"; then
+    exercise snapshot --base "$BASE_URL" --state "$STATE" --label to-cold --out "$LOG_DIR/answers-to-cold.json" || same=false
+    exercise checks --base "$BASE_URL" --state "$STATE" --label to --out "$LOG_DIR/checks-to.json" || same=false
+    for redis in warm cold; do
+      python3 "$HERE/exercise.py" compare --checks-from "$LOG_DIR/checks-from.json" --checks-to "$LOG_DIR/checks-to.json" \
+        --first "$LOG_DIR/answers-from-1.json" --second "$LOG_DIR/answers-from-2.json" \
+        --new "$LOG_DIR/answers-to-$redis.json" --out "$LOG_DIR/compare-$redis.txt" > /dev/null || same=false
+      log "Compared with the $redis Redis:"
+      grep -E '^(CHECKS|ANSWERS|BROKEN|STATUS)' "$LOG_DIR/compare-$redis.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
+    done
+  else
+    booted=false
+  fi
+fi
+stop_app
+
+# 5. Going back. This is reported and does not decide the result: nothing promises that it works.
+if [ "$EXERCISE" = true ] && [ "$booted" = true ]; then
+  log "Booting FROM again on the upgraded database"
+  boot_from "$UPGRADE_DB" boot-from-again.log
+  if wait_for_root "FROM (going back)" "$LOG_DIR/boot-from-again.log"; then
+    exercise checks --base "$BASE_URL" --state "$STATE" --label back --out "$LOG_DIR/checks-back.json" || true
+    log "ROLLBACK|the older build starts on the upgraded database; $(grep -c '^CHECK|back|FAILED' "$LOG_DIR/exercise.log" || true) checks fail there, $(grep -c '^CHECK|from|FAILED' "$LOG_DIR/exercise.log" || true) failed before the upgrade"
+  else
+    log "ROLLBACK|the older build does not start on the upgraded database"
+  fi
+  stop_app
+fi
+
+problems=()
+[ "$booted" = true ] || problems+=("TO did not start on the upgraded database (boot-to-upgrade.log)")
+[ -s "$LOG_DIR/schema-errors.txt" ] && problems+=("TO logged database errors (schema-errors.txt)")
+[ "$schema_ok" = true ] || problems+=("the upgraded database lacks part of the schema the TO build creates (check-schema.txt)")
+[ "$same" = true ] || problems+=("TO behaves differently from FROM (compare-warm.txt, compare-cold.txt)")
+
+if [ ${#problems[@]} -gt 0 ]; then
+  head -20 "$LOG_DIR/schema-errors.txt" | cut -c1-400 | tee -a "$LOG_DIR/rehearsal.log" || true
+  fail "$(printf '%s; ' "${problems[@]}")"
+fi
+
+log "PASS: TO $TO_SHA upgraded the FROM $FROM_SHA database with the seeded rows"
+echo "PASS" > "$LOG_DIR/result.txt"
