@@ -32,4 +32,18 @@ class ResponsesKeptAcrossScala3UpgradeTest extends V600ServerSetup with DefaultU
       com.openbankproject.commons.util.JsonAliases.compactRender(response.body) should not include testConsumer.secret
     }
   }
+
+  Feature("GET /banks/BANK_ID/accounts/ACCOUNT_ID/views/VIEW_ID/has-account-access") {
+    Scenario("returns the numeric id of the AccountAccess row") {
+      val bankId = testBankId1.value
+      val accountId = testAccountId0.value
+      val response = makeGetRequest((v6_0_0_Request / "banks" / bankId / "accounts" / accountId /
+        "views" / "owner" / "has-account-access").GET <@ (user1))
+
+      response.code should equal(200)
+      (response.body \ "has_account_access") should equal(JBool(true))
+      val JString(id) = (response.body \ "account_access_id"): @unchecked
+      id should fullyMatch regex "[0-9]+"
+    }
+  }
 }
