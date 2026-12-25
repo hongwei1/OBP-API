@@ -27,8 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.dynamic.domainapi
 
-import cats.effect.IO
-import cats.effect.unsafe.implicits.global
+import cats.effect.{IO, SyncIO}
 import code.api.Constant.ApiPathZero
 import code.api.berlin.group.ConstantsBG
 import code.api.util.APIUtil.ResourceDoc.isPathVariable
@@ -61,7 +60,7 @@ object DomainApiPaths {
   case class DomainApiCall(domainApiId: String, basePath: String, calledUrl: String)
 
   val domainApiCallKey: org.typelevel.vault.Key[DomainApiCall] =
-    org.typelevel.vault.Key.newKey[IO, DomainApiCall].unsafeRunSync()
+    org.typelevel.vault.Key.newKey[SyncIO, DomainApiCall].unsafeRunSync()
 
   private val obp = ApiStandards.obp.toString
   private val v700 = ApiVersion.v7_0_0.toString
