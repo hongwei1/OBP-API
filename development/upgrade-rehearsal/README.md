@@ -164,3 +164,11 @@ on the other, a record made on one is read and deleted through the other, and ev
 asked on one build and then on the other, so that the second reads what the first cached. The
 differences are listed in `rolling-from-first.txt` and `rolling-to-first.txt`. They are reported and
 do not fail the run.
+
+## Connector messages
+
+With `CONNECTOR_MESSAGES=true` (PostgreSQL only) one connector method at a time is routed to the REST
+connector, which is pointed at a server inside `exercise.py`. Both builds get the same API requests,
+each on its own copy of the seeded database. `compare-connector.txt` lists the messages that differ.
+Ids, dates and other values that change from one request to the next are left out. The differences
+are reported and do not fail the run.

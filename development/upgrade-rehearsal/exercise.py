@@ -10,7 +10,7 @@
 
 Only the Python standard library is used. The state file holds the logins of a throwaway server.
 """
-import argparse, concurrent.futures, json, re, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, concurrent.futures, http.server, json, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 ADMIN = "rehearsal.admin"
 BANK, OTHER_BANK = "obp-bank-x-gh", "obp-bank-y-gh"
@@ -553,6 +553,121 @@ def rolling(args):
     print(f"ROLLINGSUMMARY|{args.first} asked first|{count[0]} requests, {len(problems)} differences")
 
 
+# Fields of an outbound message that differ from one request to the next.
+VOLATILE = re.compile(r"correlation_?id|session_?id|request_?id|timestamp|_?date$|time$|secret|token|jwt|challenge|hashed|answer", re.I)
+
+
+def normalised(value):
+    if isinstance(value, dict):
+        return {k: "<volatile>" if VOLATILE.search(k) else normalised(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [normalised(v) for v in value]
+    if isinstance(value, str):
+        value = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "<uuid>", value)
+        value = re.sub(r"\d{4}-\d\d-\d\dT[0-9:.]+(Z|[+-]\d{4})?", "<date>", value)
+    return value
+
+
+def connector(args):
+    """Routes one connector method at a time to the REST connector, pointed at a server of our own,
+    sends the same API requests and records what the connector would have sent to the bank."""
+    with open(args.state) as f:
+        state = json.load(f)
+    admin, owner = state["admin_token"], state["owner"]
+    received = []
+
+    class Capture(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            raw = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode("utf-8", "replace")
+            received.append((self.command, self.path, raw))
+            answer = b'{"code": 500, "message": "captured"}'
+            self.send_response(500)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        do_GET = do_PUT = do_DELETE = do_POST
+
+        def log_message(self, *ignored):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Capture)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    status, docs = call(args.base, "GET", "/obp/v6.0.0/message-docs/rest_vMar2019", token=admin, timeout=600)
+    if status != 200:
+        raise RuntimeError(f"message docs answered {status}: {short(docs, 600)}")
+    methods = sorted({d["process"].split(".")[-1] for d in docs["message_docs"]})
+
+    bank = f"/obp/v6.0.0/banks/{BANK}"
+    account = f"{bank}/accounts/{owner['account']}"
+    mine = f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}"
+    ids = state.get("ids", {})
+    battery = [
+        ("GET", "/obp/v6.0.0/banks", None, admin), ("GET", bank, None, admin),
+        ("GET", "/obp/v6.0.0/my/accounts", None, owner["token"]), ("GET", f"{mine}/account", None, owner["token"]),
+        ("GET", f"{mine}/transactions", None, owner["token"]),
+        ("GET", f"{account}/owner/transactions/{ids.get('TRANSACTION_ID', 'none')}/transaction", None, owner["token"]),
+        ("GET", f"{account}/owner/other_accounts", None, owner["token"]),
+        ("GET", f"{account}/owner/counterparties", None, owner["token"]),
+        ("GET", f"{account}/owner/transaction-requests", None, owner["token"]),
+        ("GET", f"{bank}/atms", None, admin), ("GET", f"{bank}/branches", None, admin),
+        ("GET", f"{bank}/products", None, admin), ("GET", f"{bank}/customers", None, admin),
+        ("GET", "/obp/v6.0.0/users/current/customers", None, owner["token"]), ("GET", "/obp/v6.0.0/cards", None, owner["token"]),
+        ("POST", f"{account}/owner/transaction-request-types/SANDBOX_TAN/transaction-requests",
+         {"to": {"bank_id": state["target"]["bank"], "account_id": state["target"]["account"]},
+          "value": {"currency": owner["currency"], "amount": "0.01"}, "description": "connector messages"}, owner["token"]),
+    ]
+    messages, routed = {}, 0
+    for method in methods:
+        status, routing = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
+            "method_name": method, "connector_name": "rest_vMar2019", "is_bank_id_exact_match": False, "bank_id_pattern": ".*",
+            "parameters": [{"key": "url", "value": f"http://127.0.0.1:{server.server_port}/{method}"}]}, admin)
+        if status != 201:
+            print(f"SKIPPED|route {method}|{status} {short(routing, 200)}")
+            continue
+        routed += 1
+        for verb, path, body, token in battery:
+            del received[:]
+            call(args.base, verb, path, body, token, timeout=60)
+            sent = [r for r in received if r[1].startswith(f"/{method}")]
+            if sent:
+                raw = sent[0][2]
+                try:
+                    content = normalised(json.loads(raw)) if raw else None
+                except ValueError:
+                    content = raw
+                messages[f"{method} <- {verb} {path.replace(owner['account'], 'ACCOUNT')}"] = content
+        status, body = call(args.base, "DELETE", f"/obp/v3.1.0/management/method_routings/{routing['method_routing_id']}", token=admin)
+        if status not in (200, 204):
+            raise RuntimeError(f"routing of {method} could not be removed: {status} {short(body)}")
+    server.shutdown()
+    with open(args.out, "w") as f:
+        json.dump(messages, f, indent=1, sort_keys=True)
+    print(f"CONNECTOR|{args.label}|{routed} of {len(methods)} methods routed, {len(messages)} messages captured, "
+          f"{len({k.split(' ')[0] for k in messages})} methods seen")
+
+
+def compare_connector(args):
+    with open(args.first) as f:
+        first = json.load(f)
+    with open(args.new) as f:
+        new = json.load(f)
+    lines = []
+    for name in sorted(set(first) | set(new)):
+        if name not in new:
+            lines.append(f"MESSAGEGONE|{name}|only the older build sent it")
+        elif name not in first:
+            lines.append(f"MESSAGENEW|{name}|only the newer build sent it")
+        elif first[name] != new[name]:
+            lines.append(f"MESSAGEDIFF|{name}|{short(differences(first[name], new[name]), 700)}")
+    lines.append(f"CONNECTORCOMPARE|{len(set(first) | set(new))} messages, {len(lines)} differences")
+    with open(args.out, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print("\n".join(lines[-60:]))
+
+
 # Writes that would spoil the requests sent after them: they lock or limit the caller, reroute the
 # connector, add validations to other endpoints or take access away.
 NOT_WRITTEN = re.compile(r"lock|password|/logout|/my/logins|method_routing|connector-method|authentication-type-validation|"
@@ -767,6 +882,8 @@ for name, function, options in [
     ("compare", compare, ["checks-from", "checks-to", "first", "second", "new", "out"]),
     ("writes", writes, ["base", "state", "label", "requests", "out"]),
     ("compare-writes", compare_writes, ["first", "new", "out"]),
+    ("connector", connector, ["base", "state", "label", "out"]),
+    ("compare-connector", compare_connector, ["first", "new", "out"]),
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
 ]:
