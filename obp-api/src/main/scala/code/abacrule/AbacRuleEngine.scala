@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.abacrule
 
+import code.util.Helper.MdcLoggable
 import code.api.util.{APIUtil, CallContext, DynamicUtil, ErrorMessages, OBPQueryParam, OBPLimit}
 import code.bankconnectors.Connector
 import code.model.dataAccess.ResourceUser
@@ -46,7 +47,7 @@ import scala.concurrent.Future
  * ABAC Rule Engine for compiling and executing Attribute-Based Access Control rules.
  * A rule is written in Scala or in CEL (see AbacRuleLanguage and AbacCel).
  */
-object AbacRuleEngine {
+object AbacRuleEngine extends MdcLoggable {
 
   // Compiled rules by rule id and code hash, so changed code compiles afresh
   private val compiledRulesCache: concurrent.Map[(String, String), Box[AbacRuleFunction]] =
@@ -82,6 +83,11 @@ object AbacRuleEngine {
       case Some(cachedFunction) => cachedFunction
       case None =>
         val compiledFunction = compileRuleInternal(ruleCode, ruleLanguage)
+        // A rule that no longer compiles refuses access, which looks the same as a rule that says no.
+        compiledFunction match {
+          case Failure(msg, _, _) => logger.error(s"ABAC rule $ruleId is refusing access because it does not compile. $msg")
+          case _ =>
+        }
         // drop this rule's older versions so they do not pile up
         compiledRulesCache.keys.filter(k => k._1 == ruleId && k._2 != codeHash).foreach(compiledRulesCache.remove)
         compiledRulesCache.put((ruleId, codeHash), compiledFunction)
