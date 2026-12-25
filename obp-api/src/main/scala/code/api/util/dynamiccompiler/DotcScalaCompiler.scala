@@ -57,9 +57,9 @@ import dotty.tools.dotc.reporting.Diagnostic
  * all, and such a `return` fails with "return outside method definition". Evaluating twice is
  * not a risk this creates: nothing here calls `result` more than the one time `evaluate` does.
  *
- * A snippet is compiled as Scala 3 first. If Scala 3 refuses it, it is compiled once more with the
- * settings that accept most Scala 2 syntax, because code stored in a database before OBP moved to
- * Scala 3 has to keep working. See [[DotcScalaCompiler.Scala2Compatible]].
+ * A snippet is compiled as Scala 3 first. If Scala 3 refuses it, it is compiled again with settings
+ * that accept most Scala 2 syntax, because code stored in a database before OBP moved to Scala 3 has
+ * to keep working. See [[DotcScalaCompiler.Scala2Compatible]].
  */
 object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
 
@@ -83,8 +83,11 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // Accepts syntax that Scala 3 has dropped, such as `do ... while`, procedure syntax and symbol
   // literals. It is only for code that the Scala3 settings refuse, because it refuses some Scala 3
   // syntax, such as `enum` and `given ... =`. Scala 2 also let any value be added to a String;
-  // Scala 3 keeps that conversion but does not import it.
-  private val Scala2Compatible = Dialect("3.0-migration", List("import scala.Predef.any2stringadd"))
+  // Scala 3 keeps that conversion but does not import it. Importing it hides the methods of String,
+  // such as `nonEmpty`, so it is a try of its own, after the one without it.
+  private val Scala2Compatible = List(
+    Dialect("3.0-migration", Nil),
+    Dialect("3.0-migration", List("import scala.Predef.any2stringadd")))
 
   def cachedCount: Int = compiled.size()
 
@@ -104,9 +107,9 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    */
   def check(code: String): List[DynamicCompileDiagnostic] = {
     val refused = checkWith(code, Scala3)
-    // The same two tries as `compile`, so that both accept the same code. When neither accepts it,
-    // the author gets the Scala 3 messages.
-    if (refused.nonEmpty && checkWith(code, Scala2Compatible).isEmpty) Nil else refused
+    // The same tries as `compile`, so that both accept the same code. When none accepts it, the
+    // author gets the Scala 3 messages.
+    if (refused.nonEmpty && Scala2Compatible.exists(checkWith(code, _).isEmpty)) Nil else refused
   }
 
   private def checkWith(code: String, dialect: Dialect): List[DynamicCompileDiagnostic] = {
@@ -169,12 +172,13 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     compileToClasses(code, Scala3) match {
       // A cause means that the compiler itself failed, which a second try would not change.
       case Left(refused) if refused.cause.isEmpty =>
-        compileToClasses(code, Scala2Compatible) match {
-          case Right(classes) =>
+        // An iterator, so that a later dialect is compiled only when the ones before it refuse.
+        Scala2Compatible.iterator.map(compileToClasses(code, _)).collectFirst { case Right(classes) => classes } match {
+          case Some(classes) =>
             logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
               s"Scala 3 says: ${refused.message}")
             evaluate(classes.wrapperName, classes.outDir)
-          case Left(_) => Left(refused)
+          case None => Left(refused)
         }
       case Left(failure) => Left(failure)
       case Right(classes) => evaluate(classes.wrapperName, classes.outDir)
