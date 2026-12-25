@@ -676,6 +676,103 @@ NOT_WRITTEN = re.compile(r"lock|password|/logout|/my/logins|method_routing|conne
                          r"log-level|revoke|refresh|deactivate|disable|stream|/signal/|/sse", re.I)
 
 
+def webhooks(args):
+    """Registers webhooks on the older build, changes data, and records what the webhooks receive. The
+    newer build is not told about them again: it has to send from what the older one stored."""
+    with open(args.state) as f:
+        state = json.load(f)
+    admin = login(args.base, state, ADMIN, state["admin_password"])
+    owner = login(args.base, state, state["owner"]["username"], state["owner"]["password"])
+    account, port = state["owner"]["account"], int(args.port)
+    received = []
+
+    class Capture(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            raw = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode("utf-8", "replace")
+            headers = sorted(h.lower() for h in self.headers.keys() if h.lower().startswith(("obp-", "content-type", "authorization")))
+            received.append((self.command, self.path, headers, raw))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_PUT = do_POST
+
+        def log_message(self, *ignored):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Capture)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def step(name, method, path, body=None, token=admin, *accepted):
+        status, reply = call(args.base, method, path, body, token)
+        if status not in (accepted or (200, 201, 204)):
+            print(f"WEBHOOK|{args.label}|{name} answered {status}|{short(reply)}")
+            return None
+        return reply or {}
+
+    spaces = [(BANK, f"/obp/v6.0.0/management/banks/{BANK}/dynamic-entities", "rehearsal_bank",
+               f"/obp/dynamic-entity/banks/{BANK}/rehearsal_bank"),
+              (SYSTEM_SPACE, "/obp/v6.0.0/management/system-dynamic-entities", "rehearsal_system",
+               "/obp/dynamic-entity/rehearsal_system")]
+    if args.label == "from":
+        target = f"http://127.0.0.1:{port}"
+        http_post = {"http_method": "POST", "http_protocol": "HTTP/1.1"}
+        for role in ("CanCreateWebhook", "CanCreateSystemAccountNotificationWebhook",
+                     "CanCreateAccountNotificationWebhookAtOneBank", "CanCreateDynamicEntityWebhook"):
+            for bank in (BANK, SYSTEM_SPACE, ""):
+                call(args.base, "POST", f"/obp/v6.0.0/users/{state['admin_user_id']}/entitlements",
+                     {"bank_id": bank, "role_name": role}, admin)
+        for trigger in ("OnBalanceChange", "OnCreditTransaction", "OnDebitTransaction"):
+            step(f"account webhook {trigger}", "POST", f"/obp/v3.1.0/banks/{BANK}/account-web-hooks",
+                 {"account_id": account, "trigger_name": trigger, "url": f"{target}/account/{trigger}",
+                  "is_active": "true", **http_post})
+        step("system notification webhook", "POST", "/obp/v4.0.0/web-hooks/account/notifications/on-create-transaction",
+             {"url": f"{target}/system-notification", **http_post})
+        step("bank notification webhook", "POST",
+             f"/obp/v4.0.0/banks/{BANK}/web-hooks/account/notifications/on-create-transaction",
+             {"url": f"{target}/bank-notification", **http_post})
+        for space, management, entity, _ in spaces:
+            listed = step("list dynamic entities", "GET", management) or {}
+            ids = [e.get("dynamic_entity_id") for e in listed.get("dynamic_entities", []) if entity in json.dumps(e)]
+            if ids:
+                step(f"dynamic entity webhook {entity}", "POST",
+                     f"/obp/v7.0.0/management/banks/{space}/dynamic-entities/{ids[0]}/web-hooks",
+                     {"url": f"{target}/dynamic-entity/{entity}", "events": ["CREATED", "UPDATED", "DELETED"]})
+            else:
+                print(f"WEBHOOK|{args.label}|no dynamic entity {entity}|{short(listed)}")
+
+    step("transaction", "POST", f"/obp/v6.0.0/banks/{BANK}/accounts/{account}/owner/transaction-request-types/SANDBOX_TAN/transaction-requests",
+         {"to": {"bank_id": state["target"]["bank"], "account_id": state["target"]["account"]},
+          "value": {"currency": state["owner"]["currency"], "amount": "0.01"}, "description": "webhooks"}, owner)
+    for _, _, entity, records in spaces:
+        record = step(f"create {entity}", "POST", records, {"name": "webhook", "number": 1}) or {}
+        record_id = record.get(entity, {}).get(f"{entity}_id")
+        if record_id:
+            step(f"update {entity}", "PUT", f"{records}/{record_id}", {"name": "webhook changed", "number": 2})
+            step(f"delete {entity}", "DELETE", f"{records}/{record_id}")
+
+    started, seen, quiet = time.time(), 0, time.time()
+    while time.time() - started < 180 and time.time() - quiet < 30:
+        time.sleep(2)
+        if len(received) != seen:
+            seen, quiet = len(received), time.time()
+    server.shutdown()
+
+    found = {}
+    for method, path, headers, raw in received:
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            body = raw
+        event = str(body.get("event_name") or body.get("event") or "") if isinstance(body, dict) else ""
+        found[f"{method} {path} {event}".strip()] = {"headers": headers, "body": normalised(body)}
+    for name, value in sorted(found.items()):
+        print(f"WEBHOOK|{args.label}|{name}|{short(value, 400)}")
+    print(f"WEBHOOK|{args.label}|{len(received)} requests received, {len(found)} kinds")
+    with open(args.out, "w") as f:
+        json.dump(found, f, indent=1, sort_keys=True)
+
+
 def grpc_stubs(proto_dir):
     """Compiles the .proto files of the repository into Python modules, in a directory of its own."""
     from grpc_tools import protoc
@@ -828,7 +925,7 @@ def grpc_calls(args):
         json.dump(found, f, indent=1, sort_keys=True)
 
 
-def compare_grpc(args):
+def compare_calls(args):
     with open(args.first) as f:
         first = json.load(f)
     with open(args.new) as f:
@@ -839,10 +936,10 @@ def compare_grpc(args):
             found = [f"{path or '.'} {kind}: {short(x, 100)} -> {short(y, 100)}"
                      for path, kind, x, y in differences(first[name], new[name])]
             if found:
-                lines.append(f"GRPCDIFF|{name}|{short('; '.join(found), 700)}")
+                lines.append(f"{args.kind}DIFF|{name}|{short('; '.join(found), 700)}")
         else:
-            lines.append(f"GRPCDIFF|{name}|only answered by {'FROM' if name in first else 'TO'}")
-    lines.append(f"GRPCCOMPARE|{len(set(first) | set(new))} calls, {len(lines)} differences")
+            lines.append(f"{args.kind}DIFF|{name}|only seen by {'FROM' if name in first else 'TO'}")
+    lines.append(f"{args.kind}COMPARE|{len(set(first) | set(new))} compared, {len(lines)} differences")
     text = "\n".join(line.replace("\n", "\\n") for line in lines)
     with open(args.out, "w") as f:
         f.write(text + "\n")
@@ -1061,7 +1158,8 @@ for name, function, options in [
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
     ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
-    ("compare-grpc", compare_grpc, ["first", "new", "out"]),
+    ("compare-calls", compare_calls, ["kind", "first", "new", "out"]),
+    ("webhooks", webhooks, ["base", "port", "state", "label", "out"]),
 ]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)
