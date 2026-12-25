@@ -251,8 +251,12 @@ elif [ "$DB_VENDOR" = mysql ]; then
     [ "$i" = 90 ] && fail "MySQL did not start"
     sleep 2
   done
+  # The last Scala 2 build cannot create its schema in a utf8mb4 database, which is the default of
+  # MySQL 8: one of its unique indexes is then longer than MySQL allows. So a deployment that can be
+  # upgraded uses utf8mb3 or latin1. The newer build starts from scratch on the default.
   docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
-    -e "CREATE DATABASE $UPGRADE_DB; CREATE DATABASE $REFERENCE_DB;" >/dev/null 2>&1 || fail "could not create the MySQL databases"
+    -e "CREATE DATABASE $UPGRADE_DB CHARACTER SET utf8mb3; CREATE DATABASE $REFERENCE_DB;" >/dev/null 2>&1 \
+    || fail "could not create the MySQL databases"
   # Each database has a login that sees nothing else, as in a deployment. The last Scala 2 build does
   # not start otherwise: it takes the tables of the other database for its own.
   for db in "$UPGRADE_DB" "$REFERENCE_DB"; do
