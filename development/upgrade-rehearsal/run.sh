@@ -24,6 +24,9 @@
 # With ROLLING=true (PostgreSQL only) it leaves the older build running while the newer one starts on
 # the same database and Redis, and sends requests to both, as during a rolling upgrade.
 #
+# With CONNECTOR_MESSAGES=true (PostgreSQL only) it compares what the two builds send to a bank
+# through the REST connector.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -44,6 +47,7 @@ DB_VENDOR="${DB_VENDOR:-postgres}"
 EXERCISE="${EXERCISE:-true}"
 WRITES="${WRITES:-false}"
 ROLLING="${ROLLING:-false}"
+CONNECTOR_MESSAGES="${CONNECTOR_MESSAGES:-false}"
 # Whether the older build runs its migration scripts, as a deployment that keeps them on does.
 FROM_MIGRATIONS="${FROM_MIGRATIONS:-true}"
 JDK_FROM="${JDK_FROM:-25}"
@@ -335,7 +339,7 @@ write_props() {
   mkdir -p "$1"
   cat > "$1/production.default.props" <<EOF
 connector=star
-starConnector_supported_types=mapped,internal
+starConnector_supported_types=mapped,internal,rest_vMar2019
 hostname=http://localhost:${HOSTNAME_PORT:-$API_PORT}
 dev.port=$API_PORT
 $(db_props "$2")
@@ -514,6 +518,36 @@ if [ "$ROLLING" = true ]; then
   APP_PID="$OTHER_PID"; OTHER_PID=""
   stop_app
   log "PASS: both builds served the same database; see rolling-*.txt"
+  echo "PASS" > "$LOG_DIR/result.txt"
+  exit 0
+fi
+
+if [ "$CONNECTOR_MESSAGES" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "CONNECTOR_MESSAGES=true needs PostgreSQL, which can copy a database"
+  log "Booting FROM on the empty $UPGRADE_DB database"
+  boot_from "$UPGRADE_DB"
+  wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  stop_app
+  docker exec "$POSTGRES_CONTAINER" createdb -U postgres -T "$UPGRADE_DB" obp_messages || fail "could not copy the database"
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  boot_from obp_messages boot-from-messages.log
+  wait_for_root "FROM (messages)" "$LOG_DIR/boot-from-messages.log" || fail "the FROM build did not start on the copy"
+  exercise connector --base "$BASE_URL" --state "$STATE" --label from --out "$LOG_DIR/messages-from.json" \
+    || fail "no connector messages from FROM"
+  stop_app
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  boot_to "$UPGRADE_DB" boot-to-upgrade.log
+  wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
+  exercise connector --base "$BASE_URL" --state "$STATE" --label to --out "$LOG_DIR/messages-to.json" \
+    || fail "no connector messages from TO"
+  stop_app
+  exercise compare-connector --first "$LOG_DIR/messages-from.json" --new "$LOG_DIR/messages-to.json" \
+    --out "$LOG_DIR/compare-connector.txt" || fail "the comparison did not run"
+  grep -hE '^CONNECTOR\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
+  grep -E '^(CONNECTORCOMPARE|MESSAGE)' "$LOG_DIR/compare-connector.txt" | cut -c1-600 | head -80 >> "$LOG_DIR/rehearsal.log" || true
+  log "PASS: the connector messages of both builds are in compare-connector.txt"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
 fi
