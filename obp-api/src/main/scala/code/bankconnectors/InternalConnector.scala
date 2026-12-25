@@ -210,11 +210,11 @@ object InternalConnector {
         .replaceAll(""":.+?($|,)""", "$1")
 
 
-      val args = s"Array($argList)"
+      val args = s"Array[Any]($argList).map(_.asInstanceOf[AnyRef])"
       val body = StringEscapeUtils.escapeJava(methodBody)
       val cc = getCallContextParamName(signature)
-      s"""val convertor = $convertor
-      val net.liftweb.common.Full(dynamicFunc) = $dynamicFunctionCreator("$body")
+      s"""val convertor = ${fromRoot(convertor)}
+      val net.liftweb.common.Full(dynamicFunc) = _root_.$dynamicFunctionCreator("$body")
       val result = dynamicFunc($args, $cc)
       convertor(result)"""
 
@@ -258,12 +258,14 @@ object InternalConnector {
       case Some(signature) =>
         val cc = getCallContextParamName(signature)
         val postProcessorName = s"${InternalConnector.getClass.getName.stripSuffix("$")}.${nameOf(InternalConnector.postProcessConnectorMethodResult _)}"
+        // The imports stay outside the method: inside it a parameter called `code` would hide them.
         val method = s"""
-                        |def $methodName $signature = {
-                        |  ${DynamicUtil.importStatements}
+                        |${DynamicUtil.importStatements}
+                        |
+                        |def $methodName ${fromRoot(signature)} = {
                         |
                         |  val _$$result$$_ = {$methodBody}
-                        |   $postProcessorName(_$$result$$_ , $cc)
+                        |   _root_.$postProcessorName(_$$result$$_ , $cc)
                         |}
                         |
                         |$methodName _
@@ -327,11 +329,22 @@ object InternalConnector {
     else tp.args.map(typeText).mkString(s"$name[", ",", "]")
   }
 
+  // A connector method may have a parameter called `code`, which hides the package of the same
+  // name inside the generated method, so the generated code names that package from the root.
+  private def fromRoot(generated: String): String = generated.replaceAll("""(?<![\w.])code\.""", "_root_.code.")
+
+  private val reservedWords = Set("abstract", "case", "catch", "class", "def", "do", "else", "enum", "export",
+    "extends", "false", "final", "finally", "for", "given", "if", "implicit", "import", "lazy", "match", "new",
+    "null", "object", "override", "package", "private", "protected", "return", "sealed", "super", "then", "this",
+    "throw", "trait", "true", "try", "type", "val", "var", "while", "with", "yield")
+
+  private def parameterName(name: String): String = if (reservedWords(name)) s"`$name`" else name
+
   lazy val methodNameToSignature: Map[String, String] = methodNameToSymbols.map {
     case (methodName, method) =>
       val typeParameters = if (method.typeParameters.isEmpty) "" else method.typeParameters.mkString("[", ", ", "]")
       val parameters = method.parameterLists
-        .map(_.map { case (name, tp) => s"$name: ${typeText(tp)}" }.mkString("(", ", ", ")"))
+        .map(_.map { case (name, tp) => s"${parameterName(name)}: ${typeText(tp)}" }.mkString("(", ", ", ")"))
         .mkString
       // No space after the colon: the boxRegx/futureRegx/obpReturnTypeRegx patterns above match
       // ")\\s*:" immediately followed by the type name.
