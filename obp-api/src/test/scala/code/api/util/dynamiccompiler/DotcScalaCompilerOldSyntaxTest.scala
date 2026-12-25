@@ -19,7 +19,9 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     "a call without its empty parentheses" -> "def size() = 3; size == 3",
     "a lambda parameter without parentheses" -> "List(1, 2).map { x: Int => x + 1 } == List(2, 3)",
     "a by-name procedure" -> "var n = 0; def twice(f: => Unit) { f; f }; twice { n += 1 }; n == 2",
-    "a value added to a String" -> "val o: Any = 1; (o + \"a\") == \"1a\""
+    "a value added to a String" -> "val o: Any = 1; (o + \"a\") == \"1a\"",
+    // Importing the conversion that the last case needs hides the methods of String.
+    "do ... while around a String method" -> "var i = 0; do { i += 1 } while (\"abc\".nonEmpty && i < 3)\ni == 3"
   )
 
   private val scala3 = List(

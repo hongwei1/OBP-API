@@ -31,7 +31,7 @@ On the `build/scala-3-migration` branch, obp-api and obp-commons are both compil
 
 ## Scala code stored by a Scala 2 build
 
-ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` compiles such text as Scala 3 first. If Scala 3 refuses it, it compiles it again with `-source:3.0-migration` and imports `scala.Predef.any2stringadd`. So stored Scala 2 code keeps working, and code that already compiles is not affected. The second try cannot be the only one, because it refuses some Scala 3 syntax, such as `enum` and `given`. A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed the second try.
+ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` compiles such text as Scala 3 first. If Scala 3 refuses it, it compiles it again with `-source:3.0-migration`, and if that is refused too, once more with `scala.Predef.any2stringadd` imported. So stored Scala 2 code keeps working, and code that already compiles is not affected. The second try cannot be the only one, because it refuses some Scala 3 syntax, such as `enum` and `given`. A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed the second try.
 
 Some Scala 2 features do not exist in Scala 3 in either mode. Code that uses them has to be rewritten:
 
