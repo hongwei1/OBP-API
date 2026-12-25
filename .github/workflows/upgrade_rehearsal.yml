@@ -12,8 +12,6 @@ on:
       to_ref:
         description: 'Newer build (empty: the commit this workflow runs on)'
         default: ''
-  push:
-    branches: [feature/scala3-upgrade-rehearsal]
 
 permissions:
   contents: read
