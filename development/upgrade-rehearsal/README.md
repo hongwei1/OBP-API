@@ -1,7 +1,7 @@
 # Upgrade rehearsal
 
 This rehearsal upgrades a database written by an older build of OBP-API to a newer build. It runs
-on PostgreSQL or SQL Server. It checks that the newer build starts, that the schema and the rows
+on PostgreSQL, SQL Server, MySQL or Oracle. It checks that the newer build starts, that the schema and the rows
 are as they should be, and that stored data and stored code still work.
 
 The test suites start from an empty database. An existing deployment has tables that already hold
@@ -26,7 +26,7 @@ database and Redis in Docker.
    below). It then saves the answers of the documented GET endpoints, twice. Answers that differ
    between the two runs change by themselves, so the comparison ignores them.
 4. It boots the newer build on `obp_upgrade`. It compares the schema with `obp_reference`, and on
-   PostgreSQL it compares the rows of every table before and after. It saves the GET answers again,
+   PostgreSQL, MySQL and Oracle it compares the rows of every table before and after. It saves the GET answers again,
    first with the Redis content the older build left, then with an empty Redis. It runs the same
    checks and reports the differences.
 5. It boots the older build on the upgraded database again, to see whether going back works. This
@@ -34,7 +34,7 @@ database and Redis in Docker.
 
 ### The rows it adds
 
-`seed-dirty-data.sql` (SQL Server) and `pg.py seed` (PostgreSQL) compare the two schemas. For each
+`seed-dirty-data.sql` (SQL Server) and `dbtool.py seed` (the other databases) compare the two schemas. For each
 table that exists in the older schema:
 
 - If the table gets a new unique index, they add two rows with the same key.
@@ -44,7 +44,7 @@ So a unique index added by a later change is covered without editing the rehears
 
 Some migrations rewrite values already stored, and the schemas cannot show these cases, because
 only the migration's code says which values it renames. So each one is written by hand, in
-`seed-known-cases.sql` for SQL Server and in `pg.py` for PostgreSQL. When you write a migration
+`seed-known-cases.sql` for SQL Server and in `dbtool.py` for the others. When you write a migration
 that rewrites a column of a unique key, add a case to both.
 
 ### When it passes
@@ -65,7 +65,8 @@ expected to remove some duplicate rows.
 
 ## Running it on a Mac
 
-You need Docker, Maven, Python 3 and JDK 25. An older release may also need JDK 11. The script
+You need Docker, Maven, Python 3 and JDK 25. For MySQL you also need the Python package
+`PyMySQL[rsa]`, and for Oracle `oracledb`. An older release may also need JDK 11. The script
 finds each JDK with `/usr/libexec/java_home`; you can also set `JAVA_HOME_FROM` and `JAVA_HOME_TO`.
 The SQL Server images are built for amd64 only, so Docker emulates them on Apple silicon, which
 makes the boots slower.
@@ -82,7 +83,7 @@ Settings, all optional:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DB_VENDOR` | `postgres` | `postgres` or `sqlserver` |
+| `DB_VENDOR` | `postgres` | `postgres`, `sqlserver`, `mysql` or `oracle` |
 | `EXERCISE` | `true` | `false` skips the HTTP data, checks and answers |
 | `FROM_MIGRATIONS` | `true` | Whether the older build runs its migration scripts |
 | `JDK_FROM` | `25` | JDK major version of the older build |
@@ -92,6 +93,9 @@ Settings, all optional:
 | `LOG_DIR` | `$WORK_DIR/logs` | Logs; the passwords are removed from them at the end |
 | `POSTGRES_IMAGE` | `postgres:16-alpine` | PostgreSQL version |
 | `MSSQL_IMAGE` | `mcr.microsoft.com/mssql/server:2017-CU20-ubuntu` | SQL Server version |
+| `MYSQL_IMAGE` | `mysql:8.4` | MySQL version; it is started with `lower_case_table_names=1` |
+| `ORACLE_IMAGE` | `gvenzl/oracle-free:23-slim` | Oracle version |
+| `MYSQL_PORT`, `ORACLE_PORT` | `13306`, `15521` | Local ports |
 | `POSTGRES_PORT`, `MSSQL_PORT`, `REDIS_PORT`, `API_PORT` | `15432`, `14334`, `16380`, `18086` | Local ports; `REDIS_PORT` + 1 is used too |
 | `BOOT_TIMEOUT` | `900` | Seconds each boot may take to answer |
 | `KEEP_CONTAINERS` | `false` | `true` keeps the containers running afterwards |
@@ -104,7 +108,7 @@ Settings, all optional:
 | `rehearsal.log` | What was done, with timings, the main findings and the result |
 | `exercise.log` | `SEED` and `CHECK` lines from `exercise.py` |
 | `seed.txt` | `CANDIDATE`, `SEEDED` and `SKIPPED` lines from the added rows |
-| `data.txt` | PostgreSQL: the tables whose rows changed |
+| `data.txt` | PostgreSQL, MySQL and Oracle: the tables whose rows changed |
 | `check-schema.txt` | `MISSING` and `ONLYUPGRADED` lines, or a single `OK` line |
 | `schema-errors.txt` | Database errors found in `boot-to-upgrade.log` |
 | `compare-warm.txt`, `compare-cold.txt` | `BROKEN`, `STATUS`, `SHAPE`, `VALUE` and `ORDER` lines |
@@ -117,7 +121,7 @@ already had a narrower unique index. Such a table cannot hold duplicates for the
 
 ## In GitHub Actions
 
-`.github/workflows/upgrade_rehearsal.yml` runs the same script for three cases: PostgreSQL and SQL
-Server 2022 from the last Scala 2 build, and SQL Server 2017 from an older release. Start it from
+`.github/workflows/upgrade_rehearsal.yml` runs the same script for five cases: PostgreSQL, MySQL,
+Oracle and SQL Server 2022 from the last Scala 2 build, and SQL Server 2017 from an older release. Start it from
 the Actions tab with `from_ref` and `to_ref`, both optional. It also runs on a push to the branch
 `feature/scala3-upgrade-rehearsal`. The logs are uploaded as `rehearsal-logs-<number>` artifacts.

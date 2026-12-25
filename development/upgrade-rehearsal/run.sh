@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Upgrade rehearsal on PostgreSQL or SQL Server (DB_VENDOR).
+# Upgrade rehearsal on PostgreSQL, SQL Server, MySQL or Oracle (DB_VENDOR).
 #
 # It boots an older build (FROM_REF) on an empty database, so the database gets that
 # build's schema. It then adds rows that the newer build (TO_REF) cannot index as they are:
@@ -42,6 +42,10 @@ JDK_FROM="${JDK_FROM:-25}"
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}"
 POSTGRES_PORT="${POSTGRES_PORT:-15432}"
 MSSQL_IMAGE="${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2017-CU20-ubuntu}"
+MYSQL_IMAGE="${MYSQL_IMAGE:-mysql:8.4}"
+MYSQL_PORT="${MYSQL_PORT:-13306}"
+ORACLE_IMAGE="${ORACLE_IMAGE:-gvenzl/oracle-free:23-slim}"
+ORACLE_PORT="${ORACLE_PORT:-15521}"
 REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
 MSSQL_PORT="${MSSQL_PORT:-14334}"
 REDIS_PORT="${REDIS_PORT:-16380}"
@@ -54,6 +58,8 @@ JETTY_RUNNER_VERSION="${JETTY_RUNNER_VERSION:-9.4.58.v20250814}"
 CONTAINER_PREFIX="${CONTAINER_PREFIX:-obp-upgrade-rehearsal}"
 MSSQL_CONTAINER="$CONTAINER_PREFIX-mssql"
 POSTGRES_CONTAINER="$CONTAINER_PREFIX-postgres"
+MYSQL_CONTAINER="$CONTAINER_PREFIX-mysql"
+ORACLE_CONTAINER="$CONTAINER_PREFIX-oracle"
 REDIS_CONTAINER="$CONTAINER_PREFIX-redis"
 UPGRADE_DB="obp_upgrade"
 REFERENCE_DB="obp_reference"
@@ -126,7 +132,8 @@ cleanup() {
   local status=$?
   stop_app
   if [ "$KEEP_CONTAINERS" != "true" ]; then
-    docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" >/dev/null 2>&1 || true
+    docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$MYSQL_CONTAINER" "$ORACLE_CONTAINER" \
+      "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" >/dev/null 2>&1 || true
   fi
   rm -rf "$WORK_DIR/src-from" "$WORK_DIR/src-to"
   [ -d "$LOG_DIR" ] && redact_logs
@@ -220,7 +227,7 @@ fi
 # ---------------------------------------------------------------------------------------------
 
 log "Starting $DB_VENDOR and Redis"
-docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$REDIS_CONTAINER" >/dev/null 2>&1 || true
+docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$MYSQL_CONTAINER" "$ORACLE_CONTAINER" "$REDIS_CONTAINER" >/dev/null 2>&1 || true
 docker run -d --name "$REDIS_CONTAINER" -p "$REDIS_PORT:6379" "$REDIS_IMAGE" >/dev/null
 if [ "$DB_VENDOR" = postgres ]; then
   docker run -d --name "$POSTGRES_CONTAINER" -e "POSTGRES_PASSWORD=$SA_PASSWORD" \
@@ -234,6 +241,33 @@ if [ "$DB_VENDOR" = postgres ]; then
   for db in "$UPGRADE_DB" "$REFERENCE_DB"; do
     docker exec "$POSTGRES_CONTAINER" createdb -U postgres "$db"
   done
+elif [ "$DB_VENDOR" = mysql ]; then
+  # lower_case_table_names can only be set while the server initialises its data directory.
+  docker run -d --name "$MYSQL_CONTAINER" -e "MYSQL_ROOT_PASSWORD=$SA_PASSWORD" -p "$MYSQL_PORT:3306" \
+    "$MYSQL_IMAGE" --max-connections=400 --lower-case-table-names=1 >/dev/null
+  for i in $(seq 1 90); do
+    # Over TCP: the image first runs a server that only listens on the socket.
+    docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" -e 'SELECT 1' >/dev/null 2>&1 && break
+    [ "$i" = 90 ] && fail "MySQL did not start"
+    sleep 2
+  done
+  docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
+    -e "CREATE DATABASE $UPGRADE_DB; CREATE DATABASE $REFERENCE_DB;" >/dev/null 2>&1 || fail "could not create the MySQL databases"
+elif [ "$DB_VENDOR" = oracle ]; then
+  docker run -d --name "$ORACLE_CONTAINER" -e "ORACLE_PASSWORD=$SA_PASSWORD" -p "$ORACLE_PORT:1521" "$ORACLE_IMAGE" >/dev/null
+  for i in $(seq 1 90); do
+    docker exec "$ORACLE_CONTAINER" healthcheck.sh >/dev/null 2>&1 && break
+    [ "$i" = 90 ] && fail "Oracle did not start"
+    sleep 5
+  done
+  # On Oracle a user's schema holds its tables, so the two "databases" are two users.
+  { echo "WHENEVER SQLERROR EXIT FAILURE"
+    for db in "$UPGRADE_DB" "$REFERENCE_DB"; do
+      echo "CREATE USER $db IDENTIFIED BY \"$SA_PASSWORD\" QUOTA UNLIMITED ON users;"
+      echo "GRANT CONNECT, RESOURCE, CREATE VIEW, CREATE SEQUENCE, CREATE TRIGGER TO $db;"
+    done
+  } | docker exec -i "$ORACLE_CONTAINER" sqlplus -S "system/\"$SA_PASSWORD\"@//localhost/FREEPDB1" > "$LOG_DIR/oracle-users.log" 2>&1 \
+    || fail "could not create the Oracle users, see oracle-users.log"
 else
   # The SQL Server images are built for amd64 only; on an arm64 Mac Docker emulates them.
   docker run -d --name "$MSSQL_CONTAINER" --platform linux/amd64 -e ACCEPT_EULA=Y \
@@ -257,6 +291,14 @@ db_props() {
   if [ "$DB_VENDOR" = postgres ]; then
     echo "db.driver=org.postgresql.Driver"
     echo "db.url=jdbc:postgresql://localhost:$POSTGRES_PORT/$1?user=postgres&password=$SA_PASSWORD"
+  elif [ "$DB_VENDOR" = mysql ]; then
+    echo "db.driver=com.mysql.cj.jdbc.Driver"
+    echo "db.url=jdbc:mysql://localhost:$MYSQL_PORT/$1?user=root&password=$SA_PASSWORD&allowPublicKeyRetrieval=true&useSSL=false"
+  elif [ "$DB_VENDOR" = oracle ]; then
+    echo "db.driver=oracle.jdbc.OracleDriver"
+    echo "db.url=jdbc:oracle:thin:@//localhost:$ORACLE_PORT/FREEPDB1"
+    echo "db.user=$1"
+    echo "db.password=$SA_PASSWORD"
   else
     echo "db.driver=com.microsoft.sqlserver.jdbc.SQLServerDriver"
     echo "db.url=jdbc:sqlserver://localhost:$MSSQL_PORT;databaseName=$1;user=sa;password=$SA_PASSWORD;encrypt=false"
@@ -401,11 +443,13 @@ fi
 
 # 3. Rows the newer build cannot index as they are, added while FROM still runs.
 log "Adding rows the TO schema cannot take as they are"
-if [ "$DB_VENDOR" = postgres ]; then
-  pg() { python3 "$HERE/pg.py" "$1" --container "$POSTGRES_CONTAINER" "${@:2}"; }
+if [ "$DB_VENDOR" != sqlserver ]; then
+  case "$DB_VENDOR" in mysql) DB_PORT="$MYSQL_PORT" ;; oracle) DB_PORT="$ORACLE_PORT" ;; *) DB_PORT="$POSTGRES_PORT" ;; esac
+  # The same three settings for every command; "data" only reads files and needs none of them.
+  db() { DB_PORT="$DB_PORT" DB_PASSWORD="$SA_PASSWORD" python3 "$HERE/dbtool.py" "$1" --vendor "$DB_VENDOR" --container "$POSTGRES_CONTAINER" "${@:2}"; }
   # Before the seeded rows: the newer build has to remove some of those, and nothing else.
-  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-unseeded.json" || fail "could not read the data of $UPGRADE_DB"
-  pg seed --upgrade "$UPGRADE_DB" --reference "$REFERENCE_DB" > "$LOG_DIR/seed.txt" 2>&1 \
+  db fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-unseeded.json" || fail "could not read the data of $UPGRADE_DB"
+  db seed --upgrade "$UPGRADE_DB" --reference "$REFERENCE_DB" > "$LOG_DIR/seed.txt" 2>&1 \
     || { cat "$LOG_DIR/seed.txt"; fail "seeding failed, see seed.txt"; }
 else
   run_sql_file "$UPGRADE_DB" "$HERE/seed-dirty-data.sql" -v REFERENCE_DB="$REFERENCE_DB" > "$LOG_DIR/seed.txt" 2>&1 \
@@ -422,9 +466,9 @@ if [ "$EXERCISE" = true ]; then
   exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-2 --out "$LOG_DIR/answers-from-2.json" || fail "no second snapshot of FROM"
 fi
 stop_app
-if [ "$DB_VENDOR" = postgres ]; then
+if [ "$DB_VENDOR" != sqlserver ]; then
   # The database exactly as the upgrade will find it.
-  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-before.json" --like "$LOG_DIR/data-unseeded.json" \
+  db fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-before.json" --like "$LOG_DIR/data-unseeded.json" \
     || fail "could not read the data of $UPGRADE_DB"
 fi
 
@@ -433,19 +477,19 @@ log "Booting TO on $UPGRADE_DB"
 boot_to "$UPGRADE_DB" boot-to-upgrade.log
 booted=true
 wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || booted=false
-[ "$DB_VENDOR" = postgres ] && [ "$booted" = true ] && {
-  pg fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-after.json" --like "$LOG_DIR/data-before.json"
-  python3 "$HERE/pg.py" data --unseeded "$LOG_DIR/data-unseeded.json" --before "$LOG_DIR/data-before.json" --after "$LOG_DIR/data-after.json" > "$LOG_DIR/data.txt" 2>&1 || true
+[ "$DB_VENDOR" != sqlserver ] && [ "$booted" = true ] && {
+  db fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-after.json" --like "$LOG_DIR/data-before.json"
+  python3 "$HERE/dbtool.py" data --unseeded "$LOG_DIR/data-unseeded.json" --before "$LOG_DIR/data-before.json" --after "$LOG_DIR/data-after.json" > "$LOG_DIR/data.txt" 2>&1 || true
   tee -a "$LOG_DIR/rehearsal.log" < "$LOG_DIR/data.txt"
 }
 
-SCHEMA_ERRORS='CREATE UNIQUE INDEX statement terminated|duplicate key was found|Cannot insert the value NULL|SQLServerException|PSQLException|LiquibaseException'
+SCHEMA_ERRORS='CREATE UNIQUE INDEX statement terminated|duplicate key was found|Cannot insert the value NULL|SQLServerException|PSQLException|LiquibaseException|MysqlDataTruncation|SQLSyntaxErrorException|SQLIntegrityConstraintViolationException|OracleDatabaseException|ORA-[0-9]{5}'
 grep -nE "$SCHEMA_ERRORS" "$LOG_DIR/boot-to-upgrade.log" > "$LOG_DIR/schema-errors.txt" || true
 
 log "Comparing the schema of $UPGRADE_DB with $REFERENCE_DB"
 schema_ok=true
-if [ "$DB_VENDOR" = postgres ]; then
-  pg schema --upgrade "$UPGRADE_DB" --reference "$REFERENCE_DB" > "$LOG_DIR/check-schema.txt" 2>&1 || schema_ok=false
+if [ "$DB_VENDOR" != sqlserver ]; then
+  db schema --upgrade "$UPGRADE_DB" --reference "$REFERENCE_DB" > "$LOG_DIR/check-schema.txt" 2>&1 || schema_ok=false
 else
   run_sql_file "$UPGRADE_DB" "$HERE/check-schema.sql" -v REFERENCE_DB="$REFERENCE_DB" > "$LOG_DIR/check-schema.txt" 2>&1 || schema_ok=false
 fi

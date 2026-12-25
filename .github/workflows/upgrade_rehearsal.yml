@@ -29,6 +29,10 @@ jobs:
         include:
           - name: Postgres from the last Scala 2 build
             vendor: postgres
+          - name: MySQL from the last Scala 2 build
+            vendor: mysql
+          - name: Oracle from the last Scala 2 build
+            vendor: oracle
           - name: SQL Server 2022 from the last Scala 2 build
             vendor: sqlserver
             image: mcr.microsoft.com/mssql/server:2022-latest
@@ -64,6 +68,9 @@ jobs:
             25
           distribution: temurin
           cache: maven
+      - if: matrix.vendor == 'mysql' || matrix.vendor == 'oracle'
+        name: Install the database drivers of dbtool.py
+        run: python3 -m pip install --user 'PyMySQL[rsa]==1.1.1' 'oracledb==2.5.1'
       - id: from-cache
         uses: actions/cache/restore@v4
         with:
