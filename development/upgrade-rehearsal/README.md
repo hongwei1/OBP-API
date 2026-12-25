@@ -155,3 +155,12 @@ The older build was not made for MySQL or Oracle, so those two cases need help:
 
 Start it from the Actions tab with `from_ref` and `to_ref`, both optional. The logs are uploaded as
 `rehearsal-logs-<number>` artifacts.
+
+## Rolling upgrade
+
+With `ROLLING=true` (PostgreSQL only) the older build keeps running while the newer one starts on
+the same database and Redis. Requests then go to both: tokens and consents made on one build are used
+on the other, a record made on one is read and deleted through the other, and every GET endpoint is
+asked on one build and then on the other, so that the second reads what the first cached. The
+differences are listed in `rolling-from-first.txt` and `rolling-to-first.txt`. They are reported and
+do not fail the run.
