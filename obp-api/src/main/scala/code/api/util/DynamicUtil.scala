@@ -106,7 +106,7 @@ object DynamicUtil extends MdcLoggable{
 
     val compiler = ToolProvider.getSystemJavaCompiler
     if (compiler == null) {
-      List(CompileProblem(0, 0, "ERROR", "No Java compiler is available: this server runs on a Java runtime without the compiler (a JRE rather than a JDK)."))
+      List(CompileProblem(0, 0, "ERROR", noJavaCompiler))
     } else {
       // One line is added above the author's code: the generated package statement.
       val linesAdded = 1
@@ -617,6 +617,8 @@ object DynamicUtil extends MdcLoggable{
     val restrictedTypes = Set(
       "scala.reflect.runtime.",
       "java.lang.reflect.",
+      // calls through a structural type, which Scala 2 compiled to java.lang.reflect
+      "scala.reflect.Selectable",
       "scala.concurrent.ExecutionContext"
     )
 
@@ -724,8 +726,11 @@ object DynamicUtil extends MdcLoggable{
 
   private val javaEngine = (new ScriptEngineManager).getEngineByName("java")
 
+  private val noJavaCompiler = "No Java compiler is available: this server runs on a Java runtime without the compiler (a JRE rather than a JDK)."
+
   def createJavaFunction(methodBody:String): Box[DynamicFunction] =
     if (!dynamicCodeExecutionEnabled) Failure(ErrorMessages.DynamicCodeExecutionDisabled)
+    else if (javax.tools.ToolProvider.getSystemJavaCompiler == null) Failure(noJavaCompiler)
     else memoDynamicFunction.memoize("java:" + methodBody) {
     import com.openbankproject.commons.ExecutionContext.Implicits.global
     import com.openbankproject.commons.util.JsonAliases.compactRender
@@ -817,6 +822,7 @@ object DynamicUtil extends MdcLoggable{
    */
   def createJavaHttp4sEndpoint(methodBody: String): Box[code.api.util.APIUtil.Http4sEndpointIO] =
     if (!dynamicCodeExecutionEnabled) Failure(ErrorMessages.DynamicCodeExecutionDisabled)
+    else if (javax.tools.ToolProvider.getSystemJavaCompiler == null) Failure(noJavaCompiler)
     else {
       import cats.effect.IO
       import code.api.util.APIUtil.Http4sEndpointIO
