@@ -1,5 +1,6 @@
 package code.api.util
 
+import code.api.JsonResponseException
 import code.setup.ServerSetup
 
 /**
@@ -49,6 +50,26 @@ class DynamicCodeDependencyScanTest extends ServerSetup {
       withClue(s"expected java.util.UUID.randomUUID among the scanned dependencies, got: $pairs ") {
         pairs should contain("java.util.UUID.randomUUID")
       }
+    }
+  }
+
+  // Scala 2 compiled a call through a structural type to java.lang.reflect in the snippet's own
+  // bytecode, which the allowlist refuses. Scala 3 makes the same call through scala.reflect.Selectable.
+  Feature("the allowlist covers calls made through a structural type") {
+
+    Scenario("a method of an OBP object cannot be reached through reflectiveSelectable") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """import scala.reflect.Selectable.reflectiveSelectable
+          |val call: () => Any = new Function0[Any] {
+          |  def apply(): Any = (code.api.util.APIUtil: Any).asInstanceOf[{ def generateUUID(): String }].generateUUID()
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      val refused = the[JsonResponseException] thrownBy DynamicUtil.Validation.validateDependency(function)
+
+      refused.jsonResponse.toString should include("scala.reflect.Selectable")
     }
   }
 }
