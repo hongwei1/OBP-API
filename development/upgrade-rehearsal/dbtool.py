@@ -47,7 +47,17 @@ CASE WHEN EXISTS (SELECT 1 FROM user_constraints k JOIN user_cons_columns kc ON 
 FROM user_tab_columns c JOIN user_tables t ON t.table_name = c.table_name ORDER BY c.table_name, c.column_id"""
 
 
+# One connection for each database. A new one for every query uses up the processes of Oracle Free.
+CONNECTIONS = {}
+
+
 def connect(vendor, db):
+    if db not in CONNECTIONS:
+        CONNECTIONS[db] = open_connection(vendor, db)
+    return CONNECTIONS[db]
+
+
+def open_connection(vendor, db):
     port, password = int(os.environ["DB_PORT"]), os.environ["DB_PASSWORD"]
     if vendor == "mysql":
         import pymysql
@@ -79,8 +89,6 @@ def run(args, db, statements):
     except Exception as e:
         connection.rollback()
         raise RuntimeError(str(e)) from e
-    finally:
-        connection.close()
 
 
 def query(args, db, sql):
