@@ -182,6 +182,28 @@ class SwaggerDocsTest extends ResourceDocsV140ServerSetup with PropsReset with D
       missingDefinitions(response.body) shouldBe empty
     }
 
+    Scenario("The account lists are documented in the shape they are answered in", VersionOfApi) {
+      def answerSchema(version: String, function: String): (JValue, JValue) = {
+        val response = makeGetRequest((ResourceDocsV5_1Request / "resource-docs" / version / "swagger").GET <<? List("functions" -> function))
+        response.code should equal(200)
+        val schema = response.body \\ "responses" \\ "200" \\ "schema"
+        val resolved = (schema \ "$ref") match {
+          case JString(ref) => response.body \ "definitions" \ ref.split('/').last
+          case _ => schema
+        }
+        (response.body, resolved)
+      }
+
+      // Get private accounts at all banks answers {"accounts": [...]}
+      val (_, allBanks) = answerSchema("v1.2.1", "privateAccountsAllBanks")
+      (allBanks \ "properties" \ "accounts" \ "type") should equal(JString("array"))
+
+      // Get Accounts at Bank answers a bare array
+      val (_, oneBank) = answerSchema("v2.0.0", "corePrivateAccountsAtOneBank")
+      (oneBank \ "type") should equal(JString("array"))
+      (oneBank \ "items" \ "properties" \ "bank_id" \ "type") should equal(JString("string"))
+    }
+
     Scenario("The connector message docs Swagger", VersionOfApi) {
       val response = makeGetRequest((baseRequest / "obp" / "v6.0.0" / "message-docs" / "rest_vMar2019" / "swagger2.0").GET)
       response.code should equal(200)

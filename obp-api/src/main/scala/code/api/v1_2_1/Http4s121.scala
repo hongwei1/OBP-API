@@ -310,7 +310,7 @@ object Http4s121 {
         |
         |Authentication via OAuth is required.""".stripMargin,
       EmptyBody,
-      accountJSON,
+      accountsJSON,
       List(AuthenticatedUserIsRequired, UnknownError),
       apiTagAccount :: apiTagPsd2 :: apiTagOldStyle :: Nil,
       http4sPartialFunction = Some(privateAccountsAllBanks)
