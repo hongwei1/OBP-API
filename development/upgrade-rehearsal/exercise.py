@@ -661,7 +661,8 @@ def compare_connector(args):
         elif name not in first:
             lines.append(f"MESSAGENEW|{name}|only the newer build sent it")
         elif first[name] != new[name]:
-            lines.append(f"MESSAGEDIFF|{name}|{short(differences(first[name], new[name]), 700)}")
+            found = [f"{path} {kind}: {short(x, 80)} -> {short(y, 80)}" for path, kind, x, y in differences(first[name], new[name])]
+            lines.append(f"MESSAGEDIFF|{name}|{short('; '.join(found), 700)}")
     lines.append(f"CONNECTORCOMPARE|{len(set(first) | set(new))} messages, {len(lines)} differences")
     with open(args.out, "w") as f:
         f.write("\n".join(lines) + "\n")
