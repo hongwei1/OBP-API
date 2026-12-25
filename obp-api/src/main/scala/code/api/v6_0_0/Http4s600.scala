@@ -5426,11 +5426,11 @@ object Http4s600 {
         )),
         AbacObjectTypeJsonV600("CallContext", "Request context with metadata", List(
           AbacObjectPropertyJsonV600("correlationId", "String", "Correlation ID for request tracking"),
-          AbacObjectPropertyJsonV600("url", "Option[String]", "Request URL"),
-          AbacObjectPropertyJsonV600("verb", "Option[String]", "HTTP verb (GET, POST, etc.)"),
-          AbacObjectPropertyJsonV600("ipAddress", "Option[String]", "Client IP address"),
+          AbacObjectPropertyJsonV600("url", "String", "Request URL"),
+          AbacObjectPropertyJsonV600("verb", "String", "HTTP verb (GET, POST, etc.)"),
+          AbacObjectPropertyJsonV600("ipAddress", "String", "Client IP address"),
           AbacObjectPropertyJsonV600("userAgent", "Option[String]", "Client user agent"),
-          AbacObjectPropertyJsonV600("implementedByPartialFunction", "Option[String]", "Endpoint implementation name"),
+          AbacObjectPropertyJsonV600("resourceDocument", "Option[ResourceDoc]", "The endpoint being called, for example its partialFunctionName"),
           AbacObjectPropertyJsonV600("startTime", "Option[Date]", "Request start time"),
           AbacObjectPropertyJsonV600("endTime", "Option[Date]", "Request end time")
         ))
@@ -5438,49 +5438,49 @@ object Http4s600 {
       examples = List(
         AbacRuleExampleJsonV600(
           rule_name = "Branch Manager Internal Account Access",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"branch\" && accountAttributes.exists(aa => aa.name == \"branch\" && a.value == aa.value)) && callContext.exists(_.verb.exists(_ == \"GET\")) && accountOpt.exists(_.accountType == \"CURRENT\")",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"branch\" && accountAttributes.exists(aa => aa.name == \"branch\" && a.value == aa.value)) && callContext.exists(_.verb == \"GET\") && accountOpt.exists(_.accountType == \"CURRENT\")",
           description = "Allow GET access to current accounts when user has CanReadAccountsAtOneBank role and branch matches account's branch",
           policy = "account-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Internal Network High-Value Transaction Review",
-          rule_code = "callContext.exists(_.ipAddress.exists(_.startsWith(\"10.\"))) && authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && transactionOpt.exists(_.amount > 10000)",
+          rule_code = "callContext.exists(_.ipAddress.startsWith(\"10.\")) && authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && transactionOpt.exists(_.amount > 10000)",
           description = "Allow users with CanReadTransactionsAtOneBank role on internal network to review high-value transactions over 10,000",
           policy = "transaction-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Department Head Same-Department Account Read where overdrawn",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(ua => ua.name == \"department\" && accountAttributes.exists(aa => aa.name == \"department\" && ua.value == aa.value)) && callContext.exists(_.url.exists(_.contains(\"/accounts/\"))) && accountOpt.exists(_.balance < 0)",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(ua => ua.name == \"department\" && accountAttributes.exists(aa => aa.name == \"department\" && ua.value == aa.value)) && callContext.exists(_.url.contains(\"/accounts/\")) && accountOpt.exists(_.balance < 0)",
           description = "Allow users with CanReadAccountsAtOneBank role to read overdrawn accounts in their department",
           policy = "account-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Manager Internal Network Transaction Approval",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateTransactionRequest\") && callContext.exists(_.ipAddress.exists(ip => ip.startsWith(\"10.\") || ip.startsWith(\"192.168.\"))) && transactionRequestOpt.exists(tr => tr.status == \"PENDING\" && tr.charge.value.toDouble < 50000)",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateTransactionRequest\") && callContext.exists(c => c.ipAddress.startsWith(\"10.\") || c.ipAddress.startsWith(\"192.168.\")) && transactionRequestOpt.exists(tr => tr.status == \"PENDING\" && tr.charge.value.amount.toDouble < 50000)",
           description = "Allow users with CanCreateTransactionRequest role on internal network to approve pending transaction requests under 50,000",
           policy = "transaction-request", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "KYC Officer Customer Creation from Branch",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateCustomer\") && authenticatedUserAttributes.exists(a => a.name == \"certification\" && a.value == \"kyc_certified\") && callContext.exists(_.verb.exists(_ == \"POST\")) && callContext.exists(_.ipAddress.exists(_.startsWith(\"10.20.\"))) && customerAttributes.exists(ca => ca.name == \"onboarding_status\" && ca.value == \"pending\")",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateCustomer\") && authenticatedUserAttributes.exists(a => a.name == \"certification\" && a.value == \"kyc_certified\") && callContext.exists(_.verb == \"POST\") && callContext.exists(_.ipAddress.startsWith(\"10.20.\")) && customerAttributes.exists(ca => ca.name == \"onboarding_status\" && ca.value == \"pending\")",
           description = "Allow users with CanCreateCustomer role and KYC certification to create customers via POST from branch network (10.20.x.x) when status is pending",
           policy = "customer-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "International Team Foreign Currency Transaction",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"team\" && a.value == \"international\") && callContext.exists(_.url.exists(_.contains(\"/transactions/\"))) && transactionOpt.exists(t => t.currency != \"USD\" && t.amount < 100000) && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"international_enabled\" && aa.value == \"true\"))",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"team\" && a.value == \"international\") && callContext.exists(_.url.contains(\"/transactions/\")) && transactionOpt.exists(t => t.currency != \"USD\" && t.amount < 100000) && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"international_enabled\" && aa.value == \"true\"))",
           description = "Allow international team users with CanReadTransactionsAtOneBank role to access foreign currency transactions under 100k on international-enabled accounts",
           policy = "transaction-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Assistant with Limited Delegation Account View",
-          rule_code = "onBehalfOfUserOpt.isDefined && onBehalfOfUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"assistant_of\" && onBehalfOfUserOpt.exists(u => a.value == u.userId)) && callContext.exists(_.verb.exists(_ == \"GET\")) && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"tier\" && List(\"gold\", \"platinum\").contains(aa.value)))",
+          rule_code = "onBehalfOfUserOpt.isDefined && onBehalfOfUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"assistant_of\" && onBehalfOfUserOpt.exists(u => a.value == u.userId)) && callContext.exists(_.verb == \"GET\") && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"tier\" && List(\"gold\", \"platinum\").contains(aa.value)))",
           description = "Allow assistants to view gold/platinum accounts via GET when acting on behalf of a user with CanReadAccountsAtOneBank role",
           policy = "account-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Fraud Analyst High-Risk Transaction Access",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && callContext.exists(c => c.verb.exists(_ == \"GET\") && c.implementedByPartialFunction.exists(_.contains(\"Transaction\"))) && transactionAttributes.exists(ta => ta.name == \"risk_score\" && ta.value.toInt >= 75) && transactionOpt.exists(_.status.exists(_ != \"COMPLETED\"))",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && callContext.exists(c => c.verb == \"GET\" && c.resourceDocument.exists(_.partialFunctionName.contains(\"Transaction\"))) && transactionAttributes.exists(ta => ta.name == \"risk_score\" && ta.value.toInt >= 75) && transactionOpt.exists(_.status.exists(_ != \"COMPLETED\"))",
           description = "Allow users with CanReadTransactionsAtOneBank role to GET high-risk (score ≥75) non-completed transactions",
           policy = "transaction-access", is_active = true
         )
