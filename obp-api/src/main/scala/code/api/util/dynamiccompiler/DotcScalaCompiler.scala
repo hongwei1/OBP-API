@@ -56,6 +56,10 @@ import dotty.tools.dotc.reporting.Diagnostic
  * Wrapping in a `val` instead compiles to a *field* initializer with no enclosing method at
  * all, and such a `return` fails with "return outside method definition". Evaluating twice is
  * not a risk this creates: nothing here calls `result` more than the one time `evaluate` does.
+ *
+ * A snippet is compiled as Scala 3 first. If Scala 3 refuses it, it is compiled once more with the
+ * settings that accept most Scala 2 syntax, because code stored in a database before OBP moved to
+ * Scala 3 has to keep working. See [[DotcScalaCompiler.Scala2Compatible]].
  */
 object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
 
@@ -70,6 +74,17 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // compiled against the same classpath obp-api itself is currently running with, not a
   // freshly-resolved one. Read once: it does not change for the lifetime of the JVM.
   private val runtimeClasspath: String = System.getProperty("java.class.path")
+
+  /** The settings a snippet is compiled with. `imports` are put in front of the code. */
+  private case class Dialect(sourceVersion: String, imports: List[String])
+
+  private val Scala3 = Dialect("3.3", Nil)
+
+  // Accepts syntax that Scala 3 has dropped, such as `do ... while`, procedure syntax and symbol
+  // literals. It is only for code that the Scala3 settings refuse, because it refuses some Scala 3
+  // syntax, such as `enum` and `given ... =`. Scala 2 also let any value be added to a String;
+  // Scala 3 keeps that conversion but does not import it.
+  private val Scala2Compatible = Dialect("3.0-migration", List("import scala.Predef.any2stringadd"))
 
   def cachedCount: Int = compiled.size()
 
@@ -88,21 +103,19 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * from, through the number each line carries as a trailing comment; a line that only exists in the wrapper is reported as 0.
    */
   def check(code: String): List[DynamicCompileDiagnostic] = {
+    val refused = checkWith(code, Scala3)
+    // The same two tries as `compile`, so that both accept the same code. When neither accepts it,
+    // the author gets the Scala 3 messages.
+    if (refused.nonEmpty && checkWith(code, Scala2Compatible).isEmpty) Nil else refused
+  }
+
+  private def checkWith(code: String, dialect: Dialect): List[DynamicCompileDiagnostic] = {
     val wrapperName = s"DynCheck_${nextId.incrementAndGet()}"
     // Every line of the author's code carries its own number as a trailing comment, so a compiler
     // position can be traced back to the line it came from however the wrapper hoists and reorders.
     // The comment is at the end of the line, so no column moves.
     val tagged = code.split("\n", -1).zipWithIndex.map { case (line, index) => s"$line //@L${index + 1}" }.mkString("\n")
-    val withImports = s"${_root_.code.api.util.DynamicUtil.importStatements}\n$tagged"
-    val (hoisted, kept) = hoistTypeDefinitions(withImports)
-    val source =
-      s"""object $wrapperName {
-         |${hoisted.mkString("\n")}
-         |  def result: Any = {
-         |${kept.mkString("\n")}
-         |  }
-         |}
-         |""".stripMargin
+    val source = wrap(wrapperName, tagged, dialect)
 
     var workDir: Path = null
     try {
@@ -117,7 +130,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-d", outDir.toString,
         "-deprecation",
         "-feature",
-        "-source:3.3",
+        s"-source:${dialect.sourceVersion}",
         sourceFile.toString
       )
 
@@ -152,8 +165,24 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     }
   }
 
-  private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] = {
-    val wrapperName = s"DynCompiled_${nextId.incrementAndGet()}"
+  private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] =
+    compileToClasses(code, Scala3) match {
+      // A cause means that the compiler itself failed, which a second try would not change.
+      case Left(refused) if refused.cause.isEmpty =>
+        compileToClasses(code, Scala2Compatible) match {
+          case Right(classes) =>
+            logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
+              s"Scala 3 says: ${refused.message}")
+            evaluate(classes.wrapperName, classes.outDir)
+          case Left(_) => Left(refused)
+        }
+      case Left(failure) => Left(failure)
+      case Right(classes) => evaluate(classes.wrapperName, classes.outDir)
+    }
+
+  private case class CompiledClasses(wrapperName: String, outDir: Path)
+
+  private def wrap(wrapperName: String, code: String, dialect: Dialect): String = {
     // `code.api.util.DynamicUtil.importStatements` is prepended unconditionally - some
     // callers already prepend it themselves (harmless: Scala tolerates a repeated identical
     // import), but others pass a snippet that only compiles because these imports (and, in
@@ -163,16 +192,20 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // import; Scala 3's extension-method lookup does not extend that far, so a snippet like
     // `jValue.extract[T]` (see `DynamicUtil.toCaseObject`) fails to compile unless the import
     // is actually present in this compilation unit.
-    val withImports = s"${_root_.code.api.util.DynamicUtil.importStatements}\n$code"
-    val (hoisted, kept) = hoistTypeDefinitions(withImports)
-    val source =
-      s"""object $wrapperName {
-         |${hoisted.mkString("\n")}
-         |  def result: Any = {
-         |${kept.mkString("\n")}
-         |  }
-         |}
-         |""".stripMargin
+    val imports = _root_.code.api.util.DynamicUtil.importStatements + dialect.imports.map("\n" + _).mkString
+    val (hoisted, kept) = hoistTypeDefinitions(s"$imports\n$code")
+    s"""object $wrapperName {
+       |${hoisted.mkString("\n")}
+       |  def result: Any = {
+       |${kept.mkString("\n")}
+       |  }
+       |}
+       |""".stripMargin
+  }
+
+  private def compileToClasses(code: String, dialect: Dialect): Either[DynamicCompileFailure, CompiledClasses] = {
+    val wrapperName = s"DynCompiled_${nextId.incrementAndGet()}"
+    val source = wrap(wrapperName, code, dialect)
 
     var workDir: Path = null
     try {
@@ -187,7 +220,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-d", outDir.toString,
         "-deprecation",
         "-feature",
-        "-source:3.3",
+        s"-source:${dialect.sourceVersion}",
         sourceFile.toString
       )
 
@@ -196,7 +229,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       if (reporter.hasErrors) {
         Left(DynamicCompileFailure(formatErrors(reporter.allErrors), None))
       } else {
-        evaluate(wrapperName, outDir)
+        Right(CompiledClasses(wrapperName, outDir))
       }
     } catch {
       case NonFatal(e) => Left(DynamicCompileFailure(e.getMessage, Some(e)))
