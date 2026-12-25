@@ -473,6 +473,86 @@ def snapshot(args):
         json.dump(answers, f)
 
 
+def consent(args):
+    """A consent of the owner, made on one build, so that both builds can be asked to honour it."""
+    with open(args.state) as f:
+        state = json.load(f)
+    owner = state["owner"]
+    token = login(args.base, state, owner["username"], owner["password"])
+    status, body = call(args.base, "POST", "/obp/v6.0.0/my/consents/IMPLICIT",
+                        {"everything": True, "views": [], "entitlements": []}, token)
+    if status != 201:
+        raise RuntimeError(f"the consent answered {status}: {short(body, 600)}")
+    state.setdefault("consents", {})[args.label] = {"id": body["consent_id"], "jwt": body["jwt"], "token": token}
+    with open(args.state, "w") as f:
+        json.dump(state, f)
+    print(f"CONSENT|{args.label}|{body['consent_id']}|{body['status']}")
+
+
+def rolling(args):
+    """Both builds serve the same database and Redis at once, as during a rolling upgrade. Each
+    request goes to one build and then to the other, so the second one reads what the first cached."""
+    with open(args.state) as f:
+        state = json.load(f)
+    admin, owner, key = state["admin_token"], state["owner"], state["consumer_key"]
+    order = [("from", args.old), ("to", args.new)]
+    if args.first == "to":
+        order.reverse()
+    problems, count = [], [0]
+
+    def both(name, method, path, body=None, expected=None, **kwargs):
+        got = {label: call(base, method, path, body, timeout=180, **kwargs) for label, base in order}
+        count[0] += 1
+        statuses = {label: answer[0] for label, answer in got.items()}
+        failed = [label for label, status in statuses.items() if status == 0 or status >= 500]
+        if statuses["from"] != statuses["to"] or (expected and statuses["from"] != expected):
+            worst = "to" if statuses["from"] < statuses["to"] else "from"
+            problems.append(f"ROLLING|{'SERVERERROR' if failed else 'STATUS'}|{name}|from {statuses['from']}, to {statuses['to']}|{short(got[worst][1], 500)}")
+        return got
+
+    for label, made in state["consents"].items():
+        got = both(f"consent made on {label}", "GET", "/obp/v6.0.0/users/current", expected=200,
+                   headers={"Consent-JWT": made["jwt"], "Consumer-Key": key})
+        if len({a[1].get("user_id") for a in got.values() if a[0] == 200}) > 1:
+            problems.append(f"ROLLING|STATUS|consent made on {label}|the builds name different users|")
+        both(f"token issued on {label}", "GET", "/obp/v6.0.0/users/current", expected=200, token=made["token"])
+
+    for records in ("/obp/dynamic-entity/rehearsal_system", f"/obp/dynamic-entity/banks/{BANK}/rehearsal_bank"):
+        entity = records.rsplit("/", 1)[1]
+        for label, base in order:
+            other = next(b for l, b in order if l != label)
+            status, row = call(base, "POST", records, {"name": f"made on {label}", "number": 1, "price": 1.5, "flag": True}, admin)
+            if status != 201:
+                problems.append(f"ROLLING|STATUS|create {entity} on {label}|{status}|{short(row, 400)}")
+                continue
+            record = f"{records}/{row[entity][entity + '_id']}"
+            for where, method, expected in ((base, "GET", 200), (other, "GET", 200), (other, "DELETE", 200), (base, "GET", 404)):
+                status, body = call(where, method, record, token=admin)
+                count[0] += 1
+                if status != expected and not (method == "DELETE" and status == 204):
+                    problems.append(f"ROLLING|STATUS|{method} {entity} made on {label}, asked on {'it' if where == base else 'the other'}|{status}|{short(body, 400)}")
+
+    paths = {}
+    for version in DOC_VERSIONS:
+        status, body = call(args.new, "GET", f"/obp/v6.0.0/resource-docs/{version}/obp", token=admin, timeout=600)
+        for doc in body.get("resource_docs", []) if status == 200 else []:
+            if doc["request_verb"] == "GET" and not NOT_CALLED.search(doc["specified_url"]):
+                paths[doc["specified_url"]] = doc["operation_id"]
+    known = {"BANK_ID": BANK, "ACCOUNT_ID": owner["account"], "VIEW_ID": "owner", "USER_ID": state["admin_user_id"],
+             "USERNAME": ADMIN, "API_VERSION": "v6.0.0", "CONNECTOR": "rest_vMar2019", "SCHEME": "OBP", **state.get("ids", {})}
+    for template in sorted(paths):
+        as_owner = "ACCOUNT_ID" in template or "/my/" in template or not template.startswith("/obp/")
+        both(f"GET {template}", "GET", "/".join(
+            known.get(part, "rehearsal-none" if re.fullmatch(r"[A-Z][A-Z0-9_]+", part) else part) for part in template.split("/")),
+            token=owner["token"] if as_owner else admin)
+
+    with open(args.out, "w") as f:
+        f.write("\n".join(problems) + "\n")
+    for line in problems[:80]:
+        print(line[:900])
+    print(f"ROLLINGSUMMARY|{args.first} asked first|{count[0]} requests, {len(problems)} differences")
+
+
 # Writes that would spoil the requests sent after them: they lock or limit the caller, reroute the
 # connector, add validations to other endpoints or take access away.
 NOT_WRITTEN = re.compile(r"lock|password|/logout|/my/logins|method_routing|connector-method|authentication-type-validation|"
@@ -687,6 +767,8 @@ for name, function, options in [
     ("compare", compare, ["checks-from", "checks-to", "first", "second", "new", "out"]),
     ("writes", writes, ["base", "state", "label", "requests", "out"]),
     ("compare-writes", compare_writes, ["first", "new", "out"]),
+    ("consent", consent, ["base", "state", "label"]),
+    ("rolling", rolling, ["old", "new", "first", "state", "out"]),
 ]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)

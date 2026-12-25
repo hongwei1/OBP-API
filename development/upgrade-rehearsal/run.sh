@@ -21,6 +21,9 @@
 # With WRITES=true (PostgreSQL only) it does something else: it sends the same POST and PUT requests
 # to both builds, each on its own copy of the seeded database, and reports where they answer differently.
 #
+# With ROLLING=true (PostgreSQL only) it leaves the older build running while the newer one starts on
+# the same database and Redis, and sends requests to both, as during a rolling upgrade.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -40,6 +43,7 @@ LOG_DIR="${LOG_DIR:-$WORK_DIR/logs}"
 DB_VENDOR="${DB_VENDOR:-postgres}"
 EXERCISE="${EXERCISE:-true}"
 WRITES="${WRITES:-false}"
+ROLLING="${ROLLING:-false}"
 # Whether the older build runs its migration scripts, as a deployment that keeps them on does.
 FROM_MIGRATIONS="${FROM_MIGRATIONS:-true}"
 JDK_FROM="${JDK_FROM:-25}"
@@ -357,6 +361,10 @@ allow_user_generated_scala_code_without_sandbox=true
 authUser.skipEmailValidation=true
 methodRouting.cache.ttl.seconds=0
 EOF
+  if [ "$ROLLING" = true ]; then
+    printf '%s\n' consents.allowed=true consumer_validation_method_for_consent=CONSUMER_KEY_VALUE \
+      >> "$1/production.default.props"
+  fi
   chmod 600 "$1/production.default.props"
   # The same settings as OBP_* environment variables, which every build reads before its props
   # file: the newer build reads hostname before Boot has found the props directory.
@@ -469,6 +477,42 @@ if [ "$WRITES" = true ]; then
   grep -hE '^WRITES\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
   grep -E '^(WRITECOMPARE|SERVERERROR)' "$LOG_DIR/compare-writes.txt" | cut -c1-600 | head -60 >> "$LOG_DIR/rehearsal.log" || true
   log "PASS: the write requests ran on both builds; see compare-writes.txt"
+  echo "PASS" > "$LOG_DIR/result.txt"
+  exit 0
+fi
+
+if [ "$ROLLING" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "ROLLING=true is written for PostgreSQL"
+  OLD_URL="$BASE_URL"
+  NEW_PORT=$((API_PORT + 1))
+  NEW_URL="http://localhost:$NEW_PORT"
+  log "Booting FROM on the empty $UPGRADE_DB database"
+  boot_from "$UPGRADE_DB"
+  wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+  exercise seed --base "$OLD_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  exercise consent --base "$OLD_URL" --state "$STATE" --label from || fail "no consent on FROM"
+  old_pid="$APP_PID"
+  log "Booting TO on the same database while FROM keeps running"
+  API_PORT="$NEW_PORT" boot_to "$UPGRADE_DB" boot-to-upgrade.log
+  OTHER_PID="$old_pid"
+  API_PORT="$NEW_PORT" wait_for_root "TO (next to FROM)" "$LOG_DIR/boot-to-upgrade.log" \
+    || fail "the TO build did not start next to FROM, see boot-to-upgrade.log"
+  exercise consent --base "$NEW_URL" --state "$STATE" --label to || fail "no consent on TO"
+  docker exec "$POSTGRES_CONTAINER" psql -U postgres -d "$UPGRADE_DB" -c \
+    "UPDATE mappedconsent SET mstatus = 'ACCEPTED'" >/dev/null || fail "could not accept the consents"
+  for first in from to; do
+    docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+    exercise rolling --old "$OLD_URL" --new "$NEW_URL" --first "$first" --state "$STATE" \
+      --out "$LOG_DIR/rolling-$first-first.txt" || fail "the rolling requests did not run"
+  done
+  exercise checks --base "$OLD_URL" --state "$STATE" --label from --out "$LOG_DIR/checks-from.json" || fail "the checks did not run on FROM"
+  exercise checks --base "$NEW_URL" --state "$STATE" --label to --out "$LOG_DIR/checks-to.json" || fail "the checks did not run on TO"
+  grep -hE '^(CONSENT|ROLLING|CHECK\|(from|to)\|FAILED)' "$LOG_DIR/exercise.log" | cut -c1-700 | head -150 >> "$LOG_DIR/rehearsal.log" || true
+  stop_app
+  APP_PID="$OTHER_PID"; OTHER_PID=""
+  stop_app
+  log "PASS: both builds served the same database; see rolling-*.txt"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
 fi
