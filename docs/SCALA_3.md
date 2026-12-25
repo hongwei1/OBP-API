@@ -46,6 +46,14 @@ An ABAC rule that does not compile denies access and reports no error. To find s
 
 The rehearsal in `development/upgrade-rehearsal` upgrades a database that holds stored code, and checks that the code still gives the same results.
 
+## Oracle databases used by a Scala 2 build
+
+Oracle keeps an empty string as NULL. A Scala 2 build stored values such as the bank of a system
+Role that way, and then could not find them again. The Scala 3 build stores an empty string as
+`CHR(0)`, so it does not match those old rows either. They stay in the database unused. For example,
+the first start creates a second `general` chat room beside the old one. Grant system Roles again
+after the upgrade.
+
 ## What stood in the way
 
 OBP-API used two Scala 2 features that Scala 3 does not have, and one library that needed porting.
