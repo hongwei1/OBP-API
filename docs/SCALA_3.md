@@ -38,7 +38,9 @@ ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector meth
 3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
 4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks, `new { ... }` becomes `new scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
 
-A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3 or 4.
+5. When a `==` or `!=` is refused because its two types cannot be compared, such as a Char with a String in `verb.exists(_ == "GET")`, the same tries with a `CanEqual` instance for those two types. The comparison then gives what it gave on Scala 2.
+
+A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
 
 Code that uses an early initializer (`new { val a = 1 } with T`) has to be rewritten: make `a` a parameter of the trait, or a `lazy val`.
 

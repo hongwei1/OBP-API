@@ -104,6 +104,19 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     dialects.map(code -> _) ++ (if (rewritten == code) Nil else dialects.map(rewritten -> _))
   }
 
+  // Scala 2 let `==` and `!=` compare values of any two types. Scala 3 refuses some pairs, such as a
+  // Char with a String in `name.exists(_ == "GET")`, and names them in its message. An instance of
+  // CanEqual for such a pair allows the comparison again, with the result that Scala 2 gave.
+  private val refusedComparison = """Values of types (\S+) and (\S+) cannot be compared""".r
+
+  private def allowingComparisons(dialect: Dialect, messages: String): Option[Dialect] = {
+    val pairs = refusedComparison.findAllMatchIn(messages).map(found => (found.group(1), found.group(2))).toList.distinct
+    val instances = pairs.zipWithIndex.map { case ((left, right), index) =>
+      s"implicit val obpComparison$index: scala.CanEqual[$left, $right] = scala.CanEqual.derived"
+    }
+    if (pairs.isEmpty) None else Some(dialect.copy(imports = dialect.imports ++ instances))
+  }
+
   private def withHint(code: String, message: String): String =
     if (ScalaSourceText.hasEarlyInitializer(code))
       s"$message; Scala 3 has no early initializer (`new { val x = ... } with T`): make `x` a parameter of the trait, or a lazy val"
@@ -130,7 +143,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // author gets the messages of the first one.
     val (first, dialect) = attempts(code).head
     val refused = checkWith(first, dialect)
-    if (refused.isEmpty || attempts(code).tail.exists { case (source, other) => checkWith(source, other).isEmpty }) Nil
+    def acceptedWithComparisons = attempts(code).exists { case (source, other) =>
+      allowingComparisons(other, checkWith(source, other).map(_.message).mkString("; "))
+        .exists(checkWith(source, _).isEmpty)
+    }
+    if (refused.isEmpty || attempts(code).tail.exists { case (source, other) => checkWith(source, other).isEmpty } ||
+      acceptedWithComparisons) Nil
     else refused.map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
   }
 
@@ -194,11 +212,17 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       // A cause means that the compiler itself failed, which a second try would not change.
       case Left(refused) if refused.cause.isEmpty =>
         // An iterator, so that a later try is compiled only when the ones before it refuse.
-        attempts(code).tail.iterator
+        def asWritten = attempts(code).tail.iterator
           .map { case (source, other) => (source, other, compileToClasses(source, other)) }
-          .collectFirst { case (source, other, Right(classes)) => (source, other, classes) } match {
+          .collectFirst { case (source, other, Right(classes)) => (source, other, classes) }
+        def withComparisons = attempts(code).iterator.flatMap { case (source, other) =>
+          compileToClasses(source, other).left.toOption
+            .flatMap(failure => allowingComparisons(other, failure.message))
+            .flatMap(allowing => compileToClasses(source, allowing).toOption.map(classes => (source, allowing, classes)))
+        }.nextOption()
+        asWritten.orElse(withComparisons) match {
           case Some((source, other, classes)) =>
-            if (source != code || Scala2Compatible.contains(other))
+            if (source != code || other.imports.nonEmpty || Scala2Compatible.contains(other))
               logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
                 s"Scala 3 says: ${refused.message}")
             evaluate(classes.wrapperName, classes.outDir)

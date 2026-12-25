@@ -30,7 +30,11 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     "an indented line after else" -> "var n = 1\nif (n == 1) n = 1\nelse\n  n = 2\n  n += 10\nn == 11",
     "then and export as names" -> "val then = \"then export\"; val export = 1\nexport == 1 && then == \"then export\"",
     "a member of an anonymous class" -> "val o = new { def hello = \"hi\" }; o.hello == \"hi\"",
-    "an existential type" -> "val l: List[T] forSome { type T } = List(1); l.size == 1"
+    "an existential type" -> "val l: List[T] forSome { type T } = List(1); l.size == 1",
+    // Scala 2 compared values of any two types; each of these comparisons is false there.
+    "a Char compared with a String" -> "val verb = \"GET\"; !verb.exists(_ == \"GET\") && verb.exists(_ != \"GET\")",
+    "a number compared with a String" -> "val n = 1; val s = \"1\"; n != s && !(n == s)",
+    "such a comparison next to old syntax" -> "var i = 0; do { i += 1 } while (i < 2); !\"GET\".exists(_ == \"GET\")"
   )
 
   private val scala3 = List(
