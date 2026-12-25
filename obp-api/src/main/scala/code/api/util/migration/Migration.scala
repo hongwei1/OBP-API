@@ -971,11 +971,14 @@ object Migration extends MdcLoggable {
         .or(DB.globalDefaultSchemaName)
         .openOr(conn.getMetaData.getUserName)
 
+    // Every metadata lookup names the current database. MySQL calls a schema a database, and its
+    // driver ignores the schema and searches every database the login can see unless one is named.
+
     def tableExistsByName(tableName: String): Boolean = {
       DB.use(net.liftweb.util.DefaultConnectionIdentifier) { conn =>
         val md = conn.getMetaData
         val schema = getDefaultSchemaName(conn)
-        using(md.getTables(null, schema, null, null)) { rs =>
+        using(md.getTables(conn.getCatalog, schema, null, null)) { rs =>
           def check(): Boolean =
             if (!rs.next) false
             else if (rs.getString(3).toLowerCase == tableName.toLowerCase) true
@@ -997,7 +1000,7 @@ object Migration extends MdcLoggable {
       DB.use(net.liftweb.util.DefaultConnectionIdentifier) { conn =>
         val md = conn.getMetaData
         val schema = getDefaultSchemaName(conn)
-        using(md.getIndexInfo(null, schema, tableName, false, true)) { rs =>
+        using(md.getIndexInfo(conn.getCatalog, schema, tableName, false, true)) { rs =>
           def check(): Boolean =
             if (!rs.next) false
             else Option(rs.getString(6)) match {
@@ -1020,7 +1023,7 @@ object Migration extends MdcLoggable {
         val md = conn.getMetaData
         val schema = getDefaultSchemaName(conn)
         List(tableName, tableName.toUpperCase).distinct.exists { name =>
-          using(md.getColumns(null, schema, name, null)) { rs =>
+          using(md.getColumns(conn.getCatalog, schema, name, null)) { rs =>
             def check(): Boolean =
               if (!rs.next) false
               else if (rs.getString(4).equalsIgnoreCase(columnName)) true
@@ -1042,7 +1045,7 @@ object Migration extends MdcLoggable {
         conn =>
           val md = conn.getMetaData
           val schema = getDefaultSchemaName(conn)
-          using(md.getColumns(null, schema, null, null)) { rs =>
+          using(md.getColumns(conn.getCatalog, schema, null, null)) { rs =>
             def find(): Option[Int] =
               if (!rs.next) None
               else if (rs.getString(3).toLowerCase == tableNameLC.toLowerCase &&

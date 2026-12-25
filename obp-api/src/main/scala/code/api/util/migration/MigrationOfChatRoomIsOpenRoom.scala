@@ -53,7 +53,7 @@ object MigrationOfChatRoomIsOpenRoom extends MdcLoggable {
         // Check if the old column exists before attempting migration
         val oldColumnExists = try {
           DB.use(DefaultConnectionIdentifier) { conn =>
-            val rs = conn.getMetaData.getColumns(null, null, "chatroom", "allusersareparticipants")
+            val rs = conn.getMetaData.getColumns(conn.getCatalog, null, "chatroom", "allusersareparticipants")
             val exists = rs.next()
             rs.close()
             exists

@@ -105,7 +105,7 @@ object MigrationOfCurrencyCodesUpperCase extends MdcLoggable {
    */
   private def columnExists(actualTableName: String, column: String): Boolean =
     DB.use(DefaultConnectionIdentifier) { connection =>
-      val columns = connection.getMetaData.getColumns(null, null, actualTableName, null)
+      val columns = connection.getMetaData.getColumns(connection.getCatalog, null, actualTableName, null)
       try {
         var found = false
         while (!found && columns.next()) found = columns.getString("COLUMN_NAME").equalsIgnoreCase(column)
