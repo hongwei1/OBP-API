@@ -479,7 +479,7 @@ def compare(args):
     def load(path):
         with open(path) as f:
             return json.load(f)
-    failed = False
+    failed, worse = False, 0
     before, after = load(args.checks_from), load(args.checks_to)
     broken = [n for n, r in before.items() if r["ok"] and not after.get(n, {"ok": False})["ok"]]
     not_tested = [n for n, r in before.items() if not r["ok"]]
@@ -503,7 +503,11 @@ def compare(args):
         if a["status"] != b["status"]:
             if repeat["status"] == a["status"]:
                 counts["status"] += 1
-                lines.append(f"STATUS|{key}|{a['status']} -> {b['status']}|{short(a['body'], 160)}|{short(b['body'], 240)}")
+                # A server error on the older build that the newer one answers is not a regression.
+                repaired = a["status"] >= 500 and b["status"] < 300
+                worse += not repaired
+                label = "REPAIRED" if repaired else "STATUS"
+                lines.append(f"{label}|{key}|{a['status']} -> {b['status']}|{short(a['body'], 160)}|{short(b['body'], 240)}")
             continue
         unstable = {d[0] for d in differences(a["body"], repeat["body"])}
         found = {}
@@ -523,7 +527,7 @@ def compare(args):
     with open(args.out, "w") as f:
         f.write(text + "\n")
     print(text)
-    sys.exit(1 if failed or counts["status"] else 0)
+    sys.exit(1 if failed or worse else 0)
 
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
