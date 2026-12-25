@@ -7929,6 +7929,9 @@ databaseChangeLog:
           - indexExists:
               indexName: bankaccountrouting_bankid_accountroutingscheme_accountroutingad
               tableName: bankaccountrouting
+          - indexExists:
+              indexName: bankaccountrouting_bankid_accountroutingscheme_accountroutingaddress
+              tableName: bankaccountrouting
     changes:
     - createIndex:
         columns:
@@ -10101,6 +10104,9 @@ databaseChangeLog:
           - indexExists:
               indexName: doubleentrybooktransaction_credittransactionbankid_credittransa
               tableName: doubleentrybooktransaction
+          - indexExists:
+              indexName: doubleentrybooktransaction_credittransactionbankid_credittransactionaccountid_credittransactionid
+              tableName: doubleentrybooktransaction
     changes:
     - createIndex:
         columns:
@@ -10121,6 +10127,9 @@ databaseChangeLog:
       - not:
           - indexExists:
               indexName: doubleentrybooktransaction_debittransactionbankid_debittransact
+              tableName: doubleentrybooktransaction
+          - indexExists:
+              indexName: doubleentrybooktransaction_debittransactionbankid_debittransactionaccountid_debittransactionid
               tableName: doubleentrybooktransaction
     changes:
     - createIndex:
@@ -10380,6 +10389,9 @@ databaseChangeLog:
       - not:
           - indexExists:
               indexName: mapperaccountholders_user_c_accountbankpermalink_accountpermali
+              tableName: mapperaccountholders
+          - indexExists:
+              indexName: mapperaccountholders_user_c_accountbankpermalink_accountpermalink
               tableName: mapperaccountholders
     changes:
     - createIndex:
