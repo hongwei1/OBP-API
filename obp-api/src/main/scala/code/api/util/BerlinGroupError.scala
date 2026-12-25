@@ -211,6 +211,19 @@ object BerlinGroupError {
         if (kept.nonEmpty) kept else ErrorMessages.AnUnspecifiedOrInternalErrorOccurred
     }
 
+  private val TppMessageTextMaxLength = 500
+
+  /**
+   * The `text` of a tppMessage. A failed `tryons` chains the OBP message onto itself with details,
+   * "X <- X. Details: ...", so a part that another part starts with is left out. The specification types the
+   * field as Max500Text, so a longer text is cut.
+   */
+  def tppMessageText(message: String): String = {
+    val parts = Option(withoutBackendDetails(message)).getOrElse("").split(" <- ").toList.distinct
+    val text = parts.filterNot(part => parts.exists(other => other != part && other.startsWith(part))).mkString(" <- ")
+    if (text.length <= TppMessageTextMaxLength) text else text.take(TppMessageTextMaxLength - 3) + "..."
+  }
+
   /**
    * What a connector found by a lookup, or the error to answer with. Nothing found (Empty, or a failure with
    * status 404, which is how a remote connector passes on its core banking system's "not found") is answered
