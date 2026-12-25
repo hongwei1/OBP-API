@@ -129,6 +129,8 @@ The older build was not made for MySQL or Oracle, so those two cases need help:
 - On MySQL its database uses the character set `utf8mb3`, because it cannot create its schema in a
   `utf8mb4` one. It also stops on six index names and two index keys that are longer than MySQL allows.
   `run.sh` then makes those indexes by hand (`mysql-old-build-indexes.sql`) and starts it again.
+  It runs without its migration scripts, which use `ADD COLUMN IF NOT EXISTS`, a form MySQL does
+  not have.
 - On Oracle it runs without its migration scripts, because with them it stops with `ORA-03050`: one
   script names a column `COLUMN`. No data is stored through its API, because Oracle keeps an empty
   string as NULL, so the older build never finds a system Role it has granted. The case checks that

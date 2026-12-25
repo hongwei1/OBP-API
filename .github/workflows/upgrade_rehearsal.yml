@@ -31,6 +31,9 @@ jobs:
             vendor: postgres
           - name: MySQL from the last Scala 2 build
             vendor: mysql
+            # The Scala 2 build does not start on MySQL with its migration scripts on: they use
+            # ADD COLUMN IF NOT EXISTS, which MySQL does not have.
+            from_migrations: 'false'
           - name: Oracle from the last Scala 2 build
             vendor: oracle
             # The Scala 2 build does not start on Oracle with its migration scripts on (ORA-03050),
