@@ -566,7 +566,10 @@ fi
 SCHEMA_ERRORS='CREATE UNIQUE INDEX statement terminated|duplicate key was found|Cannot insert the value NULL|SQLServerException|PSQLException|LiquibaseException|MysqlDataTruncation|SQLSyntaxErrorException|SQLIntegrityConstraintViolationException|OracleDatabaseException|ORA-[0-9]{5}'
 other_log=""
 [ "$TWO_INSTANCES" = true ] && other_log="$LOG_DIR/boot-to-other.log"
-grep -nE "$SCHEMA_ERRORS" "$LOG_DIR/boot-to-upgrade.log" $other_log > "$LOG_DIR/schema-errors.txt" || true
+# On MariaDB the MySQL driver asks for the reserved words in a column that MariaDB does not have.
+# Liquibase reports that and goes on.
+grep -nE "$SCHEMA_ERRORS" "$LOG_DIR/boot-to-upgrade.log" $other_log \
+  | grep -v "Unknown column 'RESERVED' in 'WHERE'" > "$LOG_DIR/schema-errors.txt" || true
 
 log "Comparing the schema of $UPGRADE_DB with $REFERENCE_DB"
 schema_ok=true
