@@ -5426,16 +5426,7 @@ object Http4s600 {
           AbacObjectPropertyJsonV600("bankId", "String", "Bank ID (empty string for system-wide roles)"),
           AbacObjectPropertyJsonV600("userId", "String", "User ID this entitlement belongs to")
         )),
-        AbacObjectTypeJsonV600("CallContext", "Request context with metadata", List(
-          AbacObjectPropertyJsonV600("correlationId", "String", "Correlation ID for request tracking"),
-          AbacObjectPropertyJsonV600("url", "String", "Request URL"),
-          AbacObjectPropertyJsonV600("verb", "String", "HTTP verb (GET, POST, etc.)"),
-          AbacObjectPropertyJsonV600("ipAddress", "String", "Client IP address"),
-          AbacObjectPropertyJsonV600("userAgent", "Option[String]", "Client user agent"),
-          AbacObjectPropertyJsonV600("resourceDocument", "Option[ResourceDoc]", "The endpoint being called, for example its partialFunctionName"),
-          AbacObjectPropertyJsonV600("startTime", "Option[Date]", "Request start time"),
-          AbacObjectPropertyJsonV600("endTime", "Option[Date]", "Request end time")
-        ))
+        abacCallContextType
       ),
       examples = List(
         AbacRuleExampleJsonV600(
@@ -5506,6 +5497,19 @@ object Http4s600 {
       ),
       cel = Some(buildAbacCelSchemaJson())
     )
+
+    /** The CallContext fields a Scala ABAC rule can read. */
+    private lazy val abacCallContextType: AbacObjectTypeJsonV600 =
+      AbacObjectTypeJsonV600("CallContext", "Request context with metadata", List(
+        AbacObjectPropertyJsonV600("correlationId", "String", "Correlation ID for request tracking"),
+        AbacObjectPropertyJsonV600("url", "String", "Request URL"),
+        AbacObjectPropertyJsonV600("verb", "String", "HTTP verb (GET, POST, etc.)"),
+        AbacObjectPropertyJsonV600("ipAddress", "String", "Client IP address"),
+        AbacObjectPropertyJsonV600("userAgent", "Option[String]", "Client user agent"),
+        AbacObjectPropertyJsonV600("resourceDocument", "Option[ResourceDoc]", "The endpoint being called, for example its partialFunctionName"),
+        AbacObjectPropertyJsonV600("startTime", "Option[Date]", "Request start time"),
+        AbacObjectPropertyJsonV600("endTime", "Option[Date]", "Request end time")
+      ))
 
     /** The CEL part of the ABAC schema, built from the same definitions the CEL checker uses (code.abacrule.AbacCel). */
     private def buildAbacCelSchemaJson(): AbacCelSchemaJsonV600 = {
