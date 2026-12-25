@@ -82,7 +82,7 @@ case class MappedPhysicalCard(
   private val cvvRaw: String,
   private val brandRaw: String,
   private[cards] val cardKey: Long
-) extends PhysicalCardTrait {
+) extends PhysicalCardTrait with code.api.util.StoredRow {
 
   // Null-safe rather than null-collapsed, and the two are not the same answer. A NULL column - what
   // every row written before mnetworks was backfilled holds - means no networks were recorded, so

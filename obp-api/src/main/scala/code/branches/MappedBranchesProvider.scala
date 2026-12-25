@@ -104,7 +104,7 @@ case class MappedBranch(
   private val moreInfoRaw: String,
   private val phoneNumberRaw: String,
   private val isDeletedRaw: Boolean
-) extends BranchT {
+) extends BranchT with code.api.util.StoredRow {
 
   override def branchId: BranchId = BranchId(branchIdRaw)
   override def bankId: BankId = BankId(bankIdRaw)

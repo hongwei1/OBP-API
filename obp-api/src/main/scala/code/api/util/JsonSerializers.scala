@@ -75,6 +75,7 @@ object JsonSerializers {
       FiledRenameSerializer :: EnumValueSerializer ::
       JsonAbleSerializer :: ListResultSerializer.asInstanceOf[Serializer[_]] :: // here must do class cast, or it cause compile error, looks like a bug of scala.
       JavaMathBigDecimalSerializer ::
+      StoredRowSerializer ::
       ObpCommonsProductSerializer :: ObpCommonsProductDeserializer :: Nil
 
   implicit val commonFormats: Formats =  CustomFormats ++ serializers
@@ -512,6 +513,44 @@ object ListResultSerializer extends Serializer[ListResult[_]] {
 
 }
 
+
+/**
+ * A row read from the database that stands for an obp-commons model, such as a BankAccount.
+ *
+ * Its JSON carries the names of the model's members (accountId, balance), not the names of the
+ * columns the row is read from (theAccountId, accountBalance). Connectors send these objects to a
+ * bank, so the names are part of the message format.
+ */
+trait StoredRow
+
+/**
+ * Writes a StoredRow as the members of its obp-commons traits that the row's class defines itself.
+ * A member the class only inherits from the trait, with a default, is left out.
+ */
+object StoredRowSerializer extends ObpSerializer[StoredRow] {
+  private val ModelPackagePrefix = "com.openbankproject.commons.model."
+
+  private val members = new Memo[Class[_], List[java.lang.reflect.Method]]
+
+  private def interfaces(clazz: Class[_]): List[Class[_]] =
+    (Option(clazz.getSuperclass).toList ++ clazz.getInterfaces.toList).flatMap(it => it :: interfaces(it))
+
+  private def modelMembers(clazz: Class[_]): List[java.lang.reflect.Method] = {
+    val declaredByModel = interfaces(clazz).filter(_.getName.startsWith(ModelPackagePrefix))
+      .flatMap(_.getDeclaredMethods.toList).filter(_.getParameterCount == 0).map(_.getName).toSet
+    JavaReflectUtils.sourceMethodsAndVals(clazz)
+      .filter(it => it.getParameterCount == 0 && declaredByModel.contains(it.getName))
+  }
+
+  override def serialize(implicit format: Formats): PartialFunction[Any, JValue] = {
+    case row: StoredRow =>
+      val values: Map[String, Any] = members.memoize(row.getClass)(modelMembers(row.getClass)).map { method =>
+        method.setAccessible(true)
+        NameTransformer.decode(method.getName) -> method.invoke(row)
+      }.toMap
+      Extraction.decompose(values)
+  }
+}
 
 /**
  * Serializes an obp-commons case class from the values of its primary constructor's parameters.

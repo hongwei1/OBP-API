@@ -28,7 +28,7 @@ case class CounterpartyLimitRow(
   maxNumberOfYearlyTransactions: Int,
   maxTotalAmount: BigDecimal,
   maxNumberOfTransactions: Int
-) extends CounterpartyLimitTrait {
+) extends CounterpartyLimitTrait with code.api.util.StoredRow {
   override def toJValue(implicit format: Formats): JValue =
     ("counterparty_limit_id", counterpartyLimitId) ~
       ("bank_id", bankId) ~

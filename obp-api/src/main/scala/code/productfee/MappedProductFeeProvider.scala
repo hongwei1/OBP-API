@@ -57,7 +57,7 @@ case class ProductFee(
   amount: BigDecimal,
   frequency: String,
   typeValue: String
-) extends ProductFeeTrait {
+) extends ProductFeeTrait with code.api.util.StoredRow {
   override def bankId: BankId = com.openbankproject.commons.model.BankId(bankIdValue)
   override def productCode: ProductCode = com.openbankproject.commons.model.ProductCode(productCodeValue)
   override def `type`: String = typeValue

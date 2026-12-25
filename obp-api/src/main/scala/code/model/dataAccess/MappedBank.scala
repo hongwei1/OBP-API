@@ -67,7 +67,7 @@ case class MappedBank(
   createdByUserId: String,
   // All of the bank's routings, from the bank routing table.
   override val bankRoutings: List[BankRoutingJson] = Nil
-) extends Bank
+) extends Bank with code.api.util.StoredRow
 
 object MappedBank {
 

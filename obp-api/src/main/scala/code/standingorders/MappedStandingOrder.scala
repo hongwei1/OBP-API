@@ -65,7 +65,7 @@ case class StandingOrder(
   dateStarts: Date,
   dateExpires: Date,
   active: Boolean
-) extends StandingOrderTrait
+) extends StandingOrderTrait with code.api.util.StoredRow
 
 object StandingOrder {
 

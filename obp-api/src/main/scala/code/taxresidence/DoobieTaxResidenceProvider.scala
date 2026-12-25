@@ -17,7 +17,7 @@ case class TaxResidenceRow(
   taxResidenceId: String,
   domain: String,
   taxNumber: String
-) extends TaxResidence
+) extends TaxResidence with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the tax-residence store, replacing the Lift MappedTaxResidence entity.

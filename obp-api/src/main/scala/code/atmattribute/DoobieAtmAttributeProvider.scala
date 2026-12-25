@@ -20,7 +20,7 @@ case class AtmAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends AtmAttributeTrait
+) extends AtmAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the ATM-attribute store, replacing the Lift AtmAttribute entity.

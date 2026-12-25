@@ -54,7 +54,7 @@ case class DoubleEntryBookTransaction(
   private val creditTransactionBankIdRaw: String,
   private val creditTransactionAccountIdRaw: String,
   private val creditTransactionIdRaw: String
-) extends DoubleEntryBookTransactionTrait {
+) extends DoubleEntryBookTransactionTrait with code.api.util.StoredRow {
 
   override def transactionRequestBankId: Option[BankId] =
     if (transactionRequestBankIdRaw.isEmpty) None else Some(BankId(transactionRequestBankIdRaw))

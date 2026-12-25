@@ -19,7 +19,7 @@ case class CardAttributeRow(
   name: String,
   attributeType: CardAttributeType.Value,
   value: String
-) extends CardAttribute
+) extends CardAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the card-attribute store, replacing the Lift MappedCardAttribute

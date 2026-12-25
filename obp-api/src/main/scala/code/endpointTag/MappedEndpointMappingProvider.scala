@@ -52,7 +52,7 @@ case class EndpointTag(
   operationId: String,
   tagName: String,
   bankIdValue: Option[String]
-) extends EndpointTagT {
+) extends EndpointTagT with code.api.util.StoredRow {
   override def endpointTagId: Option[String] = Option(endpointTagIdValue)
   override def bankId: Option[String] = bankIdValue
 }
