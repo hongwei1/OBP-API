@@ -26,7 +26,7 @@ TESOBE (http://www.tesobe.com/)
 package code.api.dynamic.entity
 
 import cats.data.{Kleisli, OptionT}
-import cats.effect.IO
+import cats.effect.{IO, SyncIO}
 import code.DynamicData.{DynamicData, DynamicDataProvider, DynamicDataAccessProvider, DynamicDataAccessPermission, DynamicDataT}
 import code.api.Constant
 import code.api.Constant.PARAM_LOCALE
@@ -171,7 +171,7 @@ object Http4sDynamicEntity extends MdcLoggable {
    * only a bank, and keep doing so because their callers may rely on the field being absent.
    */
   private val namesEverySpaceKey: org.typelevel.vault.Key[Boolean] =
-    org.typelevel.vault.Key.newKey[IO, Boolean].unsafeRunSync()
+    org.typelevel.vault.Key.newKey[SyncIO, Boolean].unsafeRunSync()
 
   // Under a Domain API the base path already fixes the space, so the response leaves bank_id out. The rule
   // is DomainApiPaths.responseUnderDomainApi, which the Domain API's documented examples also go through.
