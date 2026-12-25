@@ -53,7 +53,7 @@ case class MappedKycMedia(
   date: Date,
   relatesToKycDocumentId: String,
   relatesToKycCheckId: String
-) extends KycMedia
+) extends KycMedia with code.api.util.StoredRow
 
 object MappedKycMedia {
 

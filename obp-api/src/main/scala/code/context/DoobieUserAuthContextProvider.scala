@@ -24,7 +24,7 @@ case class UserAuthContextRow(
   value: String,
   consumerId: String,
   timeStamp: Date
-) extends UserAuthContext
+) extends UserAuthContext with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the user-auth-context store, replacing the Lift MappedUserAuthContext

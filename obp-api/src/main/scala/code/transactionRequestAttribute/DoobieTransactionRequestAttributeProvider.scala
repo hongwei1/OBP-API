@@ -21,7 +21,7 @@ case class TransactionRequestAttributeRow(
   name: String,
   value: String,
   isPersonal: Boolean
-) extends TransactionRequestAttributeTrait
+) extends TransactionRequestAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the transaction-request-attribute store, replacing the Lift

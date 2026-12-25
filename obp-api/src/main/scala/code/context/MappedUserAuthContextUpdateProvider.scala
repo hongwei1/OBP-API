@@ -56,7 +56,7 @@ case class UserAuthContextUpdateRow(
   challenge: String,
   status: String,
   createdAt: Date
-) extends UserAuthContextUpdate
+) extends UserAuthContextUpdate with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the user-auth-context-update store, replacing the Lift

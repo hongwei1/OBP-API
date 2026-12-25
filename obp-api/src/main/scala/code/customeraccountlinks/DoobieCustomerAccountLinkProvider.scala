@@ -17,7 +17,7 @@ case class CustomerAccountLinkRow(
   bankId: String,
   accountId: String,
   relationshipType: String
-) extends CustomerAccountLinkTrait
+) extends CustomerAccountLinkTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the customer-account-link store, replacing the Lift

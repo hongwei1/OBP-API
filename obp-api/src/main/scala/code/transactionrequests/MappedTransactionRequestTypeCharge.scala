@@ -47,7 +47,7 @@ case class MappedTransactionRequestTypeCharge(
   chargeCurrency: String,
   chargeAmount: String,
   chargeSummary: String
-) extends TransactionRequestTypeCharge
+) extends TransactionRequestTypeCharge with code.api.util.StoredRow
 
 object MappedTransactionRequestTypeCharge {
 

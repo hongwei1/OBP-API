@@ -57,7 +57,7 @@ case class MappedAccountApplication(
   customerId: String,
   status: String,
   dateOfApplication: Date
-) extends AccountApplication
+) extends AccountApplication with code.api.util.StoredRow
 
 object MappedAccountApplication {
 

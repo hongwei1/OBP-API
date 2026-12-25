@@ -49,7 +49,7 @@ case class MappedKycStatus(
   customerNumber: String,
   ok: Boolean,
   date: Date
-) extends KycStatus
+) extends KycStatus with code.api.util.StoredRow
 
 object MappedKycStatus {
 

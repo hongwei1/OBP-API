@@ -349,7 +349,7 @@ case class MappedCustomer(
   parentCustomerIdValue: String,
   isPendingAgent: Boolean,
   isConfirmedAgent: Boolean
-) extends Customer with Agent {
+) extends Customer with Agent with code.api.util.StoredRow {
 
   override def faceImage: CustomerFaceImageTrait = new CustomerFaceImageTrait {
     override def date: Date = faceImageTime

@@ -10,7 +10,7 @@ case class BankAccountRoutingRow(
   bankId: BankId,
   accountId: AccountId,
   accountRouting: AccountRouting
-) extends BankAccountRoutingTrait
+) extends BankAccountRoutingTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the bank-account-routing store, replacing the Lift

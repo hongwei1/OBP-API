@@ -42,7 +42,7 @@ import scala.concurrent.Future
 case class MappedProductCollection(
   collectionCode: String,
   productCode: String
-) extends ProductCollection
+) extends ProductCollection with code.api.util.StoredRow
 
 object MappedProductCollection {
 

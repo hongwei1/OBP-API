@@ -55,7 +55,7 @@ case class DirectDebit(
   dateStarts: Date,
   dateExpires: Date,
   active: Boolean
-) extends DirectDebitTrait
+) extends DirectDebitTrait with code.api.util.StoredRow
 
 object DirectDebit {
 

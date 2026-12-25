@@ -385,7 +385,7 @@ case class MappedCounterpartyMetadata(
   openCorporatesUrl: String,
   corporateLocationId: Option[Long],
   physicalLocationId: Option[Long]
-) extends CounterpartyMetadata {
+) extends CounterpartyMetadata with code.api.util.StoredRow {
 
   override def getCounterpartyId: String = counterpartyId
   override def getCounterpartyName: String = counterpartyName
@@ -551,7 +551,7 @@ case class MappedCounterpartyWhereTag(
   date: Date,
   geoLatitude: Double,
   geoLongitude: Double
-) extends GeoTag {
+) extends GeoTag with code.api.util.StoredRow {
   override def postedBy: Box[User] = Users.users.vend.getUserByResourceUserId(userPrimaryKey)
   override def datePosted: Date = date
   override def latitude: Double = geoLatitude
@@ -637,7 +637,7 @@ case class MappedCounterparty(
   isBeneficiary: Boolean,
   description: String,
   currency: String
-) extends CounterpartyTrait {
+) extends CounterpartyTrait with code.api.util.StoredRow {
 
   override def bespoke: List[CounterpartyBespoke] =
     CounterpartyBespokes.counterpartyBespokers.vend

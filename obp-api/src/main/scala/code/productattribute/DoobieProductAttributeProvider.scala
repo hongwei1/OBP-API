@@ -20,7 +20,7 @@ case class ProductAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends ProductAttribute
+) extends ProductAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the product-attribute store, replacing the Lift MappedProductAttribute

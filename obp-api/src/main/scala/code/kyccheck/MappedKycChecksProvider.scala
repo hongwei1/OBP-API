@@ -53,7 +53,7 @@ case class MappedKycCheck(
   staffName: String,
   satisfied: Boolean,
   comments: String
-) extends KycCheck
+) extends KycCheck with code.api.util.StoredRow
 
 object MappedKycCheck {
 

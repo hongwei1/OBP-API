@@ -19,7 +19,7 @@ case class RegulatedEntityAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends RegulatedEntityAttributeTrait
+) extends RegulatedEntityAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the regulated-entity-attribute store, replacing the Lift

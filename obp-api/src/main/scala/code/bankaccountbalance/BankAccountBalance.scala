@@ -65,7 +65,7 @@ case class BankAccountBalance(
   // currency unit, and writes need it back in that form.
   balanceAmountSmallestUnit: Long,
   currency: String
-) extends BankAccountBalanceTrait with MdcLoggable
+) extends BankAccountBalanceTrait with MdcLoggable with code.api.util.StoredRow
 
 object BankAccountBalance {
 

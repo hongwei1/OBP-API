@@ -56,7 +56,7 @@ case class MappedRegulatedEntity(
   entityCountry: String,
   entityWebSite: String,
   services: String
-) extends RegulatedEntityTrait {
+) extends RegulatedEntityTrait with code.api.util.StoredRow {
   override def attributes: Option[List[RegulatedEntityAttributeSimple]] =
     Some(
       DoobieRegulatedEntityAttributeProvider.getRegulatedEntityAttributesSync(entityId)

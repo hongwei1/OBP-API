@@ -19,7 +19,7 @@ case class CounterpartyAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends CounterpartyAttributeTrait
+) extends CounterpartyAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the counterparty-attribute store, replacing the Lift

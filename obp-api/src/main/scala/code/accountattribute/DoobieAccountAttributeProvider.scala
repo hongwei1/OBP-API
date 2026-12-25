@@ -24,7 +24,7 @@ case class AccountAttributeRow(
   name: String,
   value: String,
   productInstanceCode: Option[String]
-) extends AccountAttribute
+) extends AccountAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the account-attribute store, replacing the Lift MappedAccountAttribute
