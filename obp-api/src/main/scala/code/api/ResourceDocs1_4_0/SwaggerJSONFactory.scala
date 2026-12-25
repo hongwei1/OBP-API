@@ -1152,6 +1152,26 @@ object SwaggerJSONFactory extends MdcLoggable {
     * @param value the value of type tp
     * @return entity type name
     */
+  /**
+    * A field whose examples are all None or empty is published as a $ref to its class, but no
+    * example of that class exists to describe it from. Gives each such name a plain object, so
+    * that every reference in the document has a definition.
+    */
+  def addMissingDefinitions(document: JValue): JValue = {
+    val definitionRef = "#/definitions/(.+)".r
+    val referenced = document.foldField(Set.empty[String]) {
+      case (names, JField("$ref", JString(definitionRef(name)))) => names + name
+      case (names, _) => names
+    }
+    val defined = document \ "definitions" match {
+      case JObject(fields) => fields.map(_._1).toSet
+      case _ => Set.empty[String]
+    }
+    val missing = (referenced -- defined).toList.sorted.map(name => JField(name, JObject(JField("type", JString("object")) :: Nil)))
+    if (missing.isEmpty) document
+    else document merge JObject(JField("definitions", JObject(missing)) :: Nil)
+  }
+
   private def getRefEntityName(tp: TypeShape, value: Any): String = {
     val nestTypeArg = tp.innermostFirstArg
 
