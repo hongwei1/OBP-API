@@ -6,3 +6,4 @@ CREATE UNIQUE INDEX doubleentry_credit ON doubleentrybooktransaction (credittran
 CREATE UNIQUE INDEX doubleentry_debit ON doubleentrybooktransaction (debittransactionbankid, debittransactionaccountid, debittransactionid);
 CREATE UNIQUE INDEX mapperaccountholders_holder ON mapperaccountholders (user_c, accountbankpermalink, accountpermalink);
 CREATE UNIQUE INDEX dynamicdataorganisationaccess_grant ON dynamicdataorganisationaccess (bankid, entityname, dynamicdataid, organisationid);
+CREATE UNIQUE INDEX apiproductsubscriptionattribute_id ON apiproductsubscriptionattribute (apiproductsubscriptionattributeid);

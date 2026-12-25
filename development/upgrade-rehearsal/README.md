@@ -127,7 +127,7 @@ Oracle and SQL Server 2022 from the last Scala 2 build, and SQL Server 2017 from
 The older build was not made for MySQL or Oracle, so those two cases need help:
 
 - On MySQL its database uses the character set `utf8mb3`, because it cannot create its schema in a
-  `utf8mb4` one. It also stops on five index names that are longer than MySQL allows. `run.sh` then
+  `utf8mb4` one. It also stops on six index names that are longer than MySQL allows. `run.sh` then
   makes those indexes under shorter names (`mysql-old-build-indexes.sql`) and starts it again.
 - On Oracle it runs without its migration scripts, because with them it stops with `ORA-03050`: one
   script names a column `COLUMN`. No data is stored through its API, because Oracle keeps an empty
