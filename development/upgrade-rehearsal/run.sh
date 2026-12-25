@@ -336,7 +336,7 @@ write_props() {
   cat > "$1/production.default.props" <<EOF
 connector=star
 starConnector_supported_types=mapped,internal
-hostname=http://localhost:$API_PORT
+hostname=http://localhost:${HOSTNAME_PORT:-$API_PORT}
 dev.port=$API_PORT
 $(db_props "$2")
 cache.redis.url=localhost
@@ -494,7 +494,8 @@ if [ "$ROLLING" = true ]; then
   exercise consent --base "$OLD_URL" --state "$STATE" --label from || fail "no consent on FROM"
   old_pid="$APP_PID"
   log "Booting TO on the same database while FROM keeps running"
-  API_PORT="$NEW_PORT" boot_to "$UPGRADE_DB" boot-to-upgrade.log
+  # The same hostname for both, as behind one load balancer: it names the provider of local users.
+  HOSTNAME_PORT="$API_PORT" API_PORT="$NEW_PORT" boot_to "$UPGRADE_DB" boot-to-upgrade.log
   OTHER_PID="$old_pid"
   API_PORT="$NEW_PORT" wait_for_root "TO (next to FROM)" "$LOG_DIR/boot-to-upgrade.log" \
     || fail "the TO build did not start next to FROM, see boot-to-upgrade.log"
