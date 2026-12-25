@@ -31,18 +31,30 @@ On the `build/scala-3-migration` branch, obp-api and obp-commons are both compil
 
 ## Scala code stored by a Scala 2 build
 
-ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` compiles such text as Scala 3 first. If Scala 3 refuses it, it compiles it again with `-source:3.0-migration`, and if that is refused too, once more with `scala.Predef.any2stringadd` imported. So stored Scala 2 code keeps working, and code that already compiles is not affected. The second try cannot be the only one, because it refuses some Scala 3 syntax, such as `enum` and `given`. A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed the second try.
+ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` tries, in this order, until one compiles:
 
-Some Scala 2 features do not exist in Scala 3 in either mode. Code that uses them has to be rewritten:
+1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead.
+2. Scala 3.
+3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
+4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks, `new { ... }` becomes `new scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
 
-| Scala 2 | Write instead |
+A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3 or 4.
+
+Code that uses an early initializer (`new { val a = 1 } with T`) has to be rewritten: make `a` a parameter of the trait, or a `lazy val`.
+
+Some code compiles and gives another result than it did on Scala 2. No setting changes that back, so check code that does any of this:
+
+| Scala 2 | Scala 3 |
 |---|---|
-| `val then = 1`, `val export = 1` | another name, or `` `then` `` in backticks |
-| `List[T] forSome { type T }` | `List[?]` |
-| `new { val a = 1 } with T` (early initializer) | a class or trait with parameters |
-| `val o = new { def hello = "hi" }; o.hello` | a named class |
+| `List(1, 2L, 3.5)` is a `List[Double]` | the numbers keep their types |
+| `List(1, 'a')` is a `List[Int]` | `List[AnyVal]`, so `'a'` stays a `Char` |
+| a line that starts with `+` or `-` is a new expression | it can continue the line before |
+| the most general implicit of a contravariant type class is not preferred | the choice can differ |
+| a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
 
-An ABAC rule that does not compile denies access and reports no error. To find such rules before or after an upgrade, send each one to the ABAC rule validation endpoint, which returns the compiler's message.
+A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
+
+An ABAC rule that does not compile denies access. The log has an ERROR with the rule's id and the compiler's message. To find such rules before or after an upgrade, send each one to the ABAC rule validation endpoint.
 
 The rehearsal in `development/upgrade-rehearsal` upgrades a database that holds stored code, and checks that the code still gives the same results.
 
