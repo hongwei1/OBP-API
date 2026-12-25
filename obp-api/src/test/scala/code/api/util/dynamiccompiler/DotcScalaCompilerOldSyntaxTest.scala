@@ -21,14 +21,24 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     "a by-name procedure" -> "var n = 0; def twice(f: => Unit) { f; f }; twice { n += 1 }; n == 2",
     "a value added to a String" -> "val o: Any = 1; (o + \"a\") == \"1a\"",
     // Importing the conversion that the last case needs hides the methods of String.
-    "do ... while around a String method" -> "var i = 0; do { i += 1 } while (\"abc\".nonEmpty && i < 3)\ni == 3"
+    "do ... while around a String method" -> "var i = 0; do { i += 1 } while (\"abc\".nonEmpty && i < 3)\ni == 3",
+    // Scala 2 ignores indentation. Each of these also compiles as Scala 3 with another result.
+    "an indented line after an if without braces" -> "var n = 0\nif (n > 0)\n  n += 1\n  n += 10\nn == 10",
+    "indented lines after a for without braces" -> "var n = 0; var m = 0\nfor (k <- 1 to 3)\n  n += k\n  m += 1\nn == 6 && m == 1",
+    "an indented line after else" -> "var n = 1\nif (n == 1) n = 1\nelse\n  n = 2\n  n += 10\nn == 11",
+    "then and export as names" -> "val then = \"then export\"; val export = 1\nexport == 1 && then == \"then export\"",
+    "a member of an anonymous class" -> "val o = new { def hello = \"hi\" }; o.hello == \"hi\"",
+    "an existential type" -> "val l: List[T] forSome { type T } = List(1); l.size == 1"
   )
 
   private val scala3 = List(
     "if ... then" -> "val a = 1; (if a > 0 then 1 else 2) == 1",
     "given and using" -> "given factor: Int = 3; def by(k: Int)(using f: Int) = k * f; by(2) == 6",
     "enum" -> "enum C { case R, G }\nC.R != C.G",
-    "a match without braces" -> "val a = 1\nval r = a match\n  case 1 => \"x\"\n  case _ => \"y\"\nr == \"x\""
+    "a match without braces" -> "val a = 1\nval r = a match\n  case 1 => \"x\"\n  case _ => \"y\"\nr == \"x\"",
+    "an indented if block" -> "var n = 0\nif n > 0 then\n  n += 1\n  n += 10\nn == 0",
+    "an indented for block" -> "var s = \"\"\nfor k <- 1 to 2 do\n  s += \"a\"\n  s += \"b\"\ns == \"abab\"",
+    "an indented method body" -> "def f(k: Int) =\n  val y = k + 1\n  y\nf(1) == 2"
   )
 
   (scala2 ++ scala3).foreach { case (name, code) =>
@@ -45,6 +55,13 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     val failure = DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled"))
     failure.cause shouldBe None
     failure.message should include("Required: Int")
+  }
+
+  "Code with an early initializer" should "be refused with a message that says to rewrite it" in {
+    val code = "trait T { val a: Int; val b = a + 1 }; val t = new { val a = 1 } with T; t.b == 2"
+
+    DotcScalaCompiler.check(code).map(_.message).mkString should include("early initializer")
+    DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")
   }
 
   "Old code" should "be evaluated once" in {
