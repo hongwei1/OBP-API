@@ -54,6 +54,11 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 
+Stored code also cannot use what was removed from OBP-API itself:
+
+- Lift Mapper entities and queries (`By`, `find`, `save`), which are gone with Lift Mapper.
+- The helpers of `ReflectUtils` that took scala-reflect types or looked values up by name: `getType`, `typeTagToClass`, `classToSymbol`, `classToType`, `findMethod`, `invokeMethod`, `invokeConstructor`, `getPrimaryConstructor`, `getConstructorArgs`, `getValueByFieldName`, `getFieldsNameToValue`, `getNestedField`, `resetNestedFields`, `toSibling`, `toSiblings`, `toOthers`, `isSubtype`, `isTypeOf`, `isObpType` and the ones related to them. `getObject`, `getField`, `setField`, `isCaseClass`, `isObpClass`, `toOther` and `toValueObject` remain.
+
 An ABAC rule that does not compile denies access. The log has an ERROR with the rule's id and the compiler's message. To find such rules before or after an upgrade, send each one to the ABAC rule validation endpoint.
 
 The rehearsal in `development/upgrade-rehearsal` upgrades a database that holds stored code, and checks that the code still gives the same results.
