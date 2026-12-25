@@ -377,7 +377,7 @@ methodRouting.cache.ttl.seconds=0
 EOF
   if [ "$GRPC" = true ]; then
     printf '%s\n' grpc.server.enabled=true "grpc.server.port=$GRPC_PORT" grpc.log_cache_stream.enabled=true \
-      grpc.metrics_stream.enabled=true write_metrics=true >> "$1/production.default.props"
+      grpc.metrics_stream.enabled=true write_metrics=true redis_logging_enabled=true >> "$1/production.default.props"
   fi
   if [ "$WEBHOOKS" = true ]; then
     printf '%s\n' webhook.allow_http=true webhook.allow_private_addresses=true >> "$1/production.default.props"
