@@ -27,6 +27,9 @@
 # With GRPC=true (PostgreSQL only) it calls the gRPC services of both builds and compares what they
 # answer and push. Needs the Python packages grpcio-tools and grpcio-reflection.
 #
+# With WEBHOOKS=true (PostgreSQL only) it registers webhooks on the older build and compares what
+# they receive from each build.
+#
 # With CONNECTOR_MESSAGES=true (PostgreSQL only) it compares what the two builds send to a bank
 # through the REST connector.
 #
@@ -53,6 +56,8 @@ ROLLING="${ROLLING:-false}"
 CONNECTOR_MESSAGES="${CONNECTOR_MESSAGES:-false}"
 GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
+WEBHOOKS="${WEBHOOKS:-false}"
+WEBHOOK_PORT="${WEBHOOK_PORT:-18099}"
 # Whether the older build runs its migration scripts, as a deployment that keeps them on does.
 FROM_MIGRATIONS="${FROM_MIGRATIONS:-true}"
 JDK_FROM="${JDK_FROM:-25}"
@@ -374,6 +379,9 @@ EOF
     printf '%s\n' grpc.server.enabled=true "grpc.server.port=$GRPC_PORT" grpc.log_cache_stream.enabled=true \
       grpc.metrics_stream.enabled=true write_metrics=true >> "$1/production.default.props"
   fi
+  if [ "$WEBHOOKS" = true ]; then
+    printf '%s\n' webhook.allow_http=true webhook.allow_private_addresses=true >> "$1/production.default.props"
+  fi
   if [ "$ROLLING" = true ]; then
     printf '%s\n' consents.allowed=true consumer_validation_method_for_consent=CONSUMER_KEY_VALUE \
       >> "$1/production.default.props"
@@ -513,10 +521,36 @@ if [ "$GRPC" = true ]; then
   wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
   grpc_of to || fail "the gRPC calls did not run on TO"
   stop_app
-  exercise compare-grpc --first "$LOG_DIR/grpc-from.json" --new "$LOG_DIR/grpc-to.json" \
+  exercise compare-calls --kind GRPC --first "$LOG_DIR/grpc-from.json" --new "$LOG_DIR/grpc-to.json" \
     --out "$LOG_DIR/compare-grpc.txt" || fail "the comparison did not run"
   grep -hE '^GRPC' "$LOG_DIR/exercise.log" | cut -c1-600 >> "$LOG_DIR/rehearsal.log" || true
   log "PASS: the gRPC calls ran on both builds; see compare-grpc.txt"
+  echo "PASS" > "$LOG_DIR/result.txt"
+  exit 0
+fi
+
+if [ "$WEBHOOKS" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "WEBHOOKS=true is written for PostgreSQL"
+  webhooks_of() {
+    exercise webhooks --base "$BASE_URL" --port "$WEBHOOK_PORT" --state "$STATE" --label "$1" --out "$LOG_DIR/webhooks-$1.json"
+  }
+  log "Booting FROM on the empty $UPGRADE_DB database"
+  boot_from "$UPGRADE_DB"
+  wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  webhooks_of from || fail "the webhooks did not run on FROM"
+  stop_app
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  log "Booting TO on the same database"
+  boot_to "$UPGRADE_DB" boot-to-upgrade.log
+  wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
+  webhooks_of to || fail "the webhooks did not run on TO"
+  stop_app
+  exercise compare-calls --kind WEBHOOK --first "$LOG_DIR/webhooks-from.json" --new "$LOG_DIR/webhooks-to.json" \
+    --out "$LOG_DIR/compare-webhooks.txt" || fail "the comparison did not run"
+  grep -hE '^WEBHOOK' "$LOG_DIR/exercise.log" | cut -c1-600 >> "$LOG_DIR/rehearsal.log" || true
+  log "PASS: the webhooks ran on both builds; see compare-webhooks.txt"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
 fi

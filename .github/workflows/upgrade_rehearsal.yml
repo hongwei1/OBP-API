@@ -39,6 +39,9 @@ jobs:
           - name: Postgres, the gRPC services of both builds
             vendor: postgres
             grpc: 'true'
+          - name: Postgres, the webhooks of both builds
+            vendor: postgres
+            webhooks: 'true'
           - name: MySQL from the last Scala 2 build
             vendor: mysql
             # The Scala 2 build does not start on MySQL with its migration scripts on: they use
@@ -85,6 +88,7 @@ jobs:
       CONNECTOR_MESSAGES: ${{ matrix.connector_messages }}
       ROLLING: ${{ matrix.rolling }}
       GRPC: ${{ matrix.grpc }}
+      WEBHOOKS: ${{ matrix.webhooks }}
       WRITES: ${{ matrix.writes || 'false' }}
       FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
       TO_REF: ${{ inputs.to_ref || github.sha }}

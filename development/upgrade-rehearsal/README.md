@@ -179,3 +179,9 @@ Set `GRPC=true` to compare the gRPC services of the two builds (PostgreSQL only)
 started with the gRPC server on port `GRPC_PORT`. The script lists the services, calls `getBanks`
 with and without a token, and reads one message from each stream. It needs the Python packages
 `grpcio-tools` and `grpcio-reflection`. The differences are in `compare-grpc.txt`.
+
+## Webhooks
+
+Set `WEBHOOKS=true` to compare what webhooks receive from the two builds (PostgreSQL only). The
+account, notification and Dynamic Entity webhooks are registered on the older build only, so the
+newer build sends from what is in the database. The differences are in `compare-webhooks.txt`.
