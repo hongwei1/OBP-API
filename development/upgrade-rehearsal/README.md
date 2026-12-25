@@ -153,6 +153,5 @@ The older build was not made for MySQL or Oracle, so those two cases need help:
   string as NULL, so the older build never finds a system Role it has granted. The case checks that
   the newer build adopts the schema and keeps the rows.
 
-Start it from
-the Actions tab with `from_ref` and `to_ref`, both optional. It also runs on a push to the branch
-`feature/scala3-upgrade-rehearsal`. The logs are uploaded as `rehearsal-logs-<number>` artifacts.
+Start it from the Actions tab with `from_ref` and `to_ref`, both optional. The logs are uploaded as
+`rehearsal-logs-<number>` artifacts.
