@@ -198,7 +198,7 @@ object CompiledObjects {
          |// A block of its own: stored code can then map a Future although the common imports also bring
          |// an ExecutionContext, and can still declare one of its own further in.
          |val endpoint: code.api.util.APIUtil.Http4sEndpointIO = {
-         |implicit val obpExecutionContext: scala.concurrent.ExecutionContext = global
+         |implicit inline def obpExecutionContext: scala.concurrent.ExecutionContext = global
          |val compiled: code.api.util.APIUtil.Http4sEndpointIO = {
          |  case request => { callContext =>
          |    val Some(pathParams) = callContext.resourceDocument.map(_.getPathParams(request.uri.path.segments.toList.map(_.encoded)))

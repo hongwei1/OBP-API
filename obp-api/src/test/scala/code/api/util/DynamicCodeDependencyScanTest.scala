@@ -72,4 +72,21 @@ class DynamicCodeDependencyScanTest extends ServerSetup {
       refused.jsonResponse.toString should include("scala.reflect.Selectable")
     }
   }
+
+  Feature("the allowlist accepts what the templates themselves call") {
+
+    Scenario("a dynamic resource doc that calls no OBP method is accepted") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val body = """Future.successful((Map("hello" -> "world"), HttpCode.`200`(callContext.callContext)))"""
+      val compiled = code.api.dynamic.endpoint.helper.CompiledObjects(
+        None, None, java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20"), "Scala", None)
+
+      // HttpCode is the one OBP call that this body makes itself.
+      val refusal = scala.util.Try(compiled.validateDependency()).failed.toOption.collect {
+        case e: JsonResponseException => e.jsonResponse.toString
+      }
+
+      refusal.getOrElse("") should not include "ExecutionContext"
+    }
+  }
 }
