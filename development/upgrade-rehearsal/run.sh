@@ -18,6 +18,9 @@
 # the older build, then checks on the newer build that all of it still works and that the GET
 # endpoints answer the same.
 #
+# With WRITES=true (PostgreSQL only) it does something else: it sends the same POST and PUT requests
+# to both builds, each on its own copy of the seeded database, and reports where they answer differently.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -36,6 +39,7 @@ LOG_DIR="${LOG_DIR:-$WORK_DIR/logs}"
 
 DB_VENDOR="${DB_VENDOR:-postgres}"
 EXERCISE="${EXERCISE:-true}"
+WRITES="${WRITES:-false}"
 # Whether the older build runs its migration scripts, as a deployment that keeps them on does.
 FROM_MIGRATIONS="${FROM_MIGRATIONS:-true}"
 JDK_FROM="${JDK_FROM:-25}"
@@ -430,6 +434,38 @@ boot_to() {
       -cp "obp-api.jar:lib/*" bootstrap.http4s.Http4sServer ) > "$LOG_DIR/$2" 2>&1 &
   APP_PID=$!
 }
+
+if [ "$WRITES" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "WRITES=true needs PostgreSQL, which can copy a database"
+  log "Booting FROM on the empty $UPGRADE_DB database"
+  boot_from "$UPGRADE_DB"
+  wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  stop_app
+  docker exec "$POSTGRES_CONTAINER" createdb -U postgres -T "$UPGRADE_DB" obp_writes || fail "could not copy the database"
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  log "Sending the write requests to FROM, on a copy of the database"
+  boot_from obp_writes boot-from-writes.log
+  wait_for_root "FROM (writes)" "$LOG_DIR/boot-from-writes.log" || fail "the FROM build did not start on the copy"
+  exercise writes --base "$BASE_URL" --state "$STATE" --label from --requests "$LOG_DIR/write-requests.json" \
+    --out "$LOG_DIR/writes-from.json" || fail "the write requests did not run on FROM"
+  stop_app
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  log "Booting TO on $UPGRADE_DB and sending the same requests"
+  boot_to "$UPGRADE_DB" boot-to-upgrade.log
+  wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
+  exercise writes --base "$BASE_URL" --state "$STATE" --label to --requests "$LOG_DIR/write-requests.json" \
+    --out "$LOG_DIR/writes-to.json" || fail "the write requests did not run on TO"
+  stop_app
+  exercise compare-writes --first "$LOG_DIR/writes-from.json" --new "$LOG_DIR/writes-to.json" \
+    --out "$LOG_DIR/compare-writes.txt" || fail "the comparison did not run"
+  grep -hE '^WRITES\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
+  grep -E '^(WRITECOMPARE|SERVERERROR)' "$LOG_DIR/compare-writes.txt" | cut -c1-600 | head -60 >> "$LOG_DIR/rehearsal.log" || true
+  log "PASS: the write requests ran on both builds; see compare-writes.txt"
+  echo "PASS" > "$LOG_DIR/result.txt"
+  exit 0
+fi
 
 # 1. The newer build on an empty database: its schema is the reference. It gets a Redis of its
 # own, so that the other one only ever holds what FROM and then the upgraded TO cached.

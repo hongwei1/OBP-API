@@ -32,6 +32,15 @@ database and Redis in Docker.
 5. It boots the older build on the upgraded database again, to see whether going back works. This
    result is reported and does not decide whether the rehearsal passes.
 
+### Write requests
+
+With `WRITES=true`, on PostgreSQL, the rehearsal compares how the two builds answer writes. The older
+build stores data as usual. The database is then copied. The older build is sent every documented POST
+and PUT request on the copy, once with the example body of the endpoint and once with an empty body.
+The newer build upgrades the original database and is sent the same requests. `compare-writes.txt`
+lists each request the two builds answered differently. `SERVERERROR` lines are requests that only the
+newer build answers with a server error. The differences are reported and do not fail the run.
+
 ### The rows it adds
 
 `seed-dirty-data.sql` (SQL Server) and `dbtool.py seed` (the other databases) compare the two schemas. For each
