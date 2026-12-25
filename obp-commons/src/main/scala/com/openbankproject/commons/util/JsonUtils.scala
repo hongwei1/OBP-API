@@ -733,7 +733,7 @@ object JsonUtils {
       "final", "finally", "for", "forSome", "if", "implicit", "import", "lazy", "match",
       "new", "null", "object", "override", "package", "private", "protected", "return",
       "sealed", "super", "this", "throw", "trait", "try", "true", "type", "val", "var",
-      "while", "with", "yield")
+      "while", "with", "yield", "enum", "export", "given", "then")
       .toMapByValue(it => s"`$it`")
 
   private val optionalFieldName = "_optional_fields_"
