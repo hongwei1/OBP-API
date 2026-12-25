@@ -36,6 +36,9 @@ jobs:
           - name: Postgres, the same connector messages from both builds
             vendor: postgres
             connector_messages: 'true'
+          - name: Postgres, the gRPC services of both builds
+            vendor: postgres
+            grpc: 'true'
           - name: MySQL from the last Scala 2 build
             vendor: mysql
             # The Scala 2 build does not start on MySQL with its migration scripts on: they use
@@ -81,6 +84,7 @@ jobs:
       FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
       CONNECTOR_MESSAGES: ${{ matrix.connector_messages }}
       ROLLING: ${{ matrix.rolling }}
+      GRPC: ${{ matrix.grpc }}
       WRITES: ${{ matrix.writes || 'false' }}
       FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
       TO_REF: ${{ inputs.to_ref || github.sha }}
@@ -100,6 +104,8 @@ jobs:
             11
             25
           distribution: temurin
+      - if: matrix.grpc == 'true'
+        run: pip install grpcio-tools grpcio-reflection
       # A cache of its own, not the one of setup-java. A job here can end up with only the
       # dependencies of the older build, and the test jobs would then restore a cache without theirs.
       - uses: actions/cache@v4

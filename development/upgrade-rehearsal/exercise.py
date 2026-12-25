@@ -10,7 +10,7 @@
 
 Only the Python standard library is used. The state file holds the logins of a throwaway server.
 """
-import argparse, concurrent.futures, http.server, json, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import argparse, concurrent.futures, http.server, importlib, json, queue, re, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 ADMIN = "rehearsal.admin"
 BANK, OTHER_BANK = "obp-bank-x-gh", "obp-bank-y-gh"
@@ -676,6 +676,179 @@ NOT_WRITTEN = re.compile(r"lock|password|/logout|/my/logins|method_routing|conne
                          r"log-level|revoke|refresh|deactivate|disable|stream|/signal/|/sse", re.I)
 
 
+def grpc_stubs(proto_dir):
+    """Compiles the .proto files of the repository into Python modules, in a directory of its own."""
+    from grpc_tools import protoc
+    out = tempfile.mkdtemp()
+    names = ["api", "chat", "signal", "log_cache", "metrics_stream"]
+    if protoc.main(["protoc", f"-I{proto_dir}", f"--python_out={out}", f"--grpc_python_out={out}"]
+                   + [f"{proto_dir}/{name}.proto" for name in names]) != 0:
+        raise RuntimeError("protoc could not compile the .proto files")
+    sys.path.insert(0, out)
+    return {name: (importlib.import_module(f"{name}_pb2"), importlib.import_module(f"{name}_pb2_grpc")) for name in names}
+
+
+def grpc_calls(args):
+    """Calls every gRPC service of one build and records what it answers or pushes."""
+    stubs = grpc_stubs(args.protos)
+    import grpc
+    from google.protobuf import empty_pb2, json_format
+    from grpc_reflection.v1alpha import reflection_pb2, reflection_pb2_grpc
+
+    (api, api_rpc), (chat, chat_rpc), (signal, signal_rpc), (logs, logs_rpc), (metrics, metrics_rpc) = stubs.values()
+    with open(args.state) as f:
+        state = json.load(f)
+    admin = login(args.base, state, ADMIN, state["admin_password"])
+    owner = login(args.base, state, state["owner"]["username"], state["owner"]["password"])
+    channel = grpc.insecure_channel(args.target)
+    grpc.channel_ready_future(channel).result(timeout=60)
+    found = {}
+
+    def auth(token):
+        return (("authorization", f"DirectLogin token={token}"),)
+
+    def plain(message):
+        return json_format.MessageToDict(message, preserving_proto_field_name=True)
+
+    def record(name, value):
+        found[name] = normalised(value)
+        print(f"GRPC|{args.label}|{name}|{short(found[name], 300)}")
+
+    def answer(name, function):
+        try:
+            record(name, function())
+        except grpc.RpcError as e:
+            record(name, {"status": e.code().name, "details": e.details()})
+        except Exception as e:  # a failed set-up call is a result too, not the end of the run
+            record(name, {"error": f"{type(e).__name__}: {e}"})
+
+    def listen(name, stream, trigger=lambda: None):
+        """The first message a server stream pushes after trigger has run."""
+        events = queue.Queue()
+
+        def read():
+            try:
+                for message in stream:
+                    events.put(plain(message))
+                    return
+                events.put({"status": "the stream ended without a message"})
+            except grpc.RpcError as e:
+                events.put({"status": e.code().name, "details": e.details()})
+
+        threading.Thread(target=read, daemon=True).start()
+        time.sleep(3)
+        try:
+            trigger()
+            record(name, events.get(timeout=30))
+        except queue.Empty:
+            record(name, {"status": "no message within 30 s"})
+        except Exception as e:
+            record(name, {"error": f"{type(e).__name__}: {e}"})
+        stream.cancel()
+
+    def services():
+        stub = reflection_pb2_grpc.ServerReflectionStub(channel)
+        replies = stub.ServerReflectionInfo(iter([reflection_pb2.ServerReflectionRequest(list_services="")]), timeout=30)
+        return sorted(s.name for reply in replies for s in reply.list_services_response.service)
+
+    answer("reflection services", services)
+
+    banks = api_rpc.ObpServiceStub(channel)
+    for name, metadata in [("admin", auth(admin)), ("no authorization", ()), ("wrong token", auth("not-a-token"))]:
+        answer(f"getBanks, {name}", lambda: plain(banks.getBanks(empty_pb2.Empty(), metadata=metadata, timeout=60)))
+
+    def rest(method, path, body, token, *accepted):
+        status, reply = call(args.base, method, path, body, token)
+        if status not in (accepted or (200, 201)):
+            raise RuntimeError(f"{method} {path} answered {status}: {short(reply)}")
+        return reply
+
+    try:
+        owner_id = rest("GET", "/obp/v6.0.0/users/current", None, owner)["user_id"]
+        room = rest("POST", "/obp/v6.0.0/chat-rooms", {"name": f"grpc {args.label}", "description": "rehearsal"}, admin)
+        room_id = room["chat_room_id"]
+        rest("POST", f"/obp/v6.0.0/chat-rooms/{room_id}/participants", {"user_id": owner_id}, admin)
+    except Exception as e:
+        record("chat room set-up", {"error": str(e)})
+    else:
+        chats = chat_rpc.ChatStreamServiceStub(channel)
+
+        def say():
+            rest("POST", f"/obp/v6.0.0/chat-rooms/{room_id}/messages", {"content": "hello", "message_type": "text"}, admin)
+
+        listen("StreamMessages", chats.StreamMessages(chat.StreamMessagesRequest(chat_room_id=room_id),
+                                                      metadata=auth(owner), timeout=60), say)
+        listen("StreamUnreadCounts", chats.StreamUnreadCounts(chat.StreamUnreadCountsRequest(),
+                                                              metadata=auth(owner), timeout=60), say)
+        others = []
+        listen("StreamPresence", chats.StreamPresence(chat.StreamPresenceRequest(chat_room_id=room_id),
+                                                      metadata=auth(owner), timeout=60),
+               lambda: others.append(chats.StreamPresence(chat.StreamPresenceRequest(chat_room_id=room_id),
+                                                          metadata=auth(admin), timeout=60)))
+        done = threading.Event()
+
+        def typing_of(wait_for):
+            def events():
+                time.sleep(wait_for)
+                yield chat.TypingEvent(chat_room_id=room_id, is_typing=True)
+                done.wait(60)
+            return events()
+
+        listener = chats.StreamTyping(typing_of(0), metadata=auth(owner), timeout=60)
+        listen("StreamTyping", listener,
+               lambda: others.append(chats.StreamTyping(typing_of(1), metadata=auth(admin), timeout=60)))
+        done.set()
+        for stream in others:
+            stream.cancel()
+
+    signals = signal_rpc.SignalChannelsServiceStub(channel)
+    channel_name = f"rehearsal-{args.label}"
+
+    def publish():
+        return signals.Publish(signal.PublishRequest(channel_name=channel_name, message_type="note",
+                                                     payload_json='{"n": 1}'), metadata=auth(admin), timeout=60)
+
+    answer("Publish", lambda: plain(publish()))
+    answer("Fetch", lambda: plain(signals.Fetch(signal.FetchRequest(channel_name=channel_name, limit=10),
+                                                metadata=auth(admin), timeout=60)))
+    answer("ListChannels", lambda: {"mine": [plain(c) for c in signals.ListChannels(
+        signal.ListChannelsRequest(), metadata=auth(admin), timeout=60).channels if c.channel_name == channel_name]})
+    listen("Subscribe", signals.Subscribe(signal.SubscribeRequest(channel_name=channel_name),
+                                          metadata=auth(admin), timeout=60), publish)
+
+    def request_banks():
+        call(args.base, "GET", "/obp/v6.0.0/banks", token=admin)
+
+    listen("StreamMetrics", metrics_rpc.MetricsStreamServiceStub(channel).StreamMetrics(
+        metrics.StreamMetricsRequest(url_substring="/obp/v6.0.0/banks"), metadata=auth(admin), timeout=60), request_banks)
+    listen("StreamLogCacheEntries", logs_rpc.LogCacheStreamServiceStub(channel).StreamLogCacheEntries(
+        logs.StreamLogCacheRequest(level=logs.ALL), metadata=auth(admin), timeout=60), request_banks)
+
+    with open(args.out, "w") as f:
+        json.dump(found, f, indent=1, sort_keys=True)
+
+
+def compare_grpc(args):
+    with open(args.first) as f:
+        first = json.load(f)
+    with open(args.new) as f:
+        new = json.load(f)
+    lines = []
+    for name in sorted(set(first) | set(new)):
+        if name in first and name in new:
+            found = [f"{path or '.'} {kind}: {short(x, 100)} -> {short(y, 100)}"
+                     for path, kind, x, y in differences(first[name], new[name])]
+            if found:
+                lines.append(f"GRPCDIFF|{name}|{short('; '.join(found), 700)}")
+        else:
+            lines.append(f"GRPCDIFF|{name}|only answered by {'FROM' if name in first else 'TO'}")
+    lines.append(f"GRPCCOMPARE|{len(set(first) | set(new))} calls, {len(lines)} differences")
+    text = "\n".join(line.replace("\n", "\\n") for line in lines)
+    with open(args.out, "w") as f:
+        f.write(text + "\n")
+    print(text)
+
+
 def filled(template, known):
     return "/".join(known.get(part, "rehearsal-none" if re.fullmatch(r"[A-Z][A-Z0-9_]+", part) else part) for part in template.split("/"))
 
@@ -887,6 +1060,8 @@ for name, function, options in [
     ("compare-connector", compare_connector, ["first", "new", "out"]),
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
+    ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
+    ("compare-grpc", compare_grpc, ["first", "new", "out"]),
 ]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)
