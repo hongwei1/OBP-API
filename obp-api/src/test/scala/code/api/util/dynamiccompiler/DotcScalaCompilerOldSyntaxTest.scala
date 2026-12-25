@@ -20,7 +20,9 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     "a lambda parameter without parentheses" -> "List(1, 2).map { x: Int => x + 1 } == List(2, 3)",
     "a by-name procedure" -> "var n = 0; def twice(f: => Unit) { f; f }; twice { n += 1 }; n == 2",
     "a value added to a String" -> "val o: Any = 1; (o + \"a\") == \"1a\"",
-    // Importing the conversion that the last case needs hides the methods of String.
+    // The pair and the String method come from Predef, which has to stay imported.
+    "a value added to a String next to a pair" -> "val o: Any = 1; val m = Map(\"k\" -> (o + \"a\")); m(\"k\").nonEmpty",
+    // Importing the conversion that such a case needs must not hide the methods of String.
     "do ... while around a String method" -> "var i = 0; do { i += 1 } while (\"abc\".nonEmpty && i < 3)\ni == 3",
     // Scala 2 ignores indentation. Each of these also compiles as Scala 3 with another result.
     "an indented line after an if without braces" -> "var n = 0\nif (n > 0)\n  n += 1\n  n += 10\nn == 10",

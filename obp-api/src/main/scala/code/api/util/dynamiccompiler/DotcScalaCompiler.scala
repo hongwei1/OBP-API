@@ -89,11 +89,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // Accepts syntax that Scala 3 has dropped, such as `do ... while`, procedure syntax and symbol
   // literals. It is only for code that the Scala 3 settings refuse, because it refuses some Scala 3
   // syntax, such as `enum` and `given ... =`. Scala 2 also let any value be added to a String;
-  // Scala 3 keeps that conversion but does not import it. Importing it hides the methods of String,
-  // such as `nonEmpty`, so it is a try of its own, after the one without it.
+  // Scala 3 keeps that conversion but does not import it. The import names it next to everything else
+  // in Predef, because an import of it alone would replace the usual import of Predef. It is a try of
+  // its own, after the one without it.
   private val Scala2Compatible = List(
     Dialect("3.0-migration"),
-    Dialect("3.0-migration", List("import scala.Predef.any2stringadd")))
+    Dialect("3.0-migration", List("import scala.Predef.{any2stringadd, *}")))
 
   /** What to try, in order. The first one that compiles decides the meaning of the code. */
   private def attempts(code: String): List[(String, Dialect)] = {
