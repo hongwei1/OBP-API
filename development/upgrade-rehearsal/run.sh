@@ -47,6 +47,10 @@ POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}"
 POSTGRES_PORT="${POSTGRES_PORT:-15432}"
 MSSQL_IMAGE="${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2017-CU20-ubuntu}"
 MYSQL_IMAGE="${MYSQL_IMAGE:-mysql:8.4}"
+# MariaDB runs as DB_VENDOR=mysql with a MariaDB image, whose client has another name.
+case "$MYSQL_IMAGE" in mariadb*) MYSQL_CLIENT=mariadb ;; *) MYSQL_CLIENT=mysql ;; esac
+# Whether two instances of the newer build start at once on the database to upgrade.
+TWO_INSTANCES="${TWO_INSTANCES:-false}"
 MYSQL_PORT="${MYSQL_PORT:-13306}"
 ORACLE_IMAGE="${ORACLE_IMAGE:-gvenzl/oracle-free:23-slim}"
 ORACLE_PORT="${ORACLE_PORT:-15521}"
@@ -77,6 +81,7 @@ CONSUMER_SECRET="$(openssl rand -hex 20)"
 
 START_SECONDS=$SECONDS
 APP_PID=""
+OTHER_PID=""
 
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$LOG_DIR/rehearsal.log"; }
 fail() { log "FAIL: $*"; echo "FAIL: $*" > "$LOG_DIR/result.txt"; exit 1; }
@@ -135,6 +140,7 @@ redact_logs() {
 cleanup() {
   local status=$?
   stop_app
+  [ -n "$OTHER_PID" ] && kill "$OTHER_PID" 2>/dev/null
   if [ "$KEEP_CONTAINERS" != "true" ]; then
     docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$MYSQL_CONTAINER" "$ORACLE_CONTAINER" \
       "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" >/dev/null 2>&1 || true
@@ -251,20 +257,20 @@ elif [ "$DB_VENDOR" = mysql ]; then
     "$MYSQL_IMAGE" --max-connections=400 --lower-case-table-names=1 >/dev/null
   for i in $(seq 1 90); do
     # Over TCP: the image first runs a server that only listens on the socket.
-    docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" -e 'SELECT 1' >/dev/null 2>&1 && break
+    docker exec "$MYSQL_CONTAINER" "$MYSQL_CLIENT" -h 127.0.0.1 -uroot "-p$SA_PASSWORD" -e 'SELECT 1' >/dev/null 2>&1 && break
     [ "$i" = 90 ] && fail "MySQL did not start"
     sleep 2
   done
   # The last Scala 2 build cannot create its schema in a utf8mb4 database, which is the default of
   # MySQL 8: one of its unique indexes is then longer than MySQL allows. So a deployment that can be
   # upgraded uses utf8mb3 or latin1. The newer build starts from scratch on the default.
-  docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
+  docker exec "$MYSQL_CONTAINER" "$MYSQL_CLIENT" -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
     -e "CREATE DATABASE $UPGRADE_DB CHARACTER SET utf8mb3; CREATE DATABASE $REFERENCE_DB;" >/dev/null 2>&1 \
     || fail "could not create the MySQL databases"
   # Each database has a login that sees nothing else, as in a deployment. The last Scala 2 build does
   # not start otherwise: it takes the tables of the other database for its own.
   for db in "$UPGRADE_DB" "$REFERENCE_DB"; do
-    docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
+    docker exec "$MYSQL_CONTAINER" "$MYSQL_CLIENT" -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
       -e "CREATE USER '$db'@'%' IDENTIFIED BY '$SA_PASSWORD'; GRANT ALL PRIVILEGES ON $db.* TO '$db'@'%';" >/dev/null 2>&1 \
       || fail "could not create the MySQL logins"
   done
@@ -424,7 +430,7 @@ boot_from() {
 
 boot_to() {
   # $1 database, $2 log file name
-  local props="$WORK_DIR/props-to-$1"
+  local props="$WORK_DIR/props-to-$1-$API_PORT"
   write_props "$props" "$1" true
   local -a vars=(); local line   # a read loop, not mapfile: macOS ships bash 3.2
   while IFS= read -r line; do vars+=("$line"); done < <(props_env "$props")
@@ -485,7 +491,7 @@ wait_for_root FROM "$LOG_DIR/boot-from.log" || started=false
 if [ "$started" = false ] && [ "$DB_VENDOR" = mysql ] && grep -q "Identifier name .* is too long" "$LOG_DIR/boot-from.log"; then
   stop_app
   log "Making the indexes with names too long for MySQL by hand, then starting FROM again"
-  docker exec -i "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" "$UPGRADE_DB" \
+  docker exec -i "$MYSQL_CONTAINER" "$MYSQL_CLIENT" -h 127.0.0.1 -uroot "-p$SA_PASSWORD" "$UPGRADE_DB" \
     < "$HERE/mysql-old-build-indexes.sql" > "$LOG_DIR/mysql-indexes.log" 2>&1 \
     || fail "could not make the indexes, see mysql-indexes.log"
   boot_from "$UPGRADE_DB" boot-from-again.log
@@ -534,8 +540,23 @@ fi
 # 4. The upgrade. Redis still holds what FROM cached, as in a deployment that is upgraded in place.
 log "Booting TO on $UPGRADE_DB"
 boot_to "$UPGRADE_DB" boot-to-upgrade.log
+if [ "$TWO_INSTANCES" = true ]; then
+  log "Booting a second TO on $UPGRADE_DB at the same time"
+  first="$APP_PID"
+  API_PORT=$((API_PORT + 1)) boot_to "$UPGRADE_DB" boot-to-other.log
+  OTHER_PID="$APP_PID"
+  APP_PID="$first"
+fi
 booted=true
 wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || booted=false
+if [ "$TWO_INSTANCES" = true ]; then
+  first="$APP_PID"
+  APP_PID="$OTHER_PID"
+  API_PORT=$((API_PORT + 1)) wait_for_root "TO (second instance)" "$LOG_DIR/boot-to-other.log" || booted=false
+  stop_app
+  APP_PID="$first"
+  OTHER_PID=""
+fi
 [ "$DB_VENDOR" != sqlserver ] && [ "$booted" = true ] && {
   db fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-after.json" --like "$LOG_DIR/data-before.json"
   python3 "$HERE/dbtool.py" data --unseeded "$LOG_DIR/data-unseeded.json" --before "$LOG_DIR/data-before.json" --after "$LOG_DIR/data-after.json" > "$LOG_DIR/data.txt" 2>&1 || true
@@ -543,7 +564,9 @@ wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || booted=false
 }
 
 SCHEMA_ERRORS='CREATE UNIQUE INDEX statement terminated|duplicate key was found|Cannot insert the value NULL|SQLServerException|PSQLException|LiquibaseException|MysqlDataTruncation|SQLSyntaxErrorException|SQLIntegrityConstraintViolationException|OracleDatabaseException|ORA-[0-9]{5}'
-grep -nE "$SCHEMA_ERRORS" "$LOG_DIR/boot-to-upgrade.log" > "$LOG_DIR/schema-errors.txt" || true
+other_log=""
+[ "$TWO_INSTANCES" = true ] && other_log="$LOG_DIR/boot-to-other.log"
+grep -nE "$SCHEMA_ERRORS" "$LOG_DIR/boot-to-upgrade.log" $other_log > "$LOG_DIR/schema-errors.txt" || true
 
 log "Comparing the schema of $UPGRADE_DB with $REFERENCE_DB"
 schema_ok=true

@@ -32,6 +32,13 @@ database and Redis in Docker.
 5. It boots the older build on the upgraded database again, to see whether going back works. This
    result is reported and does not decide whether the rehearsal passes.
 
+### Two instances, MariaDB
+
+With `TWO_INSTANCES=true` a second instance of the newer build starts on the database at the same time
+as the first, as it does when a deployment runs more than one. Both must start without a schema error.
+
+MariaDB runs as `DB_VENDOR=mysql` with a MariaDB image in `MYSQL_IMAGE`.
+
 ### Write requests
 
 With `WRITES=true`, on PostgreSQL, the rehearsal compares how the two builds answer writes. The older

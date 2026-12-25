@@ -43,6 +43,20 @@ jobs:
             # and there nobody can be given a system Role, so no data can be stored through its API.
             from_migrations: 'false'
             exercise: 'false'
+          - name: MariaDB from the last Scala 2 build
+            vendor: mysql
+            mysql_image: mariadb:11.4
+            from_migrations: 'false'
+          - name: Postgres, two instances upgrade at the same time
+            vendor: postgres
+            two_instances: 'true'
+            exercise: 'false'
+          - name: Postgres from an older release
+            vendor: postgres
+            from: b6c783b3d99a6d48697eb8ef986f8948f646e63e
+            jdk_from: '11'
+            exercise: 'false'
+            from_migrations: 'false'
           - name: SQL Server 2022 from the last Scala 2 build
             vendor: sqlserver
             image: mcr.microsoft.com/mssql/server:2022-latest
@@ -56,6 +70,8 @@ jobs:
     env:
       DB_VENDOR: ${{ matrix.vendor }}
       MSSQL_IMAGE: ${{ matrix.image }}
+      MYSQL_IMAGE: ${{ matrix.mysql_image }}
+      TWO_INSTANCES: ${{ matrix.two_instances || 'false' }}
       JDK_FROM: ${{ matrix.jdk_from || '25' }}
       EXERCISE: ${{ matrix.exercise || 'true' }}
       FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
