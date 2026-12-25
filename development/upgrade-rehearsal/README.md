@@ -122,6 +122,8 @@ already had a narrower unique index. Such a table cannot hold duplicates for the
 ## In GitHub Actions
 
 `.github/workflows/upgrade_rehearsal.yml` runs the same script for five cases: PostgreSQL, MySQL,
-Oracle and SQL Server 2022 from the last Scala 2 build, and SQL Server 2017 from an older release. Start it from
+Oracle and SQL Server 2022 from the last Scala 2 build, and SQL Server 2017 from an older release.
+On Oracle the older build runs without its migration scripts, because with them it stops with
+`ORA-03050`: one script names a column `COLUMN`. Start it from
 the Actions tab with `from_ref` and `to_ref`, both optional. It also runs on a push to the branch
 `feature/scala3-upgrade-rehearsal`. The logs are uploaded as `rehearsal-logs-<number>` artifacts.
