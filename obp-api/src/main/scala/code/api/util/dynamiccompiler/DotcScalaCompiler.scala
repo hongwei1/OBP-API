@@ -76,18 +76,37 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   private val runtimeClasspath: String = System.getProperty("java.class.path")
 
   /** The settings a snippet is compiled with. `imports` are put in front of the code. */
-  private case class Dialect(sourceVersion: String, imports: List[String])
+  private case class Dialect(sourceVersion: String, imports: List[String] = Nil, indentation: Boolean = true) {
+    def options: List[String] = s"-source:$sourceVersion" :: (if (indentation) Nil else List("-no-indent"))
+  }
 
-  private val Scala3 = Dialect("3.3", Nil)
+  private val Scala3 = Dialect("3.3")
+
+  // Scala 2 ignores indentation. Scala 3 reads an indented block without braces as one block, so
+  // stored code can compile and give another result, for example two indented lines after an `if`.
+  private val Scala3Braces = Dialect("3.3", indentation = false)
 
   // Accepts syntax that Scala 3 has dropped, such as `do ... while`, procedure syntax and symbol
-  // literals. It is only for code that the Scala3 settings refuse, because it refuses some Scala 3
+  // literals. It is only for code that the Scala 3 settings refuse, because it refuses some Scala 3
   // syntax, such as `enum` and `given ... =`. Scala 2 also let any value be added to a String;
   // Scala 3 keeps that conversion but does not import it. Importing it hides the methods of String,
   // such as `nonEmpty`, so it is a try of its own, after the one without it.
   private val Scala2Compatible = List(
-    Dialect("3.0-migration", Nil),
+    Dialect("3.0-migration"),
     Dialect("3.0-migration", List("import scala.Predef.any2stringadd")))
+
+  /** What to try, in order. The first one that compiles decides the meaning of the code. */
+  private def attempts(code: String): List[(String, Dialect)] = {
+    val scala3Layout = ScalaSourceText.usesIndentationSyntax(code)
+    val dialects = (if (scala3Layout) List(Scala3) else List(Scala3Braces, Scala3)) ++ Scala2Compatible
+    val rewritten = if (scala3Layout) code else ScalaSourceText.rewriteRemovedSyntax(code)
+    dialects.map(code -> _) ++ (if (rewritten == code) Nil else dialects.map(rewritten -> _))
+  }
+
+  private def withHint(code: String, message: String): String =
+    if (ScalaSourceText.hasEarlyInitializer(code))
+      s"$message; Scala 3 has no early initializer (`new { val x = ... } with T`): make `x` a parameter of the trait, or a lazy val"
+    else message
 
   def cachedCount: Int = compiled.size()
 
@@ -106,10 +125,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * from, through the number each line carries as a trailing comment; a line that only exists in the wrapper is reported as 0.
    */
   def check(code: String): List[DynamicCompileDiagnostic] = {
-    val refused = checkWith(code, Scala3)
     // The same tries as `compile`, so that both accept the same code. When none accepts it, the
-    // author gets the Scala 3 messages.
-    if (refused.nonEmpty && Scala2Compatible.exists(checkWith(code, _).isEmpty)) Nil else refused
+    // author gets the messages of the first one.
+    val (first, dialect) = attempts(code).head
+    val refused = checkWith(first, dialect)
+    if (refused.isEmpty || attempts(code).tail.exists { case (source, other) => checkWith(source, other).isEmpty }) Nil
+    else refused.map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
   }
 
   private def checkWith(code: String, dialect: Dialect): List[DynamicCompileDiagnostic] = {
@@ -132,10 +153,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-classpath", runtimeClasspath,
         "-d", outDir.toString,
         "-deprecation",
-        "-feature",
-        s"-source:${dialect.sourceVersion}",
-        sourceFile.toString
-      )
+        "-feature"
+      ) ++ dialect.options :+ sourceFile.toString
 
       val wrappedLines = source.split("\n", -1)
       val lineTag = """//@L(\d+)\s*$""".r.unanchored
@@ -168,21 +187,26 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     }
   }
 
-  private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] =
-    compileToClasses(code, Scala3) match {
+  private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] = {
+    val (first, dialect) = attempts(code).head
+    compileToClasses(first, dialect) match {
       // A cause means that the compiler itself failed, which a second try would not change.
       case Left(refused) if refused.cause.isEmpty =>
-        // An iterator, so that a later dialect is compiled only when the ones before it refuse.
-        Scala2Compatible.iterator.map(compileToClasses(code, _)).collectFirst { case Right(classes) => classes } match {
-          case Some(classes) =>
-            logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
-              s"Scala 3 says: ${refused.message}")
+        // An iterator, so that a later try is compiled only when the ones before it refuse.
+        attempts(code).tail.iterator
+          .map { case (source, other) => (source, other, compileToClasses(source, other)) }
+          .collectFirst { case (source, other, Right(classes)) => (source, other, classes) } match {
+          case Some((source, other, classes)) =>
+            if (source != code || Scala2Compatible.contains(other))
+              logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
+                s"Scala 3 says: ${refused.message}")
             evaluate(classes.wrapperName, classes.outDir)
-          case None => Left(refused)
+          case None => Left(refused.copy(message = withHint(code, refused.message)))
         }
       case Left(failure) => Left(failure)
       case Right(classes) => evaluate(classes.wrapperName, classes.outDir)
     }
+  }
 
   private case class CompiledClasses(wrapperName: String, outDir: Path)
 
@@ -223,10 +247,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-classpath", runtimeClasspath,
         "-d", outDir.toString,
         "-deprecation",
-        "-feature",
-        s"-source:${dialect.sourceVersion}",
-        sourceFile.toString
-      )
+        "-feature"
+      ) ++ dialect.options :+ sourceFile.toString
 
       val reporter = new Driver().process(args)
 
