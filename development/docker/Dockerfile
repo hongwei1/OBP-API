@@ -8,7 +8,9 @@ RUN cp obp-api/src/main/resources/props/sample.props.template obp-api/src/main/r
 RUN --mount=type=cache,target=$HOME/.m2 MAVEN_OPTS="-Xmx3G -Xss2m" mvn install -pl .,obp-commons
 RUN --mount=type=cache,target=$HOME/.m2 MAVEN_OPTS="-Xmx3G -Xss2m" mvn install -DskipTests -pl obp-api
 
-FROM eclipse-temurin:25-jre-alpine
+# A JDK, not a JRE: Java method bodies (dynamic resource docs, message docs and connector methods)
+# are compiled while the server runs, and a JRE has no Java compiler.
+FROM eclipse-temurin:25-jdk-alpine
 # Install the latest security fixes for the base image's packages
 RUN apk upgrade --no-cache
 # Run the API as an ordinary user, not root
