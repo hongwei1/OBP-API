@@ -55,7 +55,7 @@ case class MappedCustomerAddress(
   tags: String,
   status: String,
   insertDate: Date
-) extends CustomerAddress
+) extends CustomerAddress with code.api.util.StoredRow
 
 object MappedCustomerAddress {
 

@@ -20,7 +20,7 @@ case class CustomerAttributeRow(
   attributeType: CustomerAttributeType.Value,
   name: String,
   value: String
-) extends CustomerAttribute
+) extends CustomerAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the customer-attribute store, replacing the Lift

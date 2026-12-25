@@ -64,7 +64,7 @@ case class MappedMeeting(
   private val staffUserId: String,
   private val customerUserId: String,
   private val meetingKey: Long
-) extends Meeting {
+) extends Meeting with code.api.util.StoredRow {
   override def keys: MeetingKeys = MeetingKeys(sessionId, customerToken, staffToken)
   override def present: MeetingPresent = MeetingPresent(staffUserId, customerUserId)
   override def creator: ContactDetails = ContactDetails(creatorName, creatorPhone, creatorEmail)

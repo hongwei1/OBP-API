@@ -69,7 +69,7 @@ case class ResourceUser(
   override val mobilePhoneNumber: Option[String] = None,
   override val mobilePhoneNumberIsValidated: Option[Boolean] = None,
   override val mobilePhoneNumberValidatedDate: Option[Date] = None
-) extends User {
+) extends User with code.api.util.StoredRow {
 
   def userPrimaryKey: UserPrimaryKey = UserPrimaryKey(id)
 

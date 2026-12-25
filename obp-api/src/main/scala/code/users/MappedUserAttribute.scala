@@ -58,7 +58,7 @@ case class UserAttribute(
   value: String,
   isPersonal: Boolean,
   insertDate: Date
-) extends UserAttributeTrait {
+) extends UserAttributeTrait with code.api.util.StoredRow {
   override def attributeType: UserAttributeType.Value = UserAttributeType.withName(typeRaw)
 }
 

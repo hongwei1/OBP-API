@@ -69,7 +69,7 @@ case class MappedBankAccount(
   accountRuleValue1: Long,
   accountRuleScheme2: String,
   accountRuleValue2: Long
-) extends BankAccount {
+) extends BankAccount with code.api.util.StoredRow {
 
   override def accountId: AccountId = AccountId(theAccountId)
   override def bankId: BankId = BankId(bank)

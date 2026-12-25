@@ -21,7 +21,7 @@ case class TransactionAttributeRow(
   attributeType: TransactionAttributeType.Value,
   name: String,
   value: String
-) extends TransactionAttribute
+) extends TransactionAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the transaction-attribute store, replacing the Lift

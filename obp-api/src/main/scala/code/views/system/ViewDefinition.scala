@@ -69,7 +69,7 @@ case class ViewDefinition(
   hideOtherAccountMetadataIfAlias_ : Boolean = false,
   canGrantAccessToViews_ : String = "",
   canRevokeAccessToViews_ : String = ""
-) extends View {
+) extends View with code.api.util.StoredRow {
 
   /**
    * Returns this view with the specification applied, and resets its permission rows as a side

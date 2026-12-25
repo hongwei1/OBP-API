@@ -19,7 +19,7 @@ case class FXRateRow(
   conversionValue: Double,
   inverseConversionValue: Double,
   effectiveDate: Date
-) extends FXRate
+) extends FXRate with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the FX-rate store, replacing the Lift MappedFXRate entity.

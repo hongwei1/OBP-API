@@ -53,7 +53,7 @@ case class MappedKycDocument(
   issueDate: Date,
   issuePlace: String,
   expiryDate: Date
-) extends KycDocument
+) extends KycDocument with code.api.util.StoredRow
 
 object MappedKycDocument {
 

@@ -51,7 +51,7 @@ case class MappedCustomerMessage(
   fromDepartment: String,
   message: String,
   private val transportRaw: String
-) extends CustomerMessage {
+) extends CustomerMessage with code.api.util.StoredRow {
   override def transport: Option[String] =
     if (transportRaw == null || transportRaw.isEmpty) None else Some(transportRaw)
 }

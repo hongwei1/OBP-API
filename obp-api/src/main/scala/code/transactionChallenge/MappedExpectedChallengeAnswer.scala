@@ -70,7 +70,7 @@ case class MappedExpectedChallengeAnswer(
   private val challengeContextHashRaw: String,
   private val challengeContextStructureRaw: String,
   createdAt: Date
-) extends ChallengeTrait {
+) extends ChallengeTrait with code.api.util.StoredRow {
 
   override def consentId: Option[String] = Option(consentIdRaw)
   override def basketId: Option[String] = Option(basketIdRaw)

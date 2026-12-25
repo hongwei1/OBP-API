@@ -19,7 +19,7 @@ case class BankAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends BankAttributeTrait
+) extends BankAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the bank-attribute store, replacing the Lift BankAttribute entity.

@@ -54,7 +54,7 @@ case class MappedProduct(
   description: String,
   private val licenseId: String,
   private val licenseName: String
-) extends Product {
+) extends Product with code.api.util.StoredRow {
   // Every free-text column round-trips null as null, because callers really do pass null: the
   // v3.1.0 createProduct endpoint hands termsAndConditionsUrl the literal null. Lift's MappedString
   // stored that as SQL NULL and read it back as null; the store binds Option so it still does,

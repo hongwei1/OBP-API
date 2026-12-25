@@ -22,7 +22,7 @@ case class ConsentAuthContextRow(
   key: String,
   value: String,
   timeStamp: Date
-) extends ConsentAuthContext
+) extends ConsentAuthContext with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the consent-auth-context store, replacing the Lift
