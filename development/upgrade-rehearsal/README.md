@@ -172,3 +172,10 @@ connector, which is pointed at a server inside `exercise.py`. Both builds get th
 each on its own copy of the seeded database. `compare-connector.txt` lists the messages that differ.
 Ids, dates and other values that change from one request to the next are left out. The differences
 are reported and do not fail the run.
+
+## gRPC services
+
+Set `GRPC=true` to compare the gRPC services of the two builds (PostgreSQL only). Both builds are
+started with the gRPC server on port `GRPC_PORT`. The script lists the services, calls `getBanks`
+with and without a token, and reads one message from each stream. It needs the Python packages
+`grpcio-tools` and `grpcio-reflection`. The differences are in `compare-grpc.txt`.
