@@ -329,11 +329,15 @@ object DynamicUtil extends MdcLoggable{
    */
   def getDynamicCodeDependentMethods(clazz: Class[_], predicate:  String => Boolean = _ => true, force: Boolean = false): List[(String, String, String)] =
   {
-    val className = clazz.getTypeName
+    // A function literal compiles to a hidden class, which has no class file to look up by its name.
+    // Its body is a method of the class that declares it, so the classes of the snippet are read instead.
+    val className =
+      if (clazz.isHidden) clazz.getName.substring(0, clazz.getName.lastIndexOf("$$Lambda"))
+      else clazz.getTypeName
     val listBuffer = new ListBuffer[(String, String, String)]()
     val classPool = getClassPool(clazz.getClassLoader)
     //NOTE: MEMORY_USER this ctClass will be cached in ClassPool, it may load too many classes into heap.
-    val ctClass = classPool.get(className)
+    lazy val ctClass = classPool.get(className)
 
     // A same-class (or same-generated-unit, for the Scala nested-closure case below) call is not
     // itself a dependency to police -- recurse into what the TARGET method calls instead of
@@ -367,7 +371,7 @@ object DynamicUtil extends MdcLoggable{
     def expand(typeName: String, methodName: String, signature: String, visited: Set[(String, String, String)]): List[(String, String, String)] = {
       val key = (typeName, methodName, signature)
       val sameUnit = typeName == className ||
-        (className.startsWith(typeName) && methodName.startsWith(clazz.getPackage.getName + "$")) ||
+        (className.startsWith(typeName) && methodName.startsWith(clazz.getPackageName + "$")) ||
         definedBySnippet(typeName)
       if (!sameUnit) {
         // A constructor call to a class outside the snippet was never policed, and still is not.
@@ -408,7 +412,7 @@ object DynamicUtil extends MdcLoggable{
     }
 
     for {
-      scannedName <- (className :: snippetClassNames.filterNot(_ == className)).distinct
+      scannedName <- (if (clazz.isHidden) snippetClassNames else className :: snippetClassNames.filterNot(_ == className)).distinct
       scannedCtClass = if (scannedName == className) ctClass else classPool.get(scannedName)
       method <- (scannedCtClass.getDeclaredBehaviors.toList ++ Option(scannedCtClass.getClassInitializer).toList).distinct
       // Javassist names a constructor after its class; the bytecode names it <init>, the initialiser <clinit>.
@@ -635,6 +639,7 @@ object DynamicUtil extends MdcLoggable{
       // The wrapper every Scala snippet is compiled into reads the JSON formats; that call is not the author's.
       val templateCalls = Map(
         "code.api.util.CustomJsonFormats$" -> Set("formats"),
+        "code.bankconnectors.InternalConnector$" -> Set("postProcessConnectorMethodResult"),
         "code.api.dynamic.endpoint.helper.DynamicCompileEndpoint$" -> Set("obpReturnTypeToIOResponse"))
       val allowedCompilationMethods = this.allowedCompilationMethods ++ templateCalls.map { case (t, ms) =>
         t -> (this.allowedCompilationMethods.getOrElse(t, Set.empty[String]) ++ ms)
@@ -663,9 +668,17 @@ object DynamicUtil extends MdcLoggable{
       val restricted = legacyProp("dynamic_code_obp_calls_are_restricted", "dynamic_code_compile_validate_enable")
         .map(_.trim.equalsIgnoreCase("true")).openOr(false)
       if(restricted){
+        val dynamicFunction = obj match {
+          case wrapped: code.bankconnectors.DynamicConnector.WrappedDynamicFunction => wrapped.inner
+          case other => other
+        }
+        // The function of a JavaScript or Java message doc is OBP's own, around code that is not Scala.
+        // An empty list of its calls would let everything through.
+        if (dynamicFunction.getClass.isHidden && dynamicFunction.getClass.getClassLoader == classOf[APIUtil.type].getClassLoader)
+          throw JsonResponseException(s"$DynamicResourceDocMethodDependency The calls of JavaScript and Java code cannot be checked", 400, "none")
         // force=true: this check must not also require the unrelated show_used_connector_methods
         // prop -- see getDynamicCodeDependentMethods' doc comment for why.
-        val dependentMethods: List[(String, String, String)] = DynamicUtil.getDynamicCodeDependentMethods(obj.getClass, force = true)
+        val dependentMethods: List[(String, String, String)] = DynamicUtil.getDynamicCodeDependentMethods(dynamicFunction.getClass, force = true)
         validateDependency(dependentMethods)
       } else{ // If false, nothing to do here.
         ;

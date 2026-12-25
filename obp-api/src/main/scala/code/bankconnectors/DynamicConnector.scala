@@ -75,13 +75,19 @@ object DynamicConnector {
   /**
    * wrap DynamicFunction to avoid lost callContext value
    */
-  val wrapperDynamicFunction = (fn: DynamicFunction) => (args: Array[AnyRef], callContext: Option[CallContext]) => {
-    import com.openbankproject.commons.ExecutionContext.Implicits.global
-    fn(args, callContext)
-      .map(box => box match {
-        case Full((v,  null|None)) => Full(v -> callContext)
-        case _ => box
-      })
+  val wrapperDynamicFunction = (fn: DynamicFunction) => new WrappedDynamicFunction(fn)
+
+  /** A class rather than a function literal, so that the allowlist of dynamic code can read `inner`. */
+  class WrappedDynamicFunction(val inner: DynamicFunction)
+    extends ((Array[AnyRef], Option[CallContext]) => Future[Box[(AnyRef, Option[CallContext])]]) {
+    override def apply(args: Array[AnyRef], callContext: Option[CallContext]): Future[Box[(AnyRef, Option[CallContext])]] = {
+      import com.openbankproject.commons.ExecutionContext.Implicits.global
+      inner(args, callContext)
+        .map(box => box match {
+          case Full((v,  null|None)) => Full(v -> callContext)
+          case _ => box
+        })
+    }
   }
   /**
    * dynamic create function
