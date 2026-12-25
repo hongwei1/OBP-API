@@ -61,6 +61,8 @@ case class AccountAccess(
 
 object AccountAccess {
 
+  private val oldestFirst = fr"ORDER BY id ASC"
+
   // view_fk is deliberately absent: it is deprecated in favour of bank_id/account_id/view_id and no
   // code path writes it.
   private val selectColumns =
@@ -78,7 +80,7 @@ object AccountAccess {
     DoobieUtil.runQuery((selectColumns ++ condition).query[Row].to[List]).map(fromRow)
 
   private def one(condition: Fragment): Box[AccountAccess] =
-    query(condition ++ DoobieUtil.firstRowOf(fr"ORDER BY id ASC")).headOption match {
+    query(condition ++ DoobieUtil.firstRowOf(oldestFirst)).headOption match {
       case Some(row) => Full(row)
       case None => Empty
     }
@@ -140,7 +142,7 @@ object AccountAccess {
       (fr"""SELECT id FROM accountaccess
             WHERE bank_id = ${opt(bankId.value)} AND account_id = ${opt(accountId.value)}
             AND view_id = ${opt(viewId.value)} AND user_fk = ${userPrimaryKey.value}""" ++
-        DoobieUtil.firstRowOf(fr"ORDER BY id ASC")).query[Long].to[List]).headOption
+        DoobieUtil.firstRowOf(oldestFirst)).query[Long].to[List]).headOption
 
   def findByBankIdAccountIdViewIdConsumerId(bankId: BankId, accountId: AccountId, viewId: ViewId,
                                             consumerId: String): Box[AccountAccess] =
@@ -164,7 +166,7 @@ object AccountAccess {
     if (viewIds.isEmpty) Nil
     else {
       val in = Fragments.in(fr"view_id", cats.data.NonEmptyList.fromListUnsafe(viewIds.distinct))
-      query(fr"WHERE " ++ in ++ fr"ORDER BY id ASC")
+      query(fr"WHERE " ++ in ++ oldestFirst)
     }
 
   def findAllByBankAccountViewIdLists(bankIds: List[String], accountIds: List[String],
@@ -175,7 +177,7 @@ object AccountAccess {
       val inAccount = Fragments.in(fr"account_id", cats.data.NonEmptyList.fromListUnsafe(accountIds.distinct))
       val inView = Fragments.in(fr"view_id", cats.data.NonEmptyList.fromListUnsafe(viewIds.distinct))
       query(fr"WHERE " ++ inBank ++ fr"AND " ++ inAccount ++ fr"AND " ++ inView ++
-        fr"ORDER BY id ASC")
+        oldestFirst)
     }
 
   def insert(userPrimaryKey: Long, bankId: String, accountId: String, viewId: String,
@@ -233,7 +235,7 @@ object AccountAccess {
               AND view_id = ${opt(viewId.value)}"""
         .query[Long].unique)
 
-  def findAll(): List[AccountAccess] = query(fr"ORDER BY id ASC")
+  def findAll(): List[AccountAccess] = query(oldestFirst)
 
   def deleteAll(): Unit = {
     DoobieUtil.runUpdate(sql"DELETE FROM accountaccess".update.run)
