@@ -533,7 +533,7 @@ if [ "$EXERCISE" = true ] && [ "$booted" = true ]; then
         --first "$LOG_DIR/answers-from-1.json" --second "$LOG_DIR/answers-from-2.json" \
         --new "$LOG_DIR/answers-to-$redis.json" --out "$LOG_DIR/compare-$redis.txt" > /dev/null || same=false
       log "Compared with the $redis Redis:"
-      grep -E '^(CHECKS|ANSWERS|BROKEN|KNOWN|STATUS)' "$LOG_DIR/compare-$redis.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
+      grep -E '^(CHECKS|ANSWERS|BROKEN|KNOWN|STATUS|REPAIRED)' "$LOG_DIR/compare-$redis.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
     done
   else
     booted=false
