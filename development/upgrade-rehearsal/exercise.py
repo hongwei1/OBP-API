@@ -284,6 +284,12 @@ def seed(args):
     # A step that both builds refuse is reported, not fatal; without a login there is nothing to test.
 
 
+# Snippets that use what Scala 3 no longer has, so the rule has to be rewritten (docs/SCALA_3.md).
+# Their failure is reported and does not fail the rehearsal. Every other failure does.
+NEEDS_A_REWRITE = {f"stored ABAC rule: {name}" for name in
+                   ("name-export", "name-then", "existential-forSome", "trait-with-early-init", "anonymous-class-member")}
+
+
 def checks(args):
     base = args.base
     with open(args.state) as f:
@@ -479,8 +485,9 @@ def compare(args):
     not_tested = [n for n, r in before.items() if not r["ok"]]
     lines = [f"CHECKS|{len(before) - len(not_tested)} passed on the older build, {len(broken)} of those fail on the newer one, {len(not_tested)} already fail on the older one"]
     for n in broken:
-        lines.append(f"BROKEN|{n}|{after.get(n, {}).get('detail', 'not run')}")
-        failed = True
+        known = n in NEEDS_A_REWRITE
+        lines.append(f"{'KNOWN' if known else 'BROKEN'}|{n}|{after.get(n, {}).get('detail', 'not run')}")
+        failed = failed or not known
     for n in not_tested:
         lines.append(f"NOTTESTED|{n}|older build: {before[n]['detail'][:300]}|newer build ok: {after.get(n, {}).get('ok')}")
 

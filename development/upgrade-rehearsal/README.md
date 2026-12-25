@@ -54,7 +54,8 @@ All of these must hold:
 - the newer build answers `200` on its root endpoint;
 - its log has no database error;
 - the upgraded database has every unique index and column of `obp_reference` that is in use;
-- every check that passed on the older build passes on the newer one;
+- every check that passed on the older build passes on the newer one, apart from the ABAC rules
+  in `NEEDS_A_REWRITE` of `exercise.py`, which use what Scala 3 no longer has;
 - the GET endpoints give the same status codes.
 
 A difference in the answers does not always mean a fault. Documentation endpoints, counters and
@@ -111,7 +112,7 @@ Settings, all optional:
 | `data.txt` | PostgreSQL, MySQL and Oracle: the tables whose rows changed |
 | `check-schema.txt` | `MISSING` and `ONLYUPGRADED` lines, or a single `OK` line |
 | `schema-errors.txt` | Database errors found in `boot-to-upgrade.log` |
-| `compare-warm.txt`, `compare-cold.txt` | `BROKEN`, `STATUS`, `SHAPE`, `VALUE` and `ORDER` lines |
+| `compare-warm.txt`, `compare-cold.txt` | `BROKEN`, `KNOWN`, `STATUS`, `SHAPE`, `VALUE` and `ORDER` lines |
 | `checks-*.json`, `answers-*.json` | The full check results and GET answers |
 | `boot-*.log` | Output of each boot |
 | `build-from.log`, `build-to.log` | Maven output, when a build ran |
