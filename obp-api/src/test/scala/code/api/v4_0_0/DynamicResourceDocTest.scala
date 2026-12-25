@@ -294,6 +294,33 @@ class DynamicResourceDocTest extends V400ServerSetup {
       callNoBodyResp.code should equal(400)
     }
 
+    // Bodies stored by a Scala 2 build: a Future is mapped without importing an ExecutionContext, and
+    // the example body has fields that Scala 3 reserves.
+    Scenario("A dynamic resource doc can map a Future and use Scala 3 keywords as field names", ApiEndpoint1, VersionOfApi) {
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, ApiRole.canCreateDynamicResourceDoc.toString)
+      val example = json.parse("""{"then":"a","export":"b","enum":1,"given":true}""")
+      val body =
+        """val requestEntity = com.openbankproject.commons.util.JsonAliases.parse(callContext.httpBody.getOrElse("{}")).extract[RequestRootJsonClass]
+          |Future.successful(requestEntity).map { entity => (entity, HttpCode.`200`(callContext.callContext)) }""".stripMargin
+      val doc = SwaggerDefinitionsJSON.jsonDynamicResourceDoc.copy(
+        dynamicResourceDocId = None,
+        bankId = None,
+        roles = "",
+        partialFunctionName = "scala3KeywordTest",
+        requestUrl = "/my_keyword_user/MY_USER_ID",
+        exampleRequestBody = Some(example),
+        successResponseBody = Some(example),
+        methodBody = java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
+      )
+      val createResp = makePostRequest((v4_0_0_Request / "management" / "dynamic-resource-docs").POST <@ (user1), write(doc))
+      createResp.code should equal(201)
+
+      val call = (dynamicEndpoint_Request / "dynamic-resource-doc" / "my_keyword_user" / "user-xyz").POST <@ (user1)
+      val response = makePostRequest(call, json.compactRender(example))
+      response.code should equal(200)
+      response.body should equal(example)
+    }
+
     // Exercises ResourceDoc.authCheckIO's role-gated path (the native mirror of wrappedWithAuthCheck):
     // a runtime-compiled dynamic-resource-doc declaring a role must enforce 401 (no auth) / 403 (no role)
     // / 200 (role granted). The existing scenario above only covers the no-role (anonymous-ish) path.
