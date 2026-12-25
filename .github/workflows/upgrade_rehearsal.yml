@@ -29,6 +29,9 @@ jobs:
         include:
           - name: Postgres from the last Scala 2 build
             vendor: postgres
+          - name: Postgres, the same write requests to both builds
+            vendor: postgres
+            writes: 'true'
           - name: MySQL from the last Scala 2 build
             vendor: mysql
             # The Scala 2 build does not start on MySQL with its migration scripts on: they use
@@ -56,6 +59,7 @@ jobs:
       JDK_FROM: ${{ matrix.jdk_from || '25' }}
       EXERCISE: ${{ matrix.exercise || 'true' }}
       FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
+      WRITES: ${{ matrix.writes || 'false' }}
       FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
       TO_REF: ${{ inputs.to_ref || github.sha }}
     steps:

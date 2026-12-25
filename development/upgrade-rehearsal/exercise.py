@@ -5,6 +5,8 @@
   checks    on either build: runs the stored code, logs in, reads and writes; one line per check
   snapshot  on either build: calls the GET endpoints the build documents and stores the answers
   compare   reports the differences between the checks and snapshots of the two builds
+  writes    sends every documented POST and PUT with its example body and stores the answers
+  compare-writes  reports where the two builds answered the same request differently
 
 Only the Python standard library is used. The state file holds the logins of a throwaway server.
 """
@@ -277,11 +279,45 @@ def seed(args):
             step(f"record {i} of {entity}", call(base, "POST", records, {
                 "name": f"näme “{i}” 中文", "number": 9007199254740993 + i, "price": 0.1 + i, "flag": i % 2 == 0}, admin))
 
+    state["ids"] = seeded_ids(base, state)
     with open(args.state, "w") as f:
         json.dump(state, f)
     if problems:
         print(f"SEEDFAIL|{len(problems)} step(s): {', '.join(problems)}")
     # A step that both builds refuse is reported, not fatal; without a login there is nothing to test.
+
+
+def seeded_ids(base, state):
+    """Ids of objects for the paths of the write requests. A kind that cannot be made is left out."""
+    admin, owner, ids = state["admin_token"], state["owner"], {}
+    status, body = call(base, "GET", "/obp/v6.0.0/resource-docs/v6.0.0/obp", token=admin, timeout=600)
+    docs = body.get("resource_docs", []) if status == 200 else []
+    examples = {d["operation_id"].rsplit("-", 1)[1]: d.get("example_request_body") for d in docs}
+
+    def first(name, field, answer):
+        status, body = answer
+        value = body
+        for key in field:
+            value = value[key] if isinstance(value, list) and value or isinstance(value, dict) and key in value else None
+        if isinstance(value, str):
+            ids[name] = value
+        else:
+            print(f"SEED|id {name}|none: {status} {short(body, 160)}")
+
+    account = f"/obp/v6.0.0/banks/{BANK}/accounts/{owner['account']}"
+    first("TRANSACTION_ID", ("transactions", 0, "id"),
+          call(base, "GET", f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}/transactions", token=owner["token"]))
+    first("OTHER_ACCOUNT_ID", ("other_accounts", 0, "id"), call(base, "GET", f"{account}/owner/other_accounts", token=owner["token"]))
+    first("ATM_ID", ("atms", 0, "id"), call(base, "GET", f"/obp/v6.0.0/banks/{BANK}/atms", token=admin))
+    first("BRANCH_ID", ("branches", 0, "id"), call(base, "GET", f"/obp/v6.0.0/banks/{BANK}/branches", token=admin))
+    first("CUSTOMER_ID", ("customer_id",),
+          call(base, "POST", f"/obp/v6.0.0/banks/{BANK}/customers", examples.get("createCustomer"), admin))
+    first("COUNTERPARTY_ID", ("counterparty_id",),
+          call(base, "POST", f"{account}/owner/counterparties", examples.get("createCounterparty"), owner["token"]))
+    first("PRODUCT_CODE", ("product_code",),
+          call(base, "PUT", f"/obp/v6.0.0/banks/{BANK}/products/rehearsal-product", examples.get("createProduct"), admin))
+    print(f"SEED|ids|{sorted(ids)}")
+    return ids
 
 
 # Snippets that use what Scala 3 no longer has, so the rule has to be rewritten (docs/SCALA_3.md).
@@ -437,6 +473,118 @@ def snapshot(args):
         json.dump(answers, f)
 
 
+# Writes that would spoil the requests sent after them: they lock or limit the caller, reroute the
+# connector, add validations to other endpoints or take access away.
+NOT_WRITTEN = re.compile(r"lock|password|/logout|/my/logins|method_routing|connector-method|authentication-type-validation|"
+                         r"json-schema-validation|rate-limit|call-limit|management/consumers|/cache|migrat|cascade|sandbox/data-import|"
+                         r"log-level|revoke|refresh|deactivate|disable|stream|/signal/|/sse", re.I)
+
+
+def filled(template, known):
+    return "/".join(known.get(part, "rehearsal-none" if re.fullmatch(r"[A-Z][A-Z0-9_]+", part) else part) for part in template.split("/"))
+
+
+def with_known_ids(value, known):
+    """Points the bank and account ids of an example body at ones that exist."""
+    if isinstance(value, dict):
+        return {k: known[k.upper()] if k in ("bank_id", "account_id") and isinstance(v, str) else with_known_ids(v, known)
+                for k, v in value.items()}
+    if isinstance(value, list):
+        return [with_known_ids(v, known) for v in value]
+    return value
+
+
+def write_requests(base, admin, known):
+    """One request per documented POST or PUT operation, with its example body and with an empty one."""
+    operations = {}
+    for version in DOC_VERSIONS:
+        status, body = call(base, "GET", f"/obp/v6.0.0/resource-docs/{version}/obp", token=admin, timeout=600)
+        if status != 200:
+            continue
+        for doc in body.get("resource_docs", []):
+            url, verb = doc["specified_url"], doc["request_verb"]
+            if verb not in ("POST", "PUT") or NOT_WRITTEN.search(url):
+                continue
+            # Changing a view can take the caller's own access away.
+            if verb == "PUT" and "views/" in url:
+                continue
+            operations.setdefault(doc["operation_id"], (verb, url, doc.get("example_request_body")))
+    requests = []
+    for operation, (verb, url, example) in sorted(operations.items()):
+        for variant, payload in (("example", with_known_ids(example, known)), ("empty", {})):
+            requests.append({"key": f"{verb} {operation} {url} [{variant}]", "verb": verb, "path": filled(url, known), "body": payload})
+    return requests
+
+
+def shape_of(value, path=""):
+    if isinstance(value, dict):
+        return {p for k, v in value.items() for p in shape_of(v, f"{path}.{k}")} or {f"{path}:object"}
+    if isinstance(value, list):
+        return {p for v in value for p in shape_of(v, f"{path}[]")} or {f"{path}:array"}
+    return {f"{path}:{type(value).__name__}"}
+
+
+def writes(args):
+    base = args.base
+    with open(args.state) as f:
+        state = json.load(f)
+    admin, owner = state["admin_token"], state["owner"]
+    known = {"BANK_ID": BANK, "ACCOUNT_ID": owner["account"], "VIEW_ID": "owner", "USER_ID": state["admin_user_id"],
+             "USERNAME": ADMIN, "PROVIDER": "http%3A%2F%2F127.0.0.1%3A8080", "EMAIL": "robert.x.0.gh@example.com",
+             "API_VERSION": "v6.0.0", "SCHEME": "OBP", "GRANT_VIEW_ID": "owner", **state.get("ids", {})}
+    # The older build writes the list, so that both builds get exactly the same requests.
+    try:
+        with open(args.requests) as f:
+            requests = json.load(f)
+    except FileNotFoundError:
+        requests = write_requests(base, admin, known)
+        with open(args.requests, "w") as f:
+            json.dump(requests, f)
+    answers, lost = {}, False
+    for i, r in enumerate(requests):
+        status, body = call(base, r["verb"], r["path"], r["body"], token=admin, timeout=90)
+        message = body.get("message", body.get("error")) if isinstance(body, dict) else (body if status >= 400 or status == 0 else None)
+        code = re.search(r"OBP-\d{5}", str(message))
+        answers[r["key"]] = {"status": status, "code": code.group(0) if code else None, "message": short(message, 500) if status >= 400 or status == 0 else None,
+                             "shape": sorted(shape_of(body)) if 200 <= status < 300 else None}
+        if i % 100 == 99 and not lost and call(base, "GET", "/obp/v6.0.0/users/current", token=admin)[0] != 200:
+            lost = True
+            print(f"WRITES|{args.label}|the admin can no longer call the API after request {i + 1}: {r['key']}")
+    statuses = {}
+    for a in answers.values():
+        statuses[a["status"]] = statuses.get(a["status"], 0) + 1
+    print(f"WRITES|{args.label}|{len(answers)} requests, by status {dict(sorted(statuses.items()))}")
+    with open(args.out, "w") as f:
+        json.dump(answers, f, indent=1)
+
+
+def compare_writes(args):
+    """Ids and dates differ between two runs, so of a successful answer only the fields and their types are compared."""
+    with open(args.first) as f:
+        old = json.load(f)
+    with open(args.new) as f:
+        new = json.load(f)
+    found = {"SERVERERROR": [], "STATUS": [], "CODE": [], "SHAPE": [], "MESSAGE": []}
+    for key in sorted(old):
+        a, b = old[key], new.get(key, {"status": 0, "code": None, "message": "not sent", "shape": None})
+        line = f"{key}|{a['status']} -> {b['status']}|{short(a['message'], 200)}|{short(b['message'], 300)}"
+        if a["status"] != b["status"]:
+            worse = (b["status"] >= 500 or b["status"] == 0) and 0 < a["status"] < 500
+            found["SERVERERROR" if worse else "STATUS"].append(line)
+        elif a["code"] != b["code"]:
+            found["CODE"].append(line)
+        elif a["shape"] != b["shape"]:
+            gone, added = set(a["shape"] or []) - set(b["shape"] or []), set(b["shape"] or []) - set(a["shape"] or [])
+            found["SHAPE"].append(f"{key}|only older {sorted(gone)[:8]}|only newer {sorted(added)[:8]}")
+        elif a["message"] != b["message"]:
+            found["MESSAGE"].append(line)
+    summary = f"WRITECOMPARE|{len(old)} requests: " + ", ".join(f"{len(v)} {k}" for k, v in found.items())
+    lines = [summary] + [f"{kind}|{line}" for kind, entries in found.items() for line in entries]
+    with open(args.out, "w") as f:
+        f.write("\n".join(line.replace("\n", "\\n") for line in lines) + "\n")
+    print(summary)
+
+
 KEYS = ["operation_id", "view_id", "abac_rule_id", "entitlement_id", "user_id", "id", "bank_id", "role", "name", "process", "title"]
 
 
@@ -537,6 +685,8 @@ for name, function, options in [
     ("checks", checks, ["base", "state", "label", "out"]),
     ("snapshot", snapshot, ["base", "state", "label", "out"]),
     ("compare", compare, ["checks-from", "checks-to", "first", "second", "new", "out"]),
+    ("writes", writes, ["base", "state", "label", "requests", "out"]),
+    ("compare-writes", compare_writes, ["first", "new", "out"]),
 ]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)
