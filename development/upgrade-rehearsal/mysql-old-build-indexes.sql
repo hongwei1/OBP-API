@@ -5,3 +5,4 @@ CREATE UNIQUE INDEX bankaccountrouting_address ON bankaccountrouting (bankid, ac
 CREATE UNIQUE INDEX doubleentry_credit ON doubleentrybooktransaction (credittransactionbankid, credittransactionaccountid, credittransactionid);
 CREATE UNIQUE INDEX doubleentry_debit ON doubleentrybooktransaction (debittransactionbankid, debittransactionaccountid, debittransactionid);
 CREATE UNIQUE INDEX mapperaccountholders_holder ON mapperaccountholders (user_c, accountbankpermalink, accountpermalink);
+CREATE UNIQUE INDEX dynamicdataorganisationaccess_grant ON dynamicdataorganisationaccess (bankid, entityname, dynamicdataid, organisationid);
