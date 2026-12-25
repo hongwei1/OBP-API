@@ -253,6 +253,13 @@ elif [ "$DB_VENDOR" = mysql ]; then
   done
   docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
     -e "CREATE DATABASE $UPGRADE_DB; CREATE DATABASE $REFERENCE_DB;" >/dev/null 2>&1 || fail "could not create the MySQL databases"
+  # Each database has a login that sees nothing else, as in a deployment. The last Scala 2 build does
+  # not start otherwise: it takes the tables of the other database for its own.
+  for db in "$UPGRADE_DB" "$REFERENCE_DB"; do
+    docker exec "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" \
+      -e "CREATE USER '$db'@'%' IDENTIFIED BY '$SA_PASSWORD'; GRANT ALL PRIVILEGES ON $db.* TO '$db'@'%';" >/dev/null 2>&1 \
+      || fail "could not create the MySQL logins"
+  done
 elif [ "$DB_VENDOR" = oracle ]; then
   docker run -d --name "$ORACLE_CONTAINER" -e "ORACLE_PASSWORD=$SA_PASSWORD" -p "$ORACLE_PORT:1521" "$ORACLE_IMAGE" >/dev/null
   for i in $(seq 1 90); do
@@ -293,7 +300,7 @@ db_props() {
     echo "db.url=jdbc:postgresql://localhost:$POSTGRES_PORT/$1?user=postgres&password=$SA_PASSWORD"
   elif [ "$DB_VENDOR" = mysql ]; then
     echo "db.driver=com.mysql.cj.jdbc.Driver"
-    echo "db.url=jdbc:mysql://localhost:$MYSQL_PORT/$1?user=root&password=$SA_PASSWORD&allowPublicKeyRetrieval=true&useSSL=false"
+    echo "db.url=jdbc:mysql://localhost:$MYSQL_PORT/$1?user=$1&password=$SA_PASSWORD&allowPublicKeyRetrieval=true&useSSL=false"
   elif [ "$DB_VENDOR" = oracle ]; then
     echo "db.driver=oracle.jdbc.OracleDriver"
     echo "db.url=jdbc:oracle:thin:@//localhost:$ORACLE_PORT/FREEPDB1"
