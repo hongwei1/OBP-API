@@ -444,7 +444,19 @@ docker rm -f "$REDIS_CONTAINER-reference" >/dev/null
 # 2. The older build creates its schema, and is used.
 log "Booting FROM on the empty $UPGRADE_DB database"
 boot_from "$UPGRADE_DB"
-wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+started=true
+wait_for_root FROM "$LOG_DIR/boot-from.log" || started=false
+if [ "$started" = false ] && [ "$DB_VENDOR" = mysql ] && grep -q "Identifier name .* is too long" "$LOG_DIR/boot-from.log"; then
+  stop_app
+  log "Making the indexes with names too long for MySQL by hand, then starting FROM again"
+  docker exec -i "$MYSQL_CONTAINER" mysql -h 127.0.0.1 -uroot "-p$SA_PASSWORD" "$UPGRADE_DB" \
+    < "$HERE/mysql-old-build-indexes.sql" > "$LOG_DIR/mysql-indexes.log" 2>&1 \
+    || fail "could not make the indexes, see mysql-indexes.log"
+  boot_from "$UPGRADE_DB" boot-from-again.log
+  wait_for_root FROM "$LOG_DIR/boot-from-again.log" || fail "the FROM build did not start, see boot-from-again.log"
+elif [ "$started" = false ]; then
+  fail "the FROM build did not start, see boot-from.log"
+fi
 if [ "$EXERCISE" = true ]; then
   log "Storing data and dynamic code on FROM"
   exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \

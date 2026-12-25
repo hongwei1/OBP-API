@@ -33,8 +33,10 @@ jobs:
             vendor: mysql
           - name: Oracle from the last Scala 2 build
             vendor: oracle
-            # The Scala 2 build does not start on Oracle with its migration scripts on (ORA-03050).
+            # The Scala 2 build does not start on Oracle with its migration scripts on (ORA-03050),
+            # and there nobody can be given a system Role, so no data can be stored through its API.
             from_migrations: 'false'
+            exercise: 'false'
           - name: SQL Server 2022 from the last Scala 2 build
             vendor: sqlserver
             image: mcr.microsoft.com/mssql/server:2022-latest
