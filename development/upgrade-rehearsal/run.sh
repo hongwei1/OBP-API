@@ -710,7 +710,7 @@ if [ "$EXERCISE" = true ]; then
       || fail "could not read the rows of $UPGRADE_DB"
     python3 -c 'import json, sys
 tables = json.load(open(sys.argv[1]))
-empty = sorted(name for name, table in tables.items() if not table["rows"])
+empty = sorted(name for name, rows in tables.items() if not rows)
 names = " ".join(empty)
 print(f"POPULATED|{len(tables) - len(empty)} of {len(tables)} tables hold rows; empty: {names}")' \
       "$LOG_DIR/rows-populated.json" | tee -a "$LOG_DIR/rehearsal.log"
