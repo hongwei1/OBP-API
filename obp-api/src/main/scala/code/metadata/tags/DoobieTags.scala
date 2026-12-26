@@ -10,7 +10,7 @@ import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
-import net.liftweb.common.{Box, Empty}
+import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
 object DoobieTags extends Tags {
@@ -89,12 +89,15 @@ object DoobieTags extends Tags {
     }
   }
 
+  /** Deleting a tag that is not there answers Empty rather than false. */
+  private def deletedOrEmpty(deleted: Boolean): Box[Boolean] = if (deleted) Full(true) else Empty
+
   override def deleteTag(bankId: BankId, accountId: AccountId, transactionId: TransactionId)(tagId: String): Box[Boolean] =
     tryo {
       DoobieUtil.runUpdate(
         sql"DELETE FROM mappedtag WHERE tagid = $tagId".update.run
       ) > 0
-    }
+    }.flatMap(deletedOrEmpty)
 
   override def deleteTagOnAccount(bankId: BankId, accountId: AccountId)(tagId: String): Box[Boolean] =
     tryo {
@@ -102,7 +105,7 @@ object DoobieTags extends Tags {
         sql"""DELETE FROM mappedtag WHERE tagid = $tagId
               AND bank = ${bankId.value} AND account = ${accountId.value}""".update.run
       ) > 0
-    }
+    }.flatMap(deletedOrEmpty)
 
   override def bulkDeleteTags(bankId: BankId, accountId: AccountId): Boolean =
     tryo {

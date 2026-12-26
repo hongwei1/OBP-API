@@ -30,6 +30,7 @@ package code.meetings
 import java.util.Date
 
 import code.api.util.{APIUtil, DoobieUtil, ErrorMessages}
+import code.model.dataAccess.ResourceUser
 import com.openbankproject.commons.model.{BankId, ContactDetails, Invitee, Meeting, MeetingKeys, MeetingPresent, User}
 import doobie._
 import doobie.implicits._
@@ -120,7 +121,7 @@ object MappedMeeting {
              updatedat)
             VALUES ($meetingId, $bankId, $customerUserKey, $providerId, $purposeId,
              ${new java.sql.Timestamp(when.getTime)}, $sessionId, $customerToken, $staffToken,
-             ${creator.name}, ${creator.phone}, ${creator.email}, $now, $now)"""
+             ${creator.name}, ${creator.phone}, ${ResourceUser.normalizeEmail(creator.email)}, $now, $now)"""
         .update.run)
     DoobieUtil.runQuery(
       sql"SELECT id FROM mappedmeeting WHERE mmeetingid = $meetingId".query[Long].unique)
@@ -152,7 +153,7 @@ object MappedMeetingInvitee {
     DoobieUtil.runUpdate(
       sql"""INSERT INTO mappedmeetinginvitee (mmappedmeeting, mname, mphone, memail, mstatus)
             VALUES ($meetingKey, ${invitee.contactDetails.name}, ${invitee.contactDetails.phone},
-             ${invitee.contactDetails.email}, ${invitee.status})"""
+             ${ResourceUser.normalizeEmail(invitee.contactDetails.email)}, ${invitee.status})"""
         .update.run)
     ()
   }

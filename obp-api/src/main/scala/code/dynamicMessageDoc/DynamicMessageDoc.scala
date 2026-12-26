@@ -237,7 +237,8 @@ object DynamicMessageDoc {
 
   def getJsonDynamicMessageDoc(dynamicMessageDoc: DynamicMessageDoc): JsonDynamicMessageDoc =
     JsonDynamicMessageDoc(
-      bankId = dynamicMessageDoc.bankId,
+      // Some(null) for a system level doc, so the response says "bank_id": null.
+      bankId = Some(dynamicMessageDoc.bankId.orNull),
       dynamicMessageDocId = Some(dynamicMessageDoc.dynamicMessageDocId),
       process = dynamicMessageDoc.process,
       messageFormat = dynamicMessageDoc.messageFormat,
