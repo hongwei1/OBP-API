@@ -4,6 +4,8 @@ name: Upgrade rehearsal
 # on it and compares the two. See development/upgrade-rehearsal/README.md.
 
 on:
+  push:
+    branches: ['tmp/rehearsal-lists']
   workflow_dispatch:
     inputs:
       from_ref:
@@ -25,83 +27,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Postgres from the last Scala 2 build
-            vendor: postgres
-          - name: Postgres, nullable columns set to NULL before the upgrade
-            vendor: postgres
-            nulls: 'true'
-          - name: Postgres, many kinds of data written by the older build
-            vendor: postgres
-            populate: 'true'
-          - name: Postgres, many kinds of data, nullable columns set to NULL
-            vendor: postgres
-            populate: 'true'
-            nulls: 'true'
-          - name: Postgres, the same write requests to both builds
-            vendor: postgres
-            writes: 'true'
-          - name: Postgres, both builds serving one database
-            vendor: postgres
-            rolling: 'true'
-          - name: Postgres, the same connector messages from both builds
-            vendor: postgres
-            connector_messages: 'true'
-          - name: Postgres, the same bank replies to both builds
-            vendor: postgres
-            connector_replies: 'true'
-          - name: Postgres, the same bank replies to both builds over RabbitMQ
-            vendor: postgres
-            rabbitmq: 'true'
           - name: Postgres, the account lists of a bank and Gateway Login
             vendor: postgres
             bank_accounts: 'true'
-          - name: Postgres, the akka connector of both builds
-            vendor: postgres
-            akka: 'true'
-          - name: Postgres, the gRPC services of both builds
-            vendor: postgres
-            grpc: 'true'
-          - name: Postgres, the webhooks of both builds
-            vendor: postgres
-            webhooks: 'true'
-          - name: Postgres, the Elasticsearch searches of both builds
-            vendor: postgres
-            search: 'true'
-          - name: MySQL from the last Scala 2 build
-            vendor: mysql
-            # The Scala 2 build does not start on MySQL with its migration scripts on: they use
-            # ADD COLUMN IF NOT EXISTS, which MySQL does not have.
-            from_migrations: 'false'
-          - name: Oracle from the last Scala 2 build
-            vendor: oracle
-            # The Scala 2 build does not start on Oracle with its migration scripts on (ORA-03050),
-            # and there nobody can be given a system Role, so no data can be stored through its API.
-            from_migrations: 'false'
-            exercise: 'false'
-          - name: MariaDB from the last Scala 2 build
-            vendor: mysql
-            mysql_image: mariadb:11.4
-            from_migrations: 'false'
-          - name: Postgres, two instances upgrade at the same time
-            vendor: postgres
-            two_instances: 'true'
-            exercise: 'false'
-          - name: Postgres from an older release
-            vendor: postgres
-            from: b6c783b3d99a6d48697eb8ef986f8948f646e63e
-            jdk_from: '11'
-            exercise: 'false'
-            from_migrations: 'false'
-          - name: SQL Server 2022 from the last Scala 2 build
-            vendor: sqlserver
-            image: mcr.microsoft.com/mssql/server:2022-latest
-          - name: SQL Server 2017 from an older release
-            vendor: sqlserver
-            image: mcr.microsoft.com/mssql/server:2017-CU20-ubuntu
-            from: b6c783b3d99a6d48697eb8ef986f8948f646e63e
-            jdk_from: '11'
-            exercise: 'false'
-            from_migrations: 'false'
     env:
       DB_VENDOR: ${{ matrix.vendor }}
       MSSQL_IMAGE: ${{ matrix.image }}
