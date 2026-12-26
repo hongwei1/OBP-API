@@ -26,7 +26,7 @@ def call(base, method, path, body=None, token=None, headers=None, timeout=60):
     if not path.startswith("/") or ".." in path.split("?")[0].split("/"):
         raise ValueError(f"not an API path: {path}")
     data = None if body is None else (body if isinstance(body, str) else json.dumps(body)).encode()
-    request = urllib.request.Request(base + path, data=data, method=method)
+    request = urllib.request.Request(base + path, data=data, method=method)  # NOSONAR a local server, path checked above
     request.add_header("Content-Type", "application/json")
     if token:
         request.add_header("DirectLogin", f"token={token}")
