@@ -597,7 +597,8 @@ if [ "$WRITES" = true ]; then
   for read in reads own; do
     python3 "$HERE/exercise.py" compare --checks-from "$LOG_DIR/no-checks.json" --checks-to "$LOG_DIR/no-checks.json" \
       --first "$LOG_DIR/answers-from-1.json" --second "$LOG_DIR/answers-from-2.json" \
-      --new "$LOG_DIR/answers-to-$read.json" --out "$LOG_DIR/compare-$read.txt" > /dev/null || true
+      --new "$LOG_DIR/answers-to-$read.json" --redis cold --out "$LOG_DIR/compare-$read.txt" > /dev/null || true
+    [ -f "$LOG_DIR/compare-$read.txt" ] || fail "what was written could not be compared, $read"
     log "Reading back what was written, $read (reads: rows of FROM; own: rows of TO):"
     grep -E '^(ANSWERS|BROKEN|STATUS|REPAIRED)' "$LOG_DIR/compare-$read.txt" | cut -c1-600 | head -60 | tee -a "$LOG_DIR/rehearsal.log" || true
   done
