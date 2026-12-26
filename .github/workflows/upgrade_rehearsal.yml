@@ -52,6 +52,9 @@ jobs:
           - name: Postgres, the same bank replies to both builds over RabbitMQ
             vendor: postgres
             rabbitmq: 'true'
+          - name: Postgres, the account lists of a bank and Gateway Login
+            vendor: postgres
+            bank_accounts: 'true'
           - name: Postgres, the akka connector of both builds
             vendor: postgres
             akka: 'true'
@@ -110,6 +113,7 @@ jobs:
       CONNECTOR_MESSAGES: ${{ matrix.connector_messages }}
       CONNECTOR_REPLIES: ${{ matrix.connector_replies }}
       RABBITMQ: ${{ matrix.rabbitmq }}
+      BANK_ACCOUNTS: ${{ matrix.bank_accounts }}
       ROLLING: ${{ matrix.rolling }}
       GRPC: ${{ matrix.grpc }}
       WEBHOOKS: ${{ matrix.webhooks }}

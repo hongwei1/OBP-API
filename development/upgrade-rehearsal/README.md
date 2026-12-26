@@ -196,6 +196,19 @@ to the two builds in turn must also use up one rate limit count. The
 differences are listed in `rolling-from-first.txt` and `rolling-to-first.txt`. They are reported and
 do not fail the run.
 
+## Account lists from the bank, and Gateway Login
+
+`BANK_ACCOUNTS=true` (PostgreSQL only) routes `getBankAccountsForUser` to a bank that the harness runs.
+The bank gives one list of accounts after another: a view added, a view removed, an account removed,
+a view or an account that does not exist, the same account twice, no accounts. After each list the
+user is refreshed, and the accounts and views the user then has are recorded. One user also signs in
+through Gateway Login. `compare-lists.txt` holds the differences between the answers of the two
+builds, and `compare-rows.txt` the differences between the rows they left behind.
+
+A first sign in through Gateway Login fails in both builds, because the code reads a `cbsToken` from
+the account list and an account has no such field. The user and the access rights are stored before
+it fails.
+
 ## RabbitMQ
 
 Set `RABBITMQ=true` to run the bank replies over the RabbitMQ connector (PostgreSQL only). The script

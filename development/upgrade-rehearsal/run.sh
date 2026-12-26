@@ -43,6 +43,9 @@
 #
 # With AKKA=true (PostgreSQL only) both builds are asked through the akka connector.
 #
+# With BANK_ACCOUNTS=true (PostgreSQL only) a bank of our own gives both builds changing lists of a
+# user's accounts, and one user signs in through Gateway Login.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -73,6 +76,7 @@ RABBITMQ_PORT="${RABBITMQ_PORT:-15673}"
 [ "$RABBITMQ" != true ] || CONNECTOR_REPLIES=true
 NULLS="${NULLS:-false}"
 AKKA="${AKKA:-false}"
+BANK_ACCOUNTS="${BANK_ACCOUNTS:-false}"
 GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
 WEBHOOKS="${WEBHOOKS:-false}"
@@ -404,6 +408,9 @@ EOF
     printf '%s\n' grpc.server.enabled=true "grpc.server.port=$GRPC_PORT" grpc.log_cache_stream.enabled=true \
       grpc.metrics_stream.enabled=true write_metrics=true redis_logging_enabled=true >> "$1/production.default.props"
   fi
+  if [ "$BANK_ACCOUNTS" = true ]; then
+    printf '%s\n' allow_gateway_login=true "gateway.host=127.0.0.1,0:0:0:0:0:0:0:1,::1" >> "$1/production.default.props"
+  fi
   if [ "$WEBHOOKS" = true ]; then
     printf '%s\n' webhook.allow_http=true webhook.allow_private_addresses=true >> "$1/production.default.props"
   fi
@@ -703,7 +710,9 @@ fi
 
 connector_side() {
   # $1 from or to
-  if [ "$AKKA" = true ]; then
+  if [ "$BANK_ACCOUNTS" = true ]; then
+    exercise account-lists --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/lists-$1.json" || fail "the account lists did not run on $1"
+  elif [ "$AKKA" = true ]; then
     exercise akka --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/akka-$1.json" || fail "the akka requests did not run on $1"
   elif [ "$CONNECTOR_REPLIES" = true ]; then
     local -a broker=()
@@ -716,7 +725,7 @@ connector_side() {
   fi
 }
 
-if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AKKA" = true ]; then
+if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AKKA" = true ] || [ "$BANK_ACCOUNTS" = true ]; then
   [ "$DB_VENDOR" = postgres ] || fail "the connector comparisons need PostgreSQL, which can copy a database"
   if [ "$RABBITMQ" = true ]; then
     log "Starting RabbitMQ"
@@ -749,7 +758,21 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
   wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
   connector_side to
   stop_app
-  if [ "$AKKA" = true ]; then
+  if [ "$BANK_ACCOUNTS" = true ]; then
+    exercise compare-calls --kind BANKACCOUNTS --first "$LOG_DIR/lists-from.json" --new "$LOG_DIR/lists-to.json" \
+      --out "$LOG_DIR/compare-lists.txt" || fail "the comparison did not run"
+    grep -hE '^BANKACCOUNTS\|' "$LOG_DIR/exercise.log" | cut -c1-400 >> "$LOG_DIR/rehearsal.log" || true
+    grep -E '^BANKACCOUNTS' "$LOG_DIR/compare-lists.txt" | cut -c1-700 | head -80 >> "$LOG_DIR/rehearsal.log" || true
+    log "Comparing the rows that both builds left behind"
+    for side in from:obp_messages "to:$UPGRADE_DB"; do
+      python3 "$HERE/dbtool.py" rows --container "$POSTGRES_CONTAINER" --db "${side#*:}" --out "$LOG_DIR/rows-${side%%:*}.json" \
+        || fail "could not read the rows of ${side#*:}"
+    done
+    python3 "$HERE/dbtool.py" compare-rows --first "$LOG_DIR/rows-from.json" --new "$LOG_DIR/rows-to.json" \
+      --out "$LOG_DIR/compare-rows.txt" || fail "the rows could not be compared"
+    head -150 "$LOG_DIR/compare-rows.txt" | cut -c1-600 >> "$LOG_DIR/rehearsal.log"
+    log "PASS: what both builds answered is in compare-lists.txt, the rows in compare-rows.txt"
+  elif [ "$AKKA" = true ]; then
     exercise compare-calls --kind AKKA --first "$LOG_DIR/akka-from.json" --new "$LOG_DIR/akka-to.json" \
       --out "$LOG_DIR/compare-akka.txt" || fail "the comparison did not run"
     grep -hE '^AKKA\|' "$LOG_DIR/exercise.log" | cut -c1-500 | head -80 >> "$LOG_DIR/rehearsal.log" || true
