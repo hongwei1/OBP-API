@@ -1354,7 +1354,7 @@ def searches(args):
 
     def volatile_dropped(value):
         if isinstance(value, dict):
-            return {k: volatile_dropped(v) for k, v in value.items() if k not in ("took", "_scroll_id")}
+            return {k: volatile_dropped(v) for k, v in value.items() if k not in ("took", "_scroll_id", "index_uuid")}
         return [volatile_dropped(v) for v in value] if isinstance(value, list) else value
 
     found = {}

@@ -632,6 +632,10 @@ if [ "$SEARCH" = true ]; then
   wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
   exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
     --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  # Start FROM again, so that both builds set up their Elasticsearch clients while the proxy listens.
+  stop_app
+  boot_from "$UPGRADE_DB" boot-from-searches.log
+  wait_for_root FROM "$LOG_DIR/boot-from-searches.log" || fail "the FROM build did not start again, see boot-from-searches.log"
   searches_of from || fail "the searches did not run on FROM"
   stop_app
   docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
