@@ -39,6 +39,8 @@ database and Redis in Docker.
 
 With `TWO_INSTANCES=true` a second instance of the newer build starts on the database at the same time
 as the first, as it does when a deployment runs more than one. Both must start without a schema error.
+On PostgreSQL the creation of Liquibase's own two tables waits ten seconds, so that both instances
+always try to create them. One instance then finds them already there and has to try again.
 
 MariaDB runs as `DB_VENDOR=mysql` with a MariaDB image in `MYSQL_IMAGE`.
 
