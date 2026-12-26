@@ -205,10 +205,11 @@ user is refreshed, and the accounts and views the user then has are recorded. On
 through Gateway Login. `compare-lists.txt` holds the differences between the answers of the two
 builds, and `compare-rows.txt` the differences between the rows they left behind.
 
-A first sign in through Gateway Login fails in both builds. With the REST connector it fails before
-the bank is asked, because the connector reads the id of a user who does not exist yet. With the
-mapped connector the user is stored and the request then fails. Later sign ins of that user work, and
-those are what the two builds are compared on.
+A first sign in through Gateway Login fails in both builds. A new user cannot be created, because
+both the REST and the mapped connector need the user to exist before they can list accounts. For a
+user who exists, the accounts are read and the request then fails. No request can create such a user,
+so the run stores one in the older database. The builds are compared on the later sign ins of that
+user, which work.
 
 ## RabbitMQ
 
