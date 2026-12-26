@@ -1325,6 +1325,19 @@ def each_value(value, change):
     return change(value)
 
 
+def each_null(value, path=""):
+    """A copy of the body per value in it, with that one value null. One element stands for a list."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            for name, changed in each_null(v, f"{path}.{k}" if path else k):
+                yield name, {**value, k: changed}
+    elif isinstance(value, list):
+        for name, changed in each_null(value[0], f"{path}[]") if value else []:
+            yield name, [changed] + value[1:]
+    else:
+        yield path, None
+
+
 # Bodies with values of the wrong type: how a body is read into objects is what a compiler change
 # is most likely to alter.
 MISTYPED = [
@@ -1336,8 +1349,8 @@ MISTYPED = [
 
 
 def write_requests(base, admin):
-    """Requests per documented POST or PUT operation: with its example body, with an empty one and with
-    mistyped copies of the example."""
+    """Requests per documented POST or PUT operation: with its example body, with an empty one, with
+    mistyped copies of the example and with one value at a time null."""
     operations, deletions = {}, {}
     for version in DOC_VERSIONS:
         status, body = call(base, "GET", f"/obp/v6.0.0/resource-docs/{version}/obp", token=admin, timeout=600)
@@ -1363,6 +1376,11 @@ def write_requests(base, admin):
             # Compared as text, because 1 and True and 1.0 are equal in Python.
             if isinstance(example, (dict, list)) and json.dumps(changed) != json.dumps(example):
                 variants.append((name, changed))
+        # With everything null, the first value to fail hides the rest.
+        if isinstance(example, (dict, list)):
+            seen = {json.dumps(payload) for _, payload in variants}
+            variants += [(f"null {name}", changed) for name, changed in each_null(example)
+                         if json.dumps(changed) not in seen]
         for variant, payload in variants:
             requests.append({"key": f"{verb} {operation} {url} [{variant}]", "verb": verb, "template": url, "body": payload})
     # Last, and what lies below first.
