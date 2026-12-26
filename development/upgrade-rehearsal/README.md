@@ -23,7 +23,8 @@ database and Redis in Docker.
    the sandbox data, grants every Role, and stores dynamic code, such as ABAC rules, Dynamic
    Entities and dynamic resource docs. It runs a set of checks against what it stored.
 3. While the older build runs, it adds rows that the newer build cannot take as they are (see
-   below). It then saves the answers of the documented GET endpoints, twice. Answers that differ
+   below). It then saves the answers of the documented GET endpoints, twice. It also asks the main
+   listings with paging, sorting and filter parameters, valid and refused ones. Answers that differ
    between the two runs change by themselves, so the comparison ignores them.
 4. It boots the newer build on `obp_upgrade`. It compares the schema with `obp_reference`, and on
    PostgreSQL, MySQL and Oracle it compares the rows of every table before and after. It saves the GET answers again,
