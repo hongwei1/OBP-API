@@ -65,6 +65,8 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 
+Under that allowlist, a pattern on a case class (`case BankRoutingJson(scheme, _)`) needs every field of the class listed, because Scala 3 also reads the fields matched by `_`.
+
 Stored code also cannot use what was removed from OBP-API itself:
 
 - Lift Mapper entities and queries (`By`, `find`, `save`), which are gone with Lift Mapper.

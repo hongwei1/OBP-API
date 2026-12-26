@@ -640,19 +640,21 @@ object DynamicUtil extends MdcLoggable{
       val allowedCompilationMethods = this.allowedCompilationMethods ++ templateCalls.map { case (t, ms) =>
         t -> (this.allowedCompilationMethods.getOrElse(t, Set.empty[String]) ++ ms)
       }
-      val notAllowedDependentMethods = dependentMethods collect {
-        case (typeName, method, _)
-          if isRestrictedType(typeName) &&
-            !allowedCompilationMethods.get(typeName).exists(set => set.contains(method) || set.contains("*")) &&
-            !allowedCompilationMethods.exists { it =>
-              val (tpName, allowedMethods) = it
-              tpName.endsWith("*") &&
-                typeName.startsWith(StringUtils.substringBeforeLast(tpName, "*")) &&
-                (allowedMethods.contains(method) || allowedMethods.contains("*"))
-            }
-        =>
-          s"$typeName.$method"
-      }
+      def isAllowed(typeName: String, method: String) =
+        allowedCompilationMethods.get(typeName).exists(set => set.contains(method) || set.contains("*")) ||
+          allowedCompilationMethods.exists { case (tpName, allowedMethods) =>
+            tpName.endsWith("*") &&
+              typeName.startsWith(StringUtils.substringBeforeLast(tpName, "*")) &&
+              (allowedMethods.contains(method) || allowedMethods.contains("*"))
+          }
+      val pool = getClassPool(classOf[APIUtil.type].getClassLoader)
+      val notAllowedDependentMethods = dependentMethods.collect {
+        case (typeName, method, signature) if isRestrictedType(typeName) =>
+          CompilerMadeCalls.read(typeName, method, signature, pool)
+      }.flatten.collect {
+        case CompilerMadeCalls.Checked((typeName, method), acceptedAs)
+          if !acceptedAs.exists { case (t, m) => isAllowed(t, m) } => s"$typeName.$method"
+      }.distinct
       // change to JsonResponseException
       if(notAllowedDependentMethods.nonEmpty) {
         val illegalDependency = notAllowedDependentMethods.mkString("[", ", ", "]")

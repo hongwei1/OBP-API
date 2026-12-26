@@ -63,6 +63,48 @@ class DynamicCodeAllowlistFunctionsTest extends ServerSetup {
       refused should not include "AkkaHttpClient"
     }
 
+    // Calls the Scala 3 compiler makes where the Scala 2 compiler made none, or another one.
+    def refusedWith(allowed: String, body: String): String = {
+      setPropsValues("dynamic_code_allowed_obp_methods" -> allowed)
+      refusal(connectorMethod(body + "\n" + nothing)).getOrElse("")
+    }
+    val model = "com.openbankproject.commons.model."
+
+    Scenario("building a case class names no call, however it is written") {
+      refusedWith("[]",
+        """val a = BankId("x")
+          |val b = BankRoutingJson(address = "a", scheme = "s")
+          |val c = List("x").map(BankId(_))
+          |val d = List("x").map(BankId.apply)""".stripMargin) shouldBe ""
+    }
+
+    val withoutTheLastArgument =
+      """val bank = BankCommons(BankId("b"), "s", "f", "l", "w", "rs", "ra", "bic", "nid")"""
+
+    Scenario("a default argument is accepted under either name it can have") {
+      refusedWith("[]", withoutTheLastArgument) should include("BankCommons$.$lessinit$greater$default$10")
+      List("apply$default$10", "$lessinit$greater$default$10").foreach { name =>
+        refusedWith(s"""["${model}BankCommons$$" -> "$name"]""", withoutTheLastArgument) shouldBe ""
+      }
+    }
+
+    val pattern =
+      """val BankRoutingJson(scheme, address) = BankRoutingJson("s", "a")
+        |val schemes = List(BankRoutingJson("s", "a")).collect { case BankRoutingJson(found, _) => found }""".stripMargin
+
+    Scenario("a pattern names the fields it reads, not the methods the compiler reads them with") {
+      val refused = refusedWith("[]", pattern)
+      refused should include("BankRoutingJson.scheme")
+      refused should include("BankRoutingJson.address")
+      refused should not include "unapply"
+      refused should not include "._"
+      refusedWith(s"""["${model}BankRoutingJson" -> "scheme,address"]""", pattern) shouldBe ""
+    }
+
+    Scenario("an apply or unapply written by hand is still named") {
+      refusedWith("[]", """val found = BankId.unapply("x")""") should include("BankId$.unapply")
+    }
+
     Scenario("a JavaScript message doc is refused, as its code cannot be read") {
       refusal(javaScriptMessageDoc("return args;")).getOrElse("") should include("cannot be checked")
     }
