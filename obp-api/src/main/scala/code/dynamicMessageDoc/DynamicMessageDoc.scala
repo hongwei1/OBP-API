@@ -152,18 +152,19 @@ object DynamicMessageDoc {
              methodBodyHash: Option[String]): DynamicMessageDoc = {
     // CreatedUpdated set both on create; the row is never written without them.
     val now = new java.sql.Timestamp(System.currentTimeMillis())
+    // isactive is written because an older node reads NULL as false and then does not run the code.
     DoobieUtil.runUpdate(
       sql"""INSERT INTO dynamicmessagedoc
             (dynamicmessagedocid, bankid, process, messageformat, description, outboundtopic,
              inboundtopic, exampleoutboundmessage, exampleinboundmessage, outboundavroschema,
              inboundavroschema, adapterimplementation, methodbody, lang,
-             createdbyuserid, methodbodyhash, createdat, updatedat)
+             createdbyuserid, methodbodyhash, createdat, updatedat, isactive)
             VALUES ($dynamicMessageDocId, $bankId, ${Option(process)}, ${Option(messageFormat)},
              ${Option(description)}, ${Option(outboundTopic)}, ${Option(inboundTopic)},
              ${Option(exampleOutboundMessage)}, ${Option(exampleInboundMessage)},
              ${Option(outboundAvroSchema)}, ${Option(inboundAvroSchema)},
              ${Option(adapterImplementation)}, ${Option(methodBody)}, ${Option(programmingLang)},
-             $createdByUserId, $methodBodyHash, $now, $now)"""
+             $createdByUserId, $methodBodyHash, $now, $now, ${true})"""
         .update.run)
     findById(None, dynamicMessageDocId)
       .openOrThrowException("the message doc just inserted must be readable")
