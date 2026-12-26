@@ -68,7 +68,8 @@ case class ResourceUser(
   // Carried over from develop's Mapper entity. The User trait defaults all three to None, so
   // omitting them here would compile and silently disable the feature rather than fail.
   override val mobilePhoneNumber: Option[String] = None,
-  override val mobilePhoneNumberIsValidated: Option[Boolean] = None,
+  // A new row stores false, as the field's default did. A stored NULL is still read as None.
+  override val mobilePhoneNumberIsValidated: Option[Boolean] = Some(false),
   override val mobilePhoneNumberValidatedDate: Option[Date] = None
 ) extends User with code.api.util.StoredRow {
 
