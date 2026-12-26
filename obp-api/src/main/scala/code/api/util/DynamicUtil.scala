@@ -389,17 +389,7 @@ object DynamicUtil extends MdcLoggable{
     // an invokedynamic call that bytecode inspection does not see as a method call. So every class the
     // snippet's loader defines is scanned, not only the one that was handed in.
     val snippetClassNames: List[String] = snippetLoader match {
-      case urlLoader: java.net.URLClassLoader =>
-        urlLoader.getURLs.toList.flatMap { url =>
-          scala.util.Try(java.nio.file.Paths.get(url.toURI)).toOption.filter(java.nio.file.Files.isDirectory(_)).toList.flatMap { dir =>
-            val walk = java.nio.file.Files.walk(dir)
-            try scala.jdk.CollectionConverters.IteratorHasAsScala(walk.iterator()).asScala.toList
-              .map(dir.relativize(_).toString)
-              .filter(_.endsWith(".class"))
-              .map(_.stripSuffix(".class").replace(java.io.File.separatorChar, '.'))
-            finally walk.close()
-          }
-        }
+      case compiled: code.api.util.dynamiccompiler.DefinesClasses => compiled.definedClassNames
       // Java snippets are held in memory by the script engine's loader, keyed by binary class name.
       case memoryLoader if memoryLoader != null && memoryLoader.getClass.getName.endsWith("MemoryClassLoader") =>
         scala.util.Try {

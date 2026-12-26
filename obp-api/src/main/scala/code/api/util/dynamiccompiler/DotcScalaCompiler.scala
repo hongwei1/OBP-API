@@ -2,15 +2,22 @@ package code.api.util.dynamiccompiler
 
 import code.util.Helper.MdcLoggable
 
-import java.net.{URL, URLClassLoader}
+import java.io.{ByteArrayInputStream, InputStream}
+import java.net.{URI, URL, URLConnection, URLStreamHandler}
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path}
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import scala.jdk.CollectionConverters._
 import scala.util.control.NonFatal
 
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.reporting.Diagnostic
+
+/** A class loader that can name the classes it defines, so that every one of them can be inspected. */
+trait DefinesClasses extends ClassLoader {
+  def definedClassNames: List[String]
+}
 
 /**
  * Scala 3 implementation of [[DynamicScalaCompiler]], driving the compiler directly
@@ -20,7 +27,7 @@ import dotty.tools.dotc.reporting.Diagnostic
  * The shape of a `dotc` invocation is the CLI's: source file(s) in, `-classpath`/`-d` as
  * flags, a `Reporter` back. So each distinct source is wrapped as the body of a synthetic
  * top-level object, written to a temp source file, compiled to a temp output directory, then
- * loaded with a `URLClassLoader` whose parent is the current thread's context classloader (so
+ * loaded from memory by a class loader whose parent is the current thread's context classloader (so
  * the snippet can resolve obp-api's own classes, exactly like the classes it was compiled
  * alongside). `evaluate` calls the module's `result` method exactly once - that IS the
  * "evaluate the snippet" step, and it happens inside the cache's `computeIfAbsent`, matching
@@ -200,8 +207,6 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       case NonFatal(e) =>
         List(DynamicCompileDiagnostic(0, 0, "ERROR", Option(e.getMessage).getOrElse(e.toString)))
     } finally {
-      // Unlike compileAndEvaluate nothing here is ever loaded, so the output goes at once; a dry run
-      // is not cached, so leaving it for JVM exit would grow with every call.
       if (workDir != null) deleteRecursively(workDir)
     }
   }
@@ -225,15 +230,54 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
             if (source != code || other.imports.nonEmpty || Scala2Compatible.contains(other))
               logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
                 s"Scala 3 says: ${refused.message}")
-            evaluate(classes.wrapperName, classes.outDir)
+            evaluate(classes)
           case None => Left(refused.copy(message = withHint(code, refused.message)))
         }
       case Left(failure) => Left(failure)
-      case Right(classes) => evaluate(classes.wrapperName, classes.outDir)
+      case Right(classes) => evaluate(classes)
     }
   }
 
-  private case class CompiledClasses(wrapperName: String, outDir: Path)
+  /** What the compiler wrote, by path relative to its output directory, e.g. `DynCompiled_1$.class`. */
+  private case class CompiledClasses(wrapperName: String, files: Map[String, Array[Byte]])
+
+  private def readFiles(directory: Path): Map[String, Array[Byte]] = {
+    val walk = Files.walk(directory)
+    try {
+      walk.filter(Files.isRegularFile(_)).iterator().asScala
+        .map(file => directory.relativize(file).toString.replace(java.io.File.separatorChar, '/') -> Files.readAllBytes(file))
+        .toMap
+    } finally walk.close()
+  }
+
+  // Serves the compiled classes from memory, both to the JVM and to whatever reads them as resources
+  // (json4s reflection, the dependency scan), so nothing has to stay on disk.
+  private class CompiledClassLoader(files: Map[String, Array[Byte]], parent: ClassLoader)
+    extends ClassLoader(parent) with DefinesClasses {
+
+    override def definedClassNames: List[String] =
+      files.keys.toList.filter(_.endsWith(".class")).map(_.stripSuffix(".class").replace('/', '.'))
+
+    override protected def findClass(name: String): Class[_] =
+      files.get(name.replace('.', '/') + ".class") match {
+        case Some(bytes) => defineClass(name, bytes, 0, bytes.length)
+        case None => throw new ClassNotFoundException(name)
+      }
+
+    override protected def findResource(name: String): URL =
+      files.get(name).map { bytes =>
+        URL.of(new URI("memory", null, s"/$name", null), new URLStreamHandler {
+          override protected def openConnection(url: URL): URLConnection = new URLConnection(url) {
+            override def connect(): Unit = ()
+            override def getInputStream: InputStream = new ByteArrayInputStream(bytes)
+            override def getContentLengthLong: Long = bytes.length.toLong
+          }
+        })
+      }.orNull
+
+    override protected def findResources(name: String): java.util.Enumeration[URL] =
+      java.util.Collections.enumeration(Option(findResource(name)).toList.asJava)
+  }
 
   private def wrap(wrapperName: String, code: String, dialect: Dialect): String = {
     // `code.api.util.DynamicUtil.importStatements` is prepended unconditionally - some
@@ -280,24 +324,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       if (reporter.hasErrors) {
         Left(DynamicCompileFailure(formatErrors(reporter.allErrors), None))
       } else {
-        Right(CompiledClasses(wrapperName, outDir))
+        Right(CompiledClasses(wrapperName, readFiles(outDir)))
       }
     } catch {
       case NonFatal(e) => Left(DynamicCompileFailure(e.getMessage, Some(e)))
     } finally {
-      // Not an immediate delete: the JVM does not necessarily resolve every class the
-      // compiled module references at `evaluate` time. A class referenced only inside a
-      // returned closure's body (e.g. the case classes `DynamicUtil.toCaseObject` generates,
-      // used only inside the lambda it returns) is linked lazily, the first time that closure
-      // is actually invoked - which for a cached, reused dynamic function can be long after
-      // this method returns. Deleting `outDir` here intermittently broke exactly that case:
-      // the class loaded fine, but a *later* call into it failed with a misleading error from
-      // `json4s`'s `Reflector` (it collapses several distinct reflection failures, including
-      // "class file no longer readable", into the same "defined in function bodies" message).
-      // So the compiled classes are kept on disk for the life of the JVM and only registered
-      // for best-effort deletion at shutdown - acceptable because how many distinct sources
-      // get compiled is bounded by the same cache that makes this a compile-once operation.
-      if (workDir != null) registerForDeleteOnExit(workDir)
+      if (workDir != null) deleteRecursively(workDir)
     }
   }
 
@@ -438,17 +470,14 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // shape (`result` is a `def`, invoked through reflection); `ExceptionInInitializerError` is
   // kept as a safety net in case merely loading/constructing the module itself ever fails.
   //
-  // The loader is intentionally not closed here: the returned value may still reference
-  // classes the module defined (e.g. an eta-expanded function, or a case class instance), and
-  // some of those classes can still be *unresolved* at this point - the JVM does not
-  // necessarily link a class referenced only inside a closure's body until that closure is
-  // actually invoked, which can happen long after this method returns. Closing the loader (or
-  // deleting `outDir`) before then breaks that later, deferred resolution.
-  private def evaluate(wrapperName: String, outDir: Path): Either[DynamicCompileFailure, Any] = {
+  // The returned value keeps the loader, and with it the class bytes, alive: a class referenced
+  // only inside a closure's body may not be linked until long after this method returns. Both are
+  // collected together with the value.
+  private def evaluate(classes: CompiledClasses): Either[DynamicCompileFailure, Any] = {
     try {
       val parent = Thread.currentThread().getContextClassLoader
-      val loader = new URLClassLoader(Array[URL](outDir.toUri.toURL), parent)
-      val moduleClass = Class.forName(s"$wrapperName$$", true, loader)
+      val loader = new CompiledClassLoader(classes.files, parent)
+      val moduleClass = Class.forName(s"${classes.wrapperName}$$", true, loader)
       val moduleInstance = moduleClass.getField("MODULE$").get(null)
       val resultMethod = moduleClass.getMethod("result")
       resultMethod.setAccessible(true)
@@ -465,30 +494,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     }
   }
 
-  // Registers `path` (and, recursively, everything under it) for best-effort deletion when
-  // the JVM exits normally. `File.deleteOnExit` deletes in the *reverse* of registration
-  // order, so a parent must be registered before its children for the parent's removal to
-  // actually happen after its children are gone rather than being attempted (and silently
-  // failing, since a non-empty directory can't be deleted) first.
   private def deleteRecursively(path: Path): Unit =
     try {
       val walk = Files.walk(path)
       try walk.sorted(java.util.Comparator.reverseOrder[Path]()).forEach(p => Files.deleteIfExists(p))
       finally walk.close()
     } catch {
-      case NonFatal(e) => logger.warn(s"Could not delete the dry-run output $path", e)
+      case NonFatal(e) => logger.warn(s"Could not delete the compiler output $path", e)
     }
-
-  private def registerForDeleteOnExit(path: Path): Unit = {
-    try {
-      path.toFile.deleteOnExit()
-      if (Files.isDirectory(path)) {
-        val stream = Files.list(path)
-        try stream.forEach(registerForDeleteOnExit) finally stream.close()
-      }
-    } catch {
-      case NonFatal(e) =>
-        logger.warn(s"Could not register temp file $path for delete-on-exit after dynamic compilation", e)
-    }
-  }
 }

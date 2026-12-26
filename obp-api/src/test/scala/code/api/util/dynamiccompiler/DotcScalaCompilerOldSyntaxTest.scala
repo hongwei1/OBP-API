@@ -81,4 +81,27 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     System.getProperty(property) shouldBe "x"
     System.clearProperty(property)
   }
+
+  "Compiling" should "leave no directory behind and still load the classes used only later" in {
+    def directories(): Set[String] =
+      new java.io.File(System.getProperty("java.io.tmpdir")).list().filter(_.startsWith("obp-dynamic-")).toSet
+    val before = directories()
+    // Crate and the inner function are linked only when the returned function is first called.
+    val compiled = DotcScalaCompiler.compile(
+      """case class Crate(n: Int)
+        |val function = (k: Int) => {
+        |  val box = List(k).map(Crate(_)).head
+        |  val loader = box.getClass.getClassLoader
+        |  val name = box.getClass.getName.replace('.', '/') + ".class"
+        |  val stream = loader.getResourceAsStream(name)
+        |  val readable = try stream.read() == 0xca finally stream.close()
+        |  val urlReadable = loader.getResource(name).openStream().read() == 0xca
+        |  box.copy(n = box.n + 1).n + (if readable && urlReadable then 0 else 100)
+        |}
+        |function""".stripMargin)
+    DotcScalaCompiler.compile("val x: Int = \"a\"; x").isLeft shouldBe true
+
+    (directories() -- before) shouldBe empty
+    compiled.map(_.asInstanceOf[Int => Int].apply(1)) shouldBe Right(2)
+  }
 }
