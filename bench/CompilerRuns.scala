@@ -52,7 +52,12 @@ object CompilerRuns {
 
   def forget(): Unit = slots.forEach(_.forget())
 
-  def process(args: Array[String]): Reporter = mode match {
+  def process(given: Array[String]): Reporter = {
+    val args = if (sys.env.get("SUGGEST").contains("no")) "-Ximport-suggestion-timeout:0" +: given else given
+    processWith(args)
+  }
+
+  private def processWith(args: Array[String]): Reporter = mode match {
     case "current" => new Driver().process(args)
     case "gate" =>
       gate.acquire()
