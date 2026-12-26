@@ -11,6 +11,7 @@ import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty}
 import net.liftweb.util.Helpers.tryo
 
@@ -32,11 +33,11 @@ object DoobieTransactionImages extends TransactionImages {
   private val notFoundUrl = new URL("http://example.com/notfound.png")
 
   private case class DoobieTransactionImage(row: ImageRow) extends TransactionImage {
-    override def id_ : String          = row.imageId.getOrElse("")
-    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).getOrElse(new Date(0))
+    override def id_ : String          = row.imageId.orNull
+    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).orNull
     override def postedBy: Box[User]   = row.userId.fold[Box[User]](Empty)(Users.users.vend.getUserByResourceUserId)
-    override def viewId: ViewId        = ViewId(row.view.getOrElse(""))
-    override def description: String   = row.imageDescription.getOrElse("")
+    override def viewId: ViewId        = ViewId(row.view.orNull)
+    override def description: String   = row.imageDescription.orNull
     override def imageUrl: URL         = row.url.flatMap(u => tryo(new URL(u)).toOption).getOrElse(notFoundUrl)
   }
 
@@ -58,9 +59,10 @@ object DoobieTransactionImages extends TransactionImages {
       val imageId = UUID.randomUUID().toString
       val ts      = new Timestamp(datePosted.getTime)
       val txId    = transactionId.value
+      val now     = new Timestamp(System.currentTimeMillis())
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedtransactionimage (url, user_c, view_c, date_c, account, imageid, imagedescription, bank, transaction_c)
-              VALUES ($imageURL, ${userId.value}, $metaViewId, $ts, ${accountId.value}, $imageId, $description, ${bankId.value}, $txId)"""
+        sql"""INSERT INTO mappedtransactionimage (url, user_c, view_c, date_c, account, imageid, imagedescription, bank, transaction_c, createdat, updatedat)
+              VALUES ($imageURL, ${userId.value}, $metaViewId, $ts, ${accountId.value}, $imageId, $description, ${bankId.value}, $txId, $now, $now)"""
           .update.run
       )
       DoobieTransactionImage(ImageRow(Some(imageURL), 0L, Some(userId.value), Some(metaViewId), Some(ts),

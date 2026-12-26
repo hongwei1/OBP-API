@@ -10,6 +10,7 @@ import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure}
 import net.liftweb.util.Helpers.tryo
 
@@ -29,12 +30,12 @@ object DoobieComments extends Comments {
   )
 
   private case class DoobieComment(row: CommentRow) extends Comment {
-    override def id_ : String          = row.apiId.getOrElse("")
-    override def text: String          = row.text.getOrElse("")
+    override def id_ : String          = row.apiId.orNull
+    override def text: String          = row.text.orNull
     override def postedBy: Box[User]   = row.poster.fold[Box[User]](Empty)(Users.users.vend.getUserByResourceUserId)
-    override def replyToID: String     = row.replyTo.getOrElse("")
-    override def viewId: ViewId        = ViewId(row.view.getOrElse(""))
-    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).getOrElse(new Date(0))
+    override def replyToID: String     = row.replyTo.orNull
+    override def viewId: ViewId        = ViewId(row.view.orNull)
+    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).orNull
   }
 
   private val selectCols: Fragment =
@@ -55,9 +56,10 @@ object DoobieComments extends Comments {
       val commentId = UUID.randomUUID().toString
       val ts        = new Timestamp(datePosted.getTime)
       val txId      = transactionId.value
+      val now       = new Timestamp(System.currentTimeMillis())
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedcomment (view_c, date_c, account, apiid, text_, poster, bank, transaction_c)
-              VALUES ($metaViewId, $ts, ${accountId.value}, $commentId, $text, ${userId.value}, ${bankId.value}, $txId)"""
+        sql"""INSERT INTO mappedcomment (view_c, date_c, account, apiid, text_, poster, bank, transaction_c, createdat, updatedat)
+              VALUES ($metaViewId, $ts, ${accountId.value}, $commentId, $text, ${userId.value}, ${bankId.value}, $txId, $now, $now)"""
           .update.run
       )
       DoobieComment(CommentRow(0L, Some(metaViewId), Some(ts), Some(accountId.value),

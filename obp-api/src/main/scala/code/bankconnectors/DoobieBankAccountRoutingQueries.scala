@@ -4,13 +4,14 @@ import code.api.util.DoobieUtil
 import com.openbankproject.commons.model.{AccountId, AccountRouting, BankAccountRoutingTrait, BankId}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /** One bank-account-routing row, standing in for the Lift entity in return types. */
 case class BankAccountRoutingRow(
   bankId: BankId,
   accountId: AccountId,
   accountRouting: AccountRouting
-) extends BankAccountRoutingTrait
+) extends BankAccountRoutingTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the bank-account-routing store, replacing the Lift

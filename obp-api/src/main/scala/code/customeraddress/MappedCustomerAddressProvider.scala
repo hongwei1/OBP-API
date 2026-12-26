@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.CustomerAddress
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -55,7 +56,7 @@ case class MappedCustomerAddress(
   tags: String,
   status: String,
   insertDate: Date
-) extends CustomerAddress
+) extends CustomerAddress with code.api.util.StoredRow
 
 object MappedCustomerAddress {
 

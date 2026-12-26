@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{BankAttributeTrait, BankId}
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -19,7 +20,7 @@ case class BankAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends BankAttributeTrait
+) extends BankAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the bank-attribute store, replacing the Lift BankAttribute entity.
@@ -39,7 +40,7 @@ object DoobieBankAttributeProvider extends BankAttributeProviderTrait {
     BankAttributeRow(
       bankId = BankId(r._1.orNull),
       bankAttributeId = r._2.orNull,
-      attributeType = BankAttributeType.withName(r._3.orNull),
+      attributeType = parsedOrNull(r._3)(BankAttributeType.withName),
       name = r._4.orNull,
       value = r._5.orNull,
       isActive = r._6

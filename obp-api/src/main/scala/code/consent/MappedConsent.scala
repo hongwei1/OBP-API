@@ -37,6 +37,7 @@ import com.openbankproject.commons.util.ApiStandards
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.{now, tryo}
 import org.mindrot.jbcrypt.BCrypt
@@ -662,7 +663,9 @@ object MappedConsent {
                                  before: Option[Date] = None): List[MappedConsent] = {
     val deadline = (expiredColumn, before) match {
       case (Some(column), Some(when)) =>
-        fr"AND" ++ Fragment.const(column) ++ fr"< ${timestamp(when)}"
+        // mvaliduntil is a calendar date: binding it as a date keeps a consent live on its last day.
+        val bound = if (column == "mvaliduntil") fr"< ${date(when)}" else fr"< ${timestamp(when)}"
+        fr"AND" ++ Fragment.const(column) ++ bound
       case _ => Fragment.empty
     }
     query(fr"WHERE mstatus = ${opt(status)} AND mapistandard = ${opt(apiStandard)}" ++ deadline)

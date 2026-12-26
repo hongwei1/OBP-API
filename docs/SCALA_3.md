@@ -29,6 +29,67 @@ On the `build/scala-3-migration` branch, obp-api and obp-commons are both compil
 6. **Runtime reflection removed.** Swagger, OpenAPI and message docs, the connectors, the JSON serializers and the converters use Java reflection and explicit lists. The signatures of the Connector methods that dynamic code can implement are the same as before, except for 39 that scala-reflect had read wrongly from the Scala 3 class, such as `Object` in place of `Boolean`.
 7. **The Scala 3 build.** obp-api and obp-commons compile with Scala 3.3.8, with the dependencies above.
 
+## Scala code stored by a Scala 2 build
+
+A server that runs stored Scala code needs both of these settings after the upgrade:
+
+```
+allow_user_generated_scala_code=true
+allow_user_generated_scala_code_without_sandbox=true
+```
+
+The second one is new, because the Scala 3 build runs on a Java version that has no sandbox. With only the first one, every piece of stored code is refused with OBP-50021.
+
+ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` tries, in this order, until one compiles:
+
+1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead.
+2. Scala 3.
+3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
+4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks, `new { ... }` becomes `new scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
+
+5. When a `==` or `!=` is refused because its two types cannot be compared, such as a Char with a String in `verb.exists(_ == "GET")`, the same tries with a `CanEqual` instance for those two types. The comparison then gives what it gave on Scala 2.
+
+A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
+
+Code that uses an early initializer (`new { val a = 1 } with T`) has to be rewritten: make `a` a parameter of the trait, or a `lazy val`.
+
+Some code compiles and gives another result than it did on Scala 2. No setting changes that back, so check code that does any of this:
+
+| Scala 2 | Scala 3 |
+|---|---|
+| `List(1, 2L, 3.5)` is a `List[Double]` | the numbers keep their types |
+| `List(1, 'a')` is a `List[Int]` | `List[AnyVal]`, so `'a'` stays a `Char` |
+| a line that starts with `+` or `-` is a new expression | it can continue the line before |
+| the most general implicit of a contravariant type class is not preferred | the choice can differ |
+| a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
+
+A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
+
+Stored code also cannot use what was removed from OBP-API itself:
+
+- Lift Mapper entities and queries (`By`, `find`, `save`), which are gone with Lift Mapper.
+- The helpers of `ReflectUtils` that took scala-reflect types or looked values up by name: `getType`, `typeTagToClass`, `classToSymbol`, `classToType`, `findMethod`, `invokeMethod`, `invokeConstructor`, `getPrimaryConstructor`, `getConstructorArgs`, `getValueByFieldName`, `getFieldsNameToValue`, `getNestedField`, `resetNestedFields`, `toSibling`, `toSiblings`, `toOthers`, `isSubtype`, `isTypeOf`, `isObpType` and the ones related to them. `getObject`, `getField`, `setField`, `isCaseClass`, `isObpClass`, `toOther` and `toValueObject` remain.
+
+An ABAC rule that does not compile denies access. The log has an ERROR with the rule's id and the compiler's message. To find such rules before or after an upgrade, send each one to the ABAC rule validation endpoint.
+
+The rehearsal in `development/upgrade-rehearsal` upgrades a database that holds stored code, and checks that the code still gives the same results.
+
+## Oracle databases used by a Scala 2 build
+
+Oracle keeps an empty string as NULL. A Scala 2 build stored values such as the bank of a system
+Role that way, and then could not find them again. The Scala 3 build stores an empty string as
+`CHR(0)`, so it does not match those old rows either. They stay in the database unused. For example,
+the first start creates a second `general` chat room beside the old one. Grant system Roles again
+after the upgrade.
+
+## One field name in GET /obp/v5.1.0/webui-props
+
+Entries that come from the database now have the field `web_ui_props_id`. A Scala 2 build called it `webUiPropsId`. The new name is the one in the example of that endpoint and in its other versions. A client that reads the old name has to be changed.
+
+## Column widths
+
+The settings `account_id.length`, `uuid_string.length`, `medium_string.length` and `time_string.length` are no longer read. The database changelog now sets the width of each column. An upgraded database keeps the widths it already has. New tables and new installations use the widths in the changelog.
+
 ## What stood in the way
 
 OBP-API used two Scala 2 features that Scala 3 does not have, and one library that needed porting.

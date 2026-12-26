@@ -3,6 +3,21 @@
 ### Most recent changes at top of file
 ```
 Date          Commit        Action
+25/12/2026    TBD           FIXED: Scala code stored in the database by a Scala 2 build compiles again after the upgrade,
+                            for most of the syntax that Scala 3 dropped, such as do ... while, procedure syntax,
+                            symbol literals and calling size() as size. This covers ABAC rules, dynamic resource
+                            docs, dynamic endpoints and the dynamic methods of the Internal Connector.
+                            OPERATORS, if you store Scala code:
+                            1. Set allow_user_generated_scala_code_without_sandbox=true. Without it, the code is
+                               refused with OBP-50021. Scala 2 builds had no such setting.
+                            2. Start the server with -cp "obp-api.jar:lib/*" bootstrap.http4s.Http4sServer,
+                               not with -jar. Stored Scala code does not compile under -jar.
+                            3. Rewrite code that uses an early initializer. An ABAC rule that does not compile
+                               denies access, and the log has an ERROR with its id.
+                            4. Check code that mixes number types in one list, starts a line with + or -, or reads
+                               class names: it can compile and give another result. The log has "Stored code
+                               compiled only in Scala 2 compatibility mode" for code that should be rewritten in
+                               time. See docs/SCALA_3.md.
 24/12/2026    TBD           CHANGED: OBP-API is built with Scala 3, and Liquibase now creates and changes the database
                             tables, for OPERATORS and DEVELOPERS. Lift Mapper and its Schemifier are gone: Doobie reads
                             and writes the rows, and the tables are described once in db/changelog/, from which

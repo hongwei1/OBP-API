@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.KycDocument
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Failure, Full}
 
 /**
@@ -53,7 +54,7 @@ case class MappedKycDocument(
   issueDate: Date,
   issuePlace: String,
   expiryDate: Date
-) extends KycDocument
+) extends KycDocument with code.api.util.StoredRow
 
 object MappedKycDocument {
 
@@ -85,8 +86,8 @@ object MappedKycDocument {
              docType: String, number: String, issueDate: Date, issuePlace: String,
              expiryDate: Date): MappedKycDocument = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    val issue = new java.sql.Timestamp(issueDate.getTime)
-    val expiry = new java.sql.Timestamp(expiryDate.getTime)
+    val issue = code.util.NullSafeSql.sqlTimestamp(issueDate)
+    val expiry = code.util.NullSafeSql.sqlTimestamp(expiryDate)
     val updated = DoobieUtil.runUpdate(
       sql"""UPDATE mappedkycdocument SET mbankid = $bankId, mcustomerid = $customerId,
               mcustomernumber = $customerNumber, mtype = $docType, mnumber = $number,

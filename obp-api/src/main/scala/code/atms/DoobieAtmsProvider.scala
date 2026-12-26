@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{Meta => CommonMeta, _}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Provides Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -90,21 +91,23 @@ object DoobieAtmsProvider extends AtmsProvider {
 
   private def toOptStr(s: Option[String]): Option[String] = s.filter(_.nonEmpty)
 
+  // As Mapper did: name, address, licence, opening times, locatedAt and moreInfo are passed on as stored,
+  // so a NULL column is null. The other optional fields treat NULL and the empty string as absent.
   private def rowToAtm(r: AtmRow): Atms.Atm = {
     val (r1, r2, r3) = r
     Atms.Atm(
       atmId  = AtmId(r1.matmid.getOrElse("")),
       bankId = BankId(r1.mbankid.getOrElse("")),
-      name   = r1.mname.getOrElse(""),
+      name   = r1.mname.orNull,
       address = Address(
-        line1       = r1.mline1.getOrElse(""),
-        line2       = r1.mline2.getOrElse(""),
-        line3       = r1.mline3.getOrElse(""),
-        city        = r1.mcity.getOrElse(""),
-        county      = r1.mcounty.filter(_.nonEmpty),
-        state       = r1.mstate.getOrElse(""),
-        postCode    = r1.mpostcode.getOrElse(""),
-        countryCode = r1.mcountrycode.getOrElse("")
+        line1       = r1.mline1.orNull,
+        line2       = r1.mline2.orNull,
+        line3       = r1.mline3.orNull,
+        city        = r1.mcity.orNull,
+        county      = r1.mcounty match { case Some("") => None; case stored => Some(stored.orNull) },
+        state       = r1.mstate.orNull,
+        postCode    = r1.mpostcode.orNull,
+        countryCode = r1.mcountrycode.orNull
       ),
       location = Location(
         latitude  = r1.mlocationlatitude.getOrElse(0.0),
@@ -113,26 +116,26 @@ object DoobieAtmsProvider extends AtmsProvider {
         user = None
       ),
       meta = CommonMeta(license = License(
-        id   = r1.mlicenseid.getOrElse(""),
-        name = r1.mlicensename.getOrElse("")
+        id   = r1.mlicenseid.orNull,
+        name = r1.mlicensename.orNull
       )),
-      OpeningTimeOnMonday    = r1.mopeningtimeonmonday,
-      ClosingTimeOnMonday    = r1.mclosingtimeonmonday,
-      OpeningTimeOnTuesday   = r1.mopeningtimeontuesday,
-      ClosingTimeOnTuesday   = r1.mclosingtimeontuesday,
-      OpeningTimeOnWednesday = r1.mopeningtimeonwednesday,
-      ClosingTimeOnWednesday = r1.mclosingtimeonwednesday,
-      OpeningTimeOnThursday  = r1.mopeningtimeonthursday,
-      ClosingTimeOnThursday  = r2.mclosingtimeonthursday,
-      OpeningTimeOnFriday    = r2.mopeningtimeonfriday,
-      ClosingTimeOnFriday    = r2.mclosingtimeonfriday,
-      OpeningTimeOnSaturday  = r2.mopeningtimeonsaturday,
-      ClosingTimeOnSaturday  = r2.mclosingtimeonsaturday,
-      OpeningTimeOnSunday    = r2.mopeningtimeonsunday,
-      ClosingTimeOnSunday    = r2.mclosingtimeonsunday,
+      OpeningTimeOnMonday    = Some(r1.mopeningtimeonmonday.orNull),
+      ClosingTimeOnMonday    = Some(r1.mclosingtimeonmonday.orNull),
+      OpeningTimeOnTuesday   = Some(r1.mopeningtimeontuesday.orNull),
+      ClosingTimeOnTuesday   = Some(r1.mclosingtimeontuesday.orNull),
+      OpeningTimeOnWednesday = Some(r1.mopeningtimeonwednesday.orNull),
+      ClosingTimeOnWednesday = Some(r1.mclosingtimeonwednesday.orNull),
+      OpeningTimeOnThursday  = Some(r1.mopeningtimeonthursday.orNull),
+      ClosingTimeOnThursday  = Some(r2.mclosingtimeonthursday.orNull),
+      OpeningTimeOnFriday    = Some(r2.mopeningtimeonfriday.orNull),
+      ClosingTimeOnFriday    = Some(r2.mclosingtimeonfriday.orNull),
+      OpeningTimeOnSaturday  = Some(r2.mopeningtimeonsaturday.orNull),
+      ClosingTimeOnSaturday  = Some(r2.mclosingtimeonsaturday.orNull),
+      OpeningTimeOnSunday    = Some(r2.mopeningtimeonsunday.orNull),
+      ClosingTimeOnSunday    = Some(r2.mclosingtimeonsunday.orNull),
       isAccessible           = toOptBool(r2.misaccessible),
-      locatedAt              = toOptStr(r2.mlocatedat),
-      moreInfo               = toOptStr(r2.mmoreinfo),
+      locatedAt              = Some(r2.mlocatedat.orNull),
+      moreInfo               = Some(r2.mmoreinfo.orNull),
       hasDepositCapability   = toOptBool(r2.mhasdepositcapability),
       supportedLanguages     = toOptList(r2.msupportedlanguages),
       services               = toOptList(r2.mservices),
@@ -193,20 +196,20 @@ object DoobieAtmsProvider extends AtmsProvider {
     getAtmFromProvider(atm.bankId, atm.atmId) match {
       case Some(_) =>
         DoobieUtil.runUpdate(sql"""UPDATE mappedatm SET
-            mname = ${nn(atm.name)},
-            mline1 = ${nn(atm.address.line1)}, mline2 = ${nn(atm.address.line2)}, mline3 = ${nn(atm.address.line3)},
-            mcity = ${nn(atm.address.city)}, mcounty = $county, mstate = ${nn(atm.address.state)},
-            mcountrycode = ${nn(atm.address.countryCode)}, mpostcode = ${nn(atm.address.postCode)},
+            mname = ${atm.name},
+            mline1 = ${atm.address.line1}, mline2 = ${atm.address.line2}, mline3 = ${atm.address.line3},
+            mcity = ${atm.address.city}, mcounty = ${atm.address.county.orNull}, mstate = ${atm.address.state},
+            mcountrycode = ${atm.address.countryCode}, mpostcode = ${atm.address.postCode},
             mlocationlatitude = ${atm.location.latitude}, mlocationlongitude = ${atm.location.longitude},
-            mlicenseid = ${nn(atm.meta.license.id)}, mlicensename = ${nn(atm.meta.license.name)},
-            mopeningtimeonmonday = ${atm.OpeningTimeOnMonday}, mclosingtimeonmonday = ${atm.ClosingTimeOnMonday},
-            mopeningtimeontuesday = ${atm.OpeningTimeOnTuesday}, mclosingtimeontuesday = ${atm.ClosingTimeOnTuesday},
-            mopeningtimeonwednesday = ${atm.OpeningTimeOnWednesday}, mclosingtimeonwednesday = ${atm.ClosingTimeOnWednesday},
-            mopeningtimeonthursday = ${atm.OpeningTimeOnThursday}, mclosingtimeonthursday = ${atm.ClosingTimeOnThursday},
-            mopeningtimeonfriday = ${atm.OpeningTimeOnFriday}, mclosingtimeonfriday = ${atm.ClosingTimeOnFriday},
-            mopeningtimeonsaturday = ${atm.OpeningTimeOnSaturday}, mclosingtimeonsaturday = ${atm.ClosingTimeOnSaturday},
-            mopeningtimeonsunday = ${atm.OpeningTimeOnSunday}, mclosingtimeonsunday = ${atm.ClosingTimeOnSunday},
-            misaccessible = $isAccessibleStr, mlocatedat = ${atm.locatedAt}, mmoreinfo = ${atm.moreInfo},
+            mlicenseid = ${atm.meta.license.id}, mlicensename = ${atm.meta.license.name},
+            mopeningtimeonmonday = ${atm.OpeningTimeOnMonday.orNull}, mclosingtimeonmonday = ${atm.ClosingTimeOnMonday.orNull},
+            mopeningtimeontuesday = ${atm.OpeningTimeOnTuesday.orNull}, mclosingtimeontuesday = ${atm.ClosingTimeOnTuesday.orNull},
+            mopeningtimeonwednesday = ${atm.OpeningTimeOnWednesday.orNull}, mclosingtimeonwednesday = ${atm.ClosingTimeOnWednesday.orNull},
+            mopeningtimeonthursday = ${atm.OpeningTimeOnThursday.orNull}, mclosingtimeonthursday = ${atm.ClosingTimeOnThursday.orNull},
+            mopeningtimeonfriday = ${atm.OpeningTimeOnFriday.orNull}, mclosingtimeonfriday = ${atm.ClosingTimeOnFriday.orNull},
+            mopeningtimeonsaturday = ${atm.OpeningTimeOnSaturday.orNull}, mclosingtimeonsaturday = ${atm.ClosingTimeOnSaturday.orNull},
+            mopeningtimeonsunday = ${atm.OpeningTimeOnSunday.orNull}, mclosingtimeonsunday = ${atm.ClosingTimeOnSunday.orNull},
+            misaccessible = $isAccessibleStr, mlocatedat = ${atm.locatedAt.orNull}, mmoreinfo = ${atm.moreInfo.orNull},
             mhasdepositcapability = $hasDepositStr,
             msupportedlanguages = $langsStr, mservices = $servicesStr, mnotes = $notesStr,
             maccessibilityfeatures = $accessStr, msupportedcurrencies = $currStr, mlocationcategories = $locCatsStr,
@@ -231,20 +234,20 @@ object DoobieAtmsProvider extends AtmsProvider {
             mcashwithdrawalnationalfee, mcashwithdrawalinternationalfee, mbalanceinquiryfee, matmtype, mphone,
             createdat, updatedat)
             VALUES (
-            ${nn(atm.atmId.value)}, ${nn(atm.bankId.value)}, ${nn(atm.name)},
-            ${nn(atm.address.line1)}, ${nn(atm.address.line2)}, ${nn(atm.address.line3)},
-            ${nn(atm.address.city)}, $county, ${nn(atm.address.state)},
-            ${nn(atm.address.countryCode)}, ${nn(atm.address.postCode)},
+            ${nn(atm.atmId.value)}, ${nn(atm.bankId.value)}, ${atm.name},
+            ${atm.address.line1}, ${atm.address.line2}, ${atm.address.line3},
+            ${atm.address.city}, $county, ${atm.address.state},
+            ${atm.address.countryCode}, ${atm.address.postCode},
             ${atm.location.latitude}, ${atm.location.longitude},
-            ${nn(atm.meta.license.id)}, ${nn(atm.meta.license.name)},
-            ${atm.OpeningTimeOnMonday}, ${atm.ClosingTimeOnMonday},
-            ${atm.OpeningTimeOnTuesday}, ${atm.ClosingTimeOnTuesday},
-            ${atm.OpeningTimeOnWednesday}, ${atm.ClosingTimeOnWednesday},
-            ${atm.OpeningTimeOnThursday}, ${atm.ClosingTimeOnThursday},
-            ${atm.OpeningTimeOnFriday}, ${atm.ClosingTimeOnFriday},
-            ${atm.OpeningTimeOnSaturday}, ${atm.ClosingTimeOnSaturday},
-            ${atm.OpeningTimeOnSunday}, ${atm.ClosingTimeOnSunday},
-            $isAccessibleStr, ${atm.locatedAt}, ${atm.moreInfo}, $hasDepositStr,
+            ${atm.meta.license.id}, ${atm.meta.license.name},
+            ${atm.OpeningTimeOnMonday.orNull}, ${atm.ClosingTimeOnMonday.orNull},
+            ${atm.OpeningTimeOnTuesday.orNull}, ${atm.ClosingTimeOnTuesday.orNull},
+            ${atm.OpeningTimeOnWednesday.orNull}, ${atm.ClosingTimeOnWednesday.orNull},
+            ${atm.OpeningTimeOnThursday.orNull}, ${atm.ClosingTimeOnThursday.orNull},
+            ${atm.OpeningTimeOnFriday.orNull}, ${atm.ClosingTimeOnFriday.orNull},
+            ${atm.OpeningTimeOnSaturday.orNull}, ${atm.ClosingTimeOnSaturday.orNull},
+            ${atm.OpeningTimeOnSunday.orNull}, ${atm.ClosingTimeOnSunday.orNull},
+            $isAccessibleStr, ${atm.locatedAt.orNull}, ${atm.moreInfo.orNull}, $hasDepositStr,
             $langsStr, $servicesStr, $notesStr, $accessStr, $currStr, $locCatsStr,
             ${atm.minimumWithdrawal}, ${atm.branchIdentification}, ${atm.siteIdentification}, ${atm.siteName},
             ${atm.cashWithdrawalNationalFee}, ${atm.cashWithdrawalInternationalFee},

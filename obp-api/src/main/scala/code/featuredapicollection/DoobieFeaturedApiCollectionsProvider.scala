@@ -6,6 +6,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import code.util.Helper.MdcLoggable
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -86,7 +87,7 @@ object DoobieFeaturedApiCollectionsProvider extends MdcLoggable with FeaturedApi
       case Full(existing: FeaturedApiCollectionRow) =>
         tryo {
           DoobieUtil.runUpdate(
-            sql"UPDATE featuredapicollection SET sortorder = $sortOrder WHERE featuredapicollectionid = $featuredApiCollectionId"
+            sql"UPDATE featuredapicollection SET sortorder = $sortOrder, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE featuredapicollectionid = $featuredApiCollectionId"
               .update.run)
           existing.copy(sortOrder = sortOrder)
         }

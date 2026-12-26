@@ -54,15 +54,15 @@ case class SaveableBranch(branchId: String, bankId: String, name: String, line1:
     .openOrThrowException("the branch just saved must be readable")
   def save(): Unit = {
     // The importer supplies no opening times, routing, accessibility or contact details. Lobby
-    // times default to "00:00" as the connector does; everything else is left null, which is what
-    // Mapper's untouched fields stored.
+    // times default to "00:00" as the connector does. Routing is left empty, which Mapper's
+    // untouched string fields stored and which reads back as BRANCH_ID; the rest is left null.
     MappedBranch.createOrUpdate(
       branchIdRaw = branchId, bankIdRaw = bankId, nameRaw = name,
       line1 = line1, line2 = line2, line3 = line3, city = city, county = county, state = state,
       postCode = postCode, countryCode = countryCode, latitude = latitude, longitude = longitude,
       licenseId = licenseId, licenseName = licenseName,
       lobbyHours = lobbyHours, driveUpHours = driveUpHours,
-      branchRoutingSchemeRaw = null, branchRoutingAddressRaw = null,
+      branchRoutingSchemeRaw = "", branchRoutingAddressRaw = "",
       lobbyOpenMonday = "00:00", lobbyCloseMonday = "00:00",
       lobbyOpenTuesday = "00:00", lobbyCloseTuesday = "00:00",
       lobbyOpenWednesday = "00:00", lobbyCloseWednesday = "00:00",

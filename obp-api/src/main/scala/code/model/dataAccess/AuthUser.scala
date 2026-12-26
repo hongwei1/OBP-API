@@ -52,6 +52,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common._
 import net.liftweb.util._
 import net.liftweb.util.Helpers.tryo

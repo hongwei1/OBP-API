@@ -34,6 +34,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import code.nonce.NoncesProvider
 import code.token.TokensProvider
 import code.users.Users

@@ -33,6 +33,7 @@ import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import code.api.Constant.DYNAMIC_ENTITY_SYSTEM_LEVEL_BANK_ID
 import code.api.dynamic.entity.helper.{DynamicEntityInfo, DynamicEntitySpace}

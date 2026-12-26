@@ -4,6 +4,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import code.util.Helper.MdcLoggable
 import com.openbankproject.commons.model.TransactionId
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common._
 import net.liftweb.util.Helpers.tryo
 

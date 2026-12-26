@@ -36,6 +36,7 @@ import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 import scala.collection.immutable.List
@@ -69,7 +70,7 @@ case class MappedBankAccount(
   accountRuleValue1: Long,
   accountRuleScheme2: String,
   accountRuleValue2: Long
-) extends BankAccount {
+) extends BankAccount with code.api.util.StoredRow {
 
   override def accountId: AccountId = AccountId(theAccountId)
   override def bankId: BankId = BankId(bank)

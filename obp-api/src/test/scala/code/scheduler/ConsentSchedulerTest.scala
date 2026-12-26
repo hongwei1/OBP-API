@@ -77,4 +77,33 @@ class ConsentSchedulerTest extends ServerSetup {
       statusOf(otherStandard) shouldBe ConsentStatus.INITIATED.toString
     }
   }
+
+  // validUntil is a calendar date: a consent is still good on that day and expires the day after.
+  Feature("Expiring consents whose validUntil has passed") {
+
+    def dated(status: ConsentStatus.Value, apiStandard: String, daysAgo: Long): String = {
+      val consentId = UUID.randomUUID.toString
+      MappedConsent.insertWithConsentId(consentId, status = status.toString, apiStandard = apiStandard,
+        validUntil = new Date(new Date().getTime - daysAgo * 24 * hourMs))
+      consentId
+    }
+
+    val berlinGroup = code.api.berlin.group.ConstantsBG.berlinGroupVersion1.apiStandard
+
+    Scenario("A Berlin Group consent valid until today stays valid, one valid until yesterday expires") {
+      val today = dated(ConsentStatus.valid, berlinGroup, daysAgo = 0)
+      val yesterday = dated(ConsentStatus.valid, berlinGroup, daysAgo = 1)
+      ConsentScheduler.expiredBerlinGroupConsents()
+      statusOf(today) shouldBe ConsentStatus.valid.toString
+      statusOf(yesterday) shouldBe ConsentStatus.expired.toString
+    }
+
+    Scenario("An OBP consent valid until today stays accepted, one valid until yesterday expires") {
+      val today = dated(ConsentStatus.ACCEPTED, ApiStandards.obp.toString, daysAgo = 0)
+      val yesterday = dated(ConsentStatus.ACCEPTED, ApiStandards.obp.toString, daysAgo = 1)
+      ConsentScheduler.expiredObpConsents()
+      statusOf(today) shouldBe ConsentStatus.ACCEPTED.toString
+      statusOf(yesterday) shouldBe ConsentStatus.EXPIRED.toString
+    }
+  }
 }

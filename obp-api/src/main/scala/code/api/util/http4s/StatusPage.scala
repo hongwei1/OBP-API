@@ -35,6 +35,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import code.util.Helper.MdcLoggable
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import org.http4s._
 import org.http4s.dsl.io._
 import org.http4s.headers.{Accept, `Content-Type`}

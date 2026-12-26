@@ -33,6 +33,7 @@ import com.openbankproject.commons.ExecutionContext.Implicits.global
 import com.openbankproject.commons.model.{BankId, ProductCode, ProductFeeTrait}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -57,7 +58,7 @@ case class ProductFee(
   amount: BigDecimal,
   frequency: String,
   typeValue: String
-) extends ProductFeeTrait {
+) extends ProductFeeTrait with code.api.util.StoredRow {
   override def bankId: BankId = com.openbankproject.commons.model.BankId(bankIdValue)
   override def productCode: ProductCode = com.openbankproject.commons.model.ProductCode(productCodeValue)
   override def `type`: String = typeValue

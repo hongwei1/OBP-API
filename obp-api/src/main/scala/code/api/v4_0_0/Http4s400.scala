@@ -3956,17 +3956,31 @@ object Http4s400 {
     // Batch 1 — simple GETs (mostly mechanical)
     // ═══════════════════════════════════════════════════════════════════════════
 
+    // The two endpoints below answer with the whole CallContext. Its Consumer is the application making the
+    // call, and whoever is logged in through it must not be told its key, secret or owner. The Scala 2 build
+    // showed nothing of it but this empty marker.
+    private val hiddenConsumer = JObject(List(JField("primaryKeyField", JObject(Nil))))
+
+    private def withoutConsumerDetails(cc: CallContext): JValue =
+      Extraction.decompose(cc) match {
+        case JObject(fields) => JObject(fields.map {
+          case JField("consumer", _) if cc.consumer.isDefined => JField("consumer", hiddenConsumer)
+          case field => field
+        })
+        case other => other
+      }
+
     lazy val getCallContext: Http4sRoute = Http4sRoute {
       case req @ GET -> `prefixPath` / "development" / "call_context" =>
         EndpointHelpers.withUser(req) { (_, cc) =>
-          Future(cc)
+          Future(withoutConsumerDetails(cc))
         }
     }
 
     lazy val verifyRequestSignResponse: Http4sRoute = Http4sRoute {
       case req @ GET -> `prefixPath` / "development" / "echo" / "jws-verified-request-jws-signed-response" =>
         EndpointHelpers.withUser(req) { (_, cc) =>
-          Future(cc)
+          Future(withoutConsumerDetails(cc))
         }
     }
 

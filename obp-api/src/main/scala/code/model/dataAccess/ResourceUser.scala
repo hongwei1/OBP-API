@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.{User, UserPrimaryKey}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 import scala.concurrent.duration._
@@ -69,7 +70,7 @@ case class ResourceUser(
   override val mobilePhoneNumber: Option[String] = None,
   override val mobilePhoneNumberIsValidated: Option[Boolean] = None,
   override val mobilePhoneNumberValidatedDate: Option[Date] = None
-) extends User {
+) extends User with code.api.util.StoredRow {
 
   def userPrimaryKey: UserPrimaryKey = UserPrimaryKey(id)
 

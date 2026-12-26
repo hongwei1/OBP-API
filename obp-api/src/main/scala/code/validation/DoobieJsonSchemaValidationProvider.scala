@@ -1,9 +1,11 @@
 package code.validation
 
 import code.api.cache.{CacheKey, Caching}
+import net.liftweb.util.Props
 import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -29,8 +31,11 @@ import scala.concurrent.duration._
  */
 object DoobieJsonSchemaValidationProvider extends JsonSchemaValidationProvider {
 
-  private val getValidationByOperationIdTTL =
-    APIUtil.getPropsValue(s"MappedJsonSchemaValidationProvider.cache.ttl.seconds.getByOperationId", "0").toInt
+  private[validation] def cacheTtlSeconds(testMode: Boolean): Int =
+    if (testMode) 0
+    else APIUtil.getPropsValue("validation.cache.ttl.seconds", "34").toInt
+
+  private val getValidationByOperationIdTTL = cacheTtlSeconds(Props.testMode)
 
   private def findRow(operationId: String): Option[JsonValidation] =
     DoobieUtil.runQuery(

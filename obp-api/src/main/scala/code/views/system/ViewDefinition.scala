@@ -35,6 +35,7 @@ import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -69,7 +70,7 @@ case class ViewDefinition(
   hideOtherAccountMetadataIfAlias_ : Boolean = false,
   canGrantAccessToViews_ : String = "",
   canRevokeAccessToViews_ : String = ""
-) extends View {
+) extends View with code.api.util.StoredRow {
 
   /**
    * Returns this view with the specification applied, and resets its permission rows as a side

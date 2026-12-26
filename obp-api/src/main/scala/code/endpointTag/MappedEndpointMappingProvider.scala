@@ -31,6 +31,7 @@ import code.api.util.{APIUtil, CustomJsonFormats, DoobieUtil}
 import com.openbankproject.commons.model.EndpointTagT
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 import org.apache.commons.lang3.StringUtils
@@ -52,7 +53,7 @@ case class EndpointTag(
   operationId: String,
   tagName: String,
   bankIdValue: Option[String]
-) extends EndpointTagT {
+) extends EndpointTagT with code.api.util.StoredRow {
   override def endpointTagId: Option[String] = Option(endpointTagIdValue)
   override def bankId: Option[String] = bankIdValue
 }

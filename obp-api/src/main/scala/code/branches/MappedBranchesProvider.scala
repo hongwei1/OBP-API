@@ -32,6 +32,7 @@ import code.util.Helper.MdcLoggable
 import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -43,12 +44,9 @@ import net.liftweb.common.{Box, Empty, Full}
  * Strings would throw at write time. The lobby times are the exception: the connector defaults
  * them to "00:00", so they are never null in practice.
  *
- * `branchRouting` looks like it falls back to "BRANCH_ID" and the branch id when the routing
- * columns are unset, but it never does: the Lift accessor compared the FIELD OBJECT to null and to
- * "" rather than its value, and a MappedString object is neither. The fallback has therefore never
- * fired, and the stored value — including null — is what callers have always seen. Preserved
- * verbatim; correcting it would start returning "BRANCH_ID" to every caller of a branch that has
- * no routing scheme.
+ * `branchRouting` falls back to "BRANCH_ID" and the branch id when a routing column holds an empty
+ * string, as the Lift accessor did: a Mapper field compared its value in `== ""`. A column that holds
+ * NULL is reported as null, which is also what Lift did.
  */
 case class MappedBranch(
   private val branchIdRaw: String,
@@ -104,16 +102,16 @@ case class MappedBranch(
   private val moreInfoRaw: String,
   private val phoneNumberRaw: String,
   private val isDeletedRaw: Boolean
-) extends BranchT {
+) extends BranchT with code.api.util.StoredRow {
 
   override def branchId: BranchId = BranchId(branchIdRaw)
   override def bankId: BankId = BankId(bankIdRaw)
   override def name: String = nameRaw
 
-  // See the class comment: this fallback is dead code in Lift too, and is kept that way.
+  // If not set, use BRANCH_ID and the branch id.
   override def branchRouting: Option[RoutingT] = Some(new RoutingT {
-    override def scheme: String = branchRoutingSchemeRaw
-    override def address: String = branchRoutingAddressRaw
+    override def scheme: String = if (branchRoutingSchemeRaw == "") "BRANCH_ID" else branchRoutingSchemeRaw
+    override def address: String = if (branchRoutingAddressRaw == "") branchIdRaw else branchRoutingAddressRaw
   })
 
   override def address: Address = Address(
@@ -238,22 +236,28 @@ object MappedBranch {
 
   // Split across three tuples: Scala tuples stop at 22 elements and this table has 53 columns to
   // read.
-  private type Row = ((String, String, Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Double, Double, Option[String], Option[String], Option[String], Option[String], Option[String]),
+  private type Row = ((Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[Double], Option[Double], Option[String], Option[String], Option[String], Option[String], Option[String]),
     (Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String]),
-    (Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Boolean))
+    (Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[Boolean]))
 
   private def fromRow(row: Row): MappedBranch = row match {
     case ((branchIdRaw, bankIdRaw, nameRaw, line1, line2, line3, city, county, state, postCode, countryCode, latitude, longitude, licenseId, licenseName, lobbyHours, driveUpHours, branchRoutingSchemeRaw),
           (branchRoutingAddressRaw, lobbyOpenMonday, lobbyCloseMonday, lobbyOpenTuesday, lobbyCloseTuesday, lobbyOpenWednesday, lobbyCloseWednesday, lobbyOpenThursday, lobbyCloseThursday, lobbyOpenFriday, lobbyCloseFriday, lobbyOpenSaturday, lobbyCloseSaturday, lobbyOpenSunday, lobbyCloseSunday, driveUpOpenMonday, driveUpCloseMonday, driveUpOpenTuesday),
           (driveUpCloseTuesday, driveUpOpenWednesday, driveUpCloseWednesday, driveUpOpenThursday, driveUpCloseThursday, driveUpOpenFriday, driveUpCloseFriday, driveUpOpenSaturday, driveUpCloseSaturday, driveUpOpenSunday, driveUpCloseSunday, isAccessibleRaw, accessibleFeaturesRaw, branchTypeRaw, moreInfoRaw, phoneNumberRaw, isDeletedRaw)) =>
       MappedBranch(
-        branchIdRaw, bankIdRaw, nameRaw.orNull, line1.orNull, line2.orNull, line3.orNull, city.orNull, county.orNull, state.orNull, postCode.orNull, countryCode.orNull, latitude, longitude, licenseId.orNull, licenseName.orNull, lobbyHours.orNull, driveUpHours.orNull, branchRoutingSchemeRaw.orNull,
+        branchIdRaw.orNull, bankIdRaw.orNull, nameRaw.orNull, line1.orNull, line2.orNull, line3.orNull, city.orNull, county.orNull, state.orNull, postCode.orNull, countryCode.orNull, latitude.getOrElse(0.0), longitude.getOrElse(0.0), licenseId.orNull, licenseName.orNull, lobbyHours.orNull, driveUpHours.orNull, branchRoutingSchemeRaw.orNull,
         branchRoutingAddressRaw.orNull, lobbyOpenMonday.orNull, lobbyCloseMonday.orNull, lobbyOpenTuesday.orNull, lobbyCloseTuesday.orNull, lobbyOpenWednesday.orNull, lobbyCloseWednesday.orNull, lobbyOpenThursday.orNull, lobbyCloseThursday.orNull, lobbyOpenFriday.orNull, lobbyCloseFriday.orNull, lobbyOpenSaturday.orNull, lobbyCloseSaturday.orNull, lobbyOpenSunday.orNull, lobbyCloseSunday.orNull, driveUpOpenMonday.orNull, driveUpCloseMonday.orNull, driveUpOpenTuesday.orNull,
-        driveUpCloseTuesday.orNull, driveUpOpenWednesday.orNull, driveUpCloseWednesday.orNull, driveUpOpenThursday.orNull, driveUpCloseThursday.orNull, driveUpOpenFriday.orNull, driveUpCloseFriday.orNull, driveUpOpenSaturday.orNull, driveUpCloseSaturday.orNull, driveUpOpenSunday.orNull, driveUpCloseSunday.orNull, isAccessibleRaw.orNull, accessibleFeaturesRaw.orNull, branchTypeRaw.orNull, moreInfoRaw.orNull, phoneNumberRaw.orNull, isDeletedRaw)
+        driveUpCloseTuesday.orNull, driveUpOpenWednesday.orNull, driveUpCloseWednesday.orNull, driveUpOpenThursday.orNull, driveUpCloseThursday.orNull, driveUpOpenFriday.orNull, driveUpCloseFriday.orNull, driveUpOpenSaturday.orNull, driveUpCloseSaturday.orNull, driveUpOpenSunday.orNull, driveUpCloseSunday.orNull, isAccessibleRaw.orNull, accessibleFeaturesRaw.orNull, branchTypeRaw.orNull, moreInfoRaw.orNull, phoneNumberRaw.orNull, isDeletedRaw.getOrElse(false))
   }
 
   private def query(condition: Fragment): List[MappedBranch] =
     DoobieUtil.runQuery((selectColumns ++ condition).query[Row].to[List]).map(fromRow)
+
+  // A null key matches nothing in a query, as with Mapper's By, so the branch just written with one is the
+  // newest such row.
+  private def written(bankId: String, branchId: String): Box[MappedBranch] =
+    if (branchId != null) find(bankId, branchId)
+    else Box(query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mbranchid IS NULL ORDER BY id DESC")).headOption)
 
   def find(bankId: String, branchId: String): Box[MappedBranch] =
     query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mbranchid = $branchId ORDER BY id ASC"))
@@ -327,7 +331,7 @@ branchIdRaw: String, bankIdRaw: String, nameRaw: String, line1: String,
              ${Option(accessibleFeaturesRaw)}, ${Option(branchTypeRaw)}, ${Option(moreInfoRaw)}, ${Option(phoneNumberRaw)}, $isDeletedRaw)"""
           .update.run)
     }
-    find(bankIdRaw, branchIdRaw).openOrThrowException("the branch just written must be readable")
+    written(bankIdRaw, branchIdRaw).openOrThrowException("the branch just written must be readable")
   }
 
   def deleteAll(): Unit = {

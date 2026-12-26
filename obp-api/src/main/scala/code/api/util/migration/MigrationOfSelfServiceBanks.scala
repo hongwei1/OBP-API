@@ -33,6 +33,7 @@ import code.files.ScanStatus
 import code.model.dataAccess.{MappedBank, SelfServiceBank}
 import code.util.BankNameGenerator
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * OBP now records the banks made with Create My Bank in SelfServiceBank, because anyone may make one and grant

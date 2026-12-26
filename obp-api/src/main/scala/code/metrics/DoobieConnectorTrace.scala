@@ -7,6 +7,7 @@ import code.api.util._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 
 /**
  * Doobie implementation of the connector-trace store, replacing the Lift ConnectorTrace entity.

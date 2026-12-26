@@ -8,6 +8,7 @@ import com.openbankproject.commons.model.{BankId, FXRate}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -19,7 +20,7 @@ case class FXRateRow(
   conversionValue: Double,
   inverseConversionValue: Double,
   effectiveDate: Date
-) extends FXRate
+) extends FXRate with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the FX-rate store, replacing the Lift MappedFXRate entity.
@@ -34,7 +35,7 @@ case class FXRateRow(
 object DoobieFXRateQueries {
 
   private def rowOf(r: (Option[String], Option[String], Option[String], Option[Double], Option[Double], Timestamp)): FXRateRow =
-    FXRateRow(BankId(r._1.orNull), r._2.orNull, r._3.orNull, r._4.getOrElse(0.0), r._5.getOrElse(0.0), new Date(r._6.getTime))
+    FXRateRow(BankId(r._1.orNull), r._2.orNull, r._3.orNull, r._4.getOrElse(0.0), r._5.getOrElse(0.0), Option(r._6).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols: Fragment =
     fr"""SELECT mbankid, mfromcurrencycode, mtocurrencycode, mconversionvalue, minverseconversionvalue, meffectivedate
@@ -66,7 +67,7 @@ object DoobieFXRateQueries {
     effectiveDate: Date
   ): Box[FXRateRow] = {
     val row = FXRateRow(BankId(bankId), fromCurrencyCode, toCurrencyCode, conversionValue, inverseConversionValue, effectiveDate)
-    val now = new Timestamp(effectiveDate.getTime)
+    val now = code.util.NullSafeSql.sqlTimestamp(effectiveDate)
     findExact(bankId, fromCurrencyCode, toCurrencyCode) match {
       case Some(_) =>
         tryo {

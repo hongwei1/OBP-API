@@ -1,0 +1,201 @@
+name: Upgrade rehearsal
+
+# Builds an older and a newer OBP-API, fills a database through the older one, starts the newer one
+# on it and compares the two. See development/upgrade-rehearsal/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_ref:
+        description: 'Older build (empty: the last Scala 2 commit)'
+        default: ''
+      to_ref:
+        description: 'Newer build (empty: the commit this workflow runs on)'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Postgres from the last Scala 2 build
+            vendor: postgres
+          - name: Postgres, nullable columns set to NULL before the upgrade
+            vendor: postgres
+            nulls: 'true'
+          - name: Postgres, many kinds of data written by the older build
+            vendor: postgres
+            populate: 'true'
+          - name: Postgres, many kinds of data, nullable columns set to NULL
+            vendor: postgres
+            populate: 'true'
+            nulls: 'true'
+          - name: Postgres, the same write requests to both builds
+            vendor: postgres
+            writes: 'true'
+          - name: Postgres, both builds serving one database
+            vendor: postgres
+            rolling: 'true'
+          - name: Postgres, the same connector messages from both builds
+            vendor: postgres
+            connector_messages: 'true'
+          - name: Postgres, the same bank replies to both builds
+            vendor: postgres
+            connector_replies: 'true'
+          - name: Postgres, the same bank replies to both builds over RabbitMQ
+            vendor: postgres
+            rabbitmq: 'true'
+          - name: Postgres, the akka connector of both builds
+            vendor: postgres
+            akka: 'true'
+          - name: Postgres, the gRPC services of both builds
+            vendor: postgres
+            grpc: 'true'
+          - name: Postgres, the webhooks of both builds
+            vendor: postgres
+            webhooks: 'true'
+          - name: Postgres, the Elasticsearch searches of both builds
+            vendor: postgres
+            search: 'true'
+          - name: MySQL from the last Scala 2 build
+            vendor: mysql
+            # The Scala 2 build does not start on MySQL with its migration scripts on: they use
+            # ADD COLUMN IF NOT EXISTS, which MySQL does not have.
+            from_migrations: 'false'
+          - name: Oracle from the last Scala 2 build
+            vendor: oracle
+            # The Scala 2 build does not start on Oracle with its migration scripts on (ORA-03050),
+            # and there nobody can be given a system Role, so no data can be stored through its API.
+            from_migrations: 'false'
+            exercise: 'false'
+          - name: MariaDB from the last Scala 2 build
+            vendor: mysql
+            mysql_image: mariadb:11.4
+            from_migrations: 'false'
+          - name: Postgres, two instances upgrade at the same time
+            vendor: postgres
+            two_instances: 'true'
+            exercise: 'false'
+          - name: Postgres from an older release
+            vendor: postgres
+            from: b6c783b3d99a6d48697eb8ef986f8948f646e63e
+            jdk_from: '11'
+            exercise: 'false'
+            from_migrations: 'false'
+          - name: SQL Server 2022 from the last Scala 2 build
+            vendor: sqlserver
+            image: mcr.microsoft.com/mssql/server:2022-latest
+          - name: SQL Server 2017 from an older release
+            vendor: sqlserver
+            image: mcr.microsoft.com/mssql/server:2017-CU20-ubuntu
+            from: b6c783b3d99a6d48697eb8ef986f8948f646e63e
+            jdk_from: '11'
+            exercise: 'false'
+            from_migrations: 'false'
+    env:
+      DB_VENDOR: ${{ matrix.vendor }}
+      MSSQL_IMAGE: ${{ matrix.image }}
+      MYSQL_IMAGE: ${{ matrix.mysql_image }}
+      TWO_INSTANCES: ${{ matrix.two_instances || 'false' }}
+      JDK_FROM: ${{ matrix.jdk_from || '25' }}
+      EXERCISE: ${{ matrix.exercise || 'true' }}
+      FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
+      CONNECTOR_MESSAGES: ${{ matrix.connector_messages }}
+      CONNECTOR_REPLIES: ${{ matrix.connector_replies }}
+      RABBITMQ: ${{ matrix.rabbitmq }}
+      ROLLING: ${{ matrix.rolling }}
+      GRPC: ${{ matrix.grpc }}
+      WEBHOOKS: ${{ matrix.webhooks }}
+      SEARCH: ${{ matrix.search }}
+      WRITES: ${{ matrix.writes || 'false' }}
+      POPULATE: ${{ matrix.populate || 'false' }}
+      NULLS: ${{ matrix.nulls }}
+      AKKA: ${{ matrix.akka }}
+      FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
+      TO_REF: ${{ inputs.to_ref || github.sha }}
+    steps:
+      # Outside the checkout, which the script clones from.
+      - run: echo "WORK_DIR=$RUNNER_TEMP/upgrade-rehearsal" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: refs
+        run: |
+          echo "from=$(git rev-parse "$FROM_REF^{commit}")" >> "$GITHUB_OUTPUT"
+          echo "to=$(git rev-parse "$TO_REF^{commit}")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          java-version: |
+            11
+            25
+          distribution: temurin
+      - if: matrix.grpc == 'true'
+        run: |
+          pip install --only-binary :all: grpcio==1.86.1 grpcio-tools==1.86.1 grpcio-reflection==1.86.1
+      # A cache of its own, not the one of setup-java. A job here can end up with only the
+      # dependencies of the older build, and the test jobs would then restore a cache without theirs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: rehearsal-m2-${{ strategy.job-index }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: rehearsal-m2-
+      - if: matrix.vendor == 'mysql' || matrix.vendor == 'oracle'
+        name: Install the database drivers of dbtool.py
+        run: |
+          python3 -m pip install --user --only-binary :all: 'PyMySQL[rsa]==1.1.1' 'oracledb==3.4.2'
+      - if: matrix.rabbitmq == 'true'
+        name: Install the RabbitMQ client of exercise.py
+        run: |
+          python3 -m pip install --user --only-binary :all: 'pika==1.3.2'
+      - id: from-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/from-${{ steps.refs.outputs.from }}
+          key: rehearsal-from-v1-${{ steps.refs.outputs.from }}
+      - id: to-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/to-${{ steps.refs.outputs.to }}
+          key: rehearsal-to-v1-${{ steps.refs.outputs.to }}
+      - name: Build both versions
+        env:
+          BUILD_ONLY: 'true'
+        run: development/upgrade-rehearsal/run.sh "${{ steps.refs.outputs.from }}" "${{ steps.refs.outputs.to }}"
+      - name: Upload the build logs of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ strategy.job-index }}
+          path: ${{ env.WORK_DIR }}/logs/
+      - if: steps.from-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/from-${{ steps.refs.outputs.from }}
+          key: rehearsal-from-v1-${{ steps.refs.outputs.from }}
+      - if: steps.to-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.WORK_DIR }}/cache/to-${{ steps.refs.outputs.to }}
+          key: rehearsal-to-v1-${{ steps.refs.outputs.to }}
+      - name: Rehearse
+        run: development/upgrade-rehearsal/run.sh "${{ steps.refs.outputs.from }}" "${{ steps.refs.outputs.to }}"
+      - name: Summary
+        if: always()
+        run: |
+          { echo '```'; cut -c1-600 "$WORK_DIR/logs/rehearsal.log" | head -400; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-logs-${{ strategy.job-index }}
+          path: ${{ env.WORK_DIR }}/logs/
+          retention-days: 14

@@ -123,7 +123,11 @@ class elasticsearch extends MdcLoggable {
     println("Enter privacyCheckStatistics")
     logger.debug(body)
     val result = extractStatistics(body)
-    val count: Int = (result \\ "count" \\ classOf[JInt]).headOption.getOrElse(throw new RuntimeException with NoStackTrace).toInt
+    // a single stats aggregation has a single count
+    val count: Int = result \\ "count" match {
+      case JInt(n) => n.toInt
+      case _ => throw new RuntimeException with NoStackTrace
+    }
     if (count > 9) result
     else json.JsonParser.parse("{\"error\": \"" + NotEnoughtSearchStatisticsResults + "\"}")
   }

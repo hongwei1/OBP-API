@@ -5,6 +5,7 @@ import code.customer.MappedCustomer
 import com.openbankproject.commons.model.TaxResidence
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -17,7 +18,7 @@ case class TaxResidenceRow(
   taxResidenceId: String,
   domain: String,
   taxNumber: String
-) extends TaxResidence
+) extends TaxResidence with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the tax-residence store, replacing the Lift MappedTaxResidence entity.

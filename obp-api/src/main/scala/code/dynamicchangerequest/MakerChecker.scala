@@ -581,6 +581,7 @@ object MakerChecker extends MdcLoggable {
       // (id, lang, encoded body, approved hash).
       def codeRows(table: String, idColumn: String): List[(String, String, String, String)] = {
         import doobie.implicits._
+        import code.util.NullSafeSql._
         code.api.util.DoobieUtil.runQuery(
           (doobie.Fragment.const(s"SELECT $idColumn, lang, methodbody, approvedhash FROM $table"))
             .query[(Option[String], Option[String], Option[String], Option[String])].to[List])
@@ -589,6 +590,7 @@ object MakerChecker extends MdcLoggable {
       def writeHash(table: String, idColumn: String)(row: (String, String, String, String), hash: String,
                                                     approved: Option[String]): Unit = {
         import doobie.implicits._
+        import code.util.NullSafeSql._
         code.api.util.DoobieUtil.runUpdate(
           (doobie.Fragment.const(s"UPDATE $table SET methodbodyhash =") ++ fr"$hash" ++
             approved.map(a => fr", approvedhash = $a").getOrElse(doobie.Fragment.empty) ++

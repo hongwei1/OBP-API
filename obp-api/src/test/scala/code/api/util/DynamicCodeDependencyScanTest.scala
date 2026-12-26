@@ -1,5 +1,6 @@
 package code.api.util
 
+import code.api.JsonResponseException
 import code.setup.ServerSetup
 
 /**
@@ -49,6 +50,79 @@ class DynamicCodeDependencyScanTest extends ServerSetup {
       withClue(s"expected java.util.UUID.randomUUID among the scanned dependencies, got: $pairs ") {
         pairs should contain("java.util.UUID.randomUUID")
       }
+    }
+  }
+
+  // Scala 2 compiled a call through a structural type to java.lang.reflect in the snippet's own
+  // bytecode, which the allowlist refuses. Scala 3 makes the same call through scala.reflect.Selectable.
+  Feature("the allowlist covers calls made through a structural type") {
+
+    Scenario("a method of an OBP object cannot be reached through reflectiveSelectable") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """import scala.reflect.Selectable.reflectiveSelectable
+          |val call: () => Any = new Function0[Any] {
+          |  def apply(): Any = (code.api.util.APIUtil: Any).asInstanceOf[{ def generateUUID(): String }].generateUUID()
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      val refused = the[JsonResponseException] thrownBy DynamicUtil.Validation.validateDependency(function)
+
+      refused.jsonResponse.toString should include("scala.reflect.Selectable")
+    }
+  }
+
+  // A method handle reaches any method by name, so no OBP call shows up in the snippet's bytecode.
+  Feature("the allowlist covers calls made through java.lang.invoke") {
+
+    Scenario("a method of an OBP object cannot be reached through a method handle") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """import java.lang.invoke.{MethodHandles, MethodType}
+          |val call: () => Any = new Function0[Any] {
+          |  def apply(): Any = {
+          |    val target = MethodHandles.lookup().findClass("code.api.util.APIUtil$")
+          |    MethodHandles.publicLookup().findVirtual(target, "generateUUID", MethodType.methodType(classOf[String]))
+          |  }
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      val refused = the[JsonResponseException] thrownBy DynamicUtil.Validation.validateDependency(function)
+
+      refused.jsonResponse.toString should include("java.lang.invoke")
+    }
+
+    // The compiler uses java.lang.invoke for closures and lazy values; those are not the author's calls.
+    Scenario("closures, lazy values and pattern matches are still accepted") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """val call: () => Any = new Function0[Any] {
+          |  lazy val base = List(1, 2, 3).map(n => n * 2).sum
+          |  def apply(): Any = (base, "x") match { case (n, s) if n > 0 => s"$s$n"; case _ => "" }
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      noException should be thrownBy DynamicUtil.Validation.validateDependency(function)
+    }
+  }
+
+  Feature("the allowlist accepts what the templates themselves call") {
+
+    Scenario("a dynamic resource doc that calls no OBP method is accepted") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val body = """Future.successful((Map("hello" -> "world"), HttpCode.`200`(callContext.callContext)))"""
+      val compiled = code.api.dynamic.endpoint.helper.CompiledObjects(
+        None, None, java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20"), "Scala", None)
+
+      // HttpCode is the one OBP call that this body makes itself.
+      val refusal = scala.util.Try(compiled.validateDependency()).failed.toOption.collect {
+        case e: JsonResponseException => e.jsonResponse.toString
+      }
+
+      refusal.getOrElse("") should not include "ExecutionContext"
     }
   }
 }

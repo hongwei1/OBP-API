@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{BankId, ProductAttribute, ProductCode}
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -20,7 +21,7 @@ case class ProductAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends ProductAttribute
+) extends ProductAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the product-attribute store, replacing the Lift MappedProductAttribute
@@ -42,7 +43,7 @@ object DoobieProductAttributeProvider extends ProductAttributeProvider {
       bankId = BankId(r._1.orNull),
       productCode = ProductCode(r._2.orNull),
       productAttributeId = r._3.orNull,
-      attributeType = ProductAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(ProductAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull,
       isActive = r._7

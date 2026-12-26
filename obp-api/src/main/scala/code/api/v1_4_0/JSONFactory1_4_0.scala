@@ -33,7 +33,7 @@ import code.api.berlin.group.v1_3.JvalueCaseClass
 import code.api.cache.Caching
 import code.api.Constant
 import java.util.Date
-import code.api.util.APIUtil.{EmptyBody, PrimaryDataBody, ResourceDoc}
+import code.api.util.APIUtil.{EmptyBody, JArrayBody, PrimaryDataBody, ResourceDoc}
 import code.api.util.ApiTag.ResourceDocTag
 import code.api.util.Glossary.glossaryItems
 import code.api.util.{APIUtil, ApiRole, ConnectorField, CustomJsonFormats, ExampleValue, Glossary, I18NUtil, PegdownOptions}
@@ -1062,7 +1062,11 @@ object JSONFactory1_4_0 extends MdcLoggable{
     def res = translateEntity(exampleRequestBody,false)
     exampleRequestBody match {
       case EmptyBody => JNothing
+      // An array body is described by the array itself, with no "value" wrapper around its schema
+      case JArrayBody(items) => json.parse(translateEntity(items, false))
       case _: PrimaryDataBody[_] => json.parse(res) \ "value"
+      // A response that is only true or false has no fields: its schema is the type itself.
+      case Full(v: Boolean) => json.parse(elementSchema(v))
       case _ => json.parse(res)
     }
   }

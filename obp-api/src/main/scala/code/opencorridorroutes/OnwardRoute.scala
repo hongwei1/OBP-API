@@ -31,6 +31,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import org.json4s.{Formats, NoTypeHints}
 import org.json4s.native.Serialization
 

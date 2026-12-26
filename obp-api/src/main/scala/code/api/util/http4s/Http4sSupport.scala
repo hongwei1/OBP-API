@@ -73,6 +73,10 @@ import code.api.util.http4s.RequestScopeConnection
  * 
  * CallContext is stored in request attributes using http4s Vault (type-safe key-value store).
  * Validated entities (user, bank, bankAccount, view, counterparty) are stored within CallContext.
+ *
+ * The keys are allocated with SyncIO, on the calling thread. An object initialiser must not wait for
+ * the IO runtime: the compute threads that would run the task may all be waiting for this object
+ * to finish initialising, and then no request is ever answered.
  */
 object Http4sRequestAttributes {
   
@@ -81,7 +85,7 @@ object Http4sRequestAttributes {
    * CallContext contains request data and validated entities (user, bank, account, view, counterparty).
    */
   val callContextKey: Key[CallContext] =
-    Key.newKey[IO, CallContext].unsafeRunSync()(cats.effect.unsafe.IORuntime.global)
+    Key.newKey[SyncIO, CallContext].unsafeRunSync()
 
   /**
    * Vault key for the traffic note of a request: what inner layers learn about it (its endpoint, its
@@ -89,7 +93,7 @@ object Http4sRequestAttributes {
    * Installed by Http4sApp on every request; bridge hops keep it, because `withUri` keeps attributes.
    */
   val trafficNoteKey: Key[code.telemetry.TrafficSources.Note] =
-    Key.newKey[IO, code.telemetry.TrafficSources.Note].unsafeRunSync()(cats.effect.unsafe.IORuntime.global)
+    Key.newKey[SyncIO, code.telemetry.TrafficSources.Note].unsafeRunSync()
 
   /** The request's traffic note, when Http4sApp installed one (tests that call routes directly have none). */
   def trafficNote(req: Request[IO]): Option[code.telemetry.TrafficSources.Note] = req.attributes.lookup(trafficNoteKey)
@@ -104,14 +108,14 @@ object Http4sRequestAttributes {
    * `Some(String)` (POSTs/PUTs) or `None` (GETs/etc.) — later calls return it untouched.
    */
   val cachedBodyKey: Key[Option[String]] =
-    Key.newKey[IO, Option[String]].unsafeRunSync()(cats.effect.unsafe.IORuntime.global)
+    Key.newKey[SyncIO, Option[String]].unsafeRunSync()
 
   /**
    * Set on a response whose body is a file's bytes (EndpointHelpers.executeAndRespondBytes), so that
    * ResourceDocMiddleware keeps its Content-Type instead of making it application/json.
    */
   val fileContentResponseKey: Key[Unit] =
-    Key.newKey[IO, Unit].unsafeRunSync()(cats.effect.unsafe.IORuntime.global)
+    Key.newKey[SyncIO, Unit].unsafeRunSync()
 
   /**
    * Vault key for how the caller's certificate was established — the full PeerTrust.Resolution,
@@ -123,7 +127,7 @@ object Http4sRequestAttributes {
    * trust configuration.
    */
   val callerCertificateTrustKey: Key[code.api.util.PeerTrust.Resolution] =
-    Key.newKey[IO, code.api.util.PeerTrust.Resolution].unsafeRunSync()(cats.effect.unsafe.IORuntime.global)
+    Key.newKey[SyncIO, code.api.util.PeerTrust.Resolution].unsafeRunSync()
 
   /**
    * Implicit class that adds .callContext accessor to Request[IO].

@@ -2,15 +2,22 @@ package code.api.util.dynamiccompiler
 
 import code.util.Helper.MdcLoggable
 
-import java.net.{URL, URLClassLoader}
+import java.io.{ByteArrayInputStream, InputStream}
+import java.net.{URI, URL, URLConnection, URLStreamHandler}
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path}
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import scala.jdk.CollectionConverters._
 import scala.util.control.NonFatal
 
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.reporting.Diagnostic
+
+/** A class loader that can name the classes it defines, so that every one of them can be inspected. */
+trait DefinesClasses extends ClassLoader {
+  def definedClassNames: List[String]
+}
 
 /**
  * Scala 3 implementation of [[DynamicScalaCompiler]], driving the compiler directly
@@ -20,7 +27,7 @@ import dotty.tools.dotc.reporting.Diagnostic
  * The shape of a `dotc` invocation is the CLI's: source file(s) in, `-classpath`/`-d` as
  * flags, a `Reporter` back. So each distinct source is wrapped as the body of a synthetic
  * top-level object, written to a temp source file, compiled to a temp output directory, then
- * loaded with a `URLClassLoader` whose parent is the current thread's context classloader (so
+ * loaded from memory by a class loader whose parent is the current thread's context classloader (so
  * the snippet can resolve obp-api's own classes, exactly like the classes it was compiled
  * alongside). `evaluate` calls the module's `result` method exactly once - that IS the
  * "evaluate the snippet" step, and it happens inside the cache's `computeIfAbsent`, matching
@@ -56,6 +63,10 @@ import dotty.tools.dotc.reporting.Diagnostic
  * Wrapping in a `val` instead compiles to a *field* initializer with no enclosing method at
  * all, and such a `return` fails with "return outside method definition". Evaluating twice is
  * not a risk this creates: nothing here calls `result` more than the one time `evaluate` does.
+ *
+ * A snippet is compiled as Scala 3 first. If Scala 3 refuses it, it is compiled again with settings
+ * that accept most Scala 2 syntax, because code stored in a database before OBP moved to Scala 3 has
+ * to keep working. See [[DotcScalaCompiler.Scala2Compatible]].
  */
 object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
 
@@ -70,6 +81,53 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // compiled against the same classpath obp-api itself is currently running with, not a
   // freshly-resolved one. Read once: it does not change for the lifetime of the JVM.
   private val runtimeClasspath: String = System.getProperty("java.class.path")
+
+  /** The settings a snippet is compiled with. `imports` are put in front of the code. */
+  private case class Dialect(sourceVersion: String, imports: List[String] = Nil, indentation: Boolean = true) {
+    def options: List[String] = s"-source:$sourceVersion" :: (if (indentation) Nil else List("-no-indent"))
+  }
+
+  private val Scala3 = Dialect("3.3")
+
+  // Scala 2 ignores indentation. Scala 3 reads an indented block without braces as one block, so
+  // stored code can compile and give another result, for example two indented lines after an `if`.
+  private val Scala3Braces = Dialect("3.3", indentation = false)
+
+  // Accepts syntax that Scala 3 has dropped, such as `do ... while`, procedure syntax and symbol
+  // literals. It is only for code that the Scala 3 settings refuse, because it refuses some Scala 3
+  // syntax, such as `enum` and `given ... =`. Scala 2 also let any value be added to a String;
+  // Scala 3 keeps that conversion but does not import it. The import names it next to everything else
+  // in Predef, because an import of it alone would replace the usual import of Predef. It is a try of
+  // its own, after the one without it.
+  private val Scala2Compatible = List(
+    Dialect("3.0-migration"),
+    Dialect("3.0-migration", List("import scala.Predef.{any2stringadd, *}")))
+
+  /** What to try, in order. The first one that compiles decides the meaning of the code. */
+  private def attempts(code: String): List[(String, Dialect)] = {
+    val scala3Layout = ScalaSourceText.usesIndentationSyntax(code)
+    val dialects = (if (scala3Layout) List(Scala3) else List(Scala3Braces, Scala3)) ++ Scala2Compatible
+    val rewritten = if (scala3Layout) code else ScalaSourceText.rewriteRemovedSyntax(code)
+    dialects.map(code -> _) ++ (if (rewritten == code) Nil else dialects.map(rewritten -> _))
+  }
+
+  // Scala 2 let `==` and `!=` compare values of any two types. Scala 3 refuses some pairs, such as a
+  // Char with a String in `name.exists(_ == "GET")`, and names them in its message. An instance of
+  // CanEqual for such a pair allows the comparison again, with the result that Scala 2 gave.
+  private val refusedComparison = """Values of types (\S+) and (\S+) cannot be compared""".r
+
+  private def allowingComparisons(dialect: Dialect, messages: String): Option[Dialect] = {
+    val pairs = refusedComparison.findAllMatchIn(messages).map(found => (found.group(1), found.group(2))).toList.distinct
+    val instances = pairs.zipWithIndex.map { case ((left, right), index) =>
+      s"implicit val obpComparison$index: scala.CanEqual[$left, $right] = scala.CanEqual.derived"
+    }
+    if (pairs.isEmpty) None else Some(dialect.copy(imports = dialect.imports ++ instances))
+  }
+
+  private def withHint(code: String, message: String): String =
+    if (ScalaSourceText.hasEarlyInitializer(code))
+      s"$message; Scala 3 has no early initializer (`new { val x = ... } with T`): make `x` a parameter of the trait, or a lazy val"
+    else message
 
   def cachedCount: Int = compiled.size()
 
@@ -88,21 +146,26 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * from, through the number each line carries as a trailing comment; a line that only exists in the wrapper is reported as 0.
    */
   def check(code: String): List[DynamicCompileDiagnostic] = {
+    // The same tries as `compile`, so that both accept the same code. When none accepts it, the
+    // author gets the messages of the first one.
+    val (first, dialect) = attempts(code).head
+    val refused = checkWith(first, dialect)
+    def acceptedWithComparisons = attempts(code).exists { case (source, other) =>
+      allowingComparisons(other, checkWith(source, other).map(_.message).mkString("; "))
+        .exists(checkWith(source, _).isEmpty)
+    }
+    if (refused.isEmpty || attempts(code).tail.exists { case (source, other) => checkWith(source, other).isEmpty } ||
+      acceptedWithComparisons) Nil
+    else refused.map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
+  }
+
+  private def checkWith(code: String, dialect: Dialect): List[DynamicCompileDiagnostic] = {
     val wrapperName = s"DynCheck_${nextId.incrementAndGet()}"
     // Every line of the author's code carries its own number as a trailing comment, so a compiler
     // position can be traced back to the line it came from however the wrapper hoists and reorders.
     // The comment is at the end of the line, so no column moves.
     val tagged = code.split("\n", -1).zipWithIndex.map { case (line, index) => s"$line //@L${index + 1}" }.mkString("\n")
-    val withImports = s"${_root_.code.api.util.DynamicUtil.importStatements}\n$tagged"
-    val (hoisted, kept) = hoistTypeDefinitions(withImports)
-    val source =
-      s"""object $wrapperName {
-         |${hoisted.mkString("\n")}
-         |  def result: Any = {
-         |${kept.mkString("\n")}
-         |  }
-         |}
-         |""".stripMargin
+    val source = wrap(wrapperName, tagged, dialect)
 
     var workDir: Path = null
     try {
@@ -116,10 +179,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-classpath", runtimeClasspath,
         "-d", outDir.toString,
         "-deprecation",
-        "-feature",
-        "-source:3.3",
-        sourceFile.toString
-      )
+        "-feature"
+      ) ++ dialect.options :+ sourceFile.toString
 
       val wrappedLines = source.split("\n", -1)
       val lineTag = """//@L(\d+)\s*$""".r.unanchored
@@ -146,14 +207,79 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       case NonFatal(e) =>
         List(DynamicCompileDiagnostic(0, 0, "ERROR", Option(e.getMessage).getOrElse(e.toString)))
     } finally {
-      // Unlike compileAndEvaluate nothing here is ever loaded, so the output goes at once; a dry run
-      // is not cached, so leaving it for JVM exit would grow with every call.
       if (workDir != null) deleteRecursively(workDir)
     }
   }
 
   private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] = {
-    val wrapperName = s"DynCompiled_${nextId.incrementAndGet()}"
+    val (first, dialect) = attempts(code).head
+    compileToClasses(first, dialect) match {
+      // A cause means that the compiler itself failed, which a second try would not change.
+      case Left(refused) if refused.cause.isEmpty =>
+        // An iterator, so that a later try is compiled only when the ones before it refuse.
+        def asWritten = attempts(code).tail.iterator
+          .map { case (source, other) => (source, other, compileToClasses(source, other)) }
+          .collectFirst { case (source, other, Right(classes)) => (source, other, classes) }
+        def withComparisons = attempts(code).iterator.flatMap { case (source, other) =>
+          compileToClasses(source, other).left.toOption
+            .flatMap(failure => allowingComparisons(other, failure.message))
+            .flatMap(allowing => compileToClasses(source, allowing).toOption.map(classes => (source, allowing, classes)))
+        }.nextOption()
+        asWritten.orElse(withComparisons) match {
+          case Some((source, other, classes)) =>
+            if (source != code || other.imports.nonEmpty || Scala2Compatible.contains(other))
+              logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
+                s"Scala 3 says: ${refused.message}")
+            evaluate(classes)
+          case None => Left(refused.copy(message = withHint(code, refused.message)))
+        }
+      case Left(failure) => Left(failure)
+      case Right(classes) => evaluate(classes)
+    }
+  }
+
+  /** What the compiler wrote, by path relative to its output directory, e.g. `DynCompiled_1$.class`. */
+  private case class CompiledClasses(wrapperName: String, files: Map[String, Array[Byte]])
+
+  private def readFiles(directory: Path): Map[String, Array[Byte]] = {
+    val walk = Files.walk(directory)
+    try {
+      walk.filter(Files.isRegularFile(_)).iterator().asScala
+        .map(file => directory.relativize(file).toString.replace(java.io.File.separatorChar, '/') -> Files.readAllBytes(file))
+        .toMap
+    } finally walk.close()
+  }
+
+  // Serves the compiled classes from memory, both to the JVM and to whatever reads them as resources
+  // (json4s reflection, the dependency scan), so nothing has to stay on disk.
+  private class CompiledClassLoader(files: Map[String, Array[Byte]], parent: ClassLoader)
+    extends ClassLoader(parent) with DefinesClasses {
+
+    override def definedClassNames: List[String] =
+      files.keys.toList.filter(_.endsWith(".class")).map(_.stripSuffix(".class").replace('/', '.'))
+
+    override protected def findClass(name: String): Class[_] =
+      files.get(name.replace('.', '/') + ".class") match {
+        case Some(bytes) => defineClass(name, bytes, 0, bytes.length)
+        case None => throw new ClassNotFoundException(name)
+      }
+
+    override protected def findResource(name: String): URL =
+      files.get(name).map { bytes =>
+        URL.of(new URI("memory", null, s"/$name", null), new URLStreamHandler {
+          override protected def openConnection(url: URL): URLConnection = new URLConnection(url) {
+            override def connect(): Unit = ()
+            override def getInputStream: InputStream = new ByteArrayInputStream(bytes)
+            override def getContentLengthLong: Long = bytes.length.toLong
+          }
+        })
+      }.orNull
+
+    override protected def findResources(name: String): java.util.Enumeration[URL] =
+      java.util.Collections.enumeration(Option(findResource(name)).toList.asJava)
+  }
+
+  private def wrap(wrapperName: String, code: String, dialect: Dialect): String = {
     // `code.api.util.DynamicUtil.importStatements` is prepended unconditionally - some
     // callers already prepend it themselves (harmless: Scala tolerates a repeated identical
     // import), but others pass a snippet that only compiles because these imports (and, in
@@ -163,16 +289,20 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // import; Scala 3's extension-method lookup does not extend that far, so a snippet like
     // `jValue.extract[T]` (see `DynamicUtil.toCaseObject`) fails to compile unless the import
     // is actually present in this compilation unit.
-    val withImports = s"${_root_.code.api.util.DynamicUtil.importStatements}\n$code"
-    val (hoisted, kept) = hoistTypeDefinitions(withImports)
-    val source =
-      s"""object $wrapperName {
-         |${hoisted.mkString("\n")}
-         |  def result: Any = {
-         |${kept.mkString("\n")}
-         |  }
-         |}
-         |""".stripMargin
+    val imports = _root_.code.api.util.DynamicUtil.importStatements + dialect.imports.map("\n" + _).mkString
+    val (hoisted, kept) = hoistTypeDefinitions(s"$imports\n$code")
+    s"""object $wrapperName {
+       |${hoisted.mkString("\n")}
+       |  def result: Any = {
+       |${kept.mkString("\n")}
+       |  }
+       |}
+       |""".stripMargin
+  }
+
+  private def compileToClasses(code: String, dialect: Dialect): Either[DynamicCompileFailure, CompiledClasses] = {
+    val wrapperName = s"DynCompiled_${nextId.incrementAndGet()}"
+    val source = wrap(wrapperName, code, dialect)
 
     var workDir: Path = null
     try {
@@ -186,34 +316,20 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-classpath", runtimeClasspath,
         "-d", outDir.toString,
         "-deprecation",
-        "-feature",
-        "-source:3.3",
-        sourceFile.toString
-      )
+        "-feature"
+      ) ++ dialect.options :+ sourceFile.toString
 
       val reporter = new Driver().process(args)
 
       if (reporter.hasErrors) {
         Left(DynamicCompileFailure(formatErrors(reporter.allErrors), None))
       } else {
-        evaluate(wrapperName, outDir)
+        Right(CompiledClasses(wrapperName, readFiles(outDir)))
       }
     } catch {
       case NonFatal(e) => Left(DynamicCompileFailure(e.getMessage, Some(e)))
     } finally {
-      // Not an immediate delete: the JVM does not necessarily resolve every class the
-      // compiled module references at `evaluate` time. A class referenced only inside a
-      // returned closure's body (e.g. the case classes `DynamicUtil.toCaseObject` generates,
-      // used only inside the lambda it returns) is linked lazily, the first time that closure
-      // is actually invoked - which for a cached, reused dynamic function can be long after
-      // this method returns. Deleting `outDir` here intermittently broke exactly that case:
-      // the class loaded fine, but a *later* call into it failed with a misleading error from
-      // `json4s`'s `Reflector` (it collapses several distinct reflection failures, including
-      // "class file no longer readable", into the same "defined in function bodies" message).
-      // So the compiled classes are kept on disk for the life of the JVM and only registered
-      // for best-effort deletion at shutdown - acceptable because how many distinct sources
-      // get compiled is bounded by the same cache that makes this a compile-once operation.
-      if (workDir != null) registerForDeleteOnExit(workDir)
+      if (workDir != null) deleteRecursively(workDir)
     }
   }
 
@@ -354,17 +470,14 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // shape (`result` is a `def`, invoked through reflection); `ExceptionInInitializerError` is
   // kept as a safety net in case merely loading/constructing the module itself ever fails.
   //
-  // The loader is intentionally not closed here: the returned value may still reference
-  // classes the module defined (e.g. an eta-expanded function, or a case class instance), and
-  // some of those classes can still be *unresolved* at this point - the JVM does not
-  // necessarily link a class referenced only inside a closure's body until that closure is
-  // actually invoked, which can happen long after this method returns. Closing the loader (or
-  // deleting `outDir`) before then breaks that later, deferred resolution.
-  private def evaluate(wrapperName: String, outDir: Path): Either[DynamicCompileFailure, Any] = {
+  // The returned value keeps the loader, and with it the class bytes, alive: a class referenced
+  // only inside a closure's body may not be linked until long after this method returns. Both are
+  // collected together with the value.
+  private def evaluate(classes: CompiledClasses): Either[DynamicCompileFailure, Any] = {
     try {
       val parent = Thread.currentThread().getContextClassLoader
-      val loader = new URLClassLoader(Array[URL](outDir.toUri.toURL), parent)
-      val moduleClass = Class.forName(s"$wrapperName$$", true, loader)
+      val loader = new CompiledClassLoader(classes.files, parent)
+      val moduleClass = Class.forName(s"${classes.wrapperName}$$", true, loader)
       val moduleInstance = moduleClass.getField("MODULE$").get(null)
       val resultMethod = moduleClass.getMethod("result")
       resultMethod.setAccessible(true)
@@ -381,30 +494,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     }
   }
 
-  // Registers `path` (and, recursively, everything under it) for best-effort deletion when
-  // the JVM exits normally. `File.deleteOnExit` deletes in the *reverse* of registration
-  // order, so a parent must be registered before its children for the parent's removal to
-  // actually happen after its children are gone rather than being attempted (and silently
-  // failing, since a non-empty directory can't be deleted) first.
   private def deleteRecursively(path: Path): Unit =
     try {
       val walk = Files.walk(path)
       try walk.sorted(java.util.Comparator.reverseOrder[Path]()).forEach(p => Files.deleteIfExists(p))
       finally walk.close()
     } catch {
-      case NonFatal(e) => logger.warn(s"Could not delete the dry-run output $path", e)
+      case NonFatal(e) => logger.warn(s"Could not delete the compiler output $path", e)
     }
-
-  private def registerForDeleteOnExit(path: Path): Unit = {
-    try {
-      path.toFile.deleteOnExit()
-      if (Files.isDirectory(path)) {
-        val stream = Files.list(path)
-        try stream.forEach(registerForDeleteOnExit) finally stream.close()
-      }
-    } catch {
-      case NonFatal(e) =>
-        logger.warn(s"Could not register temp file $path for delete-on-exit after dynamic compilation", e)
-    }
-  }
 }

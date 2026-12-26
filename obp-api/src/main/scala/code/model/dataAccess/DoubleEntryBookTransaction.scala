@@ -32,6 +32,7 @@ import com.openbankproject.commons.model.{TransactionRequestId => ModelTransacti
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -54,7 +55,7 @@ case class DoubleEntryBookTransaction(
   private val creditTransactionBankIdRaw: String,
   private val creditTransactionAccountIdRaw: String,
   private val creditTransactionIdRaw: String
-) extends DoubleEntryBookTransactionTrait {
+) extends DoubleEntryBookTransactionTrait with code.api.util.StoredRow {
 
   override def transactionRequestBankId: Option[BankId] =
     if (transactionRequestBankIdRaw.isEmpty) None else Some(BankId(transactionRequestBankIdRaw))

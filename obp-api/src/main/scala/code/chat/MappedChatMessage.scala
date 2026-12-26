@@ -33,6 +33,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -79,7 +80,7 @@ object ChatMessage {
     case (chatMessageId, chatRoomId, senderUserId, senderConsumerId, content, messageType,
           mentionedUserIds, replyToMessageId, threadId, isDeleted, createdAt, updatedAt) =>
       ChatMessage(chatMessageId.orNull, chatRoomId.orNull, senderUserId.orNull,
-        senderConsumerId.orNull, content.getOrElse(""), messageType.orNull,
+        senderConsumerId.orNull, content.orNull, messageType.orNull,
         splitIds(mentionedUserIds), replyToMessageId.orNull, threadId.orNull,
         isDeleted.getOrElse(false), createdAt.orNull, updatedAt.orNull)
   }
@@ -149,11 +150,11 @@ object ChatMessage {
 
   private def update(chatMessageId: String, set: Fragment): Box[ChatMessage] =
     findByChatMessageId(chatMessageId).flatMap { _ =>
-      DoobieUtil.runUpdate(
+      // A refused write, such as a name another row has, is a Failure and not an exception.
+      tryo(DoobieUtil.runUpdate(
         (fr"UPDATE chatmessage SET" ++ set ++
           fr", updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())}" ++
-          fr"WHERE chatmessageid = $chatMessageId").update.run)
-      findByChatMessageId(chatMessageId)
+          fr"WHERE chatmessageid = $chatMessageId").update.run)).flatMap(_ => findByChatMessageId(chatMessageId))
     }
 
   def updateContent(chatMessageId: String, content: String): Box[ChatMessage] =

@@ -855,7 +855,7 @@ object Http4sResourceDocs extends MdcLoggable {
           val allSwaggerDefinitionCaseClasses = code.api.ResourceDocs1_4_0.MessageDocsSwaggerDefinitions.allFields
           val jsonAST = code.api.ResourceDocs1_4_0.SwaggerJSONFactory.loadDefinitions(resourceDocJsonList, allSwaggerDefinitionCaseClasses)
           val swaggerDocJsonJValue = Extraction.decompose(swaggerResourceDoc)(CustomJsonFormats.formats) merge jsonAST
-          val document = json.compactRender(swaggerDocJsonJValue)
+          val document = json.compactRender(code.api.ResourceDocs1_4_0.SwaggerJSONFactory.addMissingDefinitions(swaggerDocJsonJValue))
           Caching.setStaticSwaggerDocCache(cacheKey, document)
           document
         }

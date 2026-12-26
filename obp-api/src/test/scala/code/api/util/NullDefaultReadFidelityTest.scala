@@ -31,9 +31,9 @@ import net.liftweb.util.Helpers
  *  1. The value. MappedBoolean's getter is `i_is_! = data openOr false` and a NULL column sets
  *     `data = Empty` on read, so Lift read a NULL flag as false whatever the field declared -
  *     `override def defaultValue = true` only seeds a NEW in-memory instance. Reading such a
- *     column as `getOrElse(true)` inverts the answer. MappedLong/Int are the opposite case:
- *     their reader is `if (isNull) defaultValue else v`, so a NULL number really did come back as
- *     the declared default, and dropping that default loses the value.
+ *     column as `getOrElse(true)` inverts the answer. Numbers depend on the field type: the
+ *     MappedLong reader is `if (isNull) defaultValue else v`, so dropping the default loses the
+ *     value, while the MappedInt reader is `if (isNull) 0 else v.toInt`, whatever it declared.
  *
  *  2. Whether it reads at all. Doobie's Get for a non-nullable type throws NonNullableColumnRead
  *     on a NULL, and it fails the whole query rather than the one row - so a single legacy row
@@ -184,6 +184,7 @@ class NullDefaultReadFidelityTest extends ServerSetup {
     }
   }
 
+  // Mapper gave a NULL the declared default in a MappedLong, and 0 in a MappedInt.
   Feature("a numeric column that is NULL") {
 
     Scenario("an API product reads its call limits as the field default, not a failure") {
@@ -228,7 +229,7 @@ class NullDefaultReadFidelityTest extends ServerSetup {
       DoobieUtil.runUpdate(sql"DELETE FROM ratelimiting WHERE ratelimitingid = $rateLimitingId".update.run)
     }
 
-    Scenario("a counterparty limit reads its transaction counts as the field default") {
+    Scenario("a counterparty limit reads its transaction counts as 0, not the field default") {
       val counterpartyId = "cp-" + uid
       DoobieUtil.runUpdate(
         sql"""INSERT INTO counterpartylimit
@@ -242,9 +243,9 @@ class NullDefaultReadFidelityTest extends ServerSetup {
       Await.result(DoobieCounterpartyLimitProvider.getCounterpartyLimit(
         "bank-x", "acc-x", "owner", counterpartyId), 30.seconds) match {
         case Full(l) =>
-          l.maxNumberOfTransactions should equal(-1)
-          l.maxNumberOfMonthlyTransactions should equal(-1)
-          l.maxNumberOfYearlyTransactions should equal(-1)
+          l.maxNumberOfTransactions should equal(0)
+          l.maxNumberOfMonthlyTransactions should equal(0)
+          l.maxNumberOfYearlyTransactions should equal(0)
         case other => fail(s"the limit that was just inserted must be readable, got $other")
       }
 
@@ -252,7 +253,7 @@ class NullDefaultReadFidelityTest extends ServerSetup {
         sql"DELETE FROM counterpartylimit WHERE counterpartyid = $counterpartyId".update.run)
     }
 
-    Scenario("an AMQP broker reads its port as the field default, not a failure") {
+    Scenario("an AMQP broker reads its port as 0, not a failure") {
       val bankId = "amqp-" + uid
       DoobieUtil.runUpdate(
         sql"""INSERT INTO amqp_bank_broker
@@ -261,7 +262,7 @@ class NullDefaultReadFidelityTest extends ServerSetup {
 
       AmqpBankBroker.findByBankId(bankId) match {
         case Full(b) =>
-          b.port should equal(5672)
+          b.port should equal(0)
           b.useSsl should equal(false)
         case other => fail(s"the broker that was just inserted must be readable, got $other")
       }

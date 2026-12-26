@@ -9,6 +9,7 @@ import com.openbankproject.commons.model.BankId
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 import java.util.Date
 
@@ -112,7 +113,7 @@ object DoobieCrmEventProvider extends CrmEventProvider {
               (mcrmeventid, mbankid, muserid, mcustomername, mcustomernumber, mcategory, mdetail, mchannel,
                mscheduleddate, mactualdate, mresult, createdat, updatedat)
             VALUES ($crmEventId, $bankId, $userIdPrimaryKey, $customerName, $customerNumber, $category, $detail, $channel,
-                    ${new java.sql.Timestamp(scheduledDate.getTime)}, ${new java.sql.Timestamp(actualDate.getTime)}, $result,
+                    ${code.util.NullSafeSql.sqlTimestamp(scheduledDate)}, ${code.util.NullSafeSql.sqlTimestamp(actualDate)}, $result,
                     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"""
         .update.run)
     CrmEventRow(CrmEventId(crmEventId), BankId(bankId), userIdPrimaryKey, customerName, customerNumber, category, detail, channel, scheduledDate, actualDate, result)

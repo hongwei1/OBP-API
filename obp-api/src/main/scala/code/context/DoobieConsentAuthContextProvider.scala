@@ -10,6 +10,7 @@ import com.openbankproject.commons.model.{BasicUserAuthContext, ConsentAuthConte
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -22,7 +23,7 @@ case class ConsentAuthContextRow(
   key: String,
   value: String,
   timeStamp: Date
-) extends ConsentAuthContext
+) extends ConsentAuthContext with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the consent-auth-context store, replacing the Lift
@@ -48,7 +49,7 @@ case class ConsentAuthContextRow(
 object DoobieConsentAuthContextProvider extends ConsentAuthContextProvider with MdcLoggable {
 
   private def rowOf(r: (Option[String], Option[String], Option[String], Option[String], Timestamp)): ConsentAuthContextRow =
-    ConsentAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, new Date(r._5.getTime))
+    ConsentAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, Option(r._5).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols =
     fr"SELECT consentauthcontextid, consentid, key_c, value, createdat FROM consentauthcontext"
@@ -94,7 +95,7 @@ object DoobieConsentAuthContextProvider extends ConsentAuthContextProvider with 
       findOne(consentId, incoming.key) match {
         case Some(existing) =>
           DoobieUtil.runUpdate(
-            sql"UPDATE consentauthcontext SET value = ${incoming.value} WHERE consentauthcontextid = ${existing.consentAuthContextId}"
+            sql"UPDATE consentauthcontext SET value = ${incoming.value}, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE consentauthcontextid = ${existing.consentAuthContextId}"
               .update.run)
           existing.copy(value = incoming.value)
         case None =>

@@ -4384,6 +4384,22 @@
       "reason": "Lists RegulatedEntityNotFound, which the endpoint returns for a regulated entity that does not exist",
       "lift_digest": "12ad62cb53de1ed64537da486e94cc24fab901e301123e5f601fcd17fade09b3",
       "http4s_digest": "784953e6cfe566d9e7bf7b2abb88eab9c1feb6e8c3d8b29f114c1d91550cc709"
+    },
+    {
+      "version": "v1_2_1",
+      "endpoint": "privateAccountsAllBanks",
+      "field": "successResponseBody",
+      "reason": "The endpoint answers an object holding accounts, not one account.",
+      "lift_digest": "793e3147190ea7b686524df1d77336f273bd0f6143a5b881bf4ca98f6e118e70",
+      "http4s_digest": "c35da75b19e332f3db5a3e572c93799e7f4fea10d101b3885fc025c48ce774b1"
+    },
+    {
+      "version": "v2_0_0",
+      "endpoint": "corePrivateAccountsAtOneBank",
+      "field": "successResponseBody",
+      "reason": "The endpoint answers a bare array of accounts, not an object holding them.",
+      "lift_digest": "2454381ba8ac5d0a47b468454cb5aa7c0987dd12fd3e63c876f6c9bda847e619",
+      "http4s_digest": "c93168a133a3251cb5085e5950f1c9fd91b56bfc9b21b0adcdcc3670884419e2"
     }
   ]
 }

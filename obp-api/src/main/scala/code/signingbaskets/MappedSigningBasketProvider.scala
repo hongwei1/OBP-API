@@ -32,6 +32,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import com.openbankproject.commons.model.{SigningBasketConsentTrait, SigningBasketContent, SigningBasketPaymentTrait, SigningBasketTrait}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.common.Box.tryo
 
@@ -98,7 +99,7 @@ object MappedSigningBasketProvider extends SigningBasketProvider {
  */
 case class MappedSigningBasket(basketId: String, status: String, private val consumerIdRaw: Option[String] = None,
                                private val userIdRaw: Option[String] = None)
-  extends SigningBasketTrait {
+  extends SigningBasketTrait with code.api.util.StoredRow {
   // Empty, or null, on a basket created before the creating consumer was recorded.
   override def consumerId: Option[String] = consumerIdRaw.map(_.trim).filter(_.nonEmpty)
   // Empty, or null, on a basket created before the creating PSU was recorded.
@@ -162,7 +163,7 @@ object MappedSigningBasket {
 
 /** One payment in a basket. A join table with no uniqueness: the same payment can be listed twice. */
 case class MappedSigningBasketPayment(basketId: String, paymentId: String)
-  extends SigningBasketPaymentTrait
+  extends SigningBasketPaymentTrait with code.api.util.StoredRow
 
 object MappedSigningBasketPayment {
 
@@ -192,7 +193,7 @@ object MappedSigningBasketPayment {
 
 /** One consent in a basket. Same shape as the payment join table. */
 case class MappedSigningBasketConsent(basketId: String, consentId: String)
-  extends SigningBasketConsentTrait
+  extends SigningBasketConsentTrait with code.api.util.StoredRow
 
 object MappedSigningBasketConsent {
 

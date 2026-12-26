@@ -71,6 +71,9 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: metric_userid_date_idx
+            - indexExists:
+                indexName: metric_userid_date_c
+                tableName: metric
       comment: >-
         develop adds this through MigrationOfActivityDashboardIndexes, which reads Mapper
         metadata (MappedMetric._dbTableNameLC) that no longer exists here, and declares it on
@@ -93,6 +96,9 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: resourceuser_createdbyconsentid_idx
+            - indexExists:
+                indexName: resourceuser_createdbyconsentid
+                tableName: resourceuser
       comment: >-
         Same story: declared on ResourceUser.dbIndexes upstream, created by the same migration.
         Consent-user resolution looks users up by this column on the entitlement path.

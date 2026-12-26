@@ -4,6 +4,7 @@ import code.api.util.DoobieUtil
 import com.openbankproject.commons.model.{BankId, ProductCode}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.Box
 import net.liftweb.util.Helpers.tryo
 

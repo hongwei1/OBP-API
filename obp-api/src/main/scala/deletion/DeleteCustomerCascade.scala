@@ -42,6 +42,7 @@ import code.kycstatuses.MappedKycStatus
 import com.openbankproject.commons.model.CustomerId
 import deletion.DeletionUtil.databaseAtomicTask
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.db.DB
 import net.liftweb.util.DefaultConnectionIdentifier

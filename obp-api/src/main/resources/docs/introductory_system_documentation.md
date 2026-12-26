@@ -1778,13 +1778,13 @@ cache.redis.port=6379
 
 #### 5.3.1 HTTP4S Standalone Deployment
 
-OBP-API runs as a standalone HTTP4S server packaged as an executable fat JAR. No external application server (e.g. Jetty, Tomcat) is required.
+OBP-API runs as a standalone HTTP4S server: a jar file with its dependencies in the `lib` directory next to it. No external application server (e.g. Jetty, Tomcat) is required.
 
-**Build the fat JAR:**
+**Build the jar:**
 
 ```bash
 mvn clean package -pl obp-api -am -DskipTests
-# Output: obp-api/target/obp-api.jar
+# Output: obp-api/target/obp-api.jar and obp-api/target/lib/
 ```
 
 **Run:**
@@ -1792,8 +1792,11 @@ mvn clean package -pl obp-api -am -DskipTests
 ```bash
 java -Drun.mode=production \
   -Xmx768m \
-  -jar obp-api/target/obp-api.jar
+  -cp "obp-api/target/obp-api.jar:obp-api/target/lib/*" bootstrap.http4s.Http4sServer
 ```
+
+Start it with `-cp`, not `java -jar`. Under `-jar` the server starts, but importing sandbox data and
+running dynamic code fail.
 
 **Systemd Service (recommended for production):**
 

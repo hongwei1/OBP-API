@@ -4,6 +4,7 @@ import code.api.util.{APIUtil, DoobieUtil, ErrorMessages}
 import com.openbankproject.commons.model.CustomerAccountLinkTrait
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -17,7 +18,7 @@ case class CustomerAccountLinkRow(
   bankId: String,
   accountId: String,
   relationshipType: String
-) extends CustomerAccountLinkTrait
+) extends CustomerAccountLinkTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the customer-account-link store, replacing the Lift

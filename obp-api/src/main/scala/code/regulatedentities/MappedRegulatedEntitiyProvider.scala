@@ -32,6 +32,7 @@ import code.regulatedentities.attribute.DoobieRegulatedEntityAttributeProvider
 import com.openbankproject.commons.model.{RegulatedEntityAttributeSimple, RegulatedEntityTrait}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.common.Box.tryo
 
@@ -56,7 +57,7 @@ case class MappedRegulatedEntity(
   entityCountry: String,
   entityWebSite: String,
   services: String
-) extends RegulatedEntityTrait {
+) extends RegulatedEntityTrait with code.api.util.StoredRow {
   override def attributes: Option[List[RegulatedEntityAttributeSimple]] =
     Some(
       DoobieRegulatedEntityAttributeProvider.getRegulatedEntityAttributesSync(entityId)

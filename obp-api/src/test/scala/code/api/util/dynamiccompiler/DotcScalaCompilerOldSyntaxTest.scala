@@ -1,0 +1,107 @@
+package code.api.util.dynamiccompiler
+
+import code.setup.PropsReset
+import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.matchers.should.Matchers
+
+/**
+ * Code that OBP stored before it moved to Scala 3 has to keep compiling, and code written for
+ * Scala 3 has to compile as before.
+ */
+class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with PropsReset {
+
+  private val scala2 = List(
+    "do ... while" -> "var i = 0; do { i += 1 } while (i < 3); i == 3",
+    "procedure syntax" -> "var n = 0; def add(k: Int) { n += k }; add(2); n == 2",
+    "a symbol literal" -> "val s = 'abc; s.name == \"abc\"",
+    "enum as a name" -> "val enum = 1; enum == 1",
+    "given as a name" -> "val given = 1; given == 1",
+    "a call without its empty parentheses" -> "def size() = 3; size == 3",
+    "a lambda parameter without parentheses" -> "List(1, 2).map { x: Int => x + 1 } == List(2, 3)",
+    "a by-name procedure" -> "var n = 0; def twice(f: => Unit) { f; f }; twice { n += 1 }; n == 2",
+    "a value added to a String" -> "val o: Any = 1; (o + \"a\") == \"1a\"",
+    // The pair and the String method come from Predef, which has to stay imported.
+    "a value added to a String next to a pair" -> "val o: Any = 1; val m = Map(\"k\" -> (o + \"a\")); m(\"k\").nonEmpty",
+    // Importing the conversion that such a case needs must not hide the methods of String.
+    "do ... while around a String method" -> "var i = 0; do { i += 1 } while (\"abc\".nonEmpty && i < 3)\ni == 3",
+    // Scala 2 ignores indentation. Each of these also compiles as Scala 3 with another result.
+    "an indented line after an if without braces" -> "var n = 0\nif (n > 0)\n  n += 1\n  n += 10\nn == 10",
+    "indented lines after a for without braces" -> "var n = 0; var m = 0\nfor (k <- 1 to 3)\n  n += k\n  m += 1\nn == 6 && m == 1",
+    "an indented line after else" -> "var n = 1\nif (n == 1) n = 1\nelse\n  n = 2\n  n += 10\nn == 11",
+    "then and export as names" -> "val then = \"then export\"; val export = 1\nexport == 1 && then == \"then export\"",
+    "a member of an anonymous class" -> "val o = new { def hello = \"hi\" }; o.hello == \"hi\"",
+    "an existential type" -> "val l: List[T] forSome { type T } = List(1); l.size == 1",
+    // Scala 2 compared values of any two types; each of these comparisons is false there.
+    "a Char compared with a String" -> "val verb = \"GET\"; !verb.exists(_ == \"GET\") && verb.exists(_ != \"GET\")",
+    "a number compared with a String" -> "val n = 1; val s = \"1\"; n != s && !(n == s)",
+    "such a comparison next to old syntax" -> "var i = 0; do { i += 1 } while (i < 2); !\"GET\".exists(_ == \"GET\")"
+  )
+
+  private val scala3 = List(
+    "if ... then" -> "val a = 1; (if a > 0 then 1 else 2) == 1",
+    "given and using" -> "given factor: Int = 3; def by(k: Int)(using f: Int) = k * f; by(2) == 6",
+    "enum" -> "enum C { case R, G }\nC.R != C.G",
+    "a match without braces" -> "val a = 1\nval r = a match\n  case 1 => \"x\"\n  case _ => \"y\"\nr == \"x\"",
+    "an indented if block" -> "var n = 0\nif n > 0 then\n  n += 1\n  n += 10\nn == 0",
+    "an indented for block" -> "var s = \"\"\nfor k <- 1 to 2 do\n  s += \"a\"\n  s += \"b\"\ns == \"abab\"",
+    "an indented method body" -> "def f(k: Int) =\n  val y = k + 1\n  y\nf(1) == 2"
+  )
+
+  (scala2 ++ scala3).foreach { case (name, code) =>
+    s"Code with $name" should "compile, validate and give its result" in {
+      DotcScalaCompiler.check(code) shouldBe Nil
+      DotcScalaCompiler.compile(code) shouldBe Right(true)
+    }
+  }
+
+  "Code that Scala 2 and Scala 3 both refuse" should "report what Scala 3 says" in {
+    val code = "val x: Int = \"a\"; x"
+
+    DotcScalaCompiler.check(code).map(_.severity).distinct shouldBe List("ERROR")
+    val failure = DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled"))
+    failure.cause shouldBe None
+    failure.message should include("Required: Int")
+  }
+
+  "Code with an early initializer" should "be refused with a message that says to rewrite it" in {
+    val code = "trait T { val a: Int; val b = a + 1 }; val t = new { val a = 1 } with T; t.b == 2"
+
+    DotcScalaCompiler.check(code).map(_.message).mkString should include("early initializer")
+    DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")
+  }
+
+  "Old code" should "be evaluated once" in {
+    val property = "obp.test.old.syntax.evaluations"
+    System.clearProperty(property)
+    val code =
+      s"""System.setProperty("$property", System.getProperty("$property", "") + "x"); var i = 0; do { i += 1 } while (i < 1); i"""
+
+    DotcScalaCompiler.compile(code) shouldBe Right(1)
+    DotcScalaCompiler.compile(code) shouldBe Right(1)
+    System.getProperty(property) shouldBe "x"
+    System.clearProperty(property)
+  }
+
+  "Compiling" should "leave no directory behind and still load the classes used only later" in {
+    def directories(): Set[String] =
+      new java.io.File(System.getProperty("java.io.tmpdir")).list().filter(_.startsWith("obp-dynamic-")).toSet
+    val before = directories()
+    // Crate and the inner function are linked only when the returned function is first called.
+    val compiled = DotcScalaCompiler.compile(
+      """case class Crate(n: Int)
+        |val function = (k: Int) => {
+        |  val box = List(k).map(Crate(_)).head
+        |  val loader = box.getClass.getClassLoader
+        |  val name = box.getClass.getName.replace('.', '/') + ".class"
+        |  val stream = loader.getResourceAsStream(name)
+        |  val readable = try stream.read() == 0xca finally stream.close()
+        |  val urlReadable = loader.getResource(name).openStream().read() == 0xca
+        |  box.copy(n = box.n + 1).n + (if readable && urlReadable then 0 else 100)
+        |}
+        |function""".stripMargin)
+    DotcScalaCompiler.compile("val x: Int = \"a\"; x").isLeft shouldBe true
+
+    (directories() -- before) shouldBe empty
+    compiled.map(_.asInstanceOf[Int => Int].apply(1)) shouldBe Right(2)
+  }
+}

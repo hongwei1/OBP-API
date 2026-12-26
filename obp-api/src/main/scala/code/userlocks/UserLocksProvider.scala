@@ -35,6 +35,7 @@ import code.users.Users
 import code.util.Helper.MdcLoggable
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers._
 
@@ -70,7 +71,7 @@ object UserLocksProvider extends MdcLoggable {
       DoobieUtil.firstRowOf(sql"""SELECT userid, typeoflock, lastlockdate FROM userlocks
             WHERE userid = $userId""")
         .query[(Option[String], Option[String], Timestamp)].option
-    ).map { case (u, t, d) => UserLockRow(u.orNull, t.orNull, new Date(d.getTime)) }
+    ).map { case (u, t, d) => UserLockRow(u.orNull, t.orNull, Option(d).map(t => new Date(t.getTime)).orNull) }
 
   def isLocked(provider: String, username: String): Boolean =
     Users.users.vend.getUserByProviderAndUsername(provider, username) match {
@@ -82,7 +83,7 @@ object UserLocksProvider extends MdcLoggable {
     Users.users.vend.getUserByProviderAndUsername(provider, username) match {
       case Full(user) =>
         val lockedAt = now
-        val stamp = new Timestamp(lockedAt.getTime)
+        val stamp = code.util.NullSafeSql.sqlTimestamp(lockedAt)
         findByUserId(user.userId) match {
           case Some(existing) =>
             DoobieUtil.runUpdate(

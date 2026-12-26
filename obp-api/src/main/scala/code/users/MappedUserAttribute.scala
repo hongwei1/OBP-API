@@ -36,6 +36,7 @@ import com.openbankproject.commons.model.enums.UserAttributeType
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -58,7 +59,7 @@ case class UserAttribute(
   value: String,
   isPersonal: Boolean,
   insertDate: Date
-) extends UserAttributeTrait {
+) extends UserAttributeTrait with code.api.util.StoredRow {
   override def attributeType: UserAttributeType.Value = UserAttributeType.withName(typeRaw)
 }
 

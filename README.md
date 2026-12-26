@@ -109,11 +109,10 @@ runtime dependencies are copied to the sibling `obp-api/target/lib/` directory b
 and the jar's manifest carries a `Class-Path` entry pointing at `lib/`, so the jar and `lib/`
 must stay next to each other — copying the jar alone is not enough to run it.
 
-No `--add-opens` flags are needed on the command line: the jar's manifest also carries
-an `Add-Opens` attribute (JEP 261) with all modules the runtime needs (CGLib proxy generation,
-Kryo serialization, Pekko remoting, Scala runtime reflection). Only when launching via a
-custom classpath does the manifest not apply, since it is only honored by `java -jar`; the
-equivalent form needs the flags passed explicitly:
+The command above passes no `--add-opens` flags. The jar's manifest has an `Add-Opens` attribute
+(JEP 261) that lists the modules the runtime may need (CGLib proxy generation, Kryo serialization,
+Pekko remoting, Scala runtime reflection), but only `java -jar` reads it. If the server logs an
+`InaccessibleObjectException`, pass the flags on the command line:
 
 ```sh
 java --add-opens java.base/java.lang=ALL-UNNAMED \

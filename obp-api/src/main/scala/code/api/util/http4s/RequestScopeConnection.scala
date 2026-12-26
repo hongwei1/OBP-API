@@ -28,7 +28,6 @@ TESOBE (http://www.tesobe.com/)
 package code.api.util.http4s
 
 import cats.effect.{Deferred, IO, IOLocal, Outcome}
-import cats.effect.unsafe.IORuntime
 import com.alibaba.ttl.TransmittableThreadLocal
 import net.liftweb.common.{Box, Full}
 import net.liftweb.db.ConnectionManager
@@ -105,13 +104,19 @@ import scala.concurrent.Future
  */
 object RequestScopeConnection extends MdcLoggable {
 
+  // Allocates on the calling thread; see Http4sRequestAttributes for why an initialiser must not
+  // wait for the IO runtime. It comes first so the locals below can use it.
+  private def newLocal[A](default: A): IOLocal[A] =
+    IOLocal[A](default).syncStep(Int.MaxValue).unsafeRunSync()
+      .getOrElse(throw new IllegalStateException("Allocating an IOLocal must not suspend"))
+
   /**
    * Fiber-local proxy reference.  Set lazily on the first fromFuture call that
    * needs a DB connection.  Used as a fast-path cache on subsequent calls in the
    * same fiber so the IOLocal / Deferred lookup is skipped.
    */
   val requestProxyLocal: IOLocal[Option[Connection]] =
-    IOLocal[Option[Connection]](None).unsafeRunSync()(IORuntime.global)
+    newLocal[Option[Connection]](None)
 
   /**
    * Fiber-local handle to the once-only acquisition IO installed by
@@ -123,7 +128,7 @@ object RequestScopeConnection extends MdcLoggable {
    * Deferred state), so concurrent callers safely serialise through the Deferred.
    */
   val requestLazyAcquire: IOLocal[Option[IO[Connection]]] =
-    IOLocal[Option[IO[Connection]]](None).unsafeRunSync()(IORuntime.global)
+    newLocal[Option[IO[Connection]]](None)
 
   /**
    * Thread-local proxy reference, propagated to Future workers via TtlRunnable.
@@ -156,7 +161,7 @@ object RequestScopeConnection extends MdcLoggable {
    * None outside a transaction scope (GET/HEAD, background tasks).
    */
   val requestAfterCommitLocal: IOLocal[Option[java.util.concurrent.ConcurrentLinkedQueue[() => Unit]]] =
-    IOLocal[Option[java.util.concurrent.ConcurrentLinkedQueue[() => Unit]]](None).unsafeRunSync()(IORuntime.global)
+    newLocal[Option[java.util.concurrent.ConcurrentLinkedQueue[() => Unit]]](None)
 
   /**
    * The same action list as requestAfterCommitLocal, carried to Future workers by TtlRunnable.

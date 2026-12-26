@@ -316,7 +316,7 @@ object Http4s200 {
       |${userAuthenticationMessage(true)}
       |
       |""".stripMargin,
-      EmptyBody, coreAccountsJSON,
+      EmptyBody, JArrayBody(org.json4s.JArray(List(Extraction.decompose(coreAccountJSON)))),
       List(AuthenticatedUserIsRequired, UnknownError),
       List(apiTagAccount, apiTagPrivateData, apiTagPsd2), None,
       http4sPartialFunction = Some(corePrivateAccountsAtOneBank))

@@ -31,6 +31,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -65,7 +66,6 @@ case class AmqpBankBroker(
 object AmqpBankBroker {
 
   /** Mapper's `MappedInt` default for the port column. */
-  private val DefaultPort = 5672
 
   private val selectColumns =
     fr"SELECT bank_id, host, port, virtual_host, username, password, use_ssl FROM amqp_bank_broker"
@@ -75,10 +75,8 @@ object AmqpBankBroker {
 
   private def fromRow(row: Row): AmqpBankBroker = row match {
     case (bankId, host, port, virtualHost, username, password, useSsl) =>
-      // MappedInt read a NULL as the declared default (5672); MappedBoolean read one as false.
-      // Both columns predate no row today, but neither reader ever failed, and a bare Int or
-      // Boolean here would fail the whole query on a row that has been through an upgrade.
-      AmqpBankBroker(bankId.orNull, host.orNull, port.getOrElse(DefaultPort), virtualHost.orNull,
+      // MappedInt read a NULL as 0, not as the declared default, and MappedBoolean read one as false.
+      AmqpBankBroker(bankId.orNull, host.orNull, port.getOrElse(0), virtualHost.orNull,
         username.orNull, password.orNull, useSsl.getOrElse(false))
   }
 

@@ -39,6 +39,7 @@ import org.json4s.JsonDSL._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.util.Helpers.tryo
 import org.apache.commons.lang3.StringUtils
 

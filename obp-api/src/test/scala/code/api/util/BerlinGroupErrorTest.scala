@@ -59,6 +59,19 @@ class BerlinGroupErrorTest extends AnyFlatSpec with Matchers {
     translateToBerlinGroupError("400", DateHeaderOutsideAllowedSkew) shouldBe "TIMESTAMP_INVALID"
   }
 
+  "tppMessageText" should "keep only the fuller of two messages when one starts the other" in {
+    val refusal = "OBP-40001: Invalid value for PAYMENT_PRODUCT in the URL."
+    BerlinGroupError.tppMessageText(s"$refusal <- $refusal Details: unknown") shouldBe s"$refusal Details: unknown"
+  }
+
+  it should "keep two different messages of a chain" in {
+    BerlinGroupError.tppMessageText("OBP-10001: a <- OBP-10002: b") shouldBe "OBP-10001: a <- OBP-10002: b"
+  }
+
+  it should "cut a text that is longer than the Max500Text of the specification" in {
+    BerlinGroupError.tppMessageText("x" * 600) shouldBe "x" * 497 + "..."
+  }
+
   it should "not call a refused cancellation a FORMAT_ERROR" in {
     translateToBerlinGroupError("400", InvalidConnectorResponseForConfirmPaymentCancellation) shouldBe "SERVICE_INVALID"
   }
