@@ -957,10 +957,11 @@ def made_id(body, name):
     return "rehearsal-none"
 
 
-def record_flows(step, state, base, admin):
+def record_flows(step, state, base, admin, sql):
     """Records that are made by one request and then changed, decided, read and deleted by others. Returns
     a function that makes them and one that finishes them. The administrator sends every request that has
-    no other sender: step sends for the owner of the account unless it is given another token."""
+    no other sender: step sends for the owner of the account unless it is given another token. sql runs a
+    statement on the database of the build."""
     owner, user = state["owner"], state["owner_user_id"]
     bank, here = f"banks/{BANK}", f"banks/{BANK}/accounts/{owner['account']}"
     money = lambda value: {"currency": owner["currency"], "amount": value}
@@ -1166,6 +1167,22 @@ def record_flows(step, state, base, admin):
         make(f"{when}: account label changed", "POST", f"v4.0.0/{here}", {"label": f"näme {when}"})
         make(f"{when}: access revoked", "POST", f"v4.0.0/{here}/account-access/revoke", grant, by=None)
         make(f"{when}: account through the view after that", "GET", f"v4.0.0/{here}/{view}/account")
+        # A grant from before access was kept per application has no consumer. A later grant of the same
+        # view makes a second row, and access ends when both are revoked.
+        make(f"{when}: access granted without a consumer", "POST", f"v4.0.0/{here}/account-access/grant", grant, by=None)
+        sql("UPDATE accountaccess SET consumer_id = NULL WHERE consumer_id = 'ALL_CONSUMERS' AND "
+            f"view_id = '{view}' AND user_fk = (SELECT id FROM resourceuser WHERE userid_ = '{uuid.UUID(state['admin_user_id'])}')")
+        make(f"{when}: access granted once more", "POST", f"v4.0.0/{here}/account-access/grant", grant, by=None)
+        for turn in ("first", "second"):
+            make(f"{when}: access revoked for the {turn} time", "POST", f"v4.0.0/{here}/account-access/revoke", grant, by=None)
+        make(f"{when}: account through the view after both", "GET", f"v4.0.0/{here}/{view}/account")
+
+        # A routing without a scheme is accepted. The next update changes it and the one after removes it.
+        kept = {"scheme": "IBAN", "address": state["sandbox_ibans"][1]}
+        for name, routings in (("added", [kept, {"scheme": None, "address": f"first-{when}"}]),
+                               ("changed", [kept, {"scheme": None, "address": f"second-{when}"}]), ("removed", [kept])):
+            make(f"{when}: routing without a scheme {name}", "PUT", f"v3.1.0/management/{bank}/accounts/{state['second_account']}",
+                 {"label": "näme", "type": "CURRENT", "branch_id": "DERBY6", "account_routings": routings})
 
         definition, records = f"v7.0.0/management/{bank}/dynamic-entities/{made['entity']}", f"v7.0.0/{bank}/dynamic-entities/{entity}"
         make(f"{when}: record changed", "PUT", f"{records}/{made['record OPEN']}", {"name": "changed", "status": "OPEN", "number": 7})
@@ -1270,14 +1287,16 @@ def flows(args):
         made = step(f"{when}: {kind} payment of {value}", "POST", path, body)
         return {"id": made.get("id"), "challenge": (made.get("challenges") or [{}])[0].get("id")}
 
+    def sql(*statements):
+        container, database = args.database.split(":")
+        subprocess.run(["docker", "exec", container, "psql", "-U", "postgres", "-d", database, "-qAt", "-v", "ON_ERROR_STOP=1",
+                        *[part for statement in statements for part in ("-c", statement)]], check=True)
+
     def known_passcode(consent_id):
         """Makes 123 the passcode of a consent. The one it was made with is only sent by email or SMS,
         and the database holds no more than its hash."""
-        container, database = args.database.split(":")
-        subprocess.run(["docker", "exec", container, "psql", "-U", "postgres", "-d", database, "-qAt", "-v", "ON_ERROR_STOP=1",
-                        "-c", "SET client_min_messages = warning", "-c", "CREATE EXTENSION IF NOT EXISTS pgcrypto",
-                        "-c", f"UPDATE mappedconsent SET mchallenge = substr(crypt('123', msalt), 1, 44) WHERE mconsentid = '{uuid.UUID(consent_id)}'"],
-                       check=True)
+        sql("SET client_min_messages = warning", "CREATE EXTENSION IF NOT EXISTS pgcrypto",
+            f"UPDATE mappedconsent SET mchallenge = substr(crypt('123', msalt), 1, 44) WHERE mconsentid = '{uuid.UUID(consent_id)}'")
 
     def answer(when, kind, made, passcode, value):
         path = f"{account}/owner/transaction-request-types/{kind}/transaction-requests/{made['id']}/challenge"
@@ -1422,7 +1441,7 @@ def flows(args):
         iban, other = state["sandbox_ibans"]
         payments["COUNTERPARTY"]["to"], payments["SEPA"]["to"] = {"counterparty_id": counterparty}, {"iban": other}
         state["open"] = begin("before")
-        prepare, open_records, _ = record_flows(step, state, base, admin)
+        prepare, open_records, _ = record_flows(step, state, base, admin, sql)
         prepare()
         state["open records"] = open_records("before")
         with open(args.state, "w") as f:
@@ -1432,7 +1451,7 @@ def flows(args):
         for kind in payments:
             pay("after", kind, "10")
         finish("after", begin("after"))
-        _, open_records, close_records = record_flows(step, state, base, admin)
+        _, open_records, close_records = record_flows(step, state, base, admin, sql)
         close_records("before", state["open records"])
         close_records("after", open_records("after"))
         step("balance of the owner", "GET", f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}/account")
