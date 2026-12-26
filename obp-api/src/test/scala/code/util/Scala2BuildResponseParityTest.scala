@@ -6,7 +6,7 @@ import scala.concurrent.Await
 import scala.concurrent.duration._
 
 import code.api.util.CustomJsonFormats
-import code.api.util.DoobieUtil
+import code.api.util.{DBUtil, DoobieUtil}
 import code.customer.MappedCustomer
 import code.dynamicMessageDoc.DynamicMessageDoc
 import code.meetings.{MappedMeeting, MappedMeetingInvitee}
@@ -116,7 +116,7 @@ class Scala2BuildResponseParityTest extends ServerSetup {
       val bank = "bank-" + UUID.randomUUID
       val id = "atm-" + UUID.randomUUID.toString.take(8)
       DoobieUtil.runUpdate(
-        sql"INSERT INTO mappedatm (matmid, mbankid, createdat, updatedat) VALUES ($id, $bank, NOW(), NOW())".update.run)
+        sql"INSERT INTO mappedatm (matmid, mbankid, createdat, updatedat) VALUES ($id, $bank, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)".update.run)
       def read() = code.atms.DoobieAtmsProvider.getAtm(BankId(bank), com.openbankproject.commons.model.AtmId(id)).get
       def nullColumns() = DoobieUtil.runQuery(
         sql"""SELECT COUNT(*) FROM mappedatm WHERE matmid = $id AND mname IS NULL AND mline1 IS NULL
@@ -140,14 +140,22 @@ class Scala2BuildResponseParityTest extends ServerSetup {
       def product(name: String) = code.products.MappedProduct.createOrUpdate(
         bank, null, None, name, "c", "f", "s", null, null, null, "d", null, null)
       product("first").code.value should equal(null)
-      // Mapper's By(column, null) matched no row, so a second write made a second row and answered with it.
-      product("second").name should equal("second")
-      DoobieUtil.runQuery(sql"SELECT COUNT(*) FROM mappedproduct WHERE mbankid = $bank".query[Int].unique) should equal(2)
+      // Mapper's By(column, null) matched no row, so a second write tried to make a second row. Oracle and
+      // SQL Server count two NULL codes of one bank as the same key, so there the unique index refuses it,
+      // as it refused the insert Mapper made. The other databases keep both rows.
+      def productRows() = DoobieUtil.runQuery(sql"SELECT COUNT(*) FROM mappedproduct WHERE mbankid = $bank".query[Int].unique)
+      if (DBUtil.isOracle || DBUtil.isSqlServer) {
+        a[java.sql.SQLException] should be thrownBy product("second")
+        productRows() should equal(1)
+      } else {
+        product("second").name should equal("second")
+        productRows() should equal(2)
+      }
       code.products.MappedProduct.find(bank, null).isDefined should equal(false)
 
       val id = "atm-" + UUID.randomUUID.toString.take(8)
       DoobieUtil.runUpdate(
-        sql"INSERT INTO mappedatm (matmid, mbankid, createdat, updatedat) VALUES ($id, $bank, NOW(), NOW())".update.run)
+        sql"INSERT INTO mappedatm (matmid, mbankid, createdat, updatedat) VALUES ($id, $bank, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)".update.run)
       val atm = code.atms.DoobieAtmsProvider.getAtm(BankId(bank), com.openbankproject.commons.model.AtmId(id)).get
         .asInstanceOf[code.atms.Atms.Atm]
       code.atms.DoobieAtmsProvider.createOrUpdateAtm(atm.copy(atmType = Some(null), phone = Some(null)))
