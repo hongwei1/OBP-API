@@ -6,7 +6,7 @@
   snapshot  on either build: calls the GET endpoints the build documents and stores the answers
   compare   reports the differences between the checks and snapshots of the two builds
   connector-replies  records what the API answers when the bank replies in different ways
-  writes    sends every documented POST and PUT with its example body and stores the answers
+  writes    sends every documented POST and PUT with its example body, then the DELETEs, and stores the answers
   compare-writes  reports where the two builds answered the same request differently
 
 Only the Python standard library is used. The state file holds the logins of a throwaway server.
@@ -890,6 +890,10 @@ NOT_WRITTEN = re.compile(r"lock|password|/logout|/my/logins|method_routing|conne
                          r"json-schema-validation|rate-limit|call-limit|management/consumers|/cache|migrat|cascade|sandbox/data-import|"
                          r"log-level|revoke|refresh|deactivate|disable|stream|/signal/|/sse", re.I)
 
+# Deletions that would take the caller or what every other request needs away.
+NOT_DELETED = re.compile(r"/users/[A-Z_]+$|/users/provider/|entitlement|views|/banks/BANK_ID$|/banks/[A-Z_]*BANK_ID$|"
+                         r"/accounts/ACCOUNT_ID$", re.I)
+
 
 def webhooks(args):
     """Registers webhooks on the older build, changes data, and records what the webhooks receive. The
@@ -1177,13 +1181,15 @@ def with_known_ids(value, known):
 
 def write_requests(base, admin, known):
     """One request per documented POST or PUT operation, with its example body and with an empty one."""
-    operations = {}
+    operations, deletions = {}, {}
     for version in DOC_VERSIONS:
         status, body = call(base, "GET", f"/obp/v6.0.0/resource-docs/{version}/obp", token=admin, timeout=600)
         if status != 200:
             continue
         for doc in body.get("resource_docs", []):
             url, verb = doc["specified_url"], doc["request_verb"]
+            if verb == "DELETE" and not NOT_WRITTEN.search(url) and not NOT_DELETED.search(url):
+                deletions.setdefault(doc["operation_id"], url)
             if verb not in ("POST", "PUT") or NOT_WRITTEN.search(url):
                 continue
             # Changing a view can take the caller's own access away.
@@ -1194,7 +1200,24 @@ def write_requests(base, admin, known):
     for operation, (verb, url, example) in sorted(operations.items()):
         for variant, payload in (("example", with_known_ids(example, known)), ("empty", {})):
             requests.append({"key": f"{verb} {operation} {url} [{variant}]", "verb": verb, "path": filled(url, known), "body": payload})
+    # Last, and what lies below first. The ids are filled in when the request is sent, because each
+    # build makes its own.
+    for operation, url in sorted(deletions.items(), key=lambda d: (-d[1].count("/"), d[0])):
+        for variant in ("first", "again"):
+            requests.append({"key": f"DELETE {operation} {url} [{variant}]", "verb": "DELETE", "template": url, "body": None})
     return requests
+
+
+def harvest(value, made):
+    """Remembers the first value of every field whose name ends in _id."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k.endswith("_id") and isinstance(v, str) and v:
+                made.setdefault(k.upper(), v)
+            harvest(v, made)
+    elif isinstance(value, list):
+        for v in value:
+            harvest(v, made)
 
 
 def shape_of(value, path=""):
@@ -1221,9 +1244,12 @@ def writes(args):
         requests = write_requests(base, admin, known)
         with open(args.requests, "w") as f:
             json.dump(requests, f)
-    answers, lost = {}, False
+    answers, lost, made = {}, False, {}
     for i, r in enumerate(requests):
-        status, body = call(base, r["verb"], r["path"], r["body"], token=admin, timeout=90)
+        path = filled(r["template"], {**made, **known}) if "template" in r else r["path"]
+        status, body = call(base, r["verb"], path, r["body"], token=admin, timeout=90)
+        if 200 <= status < 300:
+            harvest(body, made)
         message = body.get("message", body.get("error")) if isinstance(body, dict) else (body if status >= 400 or status == 0 else None)
         code = re.search(r"OBP-\d{5}", str(message))
         answers[r["key"]] = {"status": status, "code": code.group(0) if code else None, "message": short(message, 500) if status >= 400 or status == 0 else None,

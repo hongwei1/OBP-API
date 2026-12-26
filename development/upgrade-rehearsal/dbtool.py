@@ -4,6 +4,8 @@ files do for SQL Server.
 
   seed         adds rows the newer schema cannot take as they are (see README.md)
   nulls        sets the nullable columns to NULL (PostgreSQL only)
+  rows         writes every row to a file (PostgreSQL only)
+  compare-rows names the columns in which two such files differ
   schema       checks that the upgraded database has every unique index and NOT NULL column
   fingerprint  writes the row count and a checksum of every table to a file
   data         compares two fingerprints and names the tables that lost or changed rows
@@ -11,7 +13,7 @@ files do for SQL Server.
 For PostgreSQL it runs psql inside the database container, so it needs no driver. For MySQL it needs
 PyMySQL[rsa] and for Oracle python-oracledb; the port and password come from DB_PORT and DB_PASSWORD.
 """
-import argparse, csv, hashlib, io, json, os, re, subprocess, sys
+import argparse, collections, csv, hashlib, io, json, os, re, subprocess, sys
 
 # Tables the legacy migration scripts copy aside, named after the moment they ran.
 BACKUP = re.compile(r"_backup_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}_\d+$")
@@ -281,6 +283,62 @@ def nulls(args):
         sys.exit("no row was changed, so the rehearsal would test nothing")
 
 
+# Values that each build makes up for itself.
+MADE_UP = [(re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), "<uuid>"),
+           (re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)?"), "<time>"),
+           (re.compile(r"\$2[aby]\$\d\d\$[./A-Za-z0-9]+"), "<hash>"),
+           (re.compile(r"\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{16,}\b"), "<random>")]
+
+
+def rows(args):
+    """Writes every row of every table to a file, without what differs from one build to the next."""
+    _, tables = layout(args, args.db)
+    result = {}
+    for table, fields in tables.items():
+        if table in BOOKKEEPING or BACKUP.search(table):
+            continue
+        real = next(iter(fields.values()))["table"]
+        skipped = {f["name"] for f in fields.values() if f["pk"] or f["auto"]}
+        found = []
+        for line in query(args, args.db, f'SELECT row_to_json(t) FROM {quote("postgres", real)} t;'):
+            row = {}
+            for name, content in json.loads(line[0]).items():
+                if name in skipped:
+                    continue
+                if isinstance(content, str):
+                    for pattern, label in MADE_UP:
+                        content = pattern.sub(label, content)
+                row[name] = content
+            found.append(row)
+        result[table] = found
+    with open(args.out, "w") as f:
+        json.dump(result, f)
+
+
+def compare_rows(args):
+    with open(args.first) as f:
+        first = json.load(f)
+    with open(args.new) as f:
+        new = json.load(f)
+    lines = []
+    for table in sorted(set(first) & set(new)):
+        a, b = first[table], new[table]
+        if len(a) != len(b):
+            lines.append(f"ROWCOUNT|{table}|older {len(a)}, newer {len(b)}")
+        for column in sorted({c for r in a for c in r} & {c for r in b for c in r}):
+            old, now = [collections.Counter(json.dumps(r.get(column), sort_keys=True)[:200] for r in side) for side in (a, b)]
+            if old != now:
+                only_old, only_new = old - now, now - old
+                lines.append(f"ROWVALUE|{table}.{column}|only older {dict(only_old.most_common(4))}|only newer {dict(only_new.most_common(4))}")
+    for table in sorted(set(new) - set(first)):
+        if new[table]:
+            lines.append(f"NEWTABLE|{table}|{len(new[table])} rows")
+    summary = f"ROWCOMPARE|{len(set(first) & set(new))} tables, {len(lines)} differences"
+    with open(args.out, "w") as f:
+        f.write("\n".join([summary] + lines) + "\n")
+    print(summary)
+
+
 def md5(content):
     return hashlib.md5(content.encode()).hexdigest()
 
@@ -329,10 +387,11 @@ parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.R
 sub = parser.add_subparsers(required=True)
 for name, function, options in [("seed", seed, ["container", "upgrade", "reference"]), ("schema", schema, ["container", "upgrade", "reference"]),
                                 ("fingerprint", fingerprint, ["container", "db", "out"]),
-                                ("nulls", nulls, ["container", "db"]), ("data", data, ["unseeded", "before", "after"])]:
+                                ("nulls", nulls, ["container", "db"]),
+                                ("rows", rows, ["container", "db", "out"]), ("compare-rows", compare_rows, ["first", "new", "out"]), ("data", data, ["unseeded", "before", "after"])]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)
-    if name != "data":
+    if name not in ("data", "compare-rows"):
         p.add_argument("--vendor", choices=["postgres", "mysql", "oracle"], default="postgres")
     for option in options:
         p.add_argument(f"--{option}", required=True)

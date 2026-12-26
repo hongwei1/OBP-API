@@ -505,6 +505,15 @@ if [ "$WRITES" = true ]; then
     --out "$LOG_DIR/compare-writes.txt" || fail "the comparison did not run"
   grep -hE '^WRITES\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
   grep -E '^(WRITECOMPARE|SERVERERROR)' "$LOG_DIR/compare-writes.txt" | cut -c1-600 | head -60 >> "$LOG_DIR/rehearsal.log" || true
+  grep -E '^STATUS\|DELETE' "$LOG_DIR/compare-writes.txt" | cut -c1-600 | head -60 >> "$LOG_DIR/rehearsal.log" || true
+  log "Comparing the rows that the write requests left behind"
+  for side in from:obp_writes to:"$UPGRADE_DB"; do
+    python3 "$HERE/dbtool.py" rows --container "$POSTGRES_CONTAINER" --db "${side#*:}" --out "$LOG_DIR/rows-${side%%:*}.json" \
+      || fail "could not read the rows of ${side#*:}"
+  done
+  python3 "$HERE/dbtool.py" compare-rows --first "$LOG_DIR/rows-from.json" --new "$LOG_DIR/rows-to.json" \
+    --out "$LOG_DIR/compare-rows.txt" || fail "the rows could not be compared"
+  head -150 "$LOG_DIR/compare-rows.txt" | cut -c1-600 >> "$LOG_DIR/rehearsal.log"
   log "PASS: the write requests ran on both builds; see compare-writes.txt"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
