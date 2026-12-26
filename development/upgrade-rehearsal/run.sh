@@ -18,6 +18,8 @@
 # the older build, then checks on the newer build that all of it still works and that the GET
 # endpoints answer the same.
 #
+# With POPULATE=true (PostgreSQL only) the older build is also sent every documented POST and PUT with
+# its example body, so that the newer build is asked to read many more kinds of stored data.
 # With WRITES=true (PostgreSQL only) it does something else: it sends the same POST and PUT requests
 # to both builds, each on its own copy of the seeded database, and reports where they answer differently.
 #
@@ -60,6 +62,7 @@ LOG_DIR="${LOG_DIR:-$WORK_DIR/logs}"
 DB_VENDOR="${DB_VENDOR:-postgres}"
 EXERCISE="${EXERCISE:-true}"
 WRITES="${WRITES:-false}"
+POPULATE="${POPULATE:-false}"
 ROLLING="${ROLLING:-false}"
 CONNECTOR_MESSAGES="${CONNECTOR_MESSAGES:-false}"
 CONNECTOR_REPLIES="${CONNECTOR_REPLIES:-false}"
@@ -697,6 +700,22 @@ if [ "$EXERCISE" = true ]; then
   log "Storing data and dynamic code on FROM"
   exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
     --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  if [ "$POPULATE" = true ]; then
+    [ "$DB_VENDOR" = postgres ] || fail "POPULATE=true needs PostgreSQL"
+    log "Storing many more kinds of data on FROM with the documented write requests"
+    exercise writes --populate --base "$BASE_URL" --state "$STATE" --label populate \
+      --requests "$LOG_DIR/write-requests.json" --out "$LOG_DIR/writes-populate.json" \
+      || fail "the write requests did not run on FROM, see exercise.log"
+    python3 "$HERE/dbtool.py" rows --container "$POSTGRES_CONTAINER" --db "$UPGRADE_DB" --out "$LOG_DIR/rows-populated.json" \
+      || fail "could not read the rows of $UPGRADE_DB"
+    python3 -c 'import json, sys
+tables = json.load(open(sys.argv[1]))
+empty = sorted(name for name, table in tables.items() if not table["rows"])
+names = " ".join(empty)
+print(f"POPULATED|{len(tables) - len(empty)} of {len(tables)} tables hold rows; empty: {names}")' \
+      "$LOG_DIR/rows-populated.json" | tee -a "$LOG_DIR/rehearsal.log"
+    grep -h '^WRITES|populate|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
+  fi
   if [ "$NULLS" = true ]; then
     [ "$DB_VENDOR" = postgres ] || fail "NULLS=true needs PostgreSQL"
     log "Setting nullable columns of $UPGRADE_DB to NULL"
