@@ -45,6 +45,24 @@ class DynamicCodeAllowlistFunctionsTest extends ServerSetup {
       refusal(messageDoc(call + messageNothing)).getOrElse("") should include("generateUUID")
     }
 
+    // The body reads the JSON formats through `extract`, as PractiseEndpoint does. The formats are the
+    // template's own, so an allowlist written for them must still be enough.
+    Scenario("an endpoint body that uses the implicit formats names no call of AkkaHttpClient") {
+      val body =
+        """val entity = callContext.httpBody.map(com.openbankproject.commons.util.JsonAliases.parse(_).extract[RequestRootJsonClass]).get
+          |Future.successful((ResponseRootJsonClass(entity.name, entity.age, entity.hobby), HttpCode.`200`(callContext.callContext)))
+          |""".stripMargin
+      val example = com.openbankproject.commons.util.JsonAliases.parse("""{"name":"a","age":1,"hobby":["x"]}""")
+      val compiled = code.api.dynamic.endpoint.helper.CompiledObjects(
+        Some(example), Some(example), java.net.URLEncoder.encode(body, "UTF-8"))
+
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val refused =
+        try { compiled.validateDependency(); "" }
+        catch { case e: JsonResponseException => e.jsonResponse.toString }
+      refused should not include "AkkaHttpClient"
+    }
+
     Scenario("a JavaScript message doc is refused, as its code cannot be read") {
       refusal(javaScriptMessageDoc("return args;")).getOrElse("") should include("cannot be checked")
     }

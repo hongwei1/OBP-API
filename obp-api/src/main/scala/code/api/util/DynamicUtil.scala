@@ -631,8 +631,10 @@ object DynamicUtil extends MdcLoggable{
       // recompiles the whitelist source on every access -- reading it twice per element inside
       // the `collect` guard below would mean up to 2N re-derivations for N dependency tuples.
       // The wrapper every Scala snippet is compiled into reads the JSON formats; that call is not the author's.
+      // Scala 3 takes them from the wrapper's AkkaHttpClient import, which wins over the template's own value.
       val templateCalls = Map(
         "code.api.util.CustomJsonFormats$" -> Set("formats"),
+        "code.util.AkkaHttpClient$" -> Set("formats"),
         "code.bankconnectors.InternalConnector$" -> Set("postProcessConnectorMethodResult"),
         "code.api.dynamic.endpoint.helper.DynamicCompileEndpoint$" -> Set("obpReturnTypeToIOResponse"))
       val allowedCompilationMethods = this.allowedCompilationMethods ++ templateCalls.map { case (t, ms) =>
