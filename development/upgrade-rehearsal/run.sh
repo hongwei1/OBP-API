@@ -722,11 +722,15 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
     log "Starting RabbitMQ"
     docker rm -f "$RABBITMQ_CONTAINER" >/dev/null 2>&1 || true
     docker run -d --name "$RABBITMQ_CONTAINER" -p "$RABBITMQ_PORT:5672" "$RABBITMQ_IMAGE" >/dev/null || fail "RabbitMQ did not start"
-    for _ in $(seq 1 60); do
-      docker exec "$RABBITMQ_CONTAINER" rabbitmq-diagnostics -q check_port_connectivity >/dev/null 2>&1 && break
+    # The server writes this line when its listeners are up.
+    for _ in $(seq 1 90); do
+      docker logs "$RABBITMQ_CONTAINER" 2>&1 | grep -q "Server startup complete" && break
       sleep 2
     done
-    docker exec "$RABBITMQ_CONTAINER" rabbitmq-diagnostics -q check_port_connectivity >/dev/null || fail "RabbitMQ does not answer"
+    if ! docker logs "$RABBITMQ_CONTAINER" 2>&1 | grep -q "Server startup complete"; then
+      docker logs "$RABBITMQ_CONTAINER" 2>&1 | tail -40 >> "$LOG_DIR/rehearsal.log"
+      fail "RabbitMQ does not answer"
+    fi
   fi
   log "Booting FROM on the empty $UPGRADE_DB database"
   boot_from "$UPGRADE_DB"
