@@ -928,9 +928,10 @@ def account_lists(args):
         raise RuntimeError(f"routing could not be removed: {status} {short(answer)}")
 
     # From here on the accounts come from the mapped connector.
-    signs_in("gateway first sign in", gateway())
+    signs_in("gateway first sign in of a new user", gateway(login_user_name="rehearsal.gateway.new"))
+    signs_in("gateway first sign in of the stored user", gateway())
     signs_in("gateway first sign in, is_first as text", gateway(is_first="true", login_user_name="rehearsal.gateway.text"))
-    signs_in("gateway later sign in", gateway(is_first=False))
+    signs_in("gateway later sign in of the stored user", gateway(is_first=False))
     signs_in("gateway later sign in, unknown user", gateway(is_first=False, login_user_name="rehearsal.gateway.none"))
     signs_in("gateway other secret", {"Authorization": f'GatewayLogin token="{gateway_token(payload, "x" * 40)}"'})
     seen("gateway user", headers=gateway(is_first=False))

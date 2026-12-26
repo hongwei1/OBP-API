@@ -747,6 +747,13 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
   exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
     --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
   stop_app
+  if [ "$BANK_ACCOUNTS" = true ]; then
+    # No request can create a user of Gateway Login, so one is stored as an older deployment would hold it.
+    docker exec "$POSTGRES_CONTAINER" psql -U postgres -d "$UPGRADE_DB" -v ON_ERROR_STOP=1 -c \
+      "INSERT INTO resourceuser (userid_, provider_, providerid, name_, email, company, isdeleted, createdbyconsentid, createdbyuserinvitationid)
+       VALUES ('rehearsal-gateway-user', 'Gateway', 'rehearsal.gateway', 'rehearsal.gateway', '', '', false, '', '')" >/dev/null \
+      || fail "could not store the Gateway Login user"
+  fi
   docker exec "$POSTGRES_CONTAINER" createdb -U postgres -T "$UPGRADE_DB" obp_messages || fail "could not copy the database"
   docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
   boot_from obp_messages boot-from-messages.log
