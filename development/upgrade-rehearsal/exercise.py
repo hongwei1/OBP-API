@@ -7,12 +7,13 @@
   compare   reports the differences between the checks and snapshots of the two builds
   connector-replies  records what the API answers when the bank replies in different ways
   akka      asks with the local and with the akka connector
+  account-lists  refreshes users from a bank of our own and signs in through Gateway Login
   writes    sends every documented POST and PUT with its example body, then the DELETEs, and stores the answers
   compare-writes  reports where the two builds answered the same request differently
 
 Only the Python standard library is used. The state file holds the logins of a throwaway server.
 """
-import argparse, concurrent.futures, http.server, importlib, json, queue, re, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import argparse, base64, concurrent.futures, hashlib, hmac, http.server, importlib, json, queue, re, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 ADMIN = "rehearsal.admin"
 BANK, OTHER_BANK = "obp-bank-x-gh", "obp-bank-y-gh"
@@ -228,6 +229,7 @@ def seed(args):
     state["owner"] = {"username": owner["user_name"], "password": owner["password"], "account": accounts[0]["id"],
                       "currency": accounts[0]["balance"]["currency"]}
     state["owner"]["token"] = login(base, state, owner["user_name"], owner["password"])
+    state["second_account"] = next(a["id"] for a in sandbox["accounts"] if a["bank"] == BANK and a["id"] != accounts[0]["id"])
     target = next(a for a in sandbox["accounts"] if a["id"] != accounts[0]["id"] and a["balance"]["currency"] == state["owner"]["currency"])
     state["target"] = {"bank": target["bank"], "account": target["id"]}
 
@@ -814,6 +816,131 @@ def akka(args):
           f"{len(differ)} answered otherwise than with the local connector")
     for name, status in sorted(differ.items()):
         print(f"AKKA|{args.label}|{name}|{status}|{short(answers[name]['body'], 300)}")
+
+
+def gateway_token(payload, secret="Cannot get your at least 256 bit secret"):
+    """A Gateway Login token, signed with the secret that applies when none is configured."""
+    def part(value):
+        return base64.urlsafe_b64encode(value).rstrip(b"=").decode()
+    signed = f"{part(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{part(json.dumps(payload).encode())}"
+    return f"{signed}.{part(hmac.new(secret.encode(), signed.encode(), hashlib.sha256).digest())}"
+
+
+def account_lists(args):
+    """A bank of our own answers getBankAccountsForUser with one list of accounts after another. After
+    each, a user is refreshed and what that user may see is recorded. The same bank also answers the
+    first sign in of a user through Gateway Login."""
+    with open(args.state) as f:
+        state = json.load(f)
+    admin, owner = state["admin_token"], state["owner"]
+    reply, asked = [{}], []
+
+    class Bank(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            asked.append(self.path)
+            answer = json.dumps(reply[0]).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, *ignored):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Bank)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    status, docs = call(args.base, "GET", "/obp/v6.0.0/message-docs/rest_vMar2019", token=admin, timeout=600)
+    if status != 200:
+        raise RuntimeError(f"message docs answered {status}: {short(docs, 600)}")
+    example = next(d["example_inbound_message"] for d in docs["message_docs"]
+                   if d["process"].split(".")[-1] == "getBankAccountsForUser")
+
+    status, answer = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
+        "method_name": "getBankAccountsForUser", "connector_name": "rest_vMar2019", "is_bank_id_exact_match": False,
+        "bank_id_pattern": ".*",
+        "parameters": [{"key": "url", "value": f"http://127.0.0.1:{server.server_port}/getBankAccountsForUser"}]}, admin)
+    if status != 201:
+        raise RuntimeError(f"routing answered {status}: {short(answer, 600)}")
+
+    answers = {}
+
+    def record(name, result):
+        status, body = result
+        if isinstance(body, dict):
+            body = {k: v for k, v in body.items() if k != "duration_time"}
+        answers[name] = {"status": status, "body": ordered(normalised(body))}
+        print(f"BANKACCOUNTS|{args.label}|{name}|{status}|{short(answers[name]['body'], 200)}")
+
+    def account(account_id, *views):
+        return dict(example["data"][0], bankId=BANK, accountId=account_id, viewsToGenerate=list(views))
+
+    def bank_says(*accounts):
+        reply[0] = dict(example, status={"errorCode": "", "backendMessages": []}, data=list(accounts))
+
+    first, second = owner["account"], state["second_account"]
+    user = {"email": "rehearsal.lists@example.com", "username": "rehearsal.lists", "password": "Rh!Passw0rd-2026",
+            "first_name": "R", "last_name": "L"}
+    status, created = call(args.base, "POST", "/obp/v6.0.0/users", user)
+    if status != 201:
+        raise RuntimeError(f"no user: {status} {short(created, 600)}")
+    token = login(args.base, state, user["username"], user["password"])
+
+    def seen(step, headers=None, user_token=None):
+        record(f"{step}: accounts", call(args.base, "GET", "/obp/v4.0.0/my/accounts", token=user_token, headers=headers))
+        status, me = call(args.base, "GET", "/obp/v6.0.0/users/current", token=user_token, headers=headers)
+        if status != 200:
+            record(f"{step}: current user", (status, me))
+            return
+        status, permissions = call(args.base, "GET", f"/obp/v5.1.0/users/{me['user_id']}/entitlements-and-permissions", token=admin)
+        record(f"{step}: permissions", (status, permissions.get("permissions") if status == 200 else permissions))
+
+    for step, accounts in [
+        ("two accounts", [account(first, "owner", "accountant"), account(second, "owner")]),
+        ("a view added and one removed", [account(first, "owner", "auditor"), account(second, "owner")]),
+        ("an account removed", [account(second, "owner")]),
+        ("a view that does not exist", [account(second, "owner", "rehearsal-none")]),
+        ("an account that does not exist", [account(second, "owner"), account("rehearsal-new", "owner")]),
+        ("the same account twice", [account(second, "owner"), account(second, "accountant")]),
+        ("a view named _accountant", [account(second, "_accountant")]),
+        ("no accounts", []),
+        ("accounts back", [account(first, "owner"), account(second, "owner")]),
+    ]:
+        bank_says(*accounts)
+        record(f"{step}: refresh", call(args.base, "POST", f"/obp/v3.1.0/users/{created['user_id']}/refresh", {}, admin))
+        seen(step, user_token=token)
+
+    payload = {"login_user_name": "rehearsal.gateway", "is_first": True, "app_id": "rehearsal-gateway-app",
+               "app_name": "rehearsal gateway", "time_stamp": "19-06-2017:22:27:11:100", "cbs_token": "", "cbs_id": ""}
+
+    def gateway(**changes):
+        return {"Authorization": f'GatewayLogin token="{gateway_token(dict(payload, **changes))}"'}
+
+    bank_says(account(first, "owner"), account(second, "accountant"))
+    for name, headers in [
+        ("gateway first sign in", gateway()),
+        ("gateway first sign in, is_first as text", gateway(is_first="true", login_user_name="rehearsal.gateway.text")),
+        ("gateway later sign in", gateway(is_first=False)),
+        ("gateway later sign in, unknown user", gateway(is_first=False, login_user_name="rehearsal.gateway.none")),
+        ("gateway other secret", {"Authorization": f'GatewayLogin token="{gateway_token(payload, "x" * 40)}"'}),
+    ]:
+        record(name, call(args.base, "GET", "/obp/v6.0.0/users/current", headers=headers))
+    seen("gateway user", headers=gateway(is_first=False))
+    print(f"BANKACCOUNTS|{args.label}|the bank was asked {len(asked)} times")
+
+    server.shutdown()
+    with open(args.out, "w") as f:
+        json.dump(answers, f, indent=1, sort_keys=True)
+
+
+def ordered(value):
+    """value with every list in one order, so that lists are compared by their content."""
+    if isinstance(value, dict):
+        return {k: ordered(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return sorted((ordered(v) for v in value), key=lambda v: json.dumps(v, sort_keys=True))
+    return value
 
 
 def places(value, path=()):
@@ -1782,6 +1909,7 @@ for name, function, options in [
     ("connector-replies", connector_replies, ["base", "state", "label", "examples", "out"]),
     ("compare-replies", compare_replies, ["first", "new", "out"]),
     ("akka", akka, ["base", "state", "label", "out"]),
+    ("account-lists", account_lists, ["base", "state", "label", "out"]),
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
     ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
