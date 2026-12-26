@@ -63,6 +63,9 @@ jobs:
           - name: Postgres, payments and consents finished by both builds
             vendor: postgres
             flows: 'true'
+          - name: Postgres, the code an operator stored in all languages
+            vendor: postgres
+            stored_code: 'true'
           - name: Postgres, the akka connector of both builds
             vendor: postgres
             akka: 'true'
@@ -123,6 +126,7 @@ jobs:
       RABBITMQ: ${{ matrix.rabbitmq }}
       BANK_ACCOUNTS: ${{ matrix.bank_accounts }}
       FLOWS: ${{ matrix.flows }}
+      STORED_CODE: ${{ matrix.stored_code }}
       ROLLING: ${{ matrix.rolling }}
       GRPC: ${{ matrix.grpc }}
       WEBHOOKS: ${{ matrix.webhooks }}

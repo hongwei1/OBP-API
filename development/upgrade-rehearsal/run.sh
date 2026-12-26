@@ -47,6 +47,9 @@
 # With BANK_ACCOUNTS=true (PostgreSQL only) a bank of our own gives both builds changing lists of a
 # user's accounts, and one user signs in through Gateway Login.
 #
+# With STORED_CODE=true (PostgreSQL only) the older build stores a body for every connector method in
+# each language, and both builds save and run them, also with approval and the allowlist switched on.
+#
 # With FLOWS=true (PostgreSQL only) payments, consents and other requests that belong together are
 # left open on the older build, and both builds finish them.
 #
@@ -82,6 +85,9 @@ NULLS="${NULLS:-false}"
 AKKA="${AKKA:-false}"
 BANK_ACCOUNTS="${BANK_ACCOUNTS:-false}"
 FLOWS="${FLOWS:-false}"
+STORED_CODE="${STORED_CODE:-false}"
+# More settings for the next start of a build, separated by spaces.
+EXTRA_PROPS=""
 GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
 WEBHOOKS="${WEBHOOKS:-false}"
@@ -451,6 +457,8 @@ EOF
     printf '%s\n' consents.allowed=true consumer_validation_method_for_consent=CONSUMER_KEY_VALUE \
       >> "$1/production.default.props"
   fi
+  # shellcheck disable=SC2086 # one line for each word
+  [ -z "$EXTRA_PROPS" ] || printf '%s\n' $EXTRA_PROPS >> "$1/production.default.props"
   chmod 600 "$1/production.default.props"
   # The same settings as OBP_* environment variables, which every build reads before its props
   # file: the newer build reads hostname before Boot has found the props directory.
@@ -751,6 +759,52 @@ if [ "$ROLLING" = true ]; then
   APP_PID="$OTHER_PID"; OTHER_PID=""
   stop_app
   log "PASS: both builds served the same database; see rolling-*.txt"
+  echo "PASS" > "$LOG_DIR/result.txt"
+  exit 0
+fi
+
+if [ "$STORED_CODE" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "STORED_CODE=true needs PostgreSQL, which can copy a database"
+  git -C "$REPO" show "$FROM_SHA:obp-api/src/main/scala/code/bankconnectors/Connector.scala" > "$WORK_DIR/Connector.scala" \
+    || fail "the FROM build has no Connector.scala"
+  APPROVALS="dynamic_code_requires_approval=true dynamic_code_approval_guard_cache_ttl_seconds=0"
+  # The calls that the older build names when it refuses the endpoint rehearsalPlain, so it accepts that one.
+  ALLOWED="$(printf '%s' '"code.api.util.APIUtil$ResourceDoc"->"getPathParams",' \
+    '"code.api.util.CallContext"->"resourceDocument,httpBody,callContext",' \
+    '"com.openbankproject.commons.util.JsonAliases$"->"parse",' \
+    '"code.api.util.ErrorMessages$"->"InvalidJsonFormat,InvalidRequestPayload",' \
+    '"code.api.util.NewStyle$HttpCode$"->"200",' \
+    '"code.api.dynamic.endpoint.helper.DynamicCompileEndpoint$"->"errorResponse,errorResponse$default$2,obpReturnTypeToIOResponse"')"
+  LIMITED="dynamic_code_obp_calls_are_restricted=true dynamic_code_allowed_obp_methods=[$ALLOWED]"
+  stored_code() {
+    # $1 label, $2 from or to, $3 database, $4 more settings. Starts the build, runs the requests and stops it.
+    docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+    log "Stored code: $1"
+    EXTRA_PROPS="$4"
+    "boot_$2" "$3" "boot-$1.log"
+    wait_for_root "$1" "$LOG_DIR/boot-$1.log" || fail "the build did not start, see boot-$1.log"
+    EXTRA_PROPS=""
+    [ "$1" != start ] || exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+      --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+    exercise stored-code --base "$BASE_URL" --state "$STATE" --label "$1" --connector "$WORK_DIR/Connector.scala" \
+      --out "$LOG_DIR/stored-$1.json" || fail "the stored code did not run ($1), see exercise.log"
+    stop_app
+  }
+  stored_code start from "$UPGRADE_DB" ""
+  stored_code approvals from "$UPGRADE_DB" "$APPROVALS"
+  docker exec "$POSTGRES_CONTAINER" createdb -U postgres -T "$UPGRADE_DB" obp_stored || fail "could not copy the database"
+  for side in "from obp_stored" "to $UPGRADE_DB"; do
+    stored_code "${side% *}" "${side% *}" "${side#* }" "$APPROVALS"
+    stored_code "${side% *}-limited" "${side% *}" "${side#* }" "$LIMITED"
+    stored_code "${side% *}-all" "${side% *}" "${side#* }" ""
+  done
+  for phase in "" -limited -all; do
+    exercise compare-calls --kind STOREDCODE --first "$LOG_DIR/stored-from$phase.json" --new "$LOG_DIR/stored-to$phase.json" \
+      --out "$LOG_DIR/compare-stored$phase.txt" || fail "the comparison did not run"
+    grep -E '^STOREDCODE' "$LOG_DIR/compare-stored$phase.txt" | cut -c1-600 | head -120 >> "$LOG_DIR/rehearsal.log" || true
+  done
+  grep -hE '^STOREDCODE\|[a-z-]+\|([0-9]+ answers|refused)' "$LOG_DIR/exercise.log" | cut -c1-500 | head -250 >> "$LOG_DIR/rehearsal.log" || true
+  log "PASS: what both builds did with the stored code is in compare-stored*.txt"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
 fi

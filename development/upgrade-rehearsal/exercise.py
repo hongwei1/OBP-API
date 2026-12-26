@@ -100,6 +100,8 @@ SCALA_SNIPPETS = {
     "sealed-trait-local": 'sealed trait S; case object A extends S; case object B extends S; val s: S = A; (s match { case A => 1; case B => 2 }) == 1',
     "trait-with-early-init": 'trait T { val a: Int; val b = a + 1 }; val t = new { val a = 1 } with T; t.b == 2',
     "anonymous-class-member": 'val o = new { def hello = "hi" }; o.hello == "hi"',
+    "anonymous-class-of-a-trait": 'trait T { def a = 1 }; val o = new T { def hello = "hi" }; o.hello == "hi" && o.a == 1',
+    "anonymous-class-with-arguments": 'class C(val n: Int); trait U; val o = new C(3) with U { def more = n + 1 }; o.more == 4',
     "private-this": 'class C { private[this] val a = 1; def get = a }; new C().get == 1',
     "type-projection": 'trait O { type I = Int }; val i: O#I = 1; i == 1',
     "comparison-of-unrelated": 'val a: Any = 1; a == 1',
@@ -2082,6 +2084,351 @@ def searches(args):
         json.dump(found, f, indent=1, sort_keys=True)
 
 
+JAVA_BANK_BODY = """package code.bankconnectors;
+import com.openbankproject.commons.model.*;
+import java.util.function.Function;
+import java.util.function.Supplier;
+public class RehearsalJavaBank implements Supplier<Function<Object[], Object>> {
+    private Object apply(Object[] args) {
+        return new BankCommons((BankId) args[0], "java short", "java full", "logo", "site", "OBP", "addr", "bic", "nid");
+    }
+    @Override
+    public Function<Object[], Object> get() { return this::apply; }
+}
+"""
+JS_BANK_BODY = """const [bankId] = args;
+const later = async () => "js full";
+return {"bankId": {"value": "js:" + bankId}, "shortName": "js short", "fullName": await later(), "logoUrl": "logo",
+  "websiteUrl": "site", "bankRoutingScheme": "OBP", "bankRoutingAddress": "addr", "swiftBic": "bic", "nationalIdentifier": "nid"};"""
+
+# Calls the stored message doc that the path names, and answers what it returned as text.
+MESSAGE_CALLER_BODY = ENDPOINT_BODY.split("%s")[0] + """
+    val process = pathParams("MY_USER_ID")
+    code.bankconnectors.DynamicConnector.invoke(None, process, Array(com.openbankproject.commons.model.BankId("from-the-caller")), Some(callContext))
+      .asInstanceOf[Future[Box[(AnyRef, Option[CallContext])]]].map { box =>
+        val text = box.map(_._1.toString).openOr("nothing: " + box)
+        (ResponseRootJsonClass(process, text, requestEntity.age, requestEntity.hobby), HttpCode.`200`(callContext.callContext))
+      }
+"""
+
+
+def connector_methods(source):
+    """The methods of Connector.scala and the names of their parameters."""
+    text = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", source, flags=re.S))
+    found = {}
+    for m in re.finditer(r"(?m)^  def (\w+)\s*(?:\[[^\]]*\])?\s*\(", text):
+        depth, part, names = 0, "", []
+        for c in text[m.end():]:
+            if c == ")" and depth == 0:
+                break
+            depth += (c in "([{") - (c in ")]}")
+            if c == "," and depth == 0:
+                names.append(part)
+                part = ""
+            else:
+                part += c
+        names = [n.split(":")[0].strip() for n in names + [part] if n.strip()]
+        if names:
+            found[m.group(1)] = names
+    return found
+
+
+# Ways to write stored code that a compiler can turn into different calls. Each one goes into an
+# endpoint, and the calls that the allowlist finds in it are compared.
+CALL_FORMS = {
+    "an object made with apply": 'val made = com.openbankproject.commons.model.BankId("x")',
+    "an object made with new": 'val made = new com.openbankproject.commons.model.BankId("x")',
+    "named arguments": 'val made = com.openbankproject.commons.model.BankRoutingJson(address = "a", scheme = "s")',
+    "a default argument of a case class": """val made = com.openbankproject.commons.model.BankCommons(
+      com.openbankproject.commons.model.BankId("x"), "s", "f", "l", "w", "OBP", "a", "b", "n")""",
+    "copy": 'val made = new com.openbankproject.commons.model.BankRoutingJson("s", "a").copy(address = "b")',
+    "a case class pattern": """val made = new com.openbankproject.commons.model.BankRoutingJson("s", "a") match {
+      case com.openbankproject.commons.model.BankRoutingJson(scheme, _) => scheme }""",
+    "a case class pattern on another type": """val made = (new com.openbankproject.commons.model.BankRoutingJson("s", "a"): Any) match {
+      case com.openbankproject.commons.model.BankRoutingJson("s", address) => address
+      case _ => "" }""",
+    "a pattern in a for": """val made = for (com.openbankproject.commons.model.BankRoutingJson(scheme, address) <-
+      List(new com.openbankproject.commons.model.BankRoutingJson("s", "a"))) yield scheme + address""",
+    "a pattern in a val": """val com.openbankproject.commons.model.BankRoutingJson(scheme, address) =
+      new com.openbankproject.commons.model.BankRoutingJson("s", "a")""",
+    "a pattern of an extractor": """val made = "x" match { case com.openbankproject.commons.model.BankId(id) => id.value }""",
+    "a type pattern": """val made = (new com.openbankproject.commons.model.BankId("x"): Any) match {
+      case id: com.openbankproject.commons.model.BankId => id.value
+      case _ => "" }""",
+    "collect": """val made = List[Any](new com.openbankproject.commons.model.BankRoutingJson("s", "a")).collect {
+      case com.openbankproject.commons.model.BankRoutingJson(scheme, _) => scheme }""",
+    "a companion as a function": 'val made = List("x").map(com.openbankproject.commons.model.BankId(_))',
+    "a companion passed on": 'val made = List("x").map(com.openbankproject.commons.model.BankId.apply)',
+    "equality": """val made = new com.openbankproject.commons.model.BankId("x") == new com.openbankproject.commons.model.BankId("y")""",
+    "text of an object": 'val made = s"${new com.openbankproject.commons.model.BankId("x")}"',
+    "a method as a function": 'val made = List("a").map(code.api.util.APIUtil.getPropsValue(_: String))',
+    "a default argument of a method": """val made = code.api.util.NewStyle.function.tryons("message", 400, Some(callContext)) { 1 }""",
+    "a Manifest": 'val made = code.api.util.APIUtil.unboxFull(net.liftweb.common.Full("x"))',
+    "a request to the bank": """val made = code.api.util.NewStyle.function.getBank(new com.openbankproject.commons.model.BankId("x"), Some(callContext))
+      .map(_._1.bankId.value)""",
+    "a for over futures": """val made = for {
+      (bank, cc) <- code.api.util.NewStyle.function.getBank(new com.openbankproject.commons.model.BankId("x"), Some(callContext))
+      (banks, _) <- code.api.util.NewStyle.function.getBanks(cc)
+    } yield banks.size + bank.shortName""",
+    "a constant": 'val made = code.api.util.ErrorMessages.BankNotFound',
+    "a nested object": 'val made = code.api.util.ApiRole.canCreateBank.toString',
+    "an enumeration": 'val made = com.openbankproject.commons.model.enums.AccountAttributeType.withName("STRING").toString',
+    "an implicit class": """import com.openbankproject.commons.util.JsonAliases._
+    val made = ("a" -> (org.json4s.JString("b"): org.json4s.JValue)).name""",
+    "decompose": 'val made = org.json4s.Extraction.decompose(new com.openbankproject.commons.model.BankId("x"))',
+    "an anonymous class of an OBP trait": """val made = new com.openbankproject.commons.util.JsonAble {
+      override def toJValue(implicit format: org.json4s.Formats): org.json4s.JValue = org.json4s.JNothing }""",
+    "a local case class": """case class Mine(id: com.openbankproject.commons.model.BankId)
+    val made = Mine(new com.openbankproject.commons.model.BankId("x")) match { case Mine(id) => id.value }""",
+    "a copy of the call context": 'val made = callContext.copy(url = "x").url',
+    "a value in a closure": 'val made = () => callContext.user.map(_.userId).openOr("")',
+    "a lazy value": 'lazy val made = code.api.util.APIUtil.generateUUID()',
+    "a by-name argument": 'val made = net.liftweb.util.Helpers.tryo(code.api.util.APIUtil.generateUUID())',
+    "an exception that is caught": """val made = try { code.api.util.APIUtil.generateUUID() } catch {
+      case e: code.api.JsonResponseException => e.getMessage }""",
+}
+
+
+def scala_connector_body(name, parameters):
+    return f"_root_.code.bankconnectors.LocalMappedConnector.{name}({', '.join(parameters)})"
+
+
+def stored_code(args):
+    """Code an operator stored on the older build, in all three languages, and what each build does with it.
+    start           stores a body for every connector method, message docs and an endpoint that calls them
+    approvals       (approval switched on) changes some of it: one half is approved, the other half waits
+    from, to        (approval switched on) approves what waits, then runs everything that is stored
+    from-all, to-all            saves every connector method in every language, then runs the JavaScript ones
+    from-limited, to-limited    (only listed OBP methods may be called) saves and runs again"""
+    with open(args.state) as f:
+        state = json.load(f)
+    base, admin, owner = args.base, state["admin_token"], state["owner"]
+    side, _, phase = args.label.partition("-")
+    answers = {}
+
+    def encoded(body):
+        return urllib.parse.quote(body, safe="")
+
+    def record(name, answer, keep_body=True):
+        """The wording of a refusal comes from the compiler, so only the error code of it is compared."""
+        status, body = answer
+        good = 200 <= status < 300
+        answers[name] = {"status": status, "body": normalised(body) if good and keep_body else error_code(body)}
+        if not good:
+            print(f"STOREDCODE|{args.label}|refused|{name}|{status}|{short(body, 700)}")
+        return body if good and isinstance(body, dict) else {}
+
+    def put_method(name, language, body, title=None, keep=False):
+        path = f"/obp/v4.0.0/management/connector-methods/{state['connector_methods'][name]}"
+        answer = call(base, "PUT", path, {"method_body": encoded(body), "programming_lang": language}, admin, timeout=300)
+        return record(title or f"save {language} {name}", answer, keep)
+
+    def message_doc(process, language, body):
+        return {"process": process, "message_format": "rest", "description": f"Rehearsal {process}", "outbound_topic": "out",
+                "inbound_topic": "in", "example_outbound_message": {"a": 1}, "example_inbound_message": {"b": 2},
+                "outbound_avro_schema": "", "inbound_avro_schema": "", "adapter_implementation": "none",
+                "method_body": encoded(body), "programming_lang": language}
+
+    message_docs = {"rehearsal.scala": ("Scala", CONNECTOR_BODY), "rehearsal.java": ("Java", JAVA_BANK_BODY), "rehearsal.js": ("Js", JS_BANK_BODY)}
+
+    def save_everything(languages):
+        methods = [(language, name) for language in languages for name in state["connector_bodies"]]
+
+        def save(one):
+            language, name = one
+            return put_method(name, language, state["connector_bodies"][name][language])
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            list(pool.map(save, methods))
+
+    def run_docs():
+        for name in state["docs"]:
+            path = f"/obp/dynamic-endpoint/dynamic-resource-doc/{name}/user-1"
+            if name != "rehearsalMessages":
+                record(f"run endpoint {name}", call(base, "POST", path, {"name": "Jhon", "age": 12, "hobby": ["coding"]}, admin, timeout=300))
+                continue
+            for process in message_docs:
+                record(f"run message doc {process}", call(base, "POST", path.replace("user-1", process), {"name": "Jhon", "age": 12}, admin, timeout=300))
+        record("run connector method getBank", call(base, "GET", "/obp/v6.0.0/banks/rehearsal-dynamic-bank", token=admin, timeout=300))
+
+    def route(name):
+        status, body = call(base, "POST", "/obp/v3.1.0/management/method_routings", {
+            "method_name": name, "connector_name": "internal", "is_bank_id_exact_match": False, "bank_id_pattern": ".*", "parameters": []}, admin)
+        if status != 201:
+            print(f"SKIPPED|route {name}|{status} {short(body, 200)}")
+            return None
+        return body["method_routing_id"]
+
+    def unroute(routing_id):
+        if routing_id:
+            call(base, "DELETE", f"/obp/v3.1.0/management/method_routings/{routing_id}", token=admin)
+
+    battery = [r for r in connector_battery(state) if r[0] == "GET"]
+
+    def ask(prefix):
+        def one(request):
+            verb, path, body, token = request
+            status, answer = call(base, verb, path, body, token, timeout=300)
+            answers[f"{prefix}{verb} {path.replace(owner['account'], 'ACCOUNT')}"] = {
+                "status": status, "body": normalised(answer) if status == 200 else error_code(answer)}
+        # One at a time: two requests in the same JavaScript body at once make either build answer 500.
+        for request in battery:
+            one(request)
+
+    def change(name, path, body):
+        """Asks for a change, which has to wait for the approval of somebody else."""
+        request = record(f"ask to change {name}", call(base, "PUT", path, body, admin, timeout=300), False)
+        return {"id": request.get("dynamic_change_request_id"), "hash": request.get("payload_hash"), "name": name}
+
+    def approve(request):
+        path = f"/obp/v7.0.0/management/dynamic-change-requests/{request['id']}"
+        record(f"read the request to change {request['name']}", call(base, "GET", path, token=owner["token"]))
+        record(f"approve the change of {request['name']}", call(base, "POST", f"{path}/approval",
+               {"payload_hash": request["hash"], "checker_comment": "rehearsal"}, owner["token"], timeout=300))
+
+    if args.label == "start":
+        with open(args.connector) as f:
+            methods = connector_methods(f.read())
+        status, docs = call(base, "GET", "/obp/v6.0.0/message-docs/rest_vMar2019", token=admin, timeout=600)
+        examples = {d["process"].split(".")[-1]: d["example_inbound_message"].get("data") for d in docs["message_docs"]} if status == 200 else {}
+        state["connector_bodies"] = {name: {
+            "Scala": scala_connector_body(name, parameters),
+            "Java": JAVA_BANK_BODY,
+            "Js": f"return {json.dumps(examples.get(name))};"} for name, parameters in methods.items()}
+        state["connector_methods"] = {m["method_name"]: m["connector_method_id"] for m in
+                                      call(base, "GET", "/obp/v4.0.0/management/connector-methods", token=admin)[1]["connector_methods"]}
+
+        def create(name):
+            if name not in state["connector_methods"]:
+                made = record(f"save Scala {name}", call(base, "POST", "/obp/v4.0.0/management/connector-methods", {
+                    "method_name": name, "programming_lang": "Scala",
+                    "method_body": encoded(state["connector_bodies"][name]["Scala"])}, admin, timeout=300), False)
+                if not made:  # the older build cannot take this body: a body it can take gives the method its row
+                    made = call(base, "POST", "/obp/v4.0.0/management/connector-methods", {
+                        "method_name": name, "programming_lang": "Js", "method_body": encoded("return null;")}, admin, timeout=300)[1]
+                state["connector_methods"][name] = made.get("connector_method_id") if isinstance(made, dict) else None
+            else:
+                put_method(name, "Scala", state["connector_bodies"][name]["Scala"])
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            list(pool.map(create, list(state["connector_bodies"])))
+        for name in [n for n, key in state["connector_methods"].items() if not key]:
+            print(f"SKIPPED|connector method {name}|the older build stores no body for it")
+            state["connector_methods"].pop(name)
+            state["connector_bodies"].pop(name)
+        save_everything(["Java", "Js"])
+        state["saved_by_from"] = dict(answers)
+        # What stays stored: Java for the bank, JavaScript for a third of the methods with an example, Scala for the others.
+        documented = sorted(n for n in state["connector_bodies"] if examples.get(n) is not None)
+        state["stored_language"] = {n: "Scala" for n in state["connector_bodies"] if answers[f"save Scala {n}"]["status"] < 300}
+        state["stored_language"].update({n: "Js" for n in documented[::3]})
+        state["stored_language"]["getBank"] = "Java"
+        for name, language in state["stored_language"].items():
+            put_method(name, language, state["connector_bodies"][name][language], f"store {name}")
+        stored = {}
+        for process, (language, body) in message_docs.items():
+            stored[process] = record(f"store message doc {process}", call(base, "POST", "/obp/v4.0.0/management/dynamic-message-docs",
+                                     message_doc(process, language, body), admin, timeout=300)).get("dynamic_message_doc_id")
+        state["message_docs"] = stored
+        made = record("store endpoint rehearsalMessages", call(base, "POST", "/obp/v4.0.0/management/dynamic-resource-docs",
+                      dynamic_doc("rehearsalMessages", MESSAGE_CALLER_BODY), admin, timeout=300))
+        if made:
+            state["docs"]["rehearsalMessages"] = made["dynamic_resource_doc_id"]
+        run_docs()
+        owner["user_id"] = call(base, "GET", "/obp/v6.0.0/users/current", token=owner["token"])[1]["user_id"]
+        for role in ("CanApproveDynamicChangeRequest", "CanGetDynamicChangeRequests"):
+            record(f"grant {role}", call(base, "POST", f"/obp/v6.0.0/users/{owner['user_id']}/entitlements", {"bank_id": "", "role_name": role}, admin))
+
+    elif args.label == "approvals":
+        rules = sorted(state["rules"])
+        changed_doc = lambda name: change(f"endpoint {name}", f"/obp/v4.0.0/management/dynamic-resource-docs/{state['docs'][name]}",
+                                          dynamic_doc(name, ENDPOINT_BODY % "val changed = true"))
+        changed_message = lambda process: change(f"message doc {process}", f"/obp/v4.0.0/management/dynamic-message-docs/{state['message_docs'][process]}",
+                                                 message_doc(process, message_docs[process][0], message_docs[process][1] + "\n// changed\n"))
+        changed_method = lambda name: change(f"connector method {name}", f"/obp/v4.0.0/management/connector-methods/{state['connector_methods'][name]}", {
+            "programming_lang": state["stored_language"][name],
+            "method_body": encoded(state["connector_bodies"][name][state["stored_language"][name]] + "\n// changed\n")})
+        changed_rule = lambda name: change(f"ABAC rule {name}", f"/obp/v6.0.0/management/abac-rules/{state['rules'][name]['id']}", {
+            "rule_name": f"rehearsal {name}", "rule_code": state["rules"][name]["code"] + " // changed", "description": name,
+            "policy": "account-access", "is_active": True})
+        scala_method = next(n for n in ("getBranches", "getAtms", "getBanks") if state["stored_language"].get(n) == "Scala")
+        asked = [changed_doc("rehearsalPlain"), changed_message("rehearsal.scala"), changed_method("getBank"), changed_rule(rules[0])]
+        state["waiting"] = [changed_doc("rehearsalDoWhile"), changed_message("rehearsal.js"), changed_message("rehearsal.java"),
+                            changed_method(scala_method), changed_rule(rules[1])]
+        for request in asked:
+            approve(request)
+        run_docs()
+
+    elif phase == "":
+        run_docs()
+        for request in state["waiting"]:
+            approve(request)
+        run_docs()
+        for name, rule in state["rules"].items():
+            record(f"run ABAC rule {name}", call(base, "POST", f"/obp/v6.0.0/management/abac-rules/{rule['id']}/execute",
+                                                 {"user_id": state["admin_user_id"]}, admin, timeout=300))
+        routed = {name: route(name) for name in state["stored_language"]}
+        ask("every method stored: ")
+        for routing_id in routed.values():
+            unroute(routing_id)
+        ask("no method routed: ")
+
+    elif phase == "all":
+        if side == "from":
+            answers.update(state["saved_by_from"])
+            save_everything(["Js"])
+        else:
+            save_everything(["Scala", "Java", "Js"])
+        # One method at a time: a method that answers its example takes the others along with it.
+        ask("")
+        plain = dict(answers)
+        for name in state["connector_bodies"]:
+            if state["connector_bodies"][name]["Js"] == "return null;":
+                continue
+            routing_id = route(name)
+            ask(f"{name}: ")
+            unroute(routing_id)
+            for key in [k for k in answers if k.startswith(f"{name}: ")]:
+                if answers[key] == plain.get(key[len(name) + 2:]):
+                    del answers[key]  # the request does not use the method
+
+    elif phase == "limited":
+        run_docs()
+        chosen = sorted(state["connector_bodies"])[::12] + ["getBank"]
+        for name in chosen:
+            for language in ("Scala", "Java", "Js"):
+                put_method(name, language, state["connector_bodies"][name][language])
+        for name, form in CALL_FORMS.items():
+            status, body = call(base, "PUT", f"/obp/v4.0.0/management/dynamic-resource-docs/{state['docs']['rehearsalPlain']}",
+                                dynamic_doc("rehearsalPlain", ENDPOINT_BODY % form), admin, timeout=300)
+            text = body.get("message", "") if isinstance(body, dict) else str(body)
+            named = re.search(r"forbidden method\.\s*\[(.*)\]", text)
+            answers[f"calls of {name}"] = {"status": status, "calls": sorted(set(named.group(1).split(", "))) if named else short(text, 700)}
+        put_method("getBank", "Scala", CONNECTOR_BODY, "save Scala getBank without a call")
+        put_method("getBank", "Scala", "NewStyle.function.getBank(bankId, callContext).map(b => Full(b))", "save Scala getBank with an allowed call")
+        for process, (language, body) in message_docs.items():
+            record(f"save message doc {process}", call(base, "PUT", f"/obp/v4.0.0/management/dynamic-message-docs/{state['message_docs'][process]}",
+                                                       message_doc(process, language, body), admin, timeout=300), False)
+        for name, body, language in [("rehearsalPlain", ENDPOINT_BODY % "", "Scala"), ("rehearsalJava", JAVA_BODY, "Java"),
+                                     ("rehearsalMessages", MESSAGE_CALLER_BODY, "Scala"),
+                                     ("rehearsalDoWhile", ENDPOINT_BODY % "code.users.Users.users.vend.getUserByUserId(myUserId)", "Scala")]:
+            if name not in state["docs"]:
+                continue
+            record(f"save endpoint {name}", call(base, "PUT", f"/obp/v4.0.0/management/dynamic-resource-docs/{state['docs'][name]}",
+                                                 dynamic_doc(name, body, language), admin, timeout=300), False)
+        run_docs()
+
+    if args.label in ("start", "approvals"):
+        with open(args.state, "w") as f:
+            json.dump(state, f)
+    with open(args.out, "w") as f:
+        json.dump(answers, f, indent=1, sort_keys=True)
+    statuses = {}
+    for name, a in answers.items():
+        kind = name.split(" ")[0]
+        statuses.setdefault(kind, {}).setdefault(a["status"], 0)
+        statuses[kind][a["status"]] += 1
+    print(f"STOREDCODE|{args.label}|{len(answers)} answers, by status {json.dumps(statuses, sort_keys=True)}")
+
+
 def fields_of(body):
     """The names and JSON types of the fields of a document."""
     try:
@@ -2449,6 +2796,7 @@ for name, function, options in [
     ("akka", akka, ["base", "state", "label", "out"]),
     ("account-lists", account_lists, ["base", "state", "label", "out"]),
     ("flows", flows, ["base", "state", "label", "sandbox", "database", "out"]),
+    ("stored-code", stored_code, ["base", "state", "label", "out"]),
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
     ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
@@ -2463,6 +2811,8 @@ for name, function, options in [
     if name == "connector-replies":
         p.add_argument("--broker", help="the port of a RabbitMQ on this machine, to use its connector")
         p.add_argument("--messages", help="with --broker, where to write the messages the connector sends")
+    if name == "stored-code":
+        p.add_argument("--connector", help="Connector.scala of the older build, for the names of the methods")
     if name == "writes":
         p.add_argument("--populate", action="store_true", help="only store data, for the reads that follow")
         p.add_argument("--database", help="container:database, for --stored")

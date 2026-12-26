@@ -231,6 +231,23 @@ retention runs and market orders. `compare-flows.txt` holds the differences betw
 and `compare-rows.txt` the differences between the rows they left behind. The log gives the number of
 steps that succeeded: a step that fails in both builds compares no more than its error.
 
+## Code an operator stored
+
+`STORED_CODE=true` (PostgreSQL only) tests the code that an operator keeps in the database. The older
+build saves a Scala, a Java and a JavaScript body for every connector method. It also stores a dynamic
+message doc in each language and an endpoint that calls them. The run has three parts, and each part
+uses both builds, each on its own copy of the database:
+
+- `compare-stored.txt`: dynamic code needs approval. The older build approved half of the changes, and
+  each build approves the others. Then each build runs everything that is stored.
+- `compare-stored-limited.txt`: stored code may call only the listed OBP methods. The list holds the
+  calls that the older build finds in the endpoint `rehearsalPlain`. Both builds must accept that
+  endpoint and refuse the bodies that call something else.
+- `compare-stored-all.txt`: each build saves every body again. Then one connector method at a time
+  answers with its JavaScript body.
+
+A refusal is compared by its status and error code. The full text is in `exercise.log`.
+
 ## RabbitMQ
 
 Set `RABBITMQ=true` to run the bank replies over the RabbitMQ connector (PostgreSQL only). The script
