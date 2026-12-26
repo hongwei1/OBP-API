@@ -109,11 +109,15 @@ object DoobieBankAccountRoutingQueries {
     BankAccountRoutingRow(bankId, accountId, AccountRouting(scheme, address))
   }
 
+  // A routing can be stored with no scheme, and `= NULL` matches no row.
+  private def hasScheme(scheme: String): Fragment =
+    Option(scheme).fold(fr"accountroutingscheme IS NULL")(s => fr"accountroutingscheme = $s")
+
   /** Rewrites the address for an existing (bankId, accountId, scheme) row. */
   def updateAddress(bankId: BankId, accountId: AccountId, scheme: String, address: String): Int =
     DoobieUtil.runUpdate(
-      sql"""UPDATE bankaccountrouting SET accountroutingaddress = $address, updatedat = CURRENT_TIMESTAMP
-            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND accountroutingscheme = $scheme"""
+      (fr"""UPDATE bankaccountrouting SET accountroutingaddress = $address, updatedat = CURRENT_TIMESTAMP
+            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND""" ++ hasScheme(scheme))
         .update.run)
 
   /** Rewrites the accountId for an existing (bankId, scheme, address) row. */
@@ -129,7 +133,7 @@ object DoobieBankAccountRoutingQueries {
 
   def deleteByBankAccountScheme(bankId: BankId, accountId: AccountId, scheme: String): Int =
     DoobieUtil.runUpdate(
-      sql"""DELETE FROM bankaccountrouting
-            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND accountroutingscheme = $scheme"""
+      (fr"""DELETE FROM bankaccountrouting
+            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND""" ++ hasScheme(scheme))
         .update.run)
 }
