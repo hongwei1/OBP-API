@@ -1547,6 +1547,13 @@ def differences(a, b, path=""):
         yield path, "value", a, b
 
 
+def not_in_the_database(key, redis, status):
+    """A trading offer lives in the memory of the process that made it, and a signal channel lives in
+    Redis. After a restart, or after Redis was emptied, saying it is not there is the right answer."""
+    gone = "/trading/offers" in key or (redis == "cold" and "/signal-channels" in key)
+    return gone and 400 <= status < 500
+
+
 def compare(args):
     """The older build is asked twice. What differs between those two answers changes on its own and is ignored."""
     def load(path):
@@ -1578,8 +1585,9 @@ def compare(args):
                 counts["status"] += 1
                 # A server error on the older build that the newer one answers is not a regression.
                 repaired = a["status"] >= 500 and b["status"] < 300
-                worse += not repaired
-                label = "REPAIRED" if repaired else "STATUS"
+                elsewhere = not_in_the_database(key, args.redis, b["status"])
+                worse += not (repaired or elsewhere)
+                label = "REPAIRED" if repaired else "NOTINDB" if elsewhere else "STATUS"
                 lines.append(f"{label}|{key}|{a['status']} -> {b['status']}|{short(a['body'], 160)}|{short(b['body'], 240)}")
             continue
         unstable = {d[0] for d in differences(a["body"], repeat["body"])}
@@ -1609,7 +1617,7 @@ for name, function, options in [
     ("seed", seed, ["base", "state", "sandbox", "consumer-key", "admin-password"]),
     ("checks", checks, ["base", "state", "label", "out"]),
     ("snapshot", snapshot, ["base", "state", "label", "out"]),
-    ("compare", compare, ["checks-from", "checks-to", "first", "second", "new", "out"]),
+    ("compare", compare, ["checks-from", "checks-to", "first", "second", "new", "redis", "out"]),
     ("writes", writes, ["base", "state", "label", "requests", "out"]),
     ("compare-writes", compare_writes, ["first", "new", "out"]),
     ("connector", connector, ["base", "state", "label", "out"]),

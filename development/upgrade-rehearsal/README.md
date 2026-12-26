@@ -29,7 +29,9 @@ database and Redis in Docker.
 4. It boots the newer build on `obp_upgrade`. It compares the schema with `obp_reference`, and on
    PostgreSQL, MySQL and Oracle it compares the rows of every table before and after. It saves the GET answers again,
    first with the Redis content the older build left, then with an empty Redis. It runs the same
-   checks and reports the differences.
+   checks and reports the differences. A trading offer (kept in the memory of the process) or, with
+   an empty Redis, a signal channel (kept in Redis) that is no longer found is listed as `NOTINDB`
+   and does not fail the rehearsal.
 5. It boots the older build on the upgraded database again, to see whether going back works. This
    result is reported and does not decide whether the rehearsal passes.
 
