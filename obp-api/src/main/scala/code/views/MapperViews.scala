@@ -87,7 +87,8 @@ object MapperViews extends Views with MdcLoggable {
    * These are unsaved in-memory objects with fields populated from the row data.
    */
   private def rowToAccountAccess(row: AccountAccessWithViewRow): AccountAccess = {
-    AccountAccess(row.resourceUserPrimaryKey, row.bankId, row.accountId, row.viewId, row.consumerId)
+    AccountAccess(row.resourceUserPrimaryKey, row.bankId, row.accountId, row.viewId, row.consumerId,
+      row.accountAccessId)
   }
 
   /**
