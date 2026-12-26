@@ -222,6 +222,13 @@ started with the gRPC server on port `GRPC_PORT`. The script lists the services,
 with and without a token, and reads one message from each stream. It needs the Python packages
 `grpcio-tools` and `grpcio-reflection`. The differences are in `compare-grpc.txt`.
 
+## Elasticsearch
+
+Set `SEARCH=true` to compare the search endpoints of the two builds (PostgreSQL only). The script
+starts an Elasticsearch server, fills it with the same rows for each build, and sends both the same
+searches. It records each answer, the requests the build sends to Elasticsearch, and the fields it
+writes for the metrics. The differences are in `compare-searches.txt`.
+
 ## Webhooks
 
 Set `WEBHOOKS=true` to compare what webhooks receive from the two builds (PostgreSQL only). The

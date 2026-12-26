@@ -1275,6 +1275,118 @@ def grpc_calls(args):
         json.dump(found, f, indent=1, sort_keys=True)
 
 
+def searches(args):
+    """Sends a build the search requests of one Elasticsearch, and records what it answers and what it
+    sends to Elasticsearch. The server stands behind a proxy of this function, which the build is
+    configured to use."""
+    with open(args.state) as f:
+        state = json.load(f)
+    elastic, sent = args.elastic, []
+
+    def to_elastic(method, path, body=None, content_type="application/json"):
+        request = urllib.request.Request(elastic + path, data=body, method=method)  # NOSONAR a local server
+        request.add_header("Content-Type", content_type)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.status, response.headers.get("Content-Type"), response.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers.get("Content-Type"), e.read()
+
+    class Proxy(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def forward(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            sent.append((self.command, self.path, body.decode("utf-8", "replace")))
+            status, content_type, answer = to_elastic(self.command, self.path, body or None,
+                                                      self.headers.get("Content-Type") or "application/json")
+            self.send_response(status)
+            self.send_header("Content-Type", content_type or "application/json")
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(answer)
+
+        do_GET = do_POST = do_PUT = do_DELETE = do_HEAD = forward
+
+        def log_message(self, *ignored):
+            pass
+
+    # The same data for each build.
+    for index, rows in (("warehouse", 12), ("small", 3), ("metrics", 0)):
+        to_elastic("DELETE", f"/{index}")
+        lines = []
+        for n in range(1, rows + 1):
+            lines.append(json.dumps({"index": {"_id": str(n)}}))
+            lines.append(json.dumps({"name": ["alpha", "beta", "gamma"][n % 3], "amount": n * 10.1, "quantity": n,
+                                     "big": 9007199254740993 + n, "text": "Müller “quoted” €", "nothing": None}))
+        if lines:
+            status = to_elastic("POST", f"/{index}/_bulk?refresh=true", ("\n".join(lines) + "\n").encode(),
+                                "application/x-ndjson")[0]
+            if status != 200:
+                raise RuntimeError(f"filling the index {index} answered {status}")
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", int(args.port)), Proxy)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    admin = login(args.base, state, ADMIN, state["admin_password"])
+    for role in ("CanSearchWarehouse", "CanSearchWarehouseStatistics", "CanSearchMetrics"):
+        call(args.base, "POST", f"/obp/v6.0.0/users/{state['admin_user_id']}/entitlements",
+             {"bank_id": "", "role_name": role}, admin)
+
+    everything = {"query": {"match_all": {}}, "sort": [{"quantity": "asc"}]}
+    requests = [("GET", f"/obp/v2.0.0/search/warehouse/{q}", None) for q in (
+        "q=alpha", "q=name:beta", "q=name:beta&size=2&sort=quantity:desc&from=1", "q=alpha&df=name",
+        "q=nothing-like-this", "q=alpha&search_type=dfs_query_then_fetch", "q=alpha&esType=nothing",
+        "source=%7B%22query%22:%7B%22match_all%22:%7B%7D%7D%7D", "q=%28", "size=3")]
+    requests += [("GET", f"/obp/v2.0.0/search/metrics/{q}", None) for q in ("q=banks", "q=banks&size=1")]
+    requests += [("POST", f"/obp/v3.0.0/search/warehouse/{index}", body) for index, body in (
+        ("warehouse", everything), ("warehouse", {**everything, "size": 3}), ("warehouse", {**everything, "size": "2"}),
+        ("warehouse", {**everything, "size": 20000}), ("warehouse", {}), ("warehouse", ""), ("warehouse", "not json"),
+        ("warehouse", {"query": {"nothing": 1}}), ("small", everything), ("ALL", everything),
+        ("warehouse,small", everything), ("elsewhere", everything),
+        ("warehouse", {"query": {"match_all": {}}, "aggs": {"names": {"terms": {"field": "name.keyword"}}}, "size": 0}))]
+    requests += [("POST", f"/obp/v3.0.0/search/warehouse/statistics/{index}/{field}", body) for index, field, body in (
+        ("warehouse", "quantity", {"query": {"match_all": {}}}), ("warehouse", "amount", {"query": {"match_all": {}}, "size": 0}),
+        ("small", "quantity", {"query": {"match_all": {}}}), ("ALL", "quantity", {"query": {"match_all": {}}}),
+        ("warehouse", "name", {"query": {"match_all": {}}}), ("warehouse", "missing", {"query": {"match_all": {}}}),
+        ("elsewhere", "quantity", {"query": {"match_all": {}}}))]
+
+    def volatile_dropped(value):
+        if isinstance(value, dict):
+            return {k: volatile_dropped(v) for k, v in value.items() if k not in ("took", "_scroll_id")}
+        return [volatile_dropped(v) for v in value] if isinstance(value, list) else value
+
+    found = {}
+    for method, path, body in requests:
+        before = len(sent)
+        status, answer = call(args.base, method, path, body, admin)
+        calls = [list(c) for c in sent[before:] if not c[1].startswith("/metrics")]
+        name = f"{method} {path} {short(body, 80) if body is not None else ''}".strip()
+        found[name] = {"status": status, "answer": volatile_dropped(answer), "sent to Elasticsearch": calls}
+        print(f"SEARCH|{args.label}|{name}|{status}|{short(found[name]['answer'], 160)}")
+
+    # The metrics of the requests above are written after they are answered.
+    time.sleep(8)
+    shapes = sorted({f"{method} {path} " + ",".join(sorted(fields_of(body))) for method, path, body in sent
+                     if path.startswith("/metrics")})
+    found["what is written for the metrics"] = shapes
+    for shape in shapes:
+        print(f"SEARCH|{args.label}|metrics|{shape}")
+    server.shutdown()
+    with open(args.out, "w") as f:
+        json.dump(found, f, indent=1, sort_keys=True)
+
+
+def fields_of(body):
+    """The names and JSON types of the fields of a document."""
+    try:
+        document = json.loads(body) if body else {}
+    except ValueError:
+        return ["not JSON"]
+    return [f"{k}:{type(v).__name__}" for k, v in document.items()] if isinstance(document, dict) else [type(document).__name__]
+
+
 def compare_calls(args):
     with open(args.first) as f:
         first = json.load(f)
@@ -1630,6 +1742,7 @@ for name, function, options in [
     ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
     ("compare-calls", compare_calls, ["kind", "first", "new", "out"]),
     ("webhooks", webhooks, ["base", "port", "state", "label", "out"]),
+    ("searches", searches, ["base", "port", "elastic", "state", "label", "out"]),
 ]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)
