@@ -5,6 +5,7 @@ import code.customer.MappedCustomer
 import com.openbankproject.commons.model.TaxResidence
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.tryo
 

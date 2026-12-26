@@ -7,6 +7,7 @@ import com.openbankproject.commons.model.{AmountOfMoney, BankId, TransactionType
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 import net.liftweb.common.Box
 import net.liftweb.util.Helpers.tryo
 

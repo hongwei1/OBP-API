@@ -5,6 +5,7 @@ import com.openbankproject.commons.model.{AccountId, BankId, TransactionId}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 import net.liftweb.util.Helpers.tryo
 
 object DoobieNarratives extends Narrative {

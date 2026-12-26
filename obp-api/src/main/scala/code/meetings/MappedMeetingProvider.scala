@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.{BankId, ContactDetails, Invitee, Meeti
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -120,7 +121,7 @@ object MappedMeeting {
              mcustomertoken, mstafftoken, mcreatorname, mcreatorphone, mcreatoremail, createdat,
              updatedat)
             VALUES ($meetingId, $bankId, $customerUserKey, $providerId, $purposeId,
-             ${new java.sql.Timestamp(when.getTime)}, $sessionId, $customerToken, $staffToken,
+             ${code.util.NullSafeSql.sqlTimestamp(when)}, $sessionId, $customerToken, $staffToken,
              ${creator.name}, ${creator.phone}, ${ResourceUser.normalizeEmail(creator.email)}, $now, $now)"""
         .update.run)
     DoobieUtil.runQuery(

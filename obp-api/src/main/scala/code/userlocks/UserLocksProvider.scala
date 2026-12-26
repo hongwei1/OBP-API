@@ -35,6 +35,7 @@ import code.users.Users
 import code.util.Helper.MdcLoggable
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers._
 
@@ -82,7 +83,7 @@ object UserLocksProvider extends MdcLoggable {
     Users.users.vend.getUserByProviderAndUsername(provider, username) match {
       case Full(user) =>
         val lockedAt = now
-        val stamp = new Timestamp(lockedAt.getTime)
+        val stamp = code.util.NullSafeSql.sqlTimestamp(lockedAt)
         findByUserId(user.userId) match {
           case Some(existing) =>
             DoobieUtil.runUpdate(

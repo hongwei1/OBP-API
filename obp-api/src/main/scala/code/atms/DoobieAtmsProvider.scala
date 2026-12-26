@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{Meta => CommonMeta, _}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Provides Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 

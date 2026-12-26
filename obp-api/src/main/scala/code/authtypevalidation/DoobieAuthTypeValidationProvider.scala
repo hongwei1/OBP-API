@@ -3,6 +3,7 @@ package code.authtypevalidation
 import code.api.cache.{CacheKey, Caching}
 import code.api.util.{APIUtil, DoobieUtil}
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 import net.liftweb.util.Props

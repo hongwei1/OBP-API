@@ -110,6 +110,7 @@ import net.liftweb.util.Helpers.{hours, now, time, tryo}
 import org.mindrot.jbcrypt.BCrypt
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import code.api.util.DoobieUtil
 
 import java.util.Date

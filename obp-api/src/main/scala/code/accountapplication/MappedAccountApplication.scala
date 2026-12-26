@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.{AccountApplication, ProductCode}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.tryo
 

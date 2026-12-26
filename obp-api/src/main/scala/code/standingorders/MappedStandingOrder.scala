@@ -36,6 +36,7 @@ import com.openbankproject.commons.model.StandingOrderTrait
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.Box
 
 import scala.math.BigDecimal
@@ -100,9 +101,9 @@ object StandingOrder {
              dateExpires: Option[Date]): StandingOrder = {
     val standingOrderId = APIUtil.generateUUID()
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    val signed = new java.sql.Timestamp(dateSigned.getTime)
-    val starts = new java.sql.Timestamp(dateStarts.getTime)
-    val expires = dateExpires.map(d => new java.sql.Timestamp(d.getTime))
+    val signed = code.util.NullSafeSql.sqlTimestamp(dateSigned)
+    val starts = code.util.NullSafeSql.sqlTimestamp(dateStarts)
+    val expires = dateExpires.map(d => code.util.NullSafeSql.sqlTimestamp(d))
     val smallestUnits = convertToSmallestCurrencyUnits(amountValue, amountCurrency)
     DoobieUtil.runUpdate(
       sql"""INSERT INTO standingorder

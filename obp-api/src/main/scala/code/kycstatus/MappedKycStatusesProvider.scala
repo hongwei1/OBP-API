@@ -34,6 +34,7 @@ import com.openbankproject.commons.model.KycStatus
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Full}
 
 /**
@@ -75,7 +76,7 @@ object MappedKycStatus {
   def upsert(bankId: String, customerId: String, customerNumber: String, ok: Boolean,
              date: Date): MappedKycStatus = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    val ts = new java.sql.Timestamp(date.getTime)
+    val ts = code.util.NullSafeSql.sqlTimestamp(date)
     // Mapper's find(By(mBankId), By(mCustomerId)) took whichever row the database returned first;
     // id ASC pins that to the oldest so a duplicated pair updates deterministically.
     val existingId = DoobieUtil.runQuery(

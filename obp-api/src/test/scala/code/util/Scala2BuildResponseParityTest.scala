@@ -12,7 +12,7 @@ import code.meetings.{MappedMeeting, MappedMeetingInvitee}
 import code.metadata.tags.Tags
 import code.setup.ServerSetup
 import com.openbankproject.commons.model.{AccountId, BankId, ContactDetails, Invitee}
-import net.liftweb.common.Empty
+import net.liftweb.common.{Empty, Failure}
 import org.json4s.{Extraction, Formats, JNull, jvalue2monadic}
 
 /** What the API stores and answers is the same as on the build that used Lift Mapper. */
@@ -63,6 +63,47 @@ class Scala2BuildResponseParityTest extends ServerSetup {
     Scenario("deleting a tag of an account that is not there answers with nothing, not with false") {
       Tags.tags.vend.deleteTagOnAccount(BankId("bank"), AccountId("account"))(UUID.randomUUID.toString) should
         equal(Empty)
+    }
+  }
+
+  Feature("a request body may carry an explicit null, which is stored and read back as null") {
+
+    val noText: String = null
+    val noDate: Date = null
+
+    Scenario("social media handle, KYC document and KYC media without a date") {
+      val bank = "bank-" + UUID.randomUUID
+      code.socialmedia.MappedSocialMedia.insert(bank, "1", "type", noText, noDate, noDate) should equal(true)
+      code.socialmedia.MappedSocialMedia.findAllByBankAndCustomerNumber(bank, "1").map(_.handle) should equal(List(null))
+
+      val document = code.kycdocuments.MappedKycDocumentsProvider.addKycDocuments(
+        bank, bank, "d" + bank, "1", "type", noText, noDate, noText, noDate)
+      document.map(_.number).openOr("missing") should equal(null)
+      code.kycdocuments.MappedKycDocument.findAllByCustomerId(bank).map(_.issueDate) should equal(List(null))
+
+      code.kycmedias.MappedKycMediasProvider.addKycMedias(
+        bank, bank, "m" + bank, "1", "type", noText, noDate, noText, noText).isDefined should equal(true)
+      code.kycmedias.MappedKycMedia.findAllByCustomerId(bank).map(_.date) should equal(List(null))
+    }
+
+    Scenario("a customer message, an endpoint tag and a chat room without their texts") {
+      val bank = "bank-" + UUID.randomUUID
+      code.customer.MappedCustomerMessage.insertForCustomer(1L, bank, noText, noText, noText, noText)
+      code.customer.MappedCustomerMessage.findAllByCustomerKeyAndBank(1L, bank).map(_.message) should equal(List(null))
+
+      val tag = code.endpointTag.EndpointTag.insert(Some(bank), "operation", noText)
+      code.endpointTag.EndpointTag.updateById(tag.endpointTagId.get, Some(bank), "operation", noText)
+        .map(_.tagName).openOr("missing") should equal(null)
+
+      code.chat.ChatRoom.insert(bank, noText, noText, "user", isOpenRoom = false).description should equal(null)
+    }
+
+    Scenario("renaming a chat room to a name that another room has is refused, not thrown") {
+      val bank = "bank-" + UUID.randomUUID
+      code.chat.ChatRoom.insert(bank, "first", "d", "user", isOpenRoom = false)
+      val second = code.chat.ChatRoom.insert(bank, "second", "d", "user", isOpenRoom = false)
+
+      code.chat.ChatRoom.updateNameAndDescription(second.chatRoomId, Some("first"), None) shouldBe a[Failure]
     }
   }
 }

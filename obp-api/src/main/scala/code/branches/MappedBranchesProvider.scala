@@ -32,6 +32,7 @@ import code.util.Helper.MdcLoggable
 import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**

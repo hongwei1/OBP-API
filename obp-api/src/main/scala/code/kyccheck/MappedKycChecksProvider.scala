@@ -34,6 +34,7 @@ import com.openbankproject.commons.model.KycCheck
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Full}
 
 /**
@@ -84,7 +85,7 @@ object MappedKycCheck {
              how: String, staffUserId: String, staffName: String, satisfied: Boolean,
              comments: String): MappedKycCheck = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    val ts = new java.sql.Timestamp(date.getTime)
+    val ts = code.util.NullSafeSql.sqlTimestamp(date)
     val updated = DoobieUtil.runUpdate(
       sql"""UPDATE mappedkyccheck SET mbankid = $bankId, mcustomerid = $customerId,
               mcustomernumber = $customerNumber, mdate = $ts, mhow = $how,

@@ -8,6 +8,7 @@ import com.openbankproject.commons.model.{BankId => BankIdCommonModel}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 
 import scala.collection.immutable.List

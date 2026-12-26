@@ -32,6 +32,7 @@ import code.regulatedentities.attribute.DoobieRegulatedEntityAttributeProvider
 import com.openbankproject.commons.model.{RegulatedEntityAttributeSimple, RegulatedEntityTrait}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.common.Box.tryo
 

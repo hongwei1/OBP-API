@@ -35,6 +35,7 @@ import code.loginattempts.BadLoginAttempt
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /** One bad-login-attempt row, standing in for the Lift entity in return types. */
 case class BadLoginAttemptRow(

@@ -29,6 +29,7 @@ package code.api.util
 
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * Common Doobie queries used across OBP-API.

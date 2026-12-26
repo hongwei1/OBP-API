@@ -8,6 +8,7 @@ import com.openbankproject.commons.model.{BankId, FXRate}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -66,7 +67,7 @@ object DoobieFXRateQueries {
     effectiveDate: Date
   ): Box[FXRateRow] = {
     val row = FXRateRow(BankId(bankId), fromCurrencyCode, toCurrencyCode, conversionValue, inverseConversionValue, effectiveDate)
-    val now = new Timestamp(effectiveDate.getTime)
+    val now = code.util.NullSafeSql.sqlTimestamp(effectiveDate)
     findExact(bankId, fromCurrencyCode, toCurrencyCode) match {
       case Some(_) =>
         tryo {
