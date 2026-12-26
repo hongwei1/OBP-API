@@ -187,4 +187,21 @@ class Scala2BuildResponseParityTest extends ServerSetup {
       code.metadata.narrative.DoobieNarratives.getNarrative(ids._1, ids._2, ids._3)() should equal(null)
     }
   }
+
+  Feature("integer columns a Scala 2 build left NULL") {
+
+    Scenario("are read as 0, not as the default a new row gets") {
+      val bank = "bank-" + UUID.randomUUID
+      DoobieUtil.runUpdate(sql"INSERT INTO amqp_bank_broker (bank_id) VALUES ($bank)".update.run)
+      code.amqpbroker.AmqpBankBroker.findByBankId(bank).map(_.port) should equal(net.liftweb.common.Full(0))
+
+      DoobieUtil.runUpdate(sql"""INSERT INTO counterpartylimit (bankid, accountid, viewid, counterpartyid)
+                                 VALUES ($bank, 'a', 'v', 'c')""".update.run)
+      val limit = scala.concurrent.Await.result(
+        code.counterpartylimit.DoobieCounterpartyLimitProvider.getCounterpartyLimit(bank, "a", "v", "c"),
+        scala.concurrent.duration.Duration(10, "seconds")).openOrThrowException("the limit just inserted")
+      (limit.maxNumberOfMonthlyTransactions, limit.maxNumberOfYearlyTransactions, limit.maxNumberOfTransactions) should
+        equal((0, 0, 0))
+    }
+  }
 }

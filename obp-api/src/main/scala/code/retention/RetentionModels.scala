@@ -114,7 +114,7 @@ object RetentionPolicy {
       RetentionPolicy(id, retentionPolicyId.orNull, bankId.orNull, name.getOrElse(""), description.getOrElse(""),
         resourceType.orNull, entityName.filter(_.nonEmpty), dateBasis.orNull,
         conditionField.filter(_.nonEmpty).map(field => RetentionCondition(field, conditionValue.getOrElse(""))),
-        retainDays.getOrElse(0), Some(archiveDays.getOrElse(-1)).filter(_ >= 0), action.orNull,
+        retainDays.getOrElse(0), Some(archiveDays.getOrElse(0)).filter(_ >= 0), action.orNull,
         cascade.getOrElse(false), requiresApproval.getOrElse(false), enabled.getOrElse(false),
         createdByUserId.getOrElse(""), readDate(createdAt), readDate(updatedAt))
   }

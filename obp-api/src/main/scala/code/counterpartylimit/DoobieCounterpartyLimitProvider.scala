@@ -63,9 +63,9 @@ object DoobieCounterpartyLimitProvider extends CounterpartyLimitProviderTrait {
   // MappedInt/MappedDecimal read a NULL column as the field's declared defaultValue, never as a
   // failure: the amount fields declared BigDecimal(0) and the count fields -1. A row written
   // before one of these columns existed holds NULL, so a bare Int here fails the whole query.
-  private val noTransactionLimit = -1
   private val noAmountLimit = BigDecimal(0)
 
+  // A NULL count is 0, as MappedInt read it, not the default a new limit gets.
   private def rowOf(r: (Option[String], String, String, String, String, Option[String],
     Option[BigDecimal], Option[BigDecimal], Option[Int], Option[BigDecimal], Option[Int],
     Option[BigDecimal], Option[Int])): CounterpartyLimitRow =
@@ -78,11 +78,11 @@ object DoobieCounterpartyLimitProvider extends CounterpartyLimitProviderTrait {
       currency = r._6.orNull,
       maxSingleAmount = r._7.getOrElse(noAmountLimit),
       maxMonthlyAmount = r._8.getOrElse(noAmountLimit),
-      maxNumberOfMonthlyTransactions = r._9.getOrElse(noTransactionLimit),
+      maxNumberOfMonthlyTransactions = r._9.getOrElse(0),
       maxYearlyAmount = r._10.getOrElse(noAmountLimit),
-      maxNumberOfYearlyTransactions = r._11.getOrElse(noTransactionLimit),
+      maxNumberOfYearlyTransactions = r._11.getOrElse(0),
       maxTotalAmount = r._12.getOrElse(noAmountLimit),
-      maxNumberOfTransactions = r._13.getOrElse(noTransactionLimit)
+      maxNumberOfTransactions = r._13.getOrElse(0)
     )
 
   private val selectCols: Fragment =
