@@ -46,6 +46,9 @@
 # With BANK_ACCOUNTS=true (PostgreSQL only) a bank of our own gives both builds changing lists of a
 # user's accounts, and one user signs in through Gateway Login.
 #
+# With FLOWS=true (PostgreSQL only) payments, consents and other requests that belong together are
+# left open on the older build, and both builds finish them.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -77,6 +80,7 @@ RABBITMQ_PORT="${RABBITMQ_PORT:-15673}"
 NULLS="${NULLS:-false}"
 AKKA="${AKKA:-false}"
 BANK_ACCOUNTS="${BANK_ACCOUNTS:-false}"
+FLOWS="${FLOWS:-false}"
 GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
 WEBHOOKS="${WEBHOOKS:-false}"
@@ -411,6 +415,19 @@ EOF
   if [ "$BANK_ACCOUNTS" = true ]; then
     printf '%s\n' allow_gateway_login=true "gateway.host=127.0.0.1,0:0:0:0:0:0:0:1,::1" >> "$1/production.default.props"
   fi
+  if [ "$FLOWS" = true ]; then
+    # A setting that is given twice keeps its last value. DUMMY makes 123 the passcode of every challenge.
+    printf '%s\n' transactionRequests_supported_types=SANDBOX_TAN,ACCOUNT,ACCOUNT_OTP,COUNTERPARTY,SEPA,SIMPLE,FREE_FORM,HOLD,SEPA_CREDIT_TRANSFERS \
+      transactionRequest.challenge.ttl.seconds=7200 suggested_default_sca_method=DUMMY mail.test.mode=true \
+      consents.allowed=true consumer_validation_method_for_consent=CONSUMER_KEY_VALUE berlin_group_mandatory_headers=X-Request-ID \
+      signing_basket_authorisation_enabled=true files.personal.enabled_bank_ids=obp-bank-x-gh \
+      retention.minimum_retain_days=0 retention.archive.enabled=true retention.delete.enabled=true \
+      additional_system_views=ReadAccountsBerlinGroup,ReadBalancesBerlinGroup,ReadTransactionsBerlinGroup,InitiatePaymentsBerlinGroup,ReadAccountsBasic,ReadBalances,ReadTransactionsBasic,ReadTransactionsDebits \
+      >> "$1/production.default.props"
+    for kind in SANDBOX_TAN ACCOUNT ACCOUNT_OTP COUNTERPARTY SEPA SIMPLE FREE_FORM HOLD SEPA_CREDIT_TRANSFERS; do
+      echo "${kind}_OTP_INSTRUCTION_TRANSPORT=dummy" >> "$1/production.default.props"
+    done
+  fi
   if [ "$WEBHOOKS" = true ]; then
     printf '%s\n' webhook.allow_http=true webhook.allow_private_addresses=true >> "$1/production.default.props"
   fi
@@ -712,6 +729,10 @@ connector_side() {
   # $1 from or to
   if [ "$BANK_ACCOUNTS" = true ]; then
     exercise account-lists --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/lists-$1.json" || fail "the account lists did not run on $1"
+  elif [ "$FLOWS" = true ]; then
+    exercise flows --base "$BASE_URL" --state "$STATE" --label "$1" --sandbox "$SANDBOX_FILE" \
+      --database "$POSTGRES_CONTAINER:$([ "$1" = from ] && echo obp_messages || echo "$UPGRADE_DB")" --out "$LOG_DIR/flows-$1.json" \
+      || fail "the flows did not run on $1"
   elif [ "$AKKA" = true ]; then
     exercise akka --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/akka-$1.json" || fail "the akka requests did not run on $1"
   elif [ "$CONNECTOR_REPLIES" = true ]; then
@@ -725,7 +746,7 @@ connector_side() {
   fi
 }
 
-if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AKKA" = true ] || [ "$BANK_ACCOUNTS" = true ]; then
+if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AKKA" = true ] || [ "$BANK_ACCOUNTS" = true ] || [ "$FLOWS" = true ]; then
   [ "$DB_VENDOR" = postgres ] || fail "the connector comparisons need PostgreSQL, which can copy a database"
   if [ "$RABBITMQ" = true ]; then
     log "Starting RabbitMQ"
@@ -741,11 +762,21 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
       fail "RabbitMQ does not answer"
     fi
   fi
+  if [ "$FLOWS" = true ]; then
+    # Berlin Group payments are in euros.
+    sed 's/"GBP"/"EUR"/g' "$SANDBOX_FILE" > "$LOG_DIR/sandbox-in-euros.json"
+    SANDBOX_FILE="$LOG_DIR/sandbox-in-euros.json"
+  fi
   log "Booting FROM on the empty $UPGRADE_DB database"
   boot_from "$UPGRADE_DB"
   wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
   exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
     --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  if [ "$FLOWS" = true ]; then
+    exercise flows --base "$BASE_URL" --state "$STATE" --label start --sandbox "$SANDBOX_FILE" \
+      --database "$POSTGRES_CONTAINER:$UPGRADE_DB" --out "$LOG_DIR/flows-start.json" \
+      || fail "the flows did not start on the FROM build"
+  fi
   stop_app
   if [ "$BANK_ACCOUNTS" = true ]; then
     # No request can create a user of Gateway Login, so one is stored as an older deployment would hold it.
@@ -765,11 +796,13 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
   wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
   connector_side to
   stop_app
-  if [ "$BANK_ACCOUNTS" = true ]; then
-    exercise compare-calls --kind BANKACCOUNTS --first "$LOG_DIR/lists-from.json" --new "$LOG_DIR/lists-to.json" \
-      --out "$LOG_DIR/compare-lists.txt" || fail "the comparison did not run"
-    grep -hE '^BANKACCOUNTS\|' "$LOG_DIR/exercise.log" | cut -c1-400 >> "$LOG_DIR/rehearsal.log" || true
-    grep -E '^BANKACCOUNTS' "$LOG_DIR/compare-lists.txt" | cut -c1-700 | head -80 >> "$LOG_DIR/rehearsal.log" || true
+  if [ "$BANK_ACCOUNTS" = true ] || [ "$FLOWS" = true ]; then
+    kind=BANKACCOUNTS name=lists
+    [ "$FLOWS" != true ] || kind=FLOWS name=flows
+    exercise compare-calls --kind "$kind" --first "$LOG_DIR/$name-from.json" --new "$LOG_DIR/$name-to.json" \
+      --out "$LOG_DIR/compare-$name.txt" || fail "the comparison did not run"
+    grep -hE "^$kind\|" "$LOG_DIR/exercise.log" | cut -c1-400 >> "$LOG_DIR/rehearsal.log" || true
+    grep -E "^$kind" "$LOG_DIR/compare-$name.txt" | cut -c1-700 | head -80 >> "$LOG_DIR/rehearsal.log" || true
     log "Comparing the rows that both builds left behind"
     for side in from:obp_messages "to:$UPGRADE_DB"; do
       python3 "$HERE/dbtool.py" rows --container "$POSTGRES_CONTAINER" --db "${side#*:}" --out "$LOG_DIR/rows-${side%%:*}.json" \
@@ -778,7 +811,7 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
     python3 "$HERE/dbtool.py" compare-rows --first "$LOG_DIR/rows-from.json" --new "$LOG_DIR/rows-to.json" \
       --out "$LOG_DIR/compare-rows.txt" || fail "the rows could not be compared"
     head -150 "$LOG_DIR/compare-rows.txt" | cut -c1-600 >> "$LOG_DIR/rehearsal.log"
-    log "PASS: what both builds answered is in compare-lists.txt, the rows in compare-rows.txt"
+    log "PASS: what both builds answered is in compare-$name.txt, the rows in compare-rows.txt"
   elif [ "$AKKA" = true ]; then
     exercise compare-calls --kind AKKA --first "$LOG_DIR/akka-from.json" --new "$LOG_DIR/akka-to.json" \
       --out "$LOG_DIR/compare-akka.txt" || fail "the comparison did not run"

@@ -55,6 +55,9 @@ jobs:
           - name: Postgres, the account lists of a bank and Gateway Login
             vendor: postgres
             bank_accounts: 'true'
+          - name: Postgres, payments and consents finished by both builds
+            vendor: postgres
+            flows: 'true'
           - name: Postgres, the akka connector of both builds
             vendor: postgres
             akka: 'true'
@@ -114,6 +117,7 @@ jobs:
       CONNECTOR_REPLIES: ${{ matrix.connector_replies }}
       RABBITMQ: ${{ matrix.rabbitmq }}
       BANK_ACCOUNTS: ${{ matrix.bank_accounts }}
+      FLOWS: ${{ matrix.flows }}
       ROLLING: ${{ matrix.rolling }}
       GRPC: ${{ matrix.grpc }}
       WEBHOOKS: ${{ matrix.webhooks }}

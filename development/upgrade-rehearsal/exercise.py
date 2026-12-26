@@ -13,7 +13,7 @@
 
 Only the Python standard library is used. The state file holds the logins of a throwaway server.
 """
-import argparse, base64, concurrent.futures, hashlib, hmac, http.server, importlib, json, queue, re, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import argparse, base64, concurrent.futures, hashlib, hmac, http.server, importlib, json, os, queue, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 
 ADMIN = "rehearsal.admin"
 BANK, OTHER_BANK = "obp-bank-x-gh", "obp-bank-y-gh"
@@ -644,7 +644,7 @@ def rolling(args):
 
 
 # Fields of an outbound message that differ from one request to the next.
-VOLATILE = re.compile(r"correlation_?id|session_?id|request_?id|timestamp|_?date$|time$|secret|token|jwt|challenge|hashed|answer", re.I)
+VOLATILE = re.compile(r"correlation_?id|session_?id|request_?id|timestamp|_?date$|time$|secret|token|jwt|challenge|hashed|answer|consumer_key|_millis$", re.I)
 
 
 def normalised(value):
@@ -653,6 +653,9 @@ def normalised(value):
     if isinstance(value, list):
         return [normalised(v) for v in value]
     if isinstance(value, str):
+        value = re.sub(r"_vrp-[0-9a-f-]+", "<vrp view>", value)
+        value = re.sub(r"ALIAS_[0-9A-F]{6}", "<alias>", value)
+        value = re.sub(r"\b[0-9a-f]{64}\b", "<sha256>", value)
         value = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "<uuid>", value)
         value = re.sub(r"\d{4}-\d\d-\d\dT[0-9:.]+(Z|[+-]\d{4})?", "<date>", value)
     return value
@@ -937,6 +940,509 @@ def account_lists(args):
     seen("gateway user", headers=gateway(is_first=False))
 
     server.shutdown()
+    with open(args.out, "w") as f:
+        json.dump(answers, f, indent=1, sort_keys=True)
+
+
+def made_id(body, name):
+    """The id called name anywhere in an answer, or an id that does not exist."""
+    if isinstance(body, dict):
+        if isinstance(body.get(name), str):
+            return body[name]
+        body = list(body.values())
+    for value in body if isinstance(body, list) else []:
+        found = made_id(value, name)
+        if found != "rehearsal-none":
+            return found
+    return "rehearsal-none"
+
+
+def record_flows(step, state, base, admin):
+    """Records that are made by one request and then changed, decided, read and deleted by others. Returns
+    a function that makes them and one that finishes them. The administrator sends every request that has
+    no other sender: step sends for the owner of the account unless it is given another token."""
+    owner, user = state["owner"], state["owner_user_id"]
+    bank, here = f"banks/{BANK}", f"banks/{BANK}/accounts/{owner['account']}"
+    money = lambda value: {"currency": owner["currency"], "amount": value}
+
+    def make(name, method, path, body=None, by=admin):
+        return step(name, method, "/obp/" + path, body, by=by)
+
+    def certificate(name):
+        """A certificate that signs itself. Its key is not kept."""
+        return subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", os.devnull, "-days", "30",
+                               "-subj", f"/C=DE/O=Rehearsal/CN={name}"], check=True, capture_output=True, text=True).stdout
+
+    def open_records(when):
+        made, entity = {}, f"flow_{when}"
+        keep = lambda key, id_name, body: made.__setitem__(key, made_id(body, id_name))
+        customer = {"legal_name": f"Zoë {when}", "mobile_phone_number": "+49 30 901820", "email": "Zoe@Example.com",
+                    "face_image": {"url": "https://example.com/face", "date": "2020-01-01T00:00:00Z"}, "date_of_birth": "1990-05-15",
+                    "relationship_status": "single", "dependants": 1, "dob_of_dependants": ["2015-03-20"], "credit_rating": {"rating": "OBP", "source": "OBP"},
+                    "credit_limit": money("10"), "highest_education_attained": "Master", "employment_status": "worker", "kyc_status": False,
+                    "last_ok_date": "2025-01-01T00:00:00Z", "title": "Dr.", "branch_id": "DERBY6", "name_suffix": "Sr", "customer_type": "INDIVIDUAL"}
+        for number in ("1", "2"):
+            keep(f"customer {number}", "customer_id", make(f"{when}: customer {number}", "POST", f"v6.0.0/{bank}/customers", {**customer, "customer_number": f"{when}-{number}"}))
+        make(f"{when}: user linked to customer", "POST", f"v4.0.0/{bank}/user_customer_links", {"user_id": user, "customer_id": made["customer 1"]})
+        keep("customer link", "customer_link_id", make(f"{when}: customer link", "POST", f"v6.0.0/{bank}/customer-links", {
+            "customer_id": made["customer 1"], "other_bank_id": BANK, "other_customer_id": made["customer 2"], "relationship_to": "spouse"}))
+
+        password = "Rehearsal-" + uuid.uuid4().hex + "!"
+        for version in ("v6.0.0", "v7.0.0"):
+            name = f"flow.{when}.{version}@example.com"
+            person = make(f"{when}: user, {version}", "POST", f"{version}/users", {
+                "email": name, "username": name, "password": password, "first_name": "Zoë", "last_name": when}, by="")
+            keep(f"user {version}", "user_id", person)
+        keep("user attribute", "user_attribute_id", make(f"{when}: user attribute", "POST", f"v6.0.0/users/{user}/attributes",
+                                                         {"name": f"level_{when}", "type": "STRING", "value": "premium"}))
+
+        keep("group", "group_id", make(f"{when}: group", "POST", "v6.0.0/management/groups", {
+            "bank_id": BANK, "group_name": f"group {when}", "group_description": "näme", "list_of_roles": ["CanGetCustomer"], "is_enabled": True}))
+        keep("other group", "group_id", make(f"{when}: other group", "POST", "v6.0.0/management/groups", {
+            "bank_id": BANK, "group_name": f"other group {when}", "group_description": "", "list_of_roles": ["CanCreateBranch"], "is_enabled": True}))
+        for group in ("group", "other group"):
+            keep(f"{group} request", "group_membership_request_id", make(f"{when}: request to join the {group}", "POST", "v7.0.0/my/group-membership-requests",
+                                                                         {"group_id": made[group], "business_justification": "Rehearsal."}, by=None))
+        keep("organisation", "organisation_id", make(f"{when}: organisation", "POST", "v7.0.0/my/organisations", {
+            "name": f"Organisation {when}", "description": "Builds “apps”.", "website": "https://example.com"}, by=None))
+
+        keep("regulated entity", "entity_id", make(f"{when}: regulated entity", "POST", "v5.1.0/regulated-entities", {
+            "certificate_authority_ca_owner_id": "CY_CBC", "entity_certificate_public_key": "key", "entity_name": f"Entity {when}", "entity_code": f"PSD_{when}",
+            "entity_type": "PSD_PI", "entity_address": "Straße 1", "entity_town_city": "Berlin", "entity_post_code": "13359", "entity_country": "DE",
+            "entity_web_site": "https://example.com", "services": [{"CY": ["PS_010", "PS_020"]}]}))
+        keep("regulated entity attribute", "regulated_entity_attribute_id", make(
+            f"{when}: regulated entity attribute", "POST", f"v5.1.0/regulated-entities/{made['regulated entity']}/attributes",
+            {"name": "limit", "attribute_type": "STRING", "value": "1234", "is_active": False}))
+        keep("certificate", "regulated_entity_certificate_id", make(
+            f"{when}: regulated entity certificate", "POST", f"v6.0.0/regulated-entities/{made['regulated entity']}/certificates",
+            {"certificate_pem": state["certificates"][when]}))
+
+        keep("tag", "endpoint_tag_id", make(f"{when}: endpoint tag", "POST", f"v4.0.0/management/{bank}/endpoints/OBPv4.0.0-getBanks/tags", {"tag_name": f"tag {when}"}))
+        mapping = {"operation_id": f"OBPv4.0.0-dynamicEndpoint_POST_{when}", "request_mapping": {},
+                   "response_mapping": {"name": {"entity": "FooBar", "field": "name", "query": "number"}}}
+        keep("mapping", "endpoint_mapping_id", make(f"{when}: endpoint mapping", "POST", f"v4.0.0/management/{bank}/endpoint-mappings", mapping))
+        keep("collection", "api_collection_id", make(f"{when}: API collection", "POST", "v4.0.0/my/api-collections",
+                                                     {"api_collection_name": f"collection {when}", "is_sharable": True, "description": "näme"}, by=None))
+        make(f"{when}: endpoint of the API collection", "POST", f"v4.0.0/my/api-collection-ids/{made['collection']}/api-collection-endpoints",
+             {"operation_id": "OBPv4.0.0-getMapperDatabaseInfo"}, by=None)
+
+        keep("mandate", "mandate_id", make(f"{when}: mandate", "POST", f"v6.0.0/{here}/mandates", {
+            "customer_id": made["customer 1"], "mandate_name": f"mandate {when}", "mandate_reference": f"MND-{when}", "legal_text": "näme", "description": "",
+            "status": "ACTIVE", "valid_from": "2026-01-01T00:00:00Z", "valid_to": "2099-01-01T00:00:00Z"}))
+        keep("panel", "panel_id", make(f"{when}: signatory panel", "POST", f"v6.0.0/{bank}/mandates/{made['mandate']}/signatory-panels",
+                                       {"panel_name": "Panel A", "description": "", "user_ids": [user]}))
+
+        make(f"{when}: API product", "POST", f"v6.0.0/{bank}/api-products/flow-{when}", {"name": f"product {when}", "per_minute_call_limit": 1000, "tags": ["beta"]})
+        consumer = make(f"{when}: consumer of the owner", "POST", "v5.1.0/my/consumers", {
+            "app_type": "Web", "app_name": f"app {when}", "description": "näme", "developer_email": "Flow@Example.com",
+            "redirect_url": "https://example.com/back", "company": "Rehearsal", "enabled": True}, by=None)
+        keep("consumer", "consumer_id", consumer)
+        keep("subscription", "api_product_subscription_id", make(f"{when}: API product subscription", "POST", f"v7.0.0/{bank}/api-products/flow-{when}/subscriptions",
+                                                                 {"consumer_id": made["consumer"]}, by=None))
+        keep("subscription attribute", "api_product_subscription_attribute_id", make(
+            f"{when}: subscription attribute", "POST", f"v7.0.0/management/api-product-subscriptions/{made['subscription']}/attribute",
+            {"name": "STRIPE", "type": "STRING", "value": "sub_1", "is_active": True}))
+        keep("application", "account_application_id", make(f"{when}: account application", "POST", f"v3.1.0/{bank}/account-applications",
+                                                           {"product_code": f"flow-{when}", "user_id": user}, by=None))
+
+        permissions = [str(p) for p in (state.get("owner_permissions") or [])]
+        view = {"description": "näme", "metadata_view": "", "is_public": False, "which_alias_to_use": "private", "hide_metadata_if_alias_used": False}
+        make(f"{when}: custom view", "POST", f"v6.0.0/management/{here}/views", {
+            **view, "name": f"_flow_{when}", "allowed_actions": sorted({
+                *permissions, "can_create_direct_debit", "can_create_standing_order", "can_update_bank_account_label", "can_create_custom_view",
+                "can_update_custom_view", "can_delete_custom_view", "can_get_custom_view"})})
+
+        document = {"entity_name": entity, "has_personal_entity": True, "schema": {"description": "flow", "required": ["name"], "properties": {
+            "name": {"type": "string", "example": "James"}, "status": {"type": "string", "example": "OPEN"}, "number": {"type": "integer", "example": 1}}}}
+        keep("entity", "dynamic_entity_id", make(f"{when}: dynamic entity", "POST", f"v7.0.0/management/{bank}/dynamic-entities", document))
+        for verb in ("Create", "Get", "Update", "Delete"):
+            for role in (f"Can{verb}DynamicEntityRecord_{entity}", f"Can{verb}DynamicEntity_{entity}"):
+                call(base, "POST", f"/obp/v6.0.0/users/{state['admin_user_id']}/entitlements", {"bank_id": BANK, "role_name": role}, admin)
+        make(f"{when}: audit chain started", "POST", f"v7.0.0/management/{bank}/dynamic-entities/{made['entity']}/audit-chain")
+        for number, status in enumerate(("OPEN", "CLOSED", "GONE", "HELD")):
+            keep(f"record {status}", f"{entity}_id", make(f"{when}: record {status}", "POST", f"v7.0.0/{bank}/dynamic-entities/{entity}",
+                                                          {"name": "näme “x”", "status": status, "number": number}))
+        keep("personal record", f"{entity}_id", make(f"{when}: personal record", "POST", f"v7.0.0/{bank}/dynamic-entities/my/{entity}",
+                                                     {"name": "mine", "status": "OPEN", "number": 9}))
+        make(f"{when}: root of the audit chains sealed", "POST", "v7.0.0/management/dynamic-entity-audit-chains/root/seal")
+        keep("file", "file_id", make(f"{when}: personal file", "POST", f"v7.0.0/{bank}/my/files", {
+            "file_name": "näme.pdf", "media_type": "application/pdf", "content_base64": "JVBERi0xLjcKJcfsj6IK", "record_type": entity, "record_id": made["personal record"]}))
+        keep("webhook", "webhook_id", make(f"{when}: dynamic entity webhook", "POST", f"v7.0.0/management/{bank}/dynamic-entities/{made['entity']}/web-hooks", {
+            "url": "https://receiver.example.com/hooks", "events": ["CREATED"], "is_active": False, "description": "näme"}))
+        for status, action, extra in (("CLOSED", "archive", {"archive_days": 10, "requires_approval": True}), ("GONE", "delete", {"requires_approval": False})):
+            keep(f"policy {action}", "retention_policy_id", make(f"{when}: retention policy {action}", "POST", f"v7.0.0/management/{bank}/retention-policies", {
+                "name": f"{action} {when}", "description": "näme", "resource_type": "dynamic_entity_record", "entity_name": entity, "date_basis": "updated",
+                "condition": {"field": "status", "value": status}, "retain_days": 0, "action": action, "cascade": False, "enabled": True, **extra}))
+        keep("run", "retention_run_id", make(f"{when}: retention run that waits for approval", "POST",
+                                             f"v7.0.0/management/{bank}/retention-policies/{made['policy archive']}/runs", {"mode": "execute"}))
+        keep("hold", "retention_hold_id", make(f"{when}: retention hold", "POST", f"v7.0.0/management/{bank}/retention-holds", {
+            "resource_type": "dynamic_entity_record", "resource_id": made["record HELD"], "entity_name": entity, "reason": "complaint"}))
+
+        for side in ("SELL", "BUY"):
+            keep(f"{side} order", "order_id", make(f"{when}: market order {side}", "POST", f"v7.0.0/{here}/views/owner/market/orders",
+                                                   {"side": side, "price": "25.0", "quantity": "10.0", "settlement_account_id": owner["account"]}, by=None))
+        keep("trade", "trade_id", make(f"{when}: market match", "POST", f"v7.0.0/{here}/views/owner/market/matches", {
+            "order_id": made["BUY order"], "counter_order_id": made["SELL order"], "amount": "5.0", "price": "25.0"}, by=None))
+        keep("room", "chat_room_id", make(f"{when}: system chat room", "POST", "v6.0.0/chat-rooms", {"name": f"system room {when}", "description": ""}))
+        keep("glossary", "title", make(f"{when}: glossary item", "POST", "v7.0.0/api/glossary", {"title": f"Rehearsal {when}", "description": "näme"}))
+        keep("rule", "abac_rule_id", make(f"{when}: ABAC rule", "POST", "v6.0.0/management/abac-rules", {
+            "rule_name": f"flow {when}", "rule_code": "authenticatedUser.emailAddress == \"nobody@example.com\"", "description": "", "policy": f"flow-{when}",
+            "is_active": True, "rule_language": "cel"}))
+        posted = {"value": money("7"), "description": f"historical {when}", "posted": "2020-01-01T01:01:01Z", "completed": "2020-01-01T01:01:01Z",
+                  "type": "SANDBOX_TAN", "charge_policy": "SHARED"}
+        keep("transaction", "transaction_id", make(f"{when}: historical transaction", "POST", "v3.1.0/management/historical/transactions", {
+            **posted, "from": {"bank_id": BANK, "account_id": owner["account"]}, "to": {"bank_id": BANK, "account_id": state["second_account"]}}))
+        make(f"{when}: historical transaction of the bank", "POST", f"v4.0.0/{bank}/management/historical/transactions",
+             {**posted, "from_account_id": owner["account"], "to_account_id": state["second_account"]})
+        keep("transaction attribute", "transaction_attribute_id", make(
+            f"{when}: transaction attribute", "POST", f"v4.0.0/{here}/transactions/{made['transaction']}/attribute", {"name": "RENT", "type": "STRING", "value": "1"}))
+        return made
+
+    def close_records(when, made):
+        entity, closed = f"flow_{when}", {}
+        make(f"{when}: customer link changed", "PUT", f"v6.0.0/{bank}/customer-links/{made['customer link']}", {"relationship_to": "close_associate"})
+        make(f"{when}: customer links read", "GET", f"v6.0.0/{bank}/customers/{made['customer 1']}/customer-links")
+        make(f"{when}: customer link deleted", "DELETE", f"v6.0.0/{bank}/customer-links/{made['customer link']}")
+        for version in ("v6.0.0", "v7.0.0"):
+            make(f"{when}: user made with {version} read", "GET", f"v7.0.0/users/user-id/{made[f'user {version}']}")
+            make(f"{when}: user made with {version} read by v6.0.0", "GET", f"v6.0.0/users/user-id/{made[f'user {version}']}")
+        make(f"{when}: user attribute changed", "PUT", f"v6.0.0/users/{user}/attributes/{made['user attribute']}", {"name": f"level_{when}", "type": "STRING", "value": "enterprise"})
+        make(f"{when}: user attribute read", "GET", f"v6.0.0/users/{user}/attributes/{made['user attribute']}")
+        make(f"{when}: user locked", "POST", f"v5.1.0/users/{urllib.parse.quote(state['owner_provider'], safe='')}/flow.{when}.v6.0.0%40example.com/locks", {})
+
+        make(f"{when}: join request approved", "POST", f"v7.0.0/management/group-membership-requests/{made['group request']}/approval", {"comment": "Welcome."})
+        make(f"{when}: join request rejected", "POST", f"v7.0.0/management/group-membership-requests/{made['other group request']}/rejection", {"comment": "Näme."})
+        make(f"{when}: own join requests", "GET", "v7.0.0/my/group-membership-requests", by=None)
+        make(f"{when}: group memberships", "GET", f"v6.0.0/users/{user}/group-entitlements")
+        make(f"{when}: member of the organisation", "POST", f"v7.0.0/my/organisations/{made['organisation']}/members",
+             {"user_id": state["admin_user_id"], "member_role": "member"}, by=None)
+        make(f"{when}: member made administrator", "PUT", f"v7.0.0/my/organisations/{made['organisation']}/members/{state['admin_user_id']}", {"member_role": "admin"}, by=None)
+        make(f"{when}: organisation read", "GET", f"v7.0.0/my/organisations/{made['organisation']}", by=None)
+        make(f"{when}: organisation suspended", "PUT", f"v7.0.0/management/organisations/{made['organisation']}/status", {"status": "suspended"})
+
+        regulated = f"regulated-entities/{made['regulated entity']}"
+        make(f"{when}: regulated entity attribute changed", "PUT", f"v5.1.0/{regulated}/attributes/{made['regulated entity attribute']}",
+             {"name": "limit", "attribute_type": "STRING", "value": "5678", "is_active": True})
+        make(f"{when}: regulated entity certificates", "GET", f"v6.0.0/{regulated}/certificates")
+        make(f"{when}: regulated entity certificate deleted", "DELETE", f"v6.0.0/{regulated}/certificates/{made['certificate']}")
+        make(f"{when}: regulated entity read", "GET", f"v5.1.0/{regulated}", by="")
+
+        make(f"{when}: endpoint tag changed", "PUT", f"v4.0.0/management/{bank}/endpoints/OBPv4.0.0-getBanks/tags/{made['tag']}", {"tag_name": f"changed tag {when}"})
+        make(f"{when}: endpoint mapping changed", "PUT", f"v4.0.0/management/{bank}/endpoint-mappings/{made['mapping']}", {
+            "operation_id": f"OBPv4.0.0-dynamicEndpoint_POST_{when}", "request_mapping": {}, "response_mapping": {"balance": {"entity": "Brand", "field": "number", "query": "number"}}})
+        make(f"{when}: endpoint mappings", "GET", f"v4.0.0/management/{bank}/endpoint-mappings")
+        make(f"{when}: endpoints of the API collection", "GET", f"v4.0.0/my/api-collection-ids/{made['collection']}/api-collection-endpoints", by=None)
+        make(f"{when}: signatory panel changed", "PUT", f"v6.0.0/{bank}/mandates/{made['mandate']}/signatory-panels/{made['panel']}",
+             {"panel_name": "Panel B", "description": "näme", "user_ids": [user, state["admin_user_id"]]})
+        make(f"{when}: mandate read", "GET", f"v6.0.0/{here}/mandates/{made['mandate']}")
+
+        subscription = f"api-product-subscriptions/{made['subscription']}"
+        make(f"{when}: subscription attribute changed", "PUT", f"v7.0.0/management/{subscription}/attributes/{made['subscription attribute']}",
+             {"name": "STRIPE", "type": "STRING", "value": "sub_2", "is_active": True})
+        for status in ("suspended", "active"):
+            make(f"{when}: subscription made {status}", "PUT", f"v7.0.0/management/{subscription}/status", {"status": status})
+        make(f"{when}: own subscription", "GET", f"v7.0.0/my/{subscription}", by=None)
+        make(f"{when}: own subscription cancelled", "PUT", f"v7.0.0/my/{subscription}/status", {"status": "cancelled"}, by=None)
+        make(f"{when}: account application accepted", "PUT", f"v3.1.0/{bank}/account-applications/{made['application']}", {"status": "ACCEPTED"})
+
+        view, grant = f"_flow_{when}", {"user_id": state["admin_user_id"], "view": {"view_id": f"_flow_{when}", "is_system": False}}
+        make(f"{when}: access to the view for the administrator", "POST", f"v4.0.0/{here}/account-access/grant", grant, by=None)
+        make(f"{when}: target view", "POST", f"v5.1.0/{here}/views/{view}/target-views", {
+            "description": "näme", "metadata_view": "", "is_public": False, "which_alias_to_use": "private", "hide_metadata_if_alias_used": False,
+            "name": f"_target_{when}", "allowed_permissions": ["can_see_transaction_amount", "can_see_bank_account_balance", "can_see_bank_account_currency"]})
+        make(f"{when}: account through the view", "GET", f"v4.0.0/{here}/{view}/account")
+        make(f"{when}: transactions through the view", "GET", f"v3.0.0/{here}/{view}/transactions")
+        make(f"{when}: access for a DAuth user", "POST", f"v4.0.0/{here}/user-account-access",
+             {"username": f"flow{when}", "provider": "dauth.ETHEREUM", "views": [{"view_id": view, "is_system": False}]}, by=None)
+        terms = {"customer_id": made["customer 1"], "user_id": user, "counterparty_id": state["payee"], "date_signed": "2026-01-01T00:00:00Z",
+                 "date_starts": "2026-01-01T00:00:00Z", "date_expires": "2099-01-01T00:00:00Z"}
+        make(f"{when}: direct debit", "POST", f"v4.0.0/{here}/{view}/direct-debit", terms)
+        make(f"{when}: standing order", "POST", f"v4.0.0/{here}/{view}/standing-order", {**terms, "amount": money("3"), "when": {"frequency": "YEARLY", "detail": "LAST_DAY"}})
+        target = f"v5.1.0/{here}/views/{view}/target-views/_target_{when}"
+        make(f"{when}: target view changed", "PUT", target, {"description": "changed", "metadata_view": "", "is_public": False, "which_alias_to_use": "public",
+                                                            "hide_metadata_if_alias_used": True, "allowed_permissions": ["can_see_transaction_amount"]})
+        make(f"{when}: target view read", "GET", target)
+        make(f"{when}: target view deleted", "DELETE", target)
+        make(f"{when}: account label changed", "POST", f"v4.0.0/{here}", {"label": f"näme {when}"})
+        make(f"{when}: access revoked", "POST", f"v4.0.0/{here}/account-access/revoke", grant, by=None)
+        make(f"{when}: account through the view after that", "GET", f"v4.0.0/{here}/{view}/account")
+
+        definition, records = f"v7.0.0/management/{bank}/dynamic-entities/{made['entity']}", f"v7.0.0/{bank}/dynamic-entities/{entity}"
+        make(f"{when}: record changed", "PUT", f"{records}/{made['record OPEN']}", {"name": "changed", "status": "OPEN", "number": 7})
+        make(f"{when}: dynamic entity backed up", "POST", f"{definition}/backup")
+        make(f"{when}: another record of the audited entity", "POST", records, {"name": "audited", "status": "OPEN", "number": 8})
+        make(f"{when}: root of the audit chains sealed again", "POST", "v7.0.0/management/dynamic-entity-audit-chains/root/seal")
+        for chain in (f"{definition}/audit-chain", "v7.0.0/management/dynamic-entity-audit-chains/root"):
+            for part in ("", "/entries", "/check"):
+                make(f"{when}: {'audit chain' if chain.startswith(definition) else 'root of the audit chains'}{part.replace('/', ', ')}", "GET", chain + part)
+        make(f"{when}: webhook changed", "PUT", f"{definition}/web-hooks/{made['webhook']}", {
+            "url": "https://receiver.example.com/changed", "events": ["UPDATED", "DELETED"], "is_active": False, "description": ""})
+        make(f"{when}: webhook deleted", "DELETE", f"{definition}/web-hooks/{made['webhook']}")
+        make(f"{when}: dynamic entity changed", "PUT", definition, {"entity_name": entity, "has_personal_entity": True, "schema": {
+            "description": "changed", "required": ["name"], "properties": {
+                "name": {"type": "string", "example": "James"}, "status": {"type": "string", "example": "OPEN"}, "number": {"type": "integer", "example": 1},
+                "extra": {"type": "boolean", "example": True}}}})
+
+        retention = f"v7.0.0/management/{bank}/retention"
+        make(f"{when}: retention preview", "GET", f"{retention}-policies/{made['policy archive']}/preview")
+        make(f"{when}: retention run approved by the requester", "PUT", f"{retention}-runs/{made['run']}/approval", {"decision": "approve", "comment": ""})
+        make(f"{when}: retention run approved", "PUT", f"{retention}-runs/{made['run']}/approval", {"decision": "approve", "comment": "Checked."}, by=None)
+        closed["run"] = made_id(make(f"{when}: retention run that deletes", "POST", f"{retention}-policies/{made['policy delete']}/runs", {"mode": "execute"}), "retention_run_id")
+        for name, run in (("archives", made["run"]), ("deletes", closed["run"])):
+            make(f"{when}: items of the run that {name}", "GET", f"{retention}-runs/{run}/items")
+        make(f"{when}: retention archive", "GET", f"{retention}-archive")
+        make(f"{when}: retention policy changed", "PUT", f"{retention}-policies/{made['policy archive']}", {"retain_days": 30, "requires_approval": False})
+        make(f"{when}: retention hold ended", "DELETE", f"{retention}-holds/{made['hold']}")
+        make(f"{when}: records after the runs", "GET", records)
+        make(f"{when}: personal file read", "GET", f"v7.0.0/{bank}/files/{made['file']}")
+        make(f"{when}: personal files", "GET", f"v7.0.0/{bank}/my/files")
+        make(f"{when}: content of the personal file", "GET", f"v7.0.0/{bank}/files/{made['file']}/content")
+
+        market = f"v7.0.0/{here}/views/owner/market"
+        make(f"{when}: market trade", "GET", f"{market}/trades/{made['trade']}", by=None)
+        make(f"{when}: market settlement", "POST", f"{market}/settlements", {"trade_id": made["trade"], "step": "step1"}, by=None)
+        make(f"{when}: market order after the match", "GET", f"{market}/orders/{made['BUY order']}", by=None)
+        make(f"{when}: market order withdrawn", "DELETE", f"{market}/orders/{made['BUY order']}", by=None)
+        key = made_id(make(f"{when}: joining key", "PUT", f"v6.0.0/chat-rooms/{made['room']}/joining-key"), "joining_key")
+        make(f"{when}: joined with the key", "POST", "v6.0.0/chat-room-participants", {"joining_key": key}, by=None)
+        make(f"{when}: glossary item changed", "PUT", f"v7.0.0/api/glossary/Rehearsal%20{when}", {"description": "changed"})
+        make(f"{when}: ABAC policy executed", "POST", f"v6.0.0/management/abac-policies/account-access/execute", {"authenticated_user_id": user, "bank_id": BANK})
+        make(f"{when}: transaction attribute changed", "PUT", f"v4.0.0/{here}/transactions/{made['transaction']}/attributes/{made['transaction attribute']}",
+             {"name": "RENT", "type": "STRING", "value": "2"})
+        make(f"{when}: settlement account", "POST", f"v4.0.0/{bank}/settlement-accounts", {
+            "user_id": user, "payment_system": f"FLOW{when}", "balance": money("0"), "label": "näme", "branch_id": "DERBY6",
+            "account_routings": [{"scheme": f"FLOW_{when}", "address": when}]})
+
+    def prepare():
+        """What only the start has to do: certificates that both builds are given, and roles of the owner."""
+        state["certificates"] = {when: certificate(when) for when in ("before", "after")}
+        for role in ("CanApproveRetentionRun", "CanGetRetentionRuns"):
+            make(f"role {role}", "POST", f"v6.0.0/users/{user}/entitlements", {"bank_id": BANK, "role_name": role})
+        system = make("permissions of the owner view", "GET", "v5.0.0/system-views/owner")
+        state["owner_permissions"] = system.get("allowed_actions") or [k for k, v in system.items() if k.startswith("can_") and v is True]
+
+    return prepare, open_records, close_records
+
+
+def flows(args):
+    """Payments, consents and the other requests that only work one after the other, each step with the
+    ids that the step before it answered. With --label start the steps that leave something open run on
+    the older build. Both builds then close what was left open, and run every flow from its beginning."""
+    with open(args.state) as f:
+        state = json.load(f)
+    base, admin, owner = args.base, state["admin_token"], state["owner"]
+    token = login(base, state, owner["username"], owner["password"])
+    answers, account = {}, f"/obp/v4.0.0/banks/{BANK}/accounts/{owner['account']}"
+    amount = lambda value: {"currency": owner["currency"], "amount": value}
+
+    def step(name, method, path, body=None, by=None, headers=None):
+        """Sends a request, records its answer and returns the body, or {} if it was refused.
+        The owner sends it, unless by is the token of another user, or "" for no token."""
+        status, body = call(base, method, path, body, token=token if by is None else by, headers=headers, timeout=90)
+        kept = {k: v for k, v in body.items() if k != "duration_time"} if isinstance(body, dict) else body
+        answers[name] = {"status": status, "body": ordered(normalised(kept))}
+        print(f"FLOWS|{args.label}|{name}|{status}|{short(answers[name]['body'], 200)}")
+        return body if 200 <= status < 300 and isinstance(body, (dict, list)) else {}
+
+    def berlin(name, method, path, body=None):
+        return step(name, method, "/berlin-group/v1.3" + path, body,
+                    headers={"X-Request-ID": str(uuid.uuid4()), "PSU-IP-Address": "127.0.0.1", "TPP-Redirect-URI": "https://example.com/back"})
+
+    counterparty = state.get("payee", "rehearsal-none")
+    iban, other = state.get("sandbox_ibans", ("", ""))
+    here = {"bank_id": BANK, "account_id": state["second_account"]}
+    payments = {
+        "SANDBOX_TAN": {"to": here}, "ACCOUNT": {"to": here}, "ACCOUNT_OTP": {"to": here}, "FREE_FORM": {},
+        "COUNTERPARTY": {"to": {"counterparty_id": counterparty}, "charge_policy": "SHARED"},
+        "SEPA": {"to": {"iban": other}, "charge_policy": "SHARED",
+                 "reasons": [{"code": "410", "document_number": "2020/154", "amount": "100", "currency": owner["currency"], "description": "SEPA payment"}]},
+        "SIMPLE": {"to": {"name": "John Smith Ltd.", "description": "Invoice", "other_bank_routing_scheme": "OBP", "other_bank_routing_address": BANK,
+                          "other_account_routing_scheme": "OBP", "other_account_routing_address": state["second_account"],
+                          "other_account_secondary_routing_scheme": "", "other_account_secondary_routing_address": "",
+                          "other_branch_routing_scheme": "", "other_branch_routing_address": ""}, "charge_policy": "SHARED"},
+        "HOLD": {},
+    }
+
+    def pay(when, kind, value):
+        version = "v6.0.0" if kind == "HOLD" else "v4.0.0"
+        path = f"{account}/owner/transaction-request-types/{kind}/transaction-requests".replace("v4.0.0", version)
+        body = {**payments[kind], "value": amount(value), "description": f"{when} {kind} näme “x”"}
+        made = step(f"{when}: {kind} payment of {value}", "POST", path, body)
+        return {"id": made.get("id"), "challenge": (made.get("challenges") or [{}])[0].get("id")}
+
+    def known_passcode(consent_id):
+        """Makes 123 the passcode of a consent. The one it was made with is only sent by email or SMS,
+        and the database holds no more than its hash."""
+        container, database = args.database.split(":")
+        subprocess.run(["docker", "exec", container, "psql", "-U", "postgres", "-d", database, "-qAt", "-v", "ON_ERROR_STOP=1",
+                        "-c", "SET client_min_messages = warning", "-c", "CREATE EXTENSION IF NOT EXISTS pgcrypto",
+                        "-c", f"UPDATE mappedconsent SET mchallenge = substr(crypt('123', msalt), 1, 44) WHERE mconsentid = '{uuid.UUID(consent_id)}'"],
+                       check=True)
+
+    def answer(when, kind, made, passcode, value):
+        path = f"{account}/owner/transaction-request-types/{kind}/transaction-requests/{made['id']}/challenge"
+        step(f"{when}: {kind} payment of {value} answered with {passcode}", "POST", path, {"id": made["challenge"], "answer": passcode})
+
+    def begin(when):
+        """What is left open: payments, consents and requests that wait for an answer."""
+        made = {f"payments of {value}": {kind: pay(when, kind, value) for kind in payments if kind != "HOLD"} for value in ("2000", "1900")}
+        view = {"bank_id": BANK, "account_id": owner["account"], "view_id": "owner"}
+        consent_body = {"everything": False, "views": [view], "entitlements": [], "time_to_live": 3600}
+        for method, extra in (("IMPLICIT", {}), ("EMAIL", {"email": "rehearsal@example.com"})):
+            made[f"consent {method}"] = step(f"{when}: {method} consent", "POST", f"/obp/v5.1.0/my/consents/{method}", {**consent_body, **extra})
+            made[f"old consent {method}"] = step(f"{when}: {method} consent, v3.1.0", "POST", f"/obp/v3.1.0/banks/{BANK}/my/consents/{method}", {**consent_body, **extra})
+        made["consent request"] = step(f"{when}: consent request", "POST", "/obp/v5.0.0/consumer/consent-requests", {
+            "everything": False, "account_access": [{"account_routing": {"scheme": "IBAN", "address": iban}, "view_id": "owner"}],
+            "email": "rehearsal@example.com", "time_to_live": 3600})
+        until = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 30 * 86400))
+        routed = lambda address: {"bank_routing": {"scheme": "OBP", "address": BANK}, "account_routing": {"scheme": "IBAN", "address": address},
+                                  "branch_routing": {"scheme": "", "address": ""}}
+        limit = {"currency": owner["currency"], "max_single_amount": "1000.11", "max_monthly_amount": "10000.11", "max_number_of_monthly_transactions": 10,
+                 "max_yearly_amount": "12000.11", "max_number_of_yearly_transactions": 100, "max_total_amount": "10000.12", "max_number_of_transactions": 100}
+        made["vrp request"] = step(f"{when}: VRP consent request", "POST", "/obp/v5.1.0/consumer/vrp-consent-requests", {
+            "from_account": routed(iban), "to_account": {**routed(other), "counterparty_name": f"{when} payee", "limit": limit},
+            "email": "rehearsal@example.com", "time_to_live": 3600})
+        for version, path, risk in (("v3.1", "/open-banking/v3.1", ""), ("v4.0.1", "/open-banking/v4.0.1/aisp", {})):
+            made[f"uk {version}"] = step(f"{when}: UK {version} consent", "POST", f"{path}/account-access-consents", {
+                "Data": {"Permissions": ["ReadAccountsBasic", "ReadBalances", "ReadTransactionsBasic", "ReadTransactionsDebits"],
+                         "ExpirationDateTime": f"{until}T10:00:00.000Z", "TransactionFromDateTime": "2020-01-01T00:00:00.000Z",
+                         "TransactionToDateTime": f"{until}T10:00:00.000Z"}, "Risk": risk})
+        made["berlin consent"] = berlin(f"{when}: Berlin Group consent", "POST", "/consents", {
+            "access": {"accounts": [{"iban": iban}], "balances": [{"iban": iban}], "transactions": [{"iban": iban}]},
+            "recurringIndicator": True, "validUntil": until, "frequencyPerDay": 4, "combinedServiceIndicator": False})
+        for name, value in (("small", "12"), ("large", "2000"), ("wrong", "2050"), ("cancelled", "2100"), ("completed", "500"), ("basket", "2200")):
+            made[f"berlin {name}"] = berlin(f"{when}: Berlin Group {name} payment", "POST", "/payments/sepa-credit-transfers", {
+                "debtorAccount": {"iban": iban}, "instructedAmount": {"currency": "EUR", "amount": value},
+                "creditorAccount": {"iban": other}, "creditorName": "Merchant"})
+        made["berlin periodic"] = berlin(f"{when}: Berlin Group periodic payment", "POST", "/periodic-payments/sepa-credit-transfers", {
+            "debtorAccount": {"iban": iban}, "instructedAmount": {"currency": "EUR", "amount": "15"}, "creditorAccount": {"iban": other},
+            "creditorName": "Merchant", "startDate": until, "frequency": "Monthly", "dayOfExecution": "01"})
+        made["berlin basket set"] = berlin(f"{when}: Berlin Group signing basket", "POST", "/signing-baskets",
+                                           {"paymentIds": [made["berlin basket"].get("paymentId", "rehearsal-none")]})
+        made["access request"] = step(f"{when}: account access request", "POST", f"{account}/account-access-requests".replace("v4.0.0", "v6.0.0"), {
+            "target_user_id": state["admin_user_id"], "view_id": "auditor" if when == "before" else "accountant", "is_system_view": True, "business_justification": "Rehearsal."}, by=admin)
+        room = made["room"] = step(f"{when}: chat room", "POST", f"/obp/v6.0.0/banks/{BANK}/chat-rooms", {"name": f"{when} room", "description": "näme"}, by=admin)
+        made["message"] = step(f"{when}: chat message", "POST", f"/obp/v6.0.0/banks/{BANK}/chat-rooms/{room.get('chat_room_id')}/messages",
+                               {"content": "hello “x” 中文", "message_type": "text"}, by=admin)
+        return made
+
+    def with_jwt(consent):
+        return {"Consent-JWT": consent.get("jwt", "none"), "Consumer-Key": state["consumer_key"]}
+
+    def finish(when, made):
+        for value, passcodes in (("2000", ("123",)), ("1900", ("999", "123"))):
+            for kind, payment in made[f"payments of {value}"].items():
+                for passcode in passcodes:
+                    answer(when, kind, payment, passcode, value)
+                step(f"{when}: {kind} payment of {value} read", "GET", f"/obp/v4.0.0/banks/{BANK}/accounts/{owner['account']}/owner/transaction-requests/{payment['id']}")
+        for name in [n for n in made if "consent IMPLICIT" in n or "consent EMAIL" in n]:
+            consent_id = made[name].get("consent_id")
+            known_passcode(consent_id)
+            for passcode in ("123",) if "IMPLICIT" in name else ("999", "123"):
+                step(f"{when}: {name} answered with {passcode}", "POST", f"/obp/v3.1.0/banks/{BANK}/consents/{consent_id}/challenge", {"answer": passcode})
+            step(f"{when}: {name} used", "GET", f"{account}/owner/account", by="", headers=with_jwt(made[name]))
+            step(f"{when}: {name} read", "GET", f"/obp/v5.1.0/user/current/consents/{consent_id}")
+            step(f"{when}: {name} revoked", "DELETE", f"/obp/v5.1.0/my/consents/{consent_id}")
+            step(f"{when}: {name} used after it was revoked", "GET", f"{account}/owner/account", by="", headers=with_jwt(made[name]))
+        request = made["consent request"].get("consent_request_id")
+        step(f"{when}: consent request read", "GET", f"/obp/v5.0.0/consumer/consent-requests/{request}")
+        granted = step(f"{when}: consent from the request", "POST", f"/obp/v5.0.0/consumer/consent-requests/{request}/IMPLICIT/consents", {})
+        known_passcode(granted["consent_id"])
+        step(f"{when}: consent from the request answered", "POST", f"/obp/v3.1.0/banks/{BANK}/consents/{granted.get('consent_id')}/challenge", {"answer": "123"})
+        step(f"{when}: consent from the request used", "GET", f"{account}/owner/account", by="", headers=with_jwt(granted))
+
+        request = made["vrp request"].get("consent_request_id")
+        granted = step(f"{when}: VRP consent", "POST", f"/obp/v5.0.0/consumer/consent-requests/{request}/IMPLICIT/consents", {})
+        known_passcode(granted["consent_id"])
+        step(f"{when}: VRP consent answered", "POST", f"/obp/v3.1.0/banks/{BANK}/consents/{granted.get('consent_id')}/challenge", {"answer": "123"})
+        step(f"{when}: VRP consent used", "GET", "/obp/v4.0.0/my/accounts", by="", headers=with_jwt(granted))
+        for version, path in (("v3.1", "/open-banking/v3.1"), ("v4.0.1", "/open-banking/v4.0.1/aisp")):
+            data = made[f"uk {version}"].get("Data") or {}
+            for method in ("GET", "DELETE", "GET"):
+                step(f"{when}: UK {version} consent {method}" + (" again" if f"{when}: UK {version} consent {method}" in answers else ""),
+                     method, f"{path}/account-access-consents/{data.get('ConsentId')}")
+
+        def authorise(name, path, passcodes=("123",)):
+            started = berlin(f"{when}: {name} authorisation", "POST", f"{path}/authorisations", {"scaAuthenticationData": ""})
+            authorisation = started.get("authorisationId", "rehearsal-none")
+            for passcode in passcodes:
+                berlin(f"{when}: {name} authorised with {passcode}", "PUT", f"{path}/authorisations/{authorisation}", {"scaAuthenticationData": passcode})
+            berlin(f"{when}: {name} authorisation status", "GET", f"{path}/authorisations/{authorisation}")
+            berlin(f"{when}: {name} status", "GET", f"{path}/status")
+            berlin(f"{when}: {name} read", "GET", path)
+
+        paths = "/payments/sepa-credit-transfers/"
+        authorise("Berlin Group consent", f"/consents/{made['berlin consent'].get('consentId')}")
+        authorise("Berlin Group large payment", paths + str(made["berlin large"].get("paymentId")))
+        authorise("Berlin Group payment with a wrong passcode", paths + str(made["berlin wrong"].get("paymentId")), ("999", "123"))
+        authorise("Berlin Group signing basket", f"/signing-baskets/{made['berlin basket set'].get('basketId')}")
+        for name in ("cancelled", "completed"):
+            path = paths + str(made[f"berlin {name}"].get("paymentId"))
+            berlin(f"{when}: Berlin Group {name} payment, cancellation", "DELETE", path)
+            started = berlin(f"{when}: Berlin Group {name} payment, cancellation authorisation", "POST", f"{path}/cancellation-authorisations", {"scaAuthenticationData": ""})
+            authorisation = started.get("authorisationId") or started.get("cancellationId")
+            berlin(f"{when}: Berlin Group {name} payment, cancellation authorised", "PUT", f"{path}/cancellation-authorisations/{authorisation}", {"scaAuthenticationData": "123"})
+            berlin(f"{when}: Berlin Group {name} payment, cancellation status", "GET", f"{path}/cancellation-authorisations/{authorisation}")
+            berlin(f"{when}: Berlin Group {name} payment, status after the cancellation", "GET", f"{path}/status")
+        berlin(f"{when}: Berlin Group small payment status", "GET", paths + str(made["berlin small"].get("paymentId")) + "/status")
+        with_consent = {"Consent-ID": str(made["berlin consent"].get("consentId")), "X-Request-ID": str(uuid.uuid4()), "PSU-IP-Address": "127.0.0.1",
+                        "Consumer-Key": state["consumer_key"]}
+        step(f"{when}: Berlin Group accounts with the consent", "GET", "/berlin-group/v1.3/accounts?withBalance=true", by="", headers=with_consent)
+        berlin(f"{when}: Berlin Group consent deleted", "DELETE", f"/consents/{made['berlin consent'].get('consentId')}")
+        berlin(f"{when}: Berlin Group consent status after it was deleted", "GET", f"/consents/{made['berlin consent'].get('consentId')}/status")
+
+        request = f"{account}/account-access-requests/{made['access request'].get('account_access_request_id')}".replace("v4.0.0", "v6.0.0")
+        step(f"{when}: account access request approved", "POST", f"{request}/approval", {"comment": "Approved."})
+        step(f"{when}: account access request rejected after that", "POST", f"{request}/rejection", {"comment": "Rejected."})
+        room = f"/obp/v6.0.0/banks/{BANK}/chat-rooms/{made['room'].get('chat_room_id')}"
+        message = f"{room}/messages/{made['message'].get('chat_message_id')}"
+        step(f"{when}: chat message changed", "PUT", message, {"content": "changed"}, by=admin)
+        step(f"{when}: chat thread", "POST", f"{message}/thread", {"content": "reply", "message_type": "text"}, by=admin)
+        step(f"{when}: chat reaction", "POST", f"{message}/reactions", {"emoji": "thumbsup"}, by=admin)
+        step(f"{when}: chat participant", "POST", f"{room}/participants", {"user_id": state["owner_user_id"], "permissions": ["can_delete_message"]}, by=admin)
+        step(f"{when}: chat messages read", "GET", f"{room}/messages", by=admin)
+        step(f"{when}: chat messages read by the participant", "GET", f"{room}/messages")
+
+    if args.label == "start":
+        me = step("owner", "GET", "/obp/v6.0.0/users/current")
+        state["owner_user_id"], state["owner_provider"] = me["user_id"], me["provider"]
+        with open(args.sandbox) as f:
+            by_id = {a["id"]: a["IBAN"] for a in json.load(f)["accounts"] if a["bank"] == BANK}
+        state["sandbox_ibans"] = [by_id[owner["account"]], by_id[state["second_account"]]]
+        for view in ("ReadAccountsBerlinGroup", "ReadBalancesBerlinGroup", "ReadTransactionsBerlinGroup", "InitiatePaymentsBerlinGroup"):
+            step(f"view {view}", "POST", f"{account}/account-access/grant", {"user_id": me["user_id"], "view": {"view_id": view, "is_system": True}})
+        for role in ("CanCreateAnyTransactionRequest", "CanUpdateAccountAccessRequestAtOneBank"):
+            step(f"role {role}", "POST", f"/obp/v6.0.0/users/{me['user_id']}/entitlements", {"bank_id": BANK, "role_name": role}, by=admin)
+        payee = step("counterparty of the owner", "POST", f"{account}/owner/counterparties", {
+            "name": "rehearsal payee", "description": "Rent", "currency": owner["currency"], "is_beneficiary": True, "bespoke": [],
+            "other_account_routing_scheme": "OBP", "other_account_routing_address": state["second_account"],
+            "other_account_secondary_routing_scheme": "IBAN", "other_account_secondary_routing_address": state["sandbox_ibans"][1],
+            "other_bank_routing_scheme": "OBP", "other_bank_routing_address": BANK, "other_branch_routing_scheme": "", "other_branch_routing_address": ""})
+        state["payee"] = counterparty = payee.get("counterparty_id", "rehearsal-none")
+        iban, other = state["sandbox_ibans"]
+        payments["COUNTERPARTY"]["to"], payments["SEPA"]["to"] = {"counterparty_id": counterparty}, {"iban": other}
+        state["open"] = begin("before")
+        prepare, open_records, _ = record_flows(step, state, base, admin)
+        prepare()
+        state["open records"] = open_records("before")
+        with open(args.state, "w") as f:
+            json.dump(state, f)
+    else:
+        finish("before", state["open"])
+        for kind in payments:
+            pay("after", kind, "10")
+        finish("after", begin("after"))
+        _, open_records, close_records = record_flows(step, state, base, admin)
+        close_records("before", state["open records"])
+        close_records("after", open_records("after"))
+        step("balance of the owner", "GET", f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}/account")
+        step("transactions of the owner", "GET", f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}/transactions")
+        step("transaction requests of the owner", "GET", f"/obp/v5.1.0/banks/{BANK}/accounts/{owner['account']}/owner/transaction-requests")
+        step("consents of the owner", "GET", "/obp/v5.1.0/my/consents")
+        step("consents of everyone", "GET", "/obp/v5.1.0/management/consents?limit=200", by=admin)
+        step("consents of the bank", "GET", f"/obp/v5.1.0/management/consents/banks/{BANK}?limit=200", by=admin)
+    worked = sum(1 for a in answers.values() if 200 <= a["status"] < 300)
+    print(f"FLOWS|{args.label}|{worked} of {len(answers)} steps succeeded, {sum(1 for a in answers.values() if a['status'] >= 500 or a['status'] == 0)} server errors")
     with open(args.out, "w") as f:
         json.dump(answers, f, indent=1, sort_keys=True)
 
@@ -1917,6 +2423,7 @@ for name, function, options in [
     ("compare-replies", compare_replies, ["first", "new", "out"]),
     ("akka", akka, ["base", "state", "label", "out"]),
     ("account-lists", account_lists, ["base", "state", "label", "out"]),
+    ("flows", flows, ["base", "state", "label", "sandbox", "database", "out"]),
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
     ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
