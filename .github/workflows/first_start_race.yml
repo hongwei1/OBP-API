@@ -1,0 +1,83 @@
+name: first start race
+on:
+  push:
+    branches: ['tmp/first-start-race']
+permissions:
+  contents: read
+jobs:
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    name: ${{ matrix.db }}, ${{ matrix.code }}
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlserver, sqlserver2017, mysql, mariadb, oracle, postgres]
+        code: [before-fix, fixed]
+        include:
+          - code: before-fix
+            ref: 4178ad4506
+          - code: fixed
+            ref: 951380c9d2
+    env:
+      PW: 'ObpTests2026!Ci'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with: {java-version: '25', distribution: temurin, cache: maven}
+      - name: Put the code under test in place, with only this test
+        run: |
+          cp race/VendorFirstStartRaceTest.scala /tmp/
+          git checkout -q --detach ${{ matrix.ref }}
+          rm -rf obp-api/src/test/scala/* obp-commons/src/test/scala/*
+          mkdir -p obp-api/src/test/scala/code/api/util/liquibase
+          cp /tmp/VendorFirstStartRaceTest.scala obp-api/src/test/scala/code/api/util/liquibase/
+          cp obp-api/src/main/resources/props/test.default.props.template obp-api/src/main/resources/props/test.default.props
+          git log --oneline -1
+      - name: Start the database
+        run: |
+          ready() { for i in $(seq 1 60); do "$@" >/dev/null 2>&1 && return 0; sleep 5; done; echo "::error::not ready"; docker logs db | tail -30; return 1; }
+          case ${{ matrix.db }} in
+            sqlserver*)
+              IMG=mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04; CMD="/opt/mssql-tools18/bin/sqlcmd -No"
+              [ ${{ matrix.db }} = sqlserver2017 ] && { IMG=mcr.microsoft.com/mssql/server:2017-CU20-ubuntu; CMD=/opt/mssql-tools/bin/sqlcmd; }
+              docker run -d --name db -p 1433:1433 -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$PW" -e "SA_PASSWORD=$PW" $IMG
+              ready docker exec db $CMD -S localhost -U sa -P "$PW" -b -Q "SELECT 1"; sleep 10
+              for d in race1 race2 race3; do ready docker exec db $CMD -S localhost -U sa -P "$PW" -b -Q "IF DB_ID('$d') IS NULL CREATE DATABASE $d"; done
+              echo "RACE_URL=jdbc:sqlserver://localhost:1433;databaseName={db};user=sa;password=$PW;encrypt=false" >> $GITHUB_ENV ;;
+            mysql|mariadb)
+              [ ${{ matrix.db }} = mysql ] && { IMG=mysql:8.4; CLI=mysql; } || { IMG=mariadb:11.4; CLI=mariadb; }
+              docker run -d --name db -p 3306:3306 -e "MYSQL_ROOT_PASSWORD=$PW" $IMG --max-connections=400 --lower-case-table-names=1
+              ready docker exec db $CLI -h 127.0.0.1 -uroot "-p$PW" -e 'SELECT 1'
+              for d in race1 race2 race3; do docker exec db $CLI -h 127.0.0.1 -uroot "-p$PW" -e "CREATE DATABASE $d; CREATE USER '$d'@'%' IDENTIFIED BY '$PW'; GRANT ALL PRIVILEGES ON $d.* TO '$d'@'%';"; done
+              echo "RACE_URL=jdbc:mysql://localhost:3306/{db}?allowPublicKeyRetrieval=true&useSSL=false" >> $GITHUB_ENV
+              echo "RACE_USER={db}" >> $GITHUB_ENV ;;
+            oracle)
+              docker run -d --name db -p 1521:1521 -e "ORACLE_PASSWORD=$PW" gvenzl/oracle-free:23-slim
+              ready docker exec db healthcheck.sh
+              for d in race1 race2 race3; do printf '%s\n' "WHENEVER SQLERROR EXIT FAILURE" "CREATE USER $d IDENTIFIED BY \"$PW\" QUOTA UNLIMITED ON users;" "GRANT CONNECT, RESOURCE, CREATE VIEW, CREATE SEQUENCE, CREATE TRIGGER TO $d;"; done \
+                | docker exec -i db sqlplus -S "system/\"$PW\"@//localhost/FREEPDB1"
+              echo "RACE_URL=jdbc:oracle:thin:@//localhost:1521/FREEPDB1" >> $GITHUB_ENV
+              echo "RACE_USER={db}" >> $GITHUB_ENV ;;
+            postgres)
+              docker run -d --name db -p 5432:5432 -e "POSTGRES_PASSWORD=$PW" postgres:16-alpine
+              ready docker exec db pg_isready -h 127.0.0.1 -U postgres
+              for d in race1 race2 race3; do docker exec db createdb -U postgres $d; done
+              echo "RACE_URL=jdbc:postgresql://localhost:5432/{db}" >> $GITHUB_ENV
+              echo "RACE_USER=postgres" >> $GITHUB_ENV ;;
+          esac
+          echo "RACE_PASSWORD=$PW" >> $GITHUB_ENV
+      - name: Two starts at the same time
+        run: |
+          set -o pipefail
+          MAVEN_OPTS="-Xmx3G -Xss2m -XX:MaxMetaspaceSize=1G" mvn -B -pl obp-commons,obp-api -am test \
+            -DwildcardSuites=code.api.util.liquibase.VendorFirstStartRaceTest -DfailIfNoTests=false > run.log 2>&1 || true
+          grep -E "^RACE|\*\*\*|Tests: |trying again|BUILD|RUN ABORTED|\[ERROR\]" run.log | cut -c1-400 | head -120
+          grep -qE "Tests: succeeded 3, failed 0" run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log-${{ matrix.db }}-${{ matrix.code }}
+          path: run.log
