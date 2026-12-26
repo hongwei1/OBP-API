@@ -548,7 +548,7 @@ if [ "$WRITES" = true ]; then
   boot_from obp_writes boot-from-writes.log
   wait_for_root "FROM (writes)" "$LOG_DIR/boot-from-writes.log" || fail "the FROM build did not start on the copy"
   exercise writes --base "$BASE_URL" --state "$STATE" --label from --requests "$LOG_DIR/write-requests.json" \
-    --out "$LOG_DIR/writes-from.json" || fail "the write requests did not run on FROM"
+    --database "$POSTGRES_CONTAINER:obp_writes" --stored "$LOG_DIR/stored-from.json" --out "$LOG_DIR/writes-from.json" || fail "the write requests did not run on FROM"
   # What the write requests stored, read back: first by the build that wrote it.
   exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-1 --out "$LOG_DIR/answers-from-1.json" || fail "no snapshot of FROM"
   exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-2 --out "$LOG_DIR/answers-from-2.json" || fail "no second snapshot of FROM"
@@ -565,7 +565,7 @@ if [ "$WRITES" = true ]; then
   boot_to "$UPGRADE_DB" boot-to-upgrade.log
   wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
   exercise writes --base "$BASE_URL" --state "$STATE" --label to --requests "$LOG_DIR/write-requests.json" \
-    --out "$LOG_DIR/writes-to.json" || fail "the write requests did not run on TO"
+    --database "$POSTGRES_CONTAINER:$UPGRADE_DB" --stored "$LOG_DIR/stored-to.json" --out "$LOG_DIR/writes-to.json" || fail "the write requests did not run on TO"
   exercise snapshot --base "$BASE_URL" --state "$STATE" --label to-own --out "$LOG_DIR/answers-to-own.json" || fail "no snapshot of TO"
   stop_app
   echo '{}' > "$LOG_DIR/no-checks.json"
@@ -589,6 +589,10 @@ if [ "$WRITES" = true ]; then
   python3 "$HERE/dbtool.py" compare-rows --first "$LOG_DIR/rows-from.json" --new "$LOG_DIR/rows-to.json" \
     --out "$LOG_DIR/compare-rows.txt" || fail "the rows could not be compared"
   head -150 "$LOG_DIR/compare-rows.txt" | cut -c1-600 >> "$LOG_DIR/rehearsal.log"
+  log "Comparing the rows as they were before the first deletion"
+  python3 "$HERE/dbtool.py" compare-rows --first "$LOG_DIR/stored-from.json" --new "$LOG_DIR/stored-to.json" \
+    --out "$LOG_DIR/compare-stored.txt" || fail "the stored rows could not be compared"
+  head -200 "$LOG_DIR/compare-stored.txt" | cut -c1-600 >> "$LOG_DIR/rehearsal.log"
   log "PASS: the write requests ran on both builds; see compare-writes.txt"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
