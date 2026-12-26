@@ -499,6 +499,16 @@ if [ "$WRITES" = true ]; then
   wait_for_root "FROM (writes)" "$LOG_DIR/boot-from-writes.log" || fail "the FROM build did not start on the copy"
   exercise writes --base "$BASE_URL" --state "$STATE" --label from --requests "$LOG_DIR/write-requests.json" \
     --out "$LOG_DIR/writes-from.json" || fail "the write requests did not run on FROM"
+  # What the write requests stored, read back: first by the build that wrote it.
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-1 --out "$LOG_DIR/answers-from-1.json" || fail "no snapshot of FROM"
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label from-2 --out "$LOG_DIR/answers-from-2.json" || fail "no second snapshot of FROM"
+  stop_app
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  docker exec "$POSTGRES_CONTAINER" createdb -U postgres -T obp_writes obp_reads || fail "could not copy the database"
+  log "Booting TO on a copy of what FROM wrote, to read it"
+  boot_to obp_reads boot-to-reads.log
+  wait_for_root "TO (reads)" "$LOG_DIR/boot-to-reads.log" || fail "the TO build did not start, see boot-to-reads.log"
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label to-reads --out "$LOG_DIR/answers-to-reads.json" || fail "no snapshot of TO"
   stop_app
   docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
   log "Booting TO on $UPGRADE_DB and sending the same requests"
@@ -506,7 +516,16 @@ if [ "$WRITES" = true ]; then
   wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
   exercise writes --base "$BASE_URL" --state "$STATE" --label to --requests "$LOG_DIR/write-requests.json" \
     --out "$LOG_DIR/writes-to.json" || fail "the write requests did not run on TO"
+  exercise snapshot --base "$BASE_URL" --state "$STATE" --label to-own --out "$LOG_DIR/answers-to-own.json" || fail "no snapshot of TO"
   stop_app
+  echo '{}' > "$LOG_DIR/no-checks.json"
+  for read in reads own; do
+    python3 "$HERE/exercise.py" compare --checks-from "$LOG_DIR/no-checks.json" --checks-to "$LOG_DIR/no-checks.json" \
+      --first "$LOG_DIR/answers-from-1.json" --second "$LOG_DIR/answers-from-2.json" \
+      --new "$LOG_DIR/answers-to-$read.json" --out "$LOG_DIR/compare-$read.txt" > /dev/null || true
+    log "Reading back what was written, $read (reads: rows of FROM; own: rows of TO):"
+    grep -E '^(ANSWERS|BROKEN|STATUS|REPAIRED)' "$LOG_DIR/compare-$read.txt" | cut -c1-600 | head -60 | tee -a "$LOG_DIR/rehearsal.log" || true
+  done
   exercise compare-writes --first "$LOG_DIR/writes-from.json" --new "$LOG_DIR/writes-to.json" \
     --out "$LOG_DIR/compare-writes.txt" || fail "the comparison did not run"
   grep -hE '^WRITES\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true

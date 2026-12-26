@@ -58,6 +58,10 @@ At the end the rows of both databases are compared. `compare-rows.txt` names eac
 count differs, and each column that holds other values. Ids, dates, hashes and random strings are left
 out of that comparison.
 
+What the requests stored is also read back through the API. `compare-reads.txt` compares the two
+builds reading the rows that the older one wrote. `compare-own.txt` compares each build reading its
+own rows, where only the `STATUS` lines mean much because the ids differ.
+
 ### Data for the reads
 
 With `POPULATE=true`, on PostgreSQL, the older build is sent the POST and PUT requests with their
