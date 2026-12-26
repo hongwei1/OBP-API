@@ -288,7 +288,9 @@ def nulls(args):
 
 
 # Values that each build makes up for itself.
-MADE_UP = [(re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), "<uuid>"),
+MADE_UP = [(re.compile(r"_vrp-[0-9a-f-]+"), "<vrp view>"), (re.compile(r"ALIAS_[0-9A-F]{6}"), "<alias>"),
+           (re.compile(r"\b[0-9a-f]{64}\b"), "<sha256>"),
+           (re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), "<uuid>"),
            (re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)?"), "<time>"),
            (re.compile(r"\$2[aby]\$\d\d\$[./A-Za-z0-9]+"), "<hash>"),
            (re.compile(r"\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{16,}\b"), "<random>")]

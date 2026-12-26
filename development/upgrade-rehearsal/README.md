@@ -211,6 +211,19 @@ for a user who exists too. No request can create such a user, so the run stores 
 database. The builds are compared on the later sign ins of that
 user, which work.
 
+## Payments and consents
+
+`FLOWS=true` (PostgreSQL only) runs requests that only work one after the other, each with the ids
+that the request before it answered. The older build starts payments of every type above the challenge
+threshold, consents, a consent request, Berlin Group payments and a signing basket, an account access
+request and a chat room. Nothing is finished there. Both builds then finish everything from a copy of
+that database, with a wrong passcode first and the right one next. Then they run every flow once more
+from its beginning. They do the same with records that are made first and then changed, decided or
+deleted, such as customers, groups, organisations, views, API product subscriptions, dynamic entities,
+retention runs and market orders. `compare-flows.txt` holds the differences between the answers of the two builds,
+and `compare-rows.txt` the differences between the rows they left behind. The log gives the number of
+steps that succeeded: a step that fails in both builds compares no more than its error.
+
 ## RabbitMQ
 
 Set `RABBITMQ=true` to run the bank replies over the RabbitMQ connector (PostgreSQL only). The script
