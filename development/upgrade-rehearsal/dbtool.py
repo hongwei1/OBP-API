@@ -190,7 +190,7 @@ def seed(args):
     text = lambda content: "'" + content + "'"
     no = "false" if args.vendor == "postgres" else "0"
     # Too long to index and too random to compress. An Oracle literal ends at 4000 characters.
-    url = "".join(hashlib.md5(str(i).encode()).hexdigest() for i in range(200))[:3999 if args.vendor == "oracle" else None]
+    url = "".join(hashlib.sha256(str(i).encode()).hexdigest()[:32] for i in range(200))[:3999 if args.vendor == "oracle" else None]
     for name, table, rows in [
         # Pull request 3018: the older build keys a record by space, entity and record id.
         ("the same record id in two Dynamic Entities", "dynamicdata",
@@ -343,8 +343,8 @@ def compare_rows(args):
     print(summary)
 
 
-def md5(content):
-    return hashlib.md5(content.encode()).hexdigest()
+def digest(content):
+    return hashlib.sha256(content.encode()).hexdigest()
 
 
 def fingerprint(args):
@@ -360,8 +360,8 @@ def fingerprint(args):
             selected = [f"coalesce({c}::text, '<null>')" for c in selected]
         rows = query(args, args.db, f"SELECT {', '.join(selected)} FROM {quote(args.vendor, real)};")
         rows = [["<null>" if v is None else v.hex() if isinstance(v, bytes) else str(v) for v in row] for row in rows]
-        result[table] = {"rows": len(rows), "md5": md5("".join(sorted(md5("|".join(row)) for row in rows))), "columns": names,
-                         "sums": {n: md5("".join(sorted(md5(row[i]) for row in rows))) for i, n in enumerate(names)}}
+        result[table] = {"rows": len(rows), "digest": digest("".join(sorted(digest("|".join(row)) for row in rows))), "columns": names,
+                         "sums": {n: digest("".join(sorted(digest(row[i]) for row in rows))) for i, n in enumerate(names)}}
     with open(args.out, "w") as f:
         json.dump(result, f)
 
@@ -379,7 +379,7 @@ def data(args):
         elif now["rows"] < minimum:
             print(f"DATA|{table}|rows went from {was['rows']} to {now['rows']}; {minimum} were there before the duplicates")
             lost += 1
-        elif now["md5"] != was["md5"]:
+        elif now["digest"] != was["digest"]:
             changed = [n for n, digest in was["sums"].items() if now["sums"].get(n) != digest]
             print(f"DATA|{table}|rows {was['rows']} -> {now['rows']}|columns that differ: {', '.join(changed)}")
         else:

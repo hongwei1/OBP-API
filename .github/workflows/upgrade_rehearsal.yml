@@ -125,7 +125,7 @@ jobs:
             25
           distribution: temurin
       - if: matrix.grpc == 'true'
-        run: pip install grpcio-tools grpcio-reflection
+        run: pip install --only-binary :all: grpcio==1.86.1 grpcio-tools==1.86.1 grpcio-reflection==1.86.1
       # A cache of its own, not the one of setup-java. A job here can end up with only the
       # dependencies of the older build, and the test jobs would then restore a cache without theirs.
       - uses: actions/cache@v4
@@ -135,7 +135,7 @@ jobs:
           restore-keys: rehearsal-m2-
       - if: matrix.vendor == 'mysql' || matrix.vendor == 'oracle'
         name: Install the database drivers of dbtool.py
-        run: python3 -m pip install --user 'PyMySQL[rsa]==1.1.1' 'oracledb==2.5.1'
+        run: python3 -m pip install --user --only-binary :all: 'PyMySQL[rsa]==1.1.1' 'oracledb==2.5.1'
       - id: from-cache
         uses: actions/cache/restore@v4
         with:

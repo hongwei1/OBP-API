@@ -107,7 +107,7 @@ REFERENCE_DB="obp_reference"
 # A throwaway password for a container that is removed at the end. It is kept out of the logs.
 SA_PASSWORD="${SA_PASSWORD:-Rh1!$(openssl rand -hex 12)}"
 # Logins of the throwaway server the rehearsal talks to.
-ADMIN_PASSWORD="Rh1!$(openssl rand -hex 12)Aa"
+ADMIN_PASSWORD="Rh1!$(openssl rand -hex 12)Aa"  # NOSONAR made up for each run
 CONSUMER_KEY="$(openssl rand -hex 20)"
 CONSUMER_SECRET="$(openssl rand -hex 20)"
 
