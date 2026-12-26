@@ -58,6 +58,9 @@ jobs:
           - name: Postgres, the webhooks of both builds
             vendor: postgres
             webhooks: 'true'
+          - name: Postgres, the Elasticsearch searches of both builds
+            vendor: postgres
+            search: 'true'
           - name: MySQL from the last Scala 2 build
             vendor: mysql
             # The Scala 2 build does not start on MySQL with its migration scripts on: they use
@@ -106,6 +109,7 @@ jobs:
       ROLLING: ${{ matrix.rolling }}
       GRPC: ${{ matrix.grpc }}
       WEBHOOKS: ${{ matrix.webhooks }}
+      SEARCH: ${{ matrix.search }}
       WRITES: ${{ matrix.writes || 'false' }}
       POPULATE: ${{ matrix.populate || 'false' }}
       NULLS: ${{ matrix.nulls }}

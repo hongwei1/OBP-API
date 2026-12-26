@@ -72,6 +72,10 @@ GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
 WEBHOOKS="${WEBHOOKS:-false}"
 WEBHOOK_PORT="${WEBHOOK_PORT:-18099}"
+SEARCH="${SEARCH:-false}"
+ELASTIC_IMAGE="${ELASTIC_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:8.19.0}"
+ELASTIC_PORT="${ELASTIC_PORT:-19200}"
+ELASTIC_PROXY_PORT="${ELASTIC_PROXY_PORT:-19201}"
 # Whether the older build runs its migration scripts, as a deployment that keeps them on does.
 FROM_MIGRATIONS="${FROM_MIGRATIONS:-true}"
 JDK_FROM="${JDK_FROM:-25}"
@@ -101,6 +105,7 @@ POSTGRES_CONTAINER="$CONTAINER_PREFIX-postgres"
 MYSQL_CONTAINER="$CONTAINER_PREFIX-mysql"
 ORACLE_CONTAINER="$CONTAINER_PREFIX-oracle"
 REDIS_CONTAINER="$CONTAINER_PREFIX-redis"
+ELASTIC_CONTAINER="$CONTAINER_PREFIX-elasticsearch"
 UPGRADE_DB="obp_upgrade"
 REFERENCE_DB="obp_reference"
 
@@ -175,7 +180,7 @@ cleanup() {
   [ -n "$OTHER_PID" ] && kill "$OTHER_PID" 2>/dev/null
   if [ "$KEEP_CONTAINERS" != "true" ]; then
     docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$MYSQL_CONTAINER" "$ORACLE_CONTAINER" \
-      "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" >/dev/null 2>&1 || true
+      "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" "$ELASTIC_CONTAINER" >/dev/null 2>&1 || true
   fi
   rm -rf "$WORK_DIR/src-from" "$WORK_DIR/src-to"
   [ -d "$LOG_DIR" ] && redact_logs
@@ -396,6 +401,15 @@ EOF
   if [ "$WEBHOOKS" = true ]; then
     printf '%s\n' webhook.allow_http=true webhook.allow_private_addresses=true >> "$1/production.default.props"
   fi
+  if [ "$SEARCH" = true ]; then
+    # The client of this code takes the port from the tcp setting and speaks HTTP to it.
+    printf '%s\n' allow_elasticsearch=true allow_elasticsearch_warehouse=true allow_elasticsearch_metrics=true \
+      es.warehouse.allowed.indices=warehouse,small write_metrics=true >> "$1/production.default.props"
+    for es in warehouse metrics; do
+      printf '%s\n' "es.$es.host=127.0.0.1" "es.$es.port.tcp=$ELASTIC_PROXY_PORT" "es.$es.port.http=$ELASTIC_PROXY_PORT" \
+        >> "$1/production.default.props"
+    done
+  fi
   if [ "$ROLLING" = true ]; then
     printf '%s\n' consents.allowed=true consumer_validation_method_for_consent=CONSUMER_KEY_VALUE \
       >> "$1/production.default.props"
@@ -593,6 +607,43 @@ if [ "$WEBHOOKS" = true ]; then
     --out "$LOG_DIR/compare-webhooks.txt" || fail "the comparison did not run"
   grep -hE '^WEBHOOK' "$LOG_DIR/exercise.log" | cut -c1-600 >> "$LOG_DIR/rehearsal.log" || true
   log "PASS: the webhooks ran on both builds; see compare-webhooks.txt"
+  echo "PASS" > "$LOG_DIR/result.txt"
+  exit 0
+fi
+
+if [ "$SEARCH" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "SEARCH=true is written for PostgreSQL"
+  log "Starting Elasticsearch"
+  docker rm -f "$ELASTIC_CONTAINER" >/dev/null 2>&1 || true
+  docker run -d --name "$ELASTIC_CONTAINER" -p "$ELASTIC_PORT:9200" -e discovery.type=single-node \
+    -e xpack.security.enabled=false -e cluster.routing.allocation.disk.threshold_enabled=false \
+    -e "ES_JAVA_OPTS=-Xms512m -Xmx512m" "$ELASTIC_IMAGE" >/dev/null || fail "Elasticsearch did not start"
+  for _ in $(seq 1 60); do
+    curl -sf "http://127.0.0.1:$ELASTIC_PORT/_cluster/health?wait_for_status=yellow&timeout=2s" >/dev/null && break
+    sleep 2
+  done
+  curl -sf "http://127.0.0.1:$ELASTIC_PORT/_cluster/health" >/dev/null || fail "Elasticsearch does not answer"
+  searches_of() {
+    exercise searches --base "$BASE_URL" --port "$ELASTIC_PROXY_PORT" --elastic "http://127.0.0.1:$ELASTIC_PORT" \
+      --state "$STATE" --label "$1" --out "$LOG_DIR/searches-$1.json"
+  }
+  log "Booting FROM on the empty $UPGRADE_DB database"
+  boot_from "$UPGRADE_DB"
+  wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  searches_of from || fail "the searches did not run on FROM"
+  stop_app
+  docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+  log "Booting TO on the same database"
+  boot_to "$UPGRADE_DB" boot-to-upgrade.log
+  wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
+  searches_of to || fail "the searches did not run on TO"
+  stop_app
+  exercise compare-calls --kind SEARCH --first "$LOG_DIR/searches-from.json" --new "$LOG_DIR/searches-to.json" \
+    --out "$LOG_DIR/compare-searches.txt" || fail "the comparison did not run"
+  grep -hE '^SEARCH' "$LOG_DIR/exercise.log" | cut -c1-600 >> "$LOG_DIR/rehearsal.log" || true
+  log "PASS: the searches ran on both builds; see compare-searches.txt"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
 fi
