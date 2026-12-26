@@ -40,6 +40,6 @@ jobs:
           MODE: ${{ matrix.mode }}
           RENEW: ${{ matrix.renew }}
         run: |
-          MAVEN_OPTS="-Xmx1G" taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
+          MAVEN_OPTS="-Xmx1G" timeout 420 taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
           grep -E "^BENCH|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-400 | head -40
           grep -q "Tests: succeeded 1, failed 0" run.log

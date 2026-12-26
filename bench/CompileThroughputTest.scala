@@ -35,8 +35,9 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
       while (done < upTo) { done += 1; one(done) }
       println(f"BENCH $label | $done compiles, ${seconds(t) / (upTo - from)}%.3f s each, heap ${heap()} MiB")
     }
-    val pid = ProcessHandle.current().pid().toString
-    val out = new String(new ProcessBuilder("jcmd", pid, "GC.class_histogram").start().getInputStream.readAllBytes())
+    val out = java.lang.management.ManagementFactory.getPlatformMBeanServer.invoke(
+      new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
+      Array[AnyRef](Array.empty[String]), Array(classOf[Array[String]].getName)).toString
     out.split("\n").take(28).foreach(l => println("BENCH histo " + l.trim))
     CompileThroughputTest.forget()
     println(s"BENCH $label | heap after the compilers were dropped ${heap()} MiB")
