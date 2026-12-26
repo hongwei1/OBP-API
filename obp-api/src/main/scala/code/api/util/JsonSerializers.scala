@@ -41,6 +41,7 @@ import com.openbankproject.commons.util.JsonAliases._
 import net.liftweb.util.StringHelpers
 
 import java.lang.reflect.{Constructor, Modifier, Parameter}
+import scala.collection.immutable.ListMap
 import scala.jdk.CollectionConverters._
 import scala.reflect.{ManifestFactory, NameTransformer}
 
@@ -568,7 +569,8 @@ object ObpCommonsProductSerializer extends ObpSerializer[Product] {
   override def serialize(implicit format: Formats): PartialFunction[Any, json.JValue] = {
     // An object has no constructor parameters, so it is written as {}.
     case x: Product if x.getClass.getName.startsWith(ObpCommonsPackagePrefix) =>
-      json.Extraction.decompose(JavaReflectUtils.constructorArgs(x.asInstanceOf[AnyRef]).toMap)
+      // A ListMap, so that the fields are written in the order the class declares them.
+      json.Extraction.decompose(ListMap.from(JavaReflectUtils.constructorArgs(x.asInstanceOf[AnyRef])))
   }
 }
 
