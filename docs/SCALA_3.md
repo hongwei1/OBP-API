@@ -31,6 +31,15 @@ On the `build/scala-3-migration` branch, obp-api and obp-commons are both compil
 
 ## Scala code stored by a Scala 2 build
 
+A server that runs stored Scala code needs both of these settings after the upgrade:
+
+```
+allow_user_generated_scala_code=true
+allow_user_generated_scala_code_without_sandbox=true
+```
+
+The second one is new, because the Scala 3 build runs on a Java version that has no sandbox. With only the first one, every piece of stored code is refused with OBP-50021.
+
 ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` tries, in this order, until one compiles:
 
 1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead.
@@ -72,6 +81,10 @@ Role that way, and then could not find them again. The Scala 3 build stores an e
 `CHR(0)`, so it does not match those old rows either. They stay in the database unused. For example,
 the first start creates a second `general` chat room beside the old one. Grant system Roles again
 after the upgrade.
+
+## Column widths
+
+The settings `account_id.length`, `uuid_string.length`, `medium_string.length` and `time_string.length` are no longer read. The database changelog now sets the width of each column. An upgraded database keeps the widths it already has. New tables and new installations use the widths in the changelog.
 
 ## What stood in the way
 
