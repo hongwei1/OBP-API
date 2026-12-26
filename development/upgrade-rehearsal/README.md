@@ -196,6 +196,12 @@ to the two builds in turn must also use up one rate limit count. The
 differences are listed in `rolling-from-first.txt` and `rolling-to-first.txt`. They are reported and
 do not fail the run.
 
+## RabbitMQ
+
+Set `RABBITMQ=true` to run the bank replies over the RabbitMQ connector (PostgreSQL only). The script
+starts a RabbitMQ server and answers as the bank's Adapter. It also compares the message each
+connector method sends, in `compare-connector.txt`. It needs the Python package `pika`.
+
 ## Connector messages
 
 With `CONNECTOR_MESSAGES=true` (PostgreSQL only) one connector method at a time is routed to the REST

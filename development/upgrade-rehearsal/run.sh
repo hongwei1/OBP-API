@@ -66,6 +66,11 @@ POPULATE="${POPULATE:-false}"
 ROLLING="${ROLLING:-false}"
 CONNECTOR_MESSAGES="${CONNECTOR_MESSAGES:-false}"
 CONNECTOR_REPLIES="${CONNECTOR_REPLIES:-false}"
+RABBITMQ="${RABBITMQ:-false}"
+RABBITMQ_IMAGE="${RABBITMQ_IMAGE:-rabbitmq:3.13-alpine}"
+RABBITMQ_PORT="${RABBITMQ_PORT:-15673}"
+# The bank replies, over the RabbitMQ connector.
+[ "$RABBITMQ" != true ] || CONNECTOR_REPLIES=true
 NULLS="${NULLS:-false}"
 AKKA="${AKKA:-false}"
 GRPC="${GRPC:-false}"
@@ -105,6 +110,7 @@ POSTGRES_CONTAINER="$CONTAINER_PREFIX-postgres"
 MYSQL_CONTAINER="$CONTAINER_PREFIX-mysql"
 ORACLE_CONTAINER="$CONTAINER_PREFIX-oracle"
 REDIS_CONTAINER="$CONTAINER_PREFIX-redis"
+RABBITMQ_CONTAINER="$CONTAINER_PREFIX-rabbitmq"
 ELASTIC_CONTAINER="$CONTAINER_PREFIX-elasticsearch"
 UPGRADE_DB="obp_upgrade"
 REFERENCE_DB="obp_reference"
@@ -180,7 +186,7 @@ cleanup() {
   [ -n "$OTHER_PID" ] && kill "$OTHER_PID" 2>/dev/null
   if [ "$KEEP_CONTAINERS" != "true" ]; then
     docker rm -f "$MSSQL_CONTAINER" "$POSTGRES_CONTAINER" "$MYSQL_CONTAINER" "$ORACLE_CONTAINER" \
-      "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" "$ELASTIC_CONTAINER" >/dev/null 2>&1 || true
+      "$REDIS_CONTAINER" "$REDIS_CONTAINER-reference" "$ELASTIC_CONTAINER" "$RABBITMQ_CONTAINER" >/dev/null 2>&1 || true
   fi
   rm -rf "$WORK_DIR/src-from" "$WORK_DIR/src-to"
   [ -d "$LOG_DIR" ] && redact_logs
@@ -400,6 +406,12 @@ EOF
   fi
   if [ "$WEBHOOKS" = true ]; then
     printf '%s\n' webhook.allow_http=true webhook.allow_private_addresses=true >> "$1/production.default.props"
+  fi
+  if [ "$RABBITMQ" = true ]; then
+    printf '%s\n' "starConnector_supported_types=mapped,internal,rest_vMar2019,rabbitmq_vOct2024" \
+      rabbitmq_connector.host=127.0.0.1 "rabbitmq_connector.port=$RABBITMQ_PORT" rabbitmq_connector.username=guest \
+      rabbitmq_connector.password=guest rabbitmq_connector.virtual_host=/ rabbitmq_connector.response_timeout=10000 \
+      >> "$1/production.default.props"
   fi
   if [ "$SEARCH" = true ]; then
     # The client of this code takes the port from the tcp setting and speaks HTTP to it.
@@ -694,8 +706,10 @@ connector_side() {
   if [ "$AKKA" = true ]; then
     exercise akka --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/akka-$1.json" || fail "the akka requests did not run on $1"
   elif [ "$CONNECTOR_REPLIES" = true ]; then
+    local -a broker=()
+    [ "$RABBITMQ" != true ] || broker=(--broker "$RABBITMQ_PORT" --messages "$LOG_DIR/messages-$1.json")
     exercise connector-replies --base "$BASE_URL" --state "$STATE" --label "$1" --examples "$LOG_DIR/reply-examples.json" \
-      --out "$LOG_DIR/replies-$1.json" || fail "no replies from $1"
+      --out "$LOG_DIR/replies-$1.json" ${broker[@]+"${broker[@]}"} || fail "no replies from $1"
   else
     exercise connector --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/messages-$1.json" \
       || fail "no connector messages from $1"
@@ -704,6 +718,16 @@ connector_side() {
 
 if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AKKA" = true ]; then
   [ "$DB_VENDOR" = postgres ] || fail "the connector comparisons need PostgreSQL, which can copy a database"
+  if [ "$RABBITMQ" = true ]; then
+    log "Starting RabbitMQ"
+    docker rm -f "$RABBITMQ_CONTAINER" >/dev/null 2>&1 || true
+    docker run -d --name "$RABBITMQ_CONTAINER" -p "$RABBITMQ_PORT:5672" "$RABBITMQ_IMAGE" >/dev/null || fail "RabbitMQ did not start"
+    for _ in $(seq 1 60); do
+      docker exec "$RABBITMQ_CONTAINER" rabbitmq-diagnostics -q check_port_connectivity >/dev/null 2>&1 && break
+      sleep 2
+    done
+    docker exec "$RABBITMQ_CONTAINER" rabbitmq-diagnostics -q check_port_connectivity >/dev/null || fail "RabbitMQ does not answer"
+  fi
   log "Booting FROM on the empty $UPGRADE_DB database"
   boot_from "$UPGRADE_DB"
   wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
@@ -732,6 +756,11 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
       --out "$LOG_DIR/compare-replies.txt" || fail "the comparison did not run"
     grep -hE '^REPLIES\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
     grep -E '^REPLY' "$LOG_DIR/compare-replies.txt" | grep -v '|reply ' | cut -c1-600 | tail -300 >> "$LOG_DIR/rehearsal.log" || true
+    if [ "$RABBITMQ" = true ]; then
+      exercise compare-connector --first "$LOG_DIR/messages-from.json" --new "$LOG_DIR/messages-to.json" \
+        --out "$LOG_DIR/compare-connector.txt" || fail "the comparison did not run"
+      grep -E '^(CONNECTORCOMPARE|MESSAGE)' "$LOG_DIR/compare-connector.txt" | cut -c1-600 | head -80 >> "$LOG_DIR/rehearsal.log" || true
+    fi
     log "PASS: what both builds answered is compared in compare-replies.txt"
   else
     exercise compare-connector --first "$LOG_DIR/messages-from.json" --new "$LOG_DIR/messages-to.json" \

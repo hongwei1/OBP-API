@@ -902,10 +902,42 @@ def settled(value, today):
     return value
 
 
+def amqp_bank(port, reply, received):
+    """A bank's Adapter on RabbitMQ: records each request and answers it with the current reply.
+    Returns a function that stops it."""
+    import pika
+    ready, stop = threading.Event(), []
+
+    def serve():
+        connection = pika.BlockingConnection(pika.ConnectionParameters("127.0.0.1", port, heartbeat=0))
+        channel = connection.channel()
+        channel.queue_declare("obp_rpc_queue", durable=True, arguments={"x-message-ttl": 60000})
+        channel.queue_purge("obp_rpc_queue")
+
+        def answer(ch, method, properties, body):
+            received.append(body.decode("utf-8", "replace"))
+            ch.basic_publish("", properties.reply_to, reply[1].encode(),
+                             pika.BasicProperties(correlation_id=properties.correlation_id, content_type="application/json"))
+
+        channel.basic_consume("obp_rpc_queue", answer, auto_ack=True)
+        stop.append(lambda: connection.add_callback_threadsafe(channel.stop_consuming))
+        ready.set()
+        channel.start_consuming()
+        connection.close()
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    if not ready.wait(60):
+        raise RuntimeError("no connection to RabbitMQ")
+    return lambda: (stop[0](), thread.join(30))
+
+
 def connector_replies(args):
     """Routes one connector method at a time to a bank of our own and records what the API answers
     when that bank replies with the documented example, and with changed forms of it. The older
-    build writes the examples it documents to a file, so that both builds get the same replies."""
+    build writes the examples it documents to a file, so that both builds get the same replies.
+    With --broker the bank is an Adapter on RabbitMQ and the connector is the RabbitMQ one; then the
+    message each method sends for the documented example is recorded in --messages."""
     with open(args.state) as f:
         state = json.load(f)
     admin, owner = state["admin_token"], state["owner"]
@@ -927,11 +959,15 @@ def connector_replies(args):
         def log_message(self, *ignored):
             pass
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Bank)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    if args.broker:
+        connector_name, stop_bank = "rabbitmq_vOct2024", amqp_bank(int(args.broker), reply, received)
+    else:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Bank)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        connector_name, stop_bank = "rest_vMar2019", server.shutdown
 
     if args.label == "from":
-        status, docs = call(args.base, "GET", "/obp/v6.0.0/message-docs/rest_vMar2019", token=admin, timeout=600)
+        status, docs = call(args.base, "GET", f"/obp/v6.0.0/message-docs/{connector_name}", token=admin, timeout=600)
         if status != 200:
             raise RuntimeError(f"message docs answered {status}: {short(docs, 600)}")
         examples = {d["process"].split(".")[-1]: d["example_inbound_message"] for d in docs["message_docs"]}
@@ -943,11 +979,12 @@ def connector_replies(args):
 
     today = "|".join(time.strftime("%Y-%m-%d", time.gmtime(time.time() + d)) for d in (-86400, 0, 86400))
     battery = connector_battery(state)
-    answers, routed, seen = {}, 0, set()
+    answers, messages, routed, seen = {}, {}, 0, set()
     for method, example in sorted(examples.items()):
         status, routing = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
-            "method_name": method, "connector_name": "rest_vMar2019", "is_bank_id_exact_match": False, "bank_id_pattern": ".*",
-            "parameters": [{"key": "url", "value": f"http://127.0.0.1:{server.server_port}/{method}"}]}, admin)
+            "method_name": method, "connector_name": connector_name, "is_bank_id_exact_match": False, "bank_id_pattern": ".*",
+            "parameters": [] if args.broker else [{"key": "url", "value": f"http://127.0.0.1:{server.server_port}/{method}"}]},
+            admin)
         if status != 201:
             print(f"SKIPPED|route {method}|{status} {short(routing, 200)}")
             continue
@@ -957,17 +994,25 @@ def connector_replies(args):
                 reply[:] = [http_status, text]
                 del received[:]
                 status, answer = call(args.base, verb, path, body, token, timeout=60)
-                if not any(p.startswith(f"/{method}") for p in received):
+                # Only the routed method goes to RabbitMQ; over HTTP its name is in the path.
+                used = received if args.broker else [p for p in received if p.startswith(f"/{method}")]
+                if not used:
                     break  # this request does not use the method
                 seen.add(method)
+                if args.broker and name == "as documented":
+                    sent = f"{method} <- {verb} {path.replace(owner['account'], 'ACCOUNT')}"
+                    messages[sent] = normalised(json.loads(used[0]))
                 key = f"{method}|{name}|{verb} {path.replace(owner['account'], 'ACCOUNT')}"
                 answers[key] = {"status": status, "body": settled(answer, today), "reply": short(text, 300)}
         status, body = call(args.base, "DELETE", f"/obp/v3.1.0/management/method_routings/{routing['method_routing_id']}", token=admin)
         if status not in (200, 204):
             raise RuntimeError(f"routing of {method} could not be removed: {status} {short(body)}")
-    server.shutdown()
+    stop_bank()
     with open(args.out, "w") as f:
         json.dump(answers, f, indent=1, sort_keys=True)
+    if args.messages:
+        with open(args.messages, "w") as f:
+            json.dump(messages, f, indent=1, sort_keys=True)
     statuses = {}
     for a in answers.values():
         statuses[a["status"]] = statuses.get(a["status"], 0) + 1
@@ -1748,6 +1793,9 @@ for name, function, options in [
     p.set_defaults(run=function)
     for option in options:
         p.add_argument(f"--{option}", required=True)
+    if name == "connector-replies":
+        p.add_argument("--broker", help="the port of a RabbitMQ on this machine, to use its connector")
+        p.add_argument("--messages", help="with --broker, where to write the messages the connector sends")
     if name == "writes":
         p.add_argument("--populate", action="store_true", help="only store data, for the reads that follow")
 arguments = parser.parse_args()
