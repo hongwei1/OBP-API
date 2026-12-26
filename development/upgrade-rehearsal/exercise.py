@@ -857,12 +857,12 @@ def account_lists(args):
     example = next(d["example_inbound_message"] for d in docs["message_docs"]
                    if d["process"].split(".")[-1] == "getBankAccountsForUser")
 
-    status, answer = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
+    status, routing = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
         "method_name": "getBankAccountsForUser", "connector_name": "rest_vMar2019", "is_bank_id_exact_match": False,
         "bank_id_pattern": ".*",
         "parameters": [{"key": "url", "value": f"http://127.0.0.1:{server.server_port}/getBankAccountsForUser"}]}, admin)
     if status != 201:
-        raise RuntimeError(f"routing answered {status}: {short(answer, 600)}")
+        raise RuntimeError(f"routing answered {status}: {short(routing, 600)}")
 
     answers = {}
 
@@ -917,17 +917,23 @@ def account_lists(args):
     def gateway(**changes):
         return {"Authorization": f'GatewayLogin token="{gateway_token(dict(payload, **changes))}"'}
 
-    bank_says(account(first, "owner"), account(second, "accountant"))
-    for name, headers in [
-        ("gateway first sign in", gateway()),
-        ("gateway first sign in, is_first as text", gateway(is_first="true", login_user_name="rehearsal.gateway.text")),
-        ("gateway later sign in", gateway(is_first=False)),
-        ("gateway later sign in, unknown user", gateway(is_first=False, login_user_name="rehearsal.gateway.none")),
-        ("gateway other secret", {"Authorization": f'GatewayLogin token="{gateway_token(payload, "x" * 40)}"'}),
-    ]:
+    def signs_in(name, headers):
         record(name, call(args.base, "GET", "/obp/v6.0.0/users/current", headers=headers))
-    seen("gateway user", headers=gateway(is_first=False))
+
+    bank_says(account(first, "owner"))
+    signs_in("gateway first sign in, accounts from the REST connector", gateway(login_user_name="rehearsal.gateway.rest"))
     print(f"BANKACCOUNTS|{args.label}|the bank was asked {len(asked)} times")
+    status, answer = call(args.base, "DELETE", f"/obp/v3.1.0/management/method_routings/{routing['method_routing_id']}", token=admin)
+    if status not in (200, 204):
+        raise RuntimeError(f"routing could not be removed: {status} {short(answer)}")
+
+    # From here on the accounts come from the mapped connector.
+    signs_in("gateway first sign in", gateway())
+    signs_in("gateway first sign in, is_first as text", gateway(is_first="true", login_user_name="rehearsal.gateway.text"))
+    signs_in("gateway later sign in", gateway(is_first=False))
+    signs_in("gateway later sign in, unknown user", gateway(is_first=False, login_user_name="rehearsal.gateway.none"))
+    signs_in("gateway other secret", {"Authorization": f'GatewayLogin token="{gateway_token(payload, "x" * 40)}"'})
+    seen("gateway user", headers=gateway(is_first=False))
 
     server.shutdown()
     with open(args.out, "w") as f:
