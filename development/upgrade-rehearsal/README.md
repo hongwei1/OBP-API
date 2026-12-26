@@ -206,9 +206,9 @@ through Gateway Login. `compare-lists.txt` holds the differences between the ans
 builds, and `compare-rows.txt` the differences between the rows they left behind.
 
 A first sign in through Gateway Login fails in both builds. A new user cannot be created, because
-both the REST and the mapped connector need the user to exist before they can list accounts. For a
-user who exists, the accounts are read and the request then fails. No request can create such a user,
-so the run stores one in the older database. The builds are compared on the later sign ins of that
+both the REST and the mapped connector need the user to exist before they can list accounts. It fails
+for a user who exists too. No request can create such a user, so the run stores one in the older
+database. The builds are compared on the later sign ins of that
 user, which work.
 
 ## RabbitMQ
