@@ -623,6 +623,8 @@ object DynamicUtil extends MdcLoggable{
       "java.lang.reflect.",
       // calls through a structural type, which Scala 2 compiled to java.lang.reflect
       "scala.reflect.Selectable",
+      // method and field handles reach any method by name, without a call to it in the bytecode
+      "java.lang.invoke.",
       "scala.concurrent.ExecutionContext"
     )
 
