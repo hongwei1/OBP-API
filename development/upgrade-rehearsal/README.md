@@ -44,7 +44,9 @@ MariaDB runs as `DB_VENDOR=mysql` with a MariaDB image in `MYSQL_IMAGE`.
 
 With `WRITES=true`, on PostgreSQL, the rehearsal compares how the two builds answer writes. The older
 build stores data as usual. The database is then copied. The older build is sent every documented POST
-and PUT request on the copy, once with the example body of the endpoint and once with an empty body.
+and PUT request on the copy: with the example body of the endpoint, with an empty body, and with
+copies of the example that hold values of the wrong type (numbers as text, text as numbers, fractions
+and nulls).
 Requests higher up in a path are sent first, and the ids that answers give are used in the later ones.
 The newer build upgrades the original database and is sent the same requests. `compare-writes.txt`
 lists each request the two builds answered differently. `SERVERERROR` lines are requests that only the

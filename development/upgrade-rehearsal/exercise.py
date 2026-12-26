@@ -566,7 +566,8 @@ def rate_limit_counters(order, admin, count):
             count[0] += 1
         shown = f"{name}, {order[0][0]} and {order[1][0]} in turn: calls left {left}"
         print(f"ROLLING|COUNTER|{shown}")
-        if None in left or left != list(range(left[0], left[0] - 8, -1)):
+        # -1 from both builds means that such a caller is not limited, so there is no count to share.
+        if left != [-1] * 8 and (None in left or left != list(range(left[0], left[0] - 8, -1))):
             problems.append(f"ROLLING|STATUS|rate limit count of {shown}|the builds do not share one count|")
     return problems
 
@@ -1315,8 +1316,28 @@ def with_known_ids(value, known, state):
     return filled_in
 
 
+def each_value(value, change):
+    """The same body with every single value replaced."""
+    if isinstance(value, dict):
+        return {k: each_value(v, change) for k, v in value.items()}
+    if isinstance(value, list):
+        return [each_value(v, change) for v in value]
+    return change(value)
+
+
+# Bodies with values of the wrong type: how a body is read into objects is what a compiler change
+# is most likely to alter.
+MISTYPED = [
+    ("numbers as text", lambda v: json.dumps(v) if isinstance(v, (int, float)) else v),
+    ("text as numbers", lambda v: 1234 if isinstance(v, str) else v),
+    ("fractions", lambda v: v + 0.5 if isinstance(v, (int, float)) and not isinstance(v, bool) else v),
+    ("nulls", lambda v: None),
+]
+
+
 def write_requests(base, admin):
-    """One request per documented POST or PUT operation, with its example body and with an empty one."""
+    """Requests per documented POST or PUT operation: with its example body, with an empty one and with
+    mistyped copies of the example."""
     operations, deletions = {}, {}
     for version in DOC_VERSIONS:
         status, body = call(base, "GET", f"/obp/v6.0.0/resource-docs/{version}/obp", token=admin, timeout=600)
@@ -1336,7 +1357,13 @@ def write_requests(base, admin):
     # What lies higher first, so that an object exists when something is made below it. The ids are
     # filled in when a request is sent, because each build makes its own.
     for operation, (verb, url, example) in sorted(operations.items(), key=lambda o: (o[1][1].count("/"), o[1][1], o[0])):
-        for variant, payload in (("example", example), ("empty", {})):
+        variants = [("example", example), ("empty", {})]
+        for name, change in MISTYPED:
+            changed = each_value(example, change)
+            # Compared as text, because 1 and True and 1.0 are equal in Python.
+            if isinstance(example, (dict, list)) and json.dumps(changed) != json.dumps(example):
+                variants.append((name, changed))
+        for variant, payload in variants:
             requests.append({"key": f"{verb} {operation} {url} [{variant}]", "verb": verb, "template": url, "body": payload})
     # Last, and what lies below first.
     for operation, url in sorted(deletions.items(), key=lambda d: (-d[1].count("/"), d[0])):
