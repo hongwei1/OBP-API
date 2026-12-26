@@ -250,9 +250,13 @@ def schema(args):
 
 # Columns that say which row is which. Nulling them only hides the row from both builds.
 KEYS = re.compile(r"(id|uuid|guid|permalink)_*$|^m?(bank|account)(_c)?$")
-# Tables that a caller needs to get in. Of these only the descriptive columns are nulled.
+# Tables that a caller needs to get in, and stored code and settings that the older build cannot run
+# with NULL in them. Of these only the descriptive columns are nulled.
 ACCESS = {"authuser", "resourceuser", "consumer", "token", "nonce", "mappedentitlement", "viewdefinition",
-          "viewpermission", "accountaccess", "mappedscope"}
+          "viewpermission", "accountaccess", "mappedscope",
+          "abacrule", "connectormethod", "dynamicdata", "dynamicentity", "dynamicresourcedoc", "methodrouting"}
+# The older build fails on an account without a currency.
+NEEDED = re.compile(r"currency")
 DESCRIPTIVE = re.compile(r"first_?name|last_?name|locale|timezone|description|company|logo|url|certificate|createdby|"
                          r"lastmarketing|lastused|mobile|createdat|updatedat|metadataview|hide|alias")
 # Liquibase's own tables and the record of the migration scripts.
@@ -268,7 +272,7 @@ def nulls(args):
         if table in BOOKKEEPING:
             continue
         chosen = [f for name, f in sorted(fields.items()) if f["nullable"] and not f["pk"] and not f["auto"]
-                  and (table, name) not in indexed and not KEYS.search(name.lower())
+                  and (table, name) not in indexed and not KEYS.search(name.lower()) and not NEEDED.search(name.lower())
                   and (table not in ACCESS or DESCRIPTIVE.search(name.lower()))]
         if not chosen:
             continue
