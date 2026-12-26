@@ -152,7 +152,8 @@ jobs:
           python3 -m pip install --user --only-binary :all: 'PyMySQL[rsa]==1.1.1' 'oracledb==3.4.2'
       - if: matrix.rabbitmq == 'true'
         name: Install the RabbitMQ client of exercise.py
-        run: python3 -m pip install --user --only-binary :all: 'pika==1.3.2'
+        run: |
+          python3 -m pip install --user --only-binary :all: 'pika==1.3.2'
       - id: from-cache
         uses: actions/cache/restore@v4
         with:
