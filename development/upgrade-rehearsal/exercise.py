@@ -2239,7 +2239,7 @@ def writes(args):
     # needs may exist by now.
     if args.populate:
         requests = [r for r in requests if r["verb"] != "DELETE" and r["key"].endswith("[example]")]
-    answers, lost, made = {}, False, {}
+    answers, lost, made, stored = {}, False, {}, False
 
     def send(r):
         ids = {**made, **known}
@@ -2258,6 +2258,12 @@ def writes(args):
     pending = requests
     for round_number in range(1, 4 if args.populate else 2):
         for i, r in enumerate(pending):
+            if r["verb"] == "DELETE" and args.stored and not stored:
+                # What was stored is compared as well, so it is written out before the first deletion.
+                stored = True
+                container, database = args.database.split(":")
+                subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "dbtool.py"), "rows",
+                                "--container", container, "--db", database, "--out", args.stored], check=True)
             send(r)
             if i % 100 == 99 and not lost and call(base, "GET", "/obp/v6.0.0/users/current", token=admin)[0] != 200:
                 lost = True
@@ -2440,5 +2446,7 @@ for name, function, options in [
         p.add_argument("--messages", help="with --broker, where to write the messages the connector sends")
     if name == "writes":
         p.add_argument("--populate", action="store_true", help="only store data, for the reads that follow")
+        p.add_argument("--database", help="container:database, for --stored")
+        p.add_argument("--stored", help="file for the rows of the database before the first deletion")
 arguments = parser.parse_args()
 arguments.run(arguments)
