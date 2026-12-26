@@ -32,18 +32,25 @@ object CompilerRuns {
 
   // The compiler refuses a context that another thread has used, so every slot has a thread of its own.
   private class Slot(n: Int) {
+    private var runs = 0
     private val warm = scala.collection.mutable.Map.empty[String, Warm]
     val thread = java.util.concurrent.Executors.newSingleThreadExecutor { (r: Runnable) =>
       val t = new Thread(null, r, s"obp-scala-compiler-$n", 16L * 1024 * 1024); t.setDaemon(true); t
     }
-    def run(settings: Array[String], out: String, source: String): Reporter =
+    def forget(): Unit = { thread.submit(new Runnable { def run(): Unit = warm.clear() }).get(); () }
+    def run(settings: Array[String], out: String, source: String): Reporter = {
+      runs += 1
+      if (runs % sys.env.getOrElse("RENEW", "1000000").toInt == 0) warm.clear()
       warm.getOrElseUpdate(settings.mkString("\u0000"), new Warm(settings)).run(out, source)
+    }
   }
   private val slots = {
     val q = new java.util.concurrent.ArrayBlockingQueue[Slot](Runtime.getRuntime.availableProcessors, true)
     (1 to Runtime.getRuntime.availableProcessors).foreach(n => q.add(new Slot(n)))
     q
   }
+
+  def forget(): Unit = slots.forEach(_.forget())
 
   def process(args: Array[String]): Reporter = mode match {
     case "current" => new Driver().process(args)

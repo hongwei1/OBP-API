@@ -8,12 +8,13 @@ jobs:
   bench:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    name: ${{ matrix.mode }}
+    name: ${{ matrix.mode }} ${{ matrix.renew }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {mode: warm, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
+          - {mode: warm, renew: 50, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
+          - {mode: warm, renew: 1000000, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -37,6 +38,7 @@ jobs:
       - name: Measure on two processors
         env:
           MODE: ${{ matrix.mode }}
+          RENEW: ${{ matrix.renew }}
         run: |
           MAVEN_OPTS="-Xmx1G" taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
           grep -E "^BENCH|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-400 | head -40

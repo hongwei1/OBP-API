@@ -27,22 +27,21 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     println(f"BENCH $label | first compile ${seconds(cold)}%.1f s, processors ${Runtime.getRuntime.availableProcessors}")
     DynamicUtil.compileScalaCode[Any]("val x: Int = \"no\"; x").isDefined shouldBe false
     val rows = new ConcurrentLinkedQueue[Double]; val wrong = new ConcurrentLinkedQueue[String]
-    val n = 400; val go = new CountDownLatch(1)
-    var from = 0L
-    val threads = (1 to n).map(i => new Thread(() => { go.await(); try { one(i); rows.add(seconds(from)); () } catch { case e: Throwable => wrong.add(e.toString.take(200)); () } }))
-    threads.foreach(_.start()); from = System.nanoTime(); go.countDown(); threads.foreach(_.join())
-    val all = seconds(from)
-    val sorted = scala.jdk.CollectionConverters.IteratorHasAsScala(rows.iterator()).asScala.toList.sorted
-    println(f"BENCH $label | $n at once: ${sorted.size} right, ${wrong.size} wrong, all done in $all%.0f s, ${n / all}%.1f per second, within 55 s: ${sorted.count(_ <= 55)}, first ${sorted.headOption.getOrElse(-1.0)}%.1f s, middle ${sorted.lift(sorted.size / 2).getOrElse(-1.0)}%.1f s")
-    if (!wrong.isEmpty) println("BENCH wrong: " + wrong.peek())
-    val single = (1001 to 1040).map { i => val t = System.nanoTime(); one(i); seconds(t) }.sorted
-    println(f"BENCH $label | one after another, warm: middle ${single(20)}%.3f s, longest ${single.last}%.3f s")
-    System.gc(); Thread.sleep(1000)
-    val r = Runtime.getRuntime
-    println(s"BENCH $label | heap after gc ${(r.totalMemory - r.freeMemory) / 1048576} MiB")
-    val again = System.nanoTime(); (2001 to 4000).foreach(one)
-    System.gc(); Thread.sleep(1000)
-    println(f"BENCH $label | 2000 more took ${seconds(again)}%.0f s, heap after gc ${(r.totalMemory - r.freeMemory) / 1048576} MiB")
-    wrong.size shouldBe 0
+    def heap(): Long = { System.gc(); Thread.sleep(700); val r = Runtime.getRuntime; (r.totalMemory - r.freeMemory) / 1048576 }
+    println(s"BENCH $label | heap after 1 compile ${heap()} MiB")
+    var done = 0
+    List(2, 10, 50, 100, 200, 400).foreach { upTo =>
+      val t = System.nanoTime(); val from = done
+      while (done < upTo) { done += 1; one(done) }
+      println(f"BENCH $label | $done compiles, ${seconds(t) / (upTo - from)}%.3f s each, heap ${heap()} MiB")
+    }
+    val pid = ProcessHandle.current().pid().toString
+    val out = new String(new ProcessBuilder("jcmd", pid, "GC.class_histogram").start().getInputStream.readAllBytes())
+    out.split("\n").take(28).foreach(l => println("BENCH histo " + l.trim))
+    CompileThroughputTest.forget()
+    println(s"BENCH $label | heap after the compilers were dropped ${heap()} MiB")
   }
+}
+object CompileThroughputTest {
+  def forget(): Unit = dynamiccompiler.CompilerRuns.forget()
 }
