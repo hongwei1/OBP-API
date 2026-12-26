@@ -157,6 +157,26 @@ object LiquibaseSchemaSetup extends MdcLoggable {
     false
   }
 
+  // Liquibase puts the statement that failed into the message, in the same form for every vendor,
+  // while the words of the error differ from one vendor to the next.
+  private val SettingUpLiquibaseTables =
+    ("""(?i)\[Failed SQL:\s*(?:\([^)]*\)\s*)?""" +
+      """(?:CREATE\s+TABLE\s+(?:[^\s(]*\.)?["`\[]?DATABASECHANGELOG(?:LOCK)?|""" +
+      """INSERT\s+INTO\s+(?:[^\s(]*\.)?["`\[]?DATABASECHANGELOGLOCK)""" +
+      """["`\]]?[\s(]""").r
+
+  /**
+   * Whether a start failed because another instance set up DATABASECHANGELOG or its lock table
+   * first. Liquibase creates both before it takes the lock, so two instances that start together
+   * on a database without them can both try.
+   */
+  private[liquibase] def lostRaceForLiquibaseTables(e: Throwable): Boolean =
+    Iterator.iterate(e)(_.getCause).take(20).takeWhile(_ != null)
+      .exists(cause => Option(cause.getMessage).exists(SettingUpLiquibaseTables.findFirstIn(_).isDefined))
+
+  // A start can lose once on each of the two tables and once on the first row.
+  private val maxStartsAfterLostRace = 3
+
   /**
    * The context holding the views that must be created after the legacy data migrations.
    *
@@ -229,6 +249,20 @@ object LiquibaseSchemaSetup extends MdcLoggable {
     dataSource: javax.sql.DataSource,
     classLoader: ClassLoader = getClass.getClassLoader
   ): Unit = {
+    @scala.annotation.tailrec
+    def attempt(left: Int): Unit =
+      scala.util.Try(updateOnce(dataSource, classLoader)) match {
+        case scala.util.Failure(e) if left > 0 && lostRaceForLiquibaseTables(e) =>
+          logger.warn("Liquibase: another instance created the migration tables first, trying again")
+          Thread.sleep(1000)
+          attempt(left - 1)
+        case result => result.get
+      }
+
+    attempt(maxStartsAfterLostRace)
+  }
+
+  private def updateOnce(dataSource: javax.sql.DataSource, classLoader: ClassLoader): Unit = {
     val liquibase = configure(dataSource, classLoader)
     try withDuplicatesAllowed {
       // Everything except the OIDC views, which have to wait for the legacy data migrations.
