@@ -782,7 +782,7 @@ object MappedConsent {
              $frequencyPerDay, $usesSoFarTodayCounter, ${timestamp(usesSoFarTodayCounterUpdatedAt)},
              $combinedServiceIndicator, ${date(lastActionDate)}, ${timestamp(expirationDateTime)},
              ${timestamp(transactionFromDateTime)}, ${timestamp(transactionToDateTime)},
-             ${timestamp(statusUpdateDateTime)}, '', $consentReferenceId, $now, $now)"""
+             ${timestamp(statusUpdateDateTime)}, NULL, $consentReferenceId, $now, $now)"""
         .update.run)
     findByConsentId(consentId)
       .openOrThrowException("the consent just created must be readable")
@@ -811,7 +811,7 @@ object MappedConsent {
             VALUES (${opt(consentId)}, ${opt(userId)}, $secret, ${opt(status)},
              ${opt(challenge)}, ${opt(salt)}, '', '',
              ${opt(consumerId)}, ${opt(apiStandard)}, ${false}, ${date(validUntil)}, 0, 0, ${false},
-             ${timestamp(statusUpdateDateTime)}, '', $consentReferenceId, $now, $now)"""
+             ${timestamp(statusUpdateDateTime)}, NULL, $consentReferenceId, $now, $now)"""
         .update.run)
     findByConsentId(consentId)
       .openOrThrowException("the consent just created must be readable")

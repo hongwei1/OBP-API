@@ -263,6 +263,32 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
     }
   }
 
+  Feature(s"test $GetConsents version $VersionOfApi - the note of a new consent") {
+    Scenario("A consent that nobody has written a note on has no note", GetConsents, ApiEndpoint9, VersionOfApi) {
+      Given("A consent of user2 with a role at the bank")
+      val role = PostConsentEntitlementJsonV310(bankId, CanGetAnyUser.toString)
+      Entitlement.entitlement.vend.addEntitlement(role.bank_id, resourceUser2.userId, role.role_name)
+      val consent = storeConsentOfUser2(Nil, List(role))
+      val chosenId = code.consent.MappedConsent.insertWithConsentId("consent-without-a-note").consentId
+
+      Then("No note is stored, whichever way the consent was written")
+      code.consent.MappedConsent.findByConsentId(consent.consentId).openOrThrowException("consent").note should be(null)
+      code.consent.MappedConsent.findByConsentId(chosenId).openOrThrowException("consent").note should be(null)
+
+      And("The management endpoints report the note as null")
+      Entitlement.entitlement.vend.addEntitlement(bankId, resourceUser1.userId, CanGetConsentsAtOneBank.toString)
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, CanGetConsentsAtAnyBank.toString)
+      List(getConsentsAtBAnk("whatever"), getConsents("whatever")).foreach { request =>
+        val response = makeGetRequest(request <@ (user1))
+        response.code should equal(200)
+        val found = (response.body \ "consents").children
+          .find(i => (i \ "consent_reference_id").extract[String] == consent.consentReferenceId)
+          .getOrElse(fail("the consent is not in the list"))
+        (found \ "note") should equal(JNull)
+      }
+    }
+  }
+
   Feature(s"test $GetConsents version $VersionOfApi - Unauthenticated access") {
     Scenario("We will call the endpoint without user credentials", GetConsents, VersionOfApi) {
       When(s"We make a request $GetConsents")
