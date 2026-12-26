@@ -46,7 +46,8 @@ With `WRITES=true`, on PostgreSQL, the rehearsal compares how the two builds ans
 build stores data as usual. The database is then copied. The older build is sent every documented POST
 and PUT request on the copy: with the example body of the endpoint, with an empty body, and with
 copies of the example that hold values of the wrong type (numbers as text, text as numbers, fractions
-and nulls).
+and nulls). Each value of the example is also null in a request of its own, because with everything
+null the first value to fail hides the rest.
 Requests higher up in a path are sent first, and the ids that answers give are used in the later ones.
 The newer build upgrades the original database and is sent the same requests. `compare-writes.txt`
 lists each request the two builds answered differently. `SERVERERROR` lines are requests that only the
