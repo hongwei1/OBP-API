@@ -42,6 +42,9 @@ jobs:
           - name: Postgres, the same bank replies to both builds
             vendor: postgres
             connector_replies: 'true'
+          - name: Postgres, the akka connector of both builds
+            vendor: postgres
+            akka: 'true'
           - name: Postgres, the gRPC services of both builds
             vendor: postgres
             grpc: 'true'
@@ -98,6 +101,7 @@ jobs:
       WEBHOOKS: ${{ matrix.webhooks }}
       WRITES: ${{ matrix.writes || 'false' }}
       NULLS: ${{ matrix.nulls }}
+      AKKA: ${{ matrix.akka }}
       FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
       TO_REF: ${{ inputs.to_ref || github.sha }}
     steps:

@@ -39,6 +39,8 @@
 # With NULLS=true (PostgreSQL only) the nullable columns of the older database are set to NULL
 # before the two builds are compared.
 #
+# With AKKA=true (PostgreSQL only) both builds are asked through the akka connector.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -62,6 +64,7 @@ ROLLING="${ROLLING:-false}"
 CONNECTOR_MESSAGES="${CONNECTOR_MESSAGES:-false}"
 CONNECTOR_REPLIES="${CONNECTOR_REPLIES:-false}"
 NULLS="${NULLS:-false}"
+AKKA="${AKKA:-false}"
 GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
 WEBHOOKS="${WEBHOOKS:-false}"
@@ -357,7 +360,7 @@ write_props() {
   mkdir -p "$1"
   cat > "$1/production.default.props" <<EOF
 connector=star
-starConnector_supported_types=mapped,internal,rest_vMar2019
+starConnector_supported_types=mapped,internal,rest_vMar2019$([ "$AKKA" = true ] && echo ,akka)
 hostname=http://localhost:${HOSTNAME_PORT:-$API_PORT}
 dev.port=$API_PORT
 $(db_props "$2")
@@ -611,7 +614,9 @@ fi
 
 connector_side() {
   # $1 from or to
-  if [ "$CONNECTOR_REPLIES" = true ]; then
+  if [ "$AKKA" = true ]; then
+    exercise akka --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/akka-$1.json" || fail "the akka requests did not run on $1"
+  elif [ "$CONNECTOR_REPLIES" = true ]; then
     exercise connector-replies --base "$BASE_URL" --state "$STATE" --label "$1" --examples "$LOG_DIR/reply-examples.json" \
       --out "$LOG_DIR/replies-$1.json" || fail "no replies from $1"
   else
@@ -620,7 +625,7 @@ connector_side() {
   fi
 }
 
-if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ]; then
+if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AKKA" = true ]; then
   [ "$DB_VENDOR" = postgres ] || fail "the connector comparisons need PostgreSQL, which can copy a database"
   log "Booting FROM on the empty $UPGRADE_DB database"
   boot_from "$UPGRADE_DB"
@@ -639,7 +644,13 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ]; then
   wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
   connector_side to
   stop_app
-  if [ "$CONNECTOR_REPLIES" = true ]; then
+  if [ "$AKKA" = true ]; then
+    exercise compare-calls --kind AKKA --first "$LOG_DIR/akka-from.json" --new "$LOG_DIR/akka-to.json" \
+      --out "$LOG_DIR/compare-akka.txt" || fail "the comparison did not run"
+    grep -hE '^AKKA\|' "$LOG_DIR/exercise.log" | cut -c1-500 | head -80 >> "$LOG_DIR/rehearsal.log" || true
+    grep -E '^AKKA' "$LOG_DIR/compare-akka.txt" | cut -c1-600 | head -60 >> "$LOG_DIR/rehearsal.log" || true
+    log "PASS: what both builds answered through the akka connector is in compare-akka.txt"
+  elif [ "$CONNECTOR_REPLIES" = true ]; then
     exercise compare-replies --first "$LOG_DIR/replies-from.json" --new "$LOG_DIR/replies-to.json" \
       --out "$LOG_DIR/compare-replies.txt" || fail "the comparison did not run"
     grep -hE '^REPLIES\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true

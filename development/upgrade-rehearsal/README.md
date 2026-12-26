@@ -192,6 +192,11 @@ or given another type, error statuses and text that is not JSON. Both builds get
 `compare-replies.txt` lists where the API then answers with another status, another body or another
 error code. A difference in the wording of an error is only counted.
 
+With `AKKA=true` (PostgreSQL only) nine connector methods are routed to the akka connector. Its
+adapter runs inside the same build, so the messages are serialised and read back. `compare-akka.txt`
+compares the two builds. An adapter built from the older code and called by the newer build is not
+covered.
+
 ## gRPC services
 
 Set `GRPC=true` to compare the gRPC services of the two builds (PostgreSQL only). Both builds are

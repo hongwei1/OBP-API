@@ -6,6 +6,7 @@
   snapshot  on either build: calls the GET endpoints the build documents and stores the answers
   compare   reports the differences between the checks and snapshots of the two builds
   connector-replies  records what the API answers when the bank replies in different ways
+  akka      asks with the local and with the akka connector
   writes    sends every documented POST and PUT with its example body, then the DELETEs, and stores the answers
   compare-writes  reports where the two builds answered the same request differently
 
@@ -725,6 +726,50 @@ def compare_connector(args):
     print("\n".join(lines[-60:]))
 
 
+# The methods the adapter inside OBP-API answers (SouthSideActorOfAkkaConnector).
+AKKA_METHODS = ["getAdapterInfo", "getBanks", "getBank", "checkBankAccountExists", "getBankAccount",
+                "getCoreBankAccounts", "getCustomersByUserId", "getTransactions", "getTransaction"]
+
+
+def akka(args):
+    """Sends the same requests with the local connector and with the akka connector, whose adapter
+    runs inside the same build, so that its messages are serialised and read back."""
+    with open(args.state) as f:
+        state = json.load(f)
+    admin = state["admin_token"]
+    battery = [r for r in connector_battery(state) if r[0] == "GET"]
+    battery.append(("GET", "/obp/v6.0.0/adapter", None, admin))
+
+    def ask():
+        answers = {}
+        for verb, path, body, token in battery:
+            status, answer = call(args.base, verb, path, body, token, timeout=60)
+            answers[f"{verb} {path.replace(state['owner']['account'], 'ACCOUNT')}"] = {"status": status, "body": normalised(answer)}
+        return answers
+
+    local, routed, answers = ask(), [], {}
+    for method in AKKA_METHODS:
+        status, routing = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
+            "method_name": method, "connector_name": "akka_vDec2018", "is_bank_id_exact_match": False,
+            "bank_id_pattern": ".*", "parameters": []}, admin)
+        if status != 201:
+            print(f"SKIPPED|route {method}|{status} {short(routing, 200)}")
+            continue
+        routed.append(routing["method_routing_id"])
+    for name, through in ask().items():
+        answers[name] = {"status": through["status"], "as the local connector": through == local[name],
+                         "body": None if through == local[name] else through["body"]}
+    for routing_id in routed:
+        call(args.base, "DELETE", f"/obp/v3.1.0/management/method_routings/{routing_id}", token=admin)
+    with open(args.out, "w") as f:
+        json.dump(answers, f, indent=1, sort_keys=True)
+    differ = {name: a["status"] for name, a in answers.items() if not a["as the local connector"]}
+    print(f"AKKA|{args.label}|{len(routed)} of {len(AKKA_METHODS)} methods routed, {len(answers)} requests, "
+          f"{len(differ)} answered otherwise than with the local connector")
+    for name, status in sorted(differ.items()):
+        print(f"AKKA|{args.label}|{name}|{status}|{short(answers[name]['body'], 300)}")
+
+
 def places(value, path=()):
     """The paths of all fields below value. Of a list only the first element is looked into."""
     items = value.items() if isinstance(value, dict) else [(0, value[0])] if isinstance(value, list) and value else []
@@ -1438,6 +1483,7 @@ for name, function, options in [
     ("compare-connector", compare_connector, ["first", "new", "out"]),
     ("connector-replies", connector_replies, ["base", "state", "label", "examples", "out"]),
     ("compare-replies", compare_replies, ["first", "new", "out"]),
+    ("akka", akka, ["base", "state", "label", "out"]),
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
     ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
