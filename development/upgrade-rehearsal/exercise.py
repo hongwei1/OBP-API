@@ -432,6 +432,42 @@ DOC_VERSIONS = ["v3.1.0", "v4.0.0", "v5.0.0", "v5.1.0", "v6.0.0", "v7.0.0", "BGv
 NOT_CALLED = re.compile(r"stream|/logout|/signal/|/sse|webhook-test", re.I)
 
 
+# Parameters a caller pages, sorts and filters listings with, also with values that are refused.
+PAGING = ["limit=1", "limit=2&offset=1", "offset=100000", "limit=0", "sort_direction=ASC", "sort_direction=desc",
+          "from_date=2000-01-01T00:00:00.000Z&to_date=2100-01-01T00:00:00.000Z", "from_date=2100-01-01T00:00:00.000Z",
+          "from_date=2000-01-01T00:00:00Z", "from_date=2000-01-01", "to_date=2000-01-01T00:00:00.000Z",
+          "limit=abc", "limit=-1", "offset=-1", "sort_direction=UP", "from_date=yesterday", "limit=1&limit=2",
+          "limit=99999999999", "nonsense=1"]
+
+
+def listings(owner):
+    """(path, token of the owner or not, further parameters of this listing)"""
+    bank = f"/obp/v6.0.0/banks/{BANK}"
+    account = f"{bank}/accounts/{owner['account']}"
+    return [
+        (f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}/transactions", True, []),
+        (f"{account}/owner/transactions", True, []),
+        (f"{account}/owner/transaction-requests", True, []),
+        (f"{account}/owner/other_accounts", True, []),
+        (f"{account}/owner/counterparties", True, []),
+        ("/obp/v6.0.0/my/accounts", True, ["account_type_filter=AC", "account_type_filter=AC&account_type_filter_operation=EXCLUDE",
+                                          "account_type_filter=AC&account_type_filter_operation=WHAT"]),
+        ("/obp/v6.0.0/users", False, ["sort_by=username", "sort_by=created_date", "sort_by=nothing", "locked_status=active",
+                                     "locked_status=locked", "is_deleted=false", "is_deleted=maybe", f"username={ADMIN}",
+                                     "email=ROBERT.X.0.GH%40example.com", "provider_provider_id=x", "role_name=CanCreateBank"]),
+        ("/obp/v6.0.0/management/consumers", False, ["sort_by=app_name", "sort_by=created_date", "app_name=rehearsal",
+                                                     "is_enabled=true", "created_by_user_id=rehearsal-none"]),
+        ("/obp/v6.0.0/management/metrics", False, ["verb=GET", "verb=get", "anon=true", "anon=false", "correlation_id=none",
+                                                   "duration=1", "include_app_names=x", "sort_by=url"]),
+        ("/obp/v6.0.0/entitlements", False, ["role=CanCreateBank", "role_name=CanCreateBank", "role=CanCreateNothing"]),
+        (f"{bank}/customers", False, []),
+        (f"{bank}/atms", False, ["city=Berlin", "city=none"]),
+        (f"{bank}/branches", False, ["city=Berlin", "city=none"]),
+        (f"{bank}/products", False, ["tag=none"]),
+        ("/obp/v6.0.0/banks", False, []),
+    ]
+
+
 def snapshot(args):
     base = args.base
     with open(args.state) as f:
@@ -466,6 +502,10 @@ def snapshot(args):
     wanted = sorted(p for p in paths if not NOT_CALLED.search(p) and "/resource-docs/" not in p and "/message-docs/" not in p)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         answers.update(pool.map(one, wanted))
+    for path, as_owner, further in listings(owner):
+        for query in PAGING + further:
+            status, body = call(base, "GET", f"{path}?{query}", token=owner["token"] if as_owner else admin, timeout=60)
+            answers[f"GET {path}?{query}"] = {"status": status, "body": body}
     statuses = {}
     for a in answers.values():
         statuses[a["status"]] = statuses.get(a["status"], 0) + 1
