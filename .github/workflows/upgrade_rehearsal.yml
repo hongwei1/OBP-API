@@ -40,6 +40,11 @@ jobs:
           - name: Postgres, the same write requests to both builds
             vendor: postgres
             writes: 'true'
+          - name: Postgres, the same write requests to rows with NULL columns
+            vendor: postgres
+            writes: 'true'
+            populate: 'true'
+            nulls: 'true'
           - name: Postgres, both builds serving one database
             vendor: postgres
             rolling: 'true'
