@@ -1003,6 +1003,18 @@ if [ "$DB_VENDOR" != sqlserver ]; then
 fi
 
 # 4. The upgrade. Redis still holds what FROM cached, as in a deployment that is upgraded in place.
+if [ "$TWO_INSTANCES" = true ] && [ "$DB_VENDOR" = postgres ]; then
+  # Liquibase creates its own two tables before it takes its lock. Each creation waits here, so that
+  # both instances always find the tables missing and both try to create them.
+  docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d "$UPGRADE_DB" -v ON_ERROR_STOP=1 -q <<'SQL' || fail "could not slow down the creation of Liquibase's tables"
+CREATE FUNCTION rehearsal_wait() RETURNS event_trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF current_query() ~* 'create table [^(]*databasechangelog' THEN PERFORM pg_sleep(10); END IF;
+END $$;
+CREATE EVENT TRIGGER rehearsal_wait ON ddl_command_start WHEN TAG IN ('CREATE TABLE') EXECUTE FUNCTION rehearsal_wait();
+SQL
+fi
+LOST_RACE="another instance created the migration tables first"
 log "Booting TO on $UPGRADE_DB"
 boot_to "$UPGRADE_DB" boot-to-upgrade.log
 if [ "$TWO_INSTANCES" = true ]; then
@@ -1021,6 +1033,11 @@ if [ "$TWO_INSTANCES" = true ]; then
   stop_app
   APP_PID="$first"
   OTHER_PID=""
+  if [ "$DB_VENDOR" = postgres ]; then
+    docker exec "$POSTGRES_CONTAINER" psql -U postgres -d "$UPGRADE_DB" -q \
+      -c "DROP EVENT TRIGGER rehearsal_wait" -c "DROP FUNCTION rehearsal_wait()"
+    log "$(cat "$LOG_DIR/boot-to-upgrade.log" "$LOG_DIR/boot-to-other.log" | grep -c "$LOST_RACE" || true) time(s) an instance found Liquibase's tables created by the other one"
+  fi
 fi
 [ "$DB_VENDOR" != sqlserver ] && [ "$booted" = true ] && {
   db fingerprint --db "$UPGRADE_DB" --out "$LOG_DIR/data-after.json" --like "$LOG_DIR/data-before.json"
@@ -1033,7 +1050,12 @@ other_log=""
 [ "$TWO_INSTANCES" = true ] && other_log="$LOG_DIR/boot-to-other.log"
 # On MariaDB the MySQL driver asks for the reserved words in a column that MariaDB does not have.
 # Liquibase reports that and goes on.
-grep -nE "$SCHEMA_ERRORS" "$LOG_DIR/boot-to-upgrade.log" $other_log \
+# An instance that lost the race for Liquibase's own tables logs that error and tries again, so what
+# it logged before the new try does not count.
+for boot_log in "$LOG_DIR/boot-to-upgrade.log" $other_log; do
+  tries="$(grep -n "$LOST_RACE" "$boot_log" | tail -1 | cut -d: -f1 || true)"
+  grep -nE "$SCHEMA_ERRORS" "$boot_log" | awk -F: -v after="${tries:-0}" -v name="$(basename "$boot_log")" '$1 > after + 0 { print name ":" $0 }'
+done \
   | grep -v "Unknown column 'RESERVED' in 'WHERE'" > "$LOG_DIR/schema-errors.txt" || true
 
 log "Comparing the schema of $UPGRADE_DB with $REFERENCE_DB"
