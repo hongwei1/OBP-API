@@ -837,9 +837,9 @@ if [ "$EXERCISE" = true ] && [ "$booted" = true ]; then
     for redis in warm cold; do
       python3 "$HERE/exercise.py" compare --checks-from "$LOG_DIR/checks-from.json" --checks-to "$LOG_DIR/checks-to.json" \
         --first "$LOG_DIR/answers-from-1.json" --second "$LOG_DIR/answers-from-2.json" \
-        --new "$LOG_DIR/answers-to-$redis.json" --out "$LOG_DIR/compare-$redis.txt" > /dev/null || same=false
+        --new "$LOG_DIR/answers-to-$redis.json" --redis "$redis" --out "$LOG_DIR/compare-$redis.txt" > /dev/null || same=false
       log "Compared with the $redis Redis:"
-      grep -E '^(CHECKS|ANSWERS|BROKEN|KNOWN|STATUS|REPAIRED)' "$LOG_DIR/compare-$redis.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
+      grep -E '^(CHECKS|ANSWERS|BROKEN|KNOWN|STATUS|REPAIRED|NOTINDB)' "$LOG_DIR/compare-$redis.txt" | tee -a "$LOG_DIR/rehearsal.log" || true
     done
   else
     booted=false
