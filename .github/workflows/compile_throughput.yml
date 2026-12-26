@@ -13,7 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {mode: scala2, suggest: 'yes', renew: 1000000, ref: 5cf322eee41e5f5231e42101dc103079830a66f5}
           - {mode: current, suggest: 'yes', renew: 1000000, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
           - {mode: current, suggest: 'no', renew: 1000000, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
           - {mode: warm, suggest: 'no', renew: 1000000, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}

@@ -52,8 +52,8 @@ object CompilerRuns {
 
   def forget(): Unit = slots.forEach(_.forget())
 
-  def process(given: Array[String]): Reporter = {
-    val args = if (sys.env.get("SUGGEST").contains("no")) "-Ximport-suggestion-timeout:0" +: given else given
+  def process(asked: Array[String]): Reporter = {
+    val args = if (sys.env.get("SUGGEST").contains("no")) "-Ximport-suggestion-timeout:0" +: asked else asked
     processWith(args)
   }
 
