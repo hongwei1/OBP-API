@@ -36,6 +36,9 @@
 # With CONNECTOR_REPLIES=true (PostgreSQL only) it compares what the two builds answer when the bank
 # behind the REST connector replies in different ways.
 #
+# With NULLS=true (PostgreSQL only) the nullable columns of the older database are set to NULL
+# before the two builds are compared.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -58,6 +61,7 @@ WRITES="${WRITES:-false}"
 ROLLING="${ROLLING:-false}"
 CONNECTOR_MESSAGES="${CONNECTOR_MESSAGES:-false}"
 CONNECTOR_REPLIES="${CONNECTOR_REPLIES:-false}"
+NULLS="${NULLS:-false}"
 GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
 WEBHOOKS="${WEBHOOKS:-false}"
@@ -673,6 +677,18 @@ if [ "$EXERCISE" = true ]; then
   log "Storing data and dynamic code on FROM"
   exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
     --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  if [ "$NULLS" = true ]; then
+    [ "$DB_VENDOR" = postgres ] || fail "NULLS=true needs PostgreSQL"
+    log "Setting nullable columns of $UPGRADE_DB to NULL"
+    stop_app
+    python3 "$HERE/dbtool.py" nulls --container "$POSTGRES_CONTAINER" --db "$UPGRADE_DB" > "$LOG_DIR/nulls.txt" 2>&1 \
+      || { cat "$LOG_DIR/nulls.txt"; fail "could not set the columns to NULL, see nulls.txt"; }
+    grep '^NULLEDSUMMARY' "$LOG_DIR/nulls.txt" | tee -a "$LOG_DIR/rehearsal.log"
+    # FROM starts again with nothing cached, so that it answers from the changed rows.
+    docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+    boot_from "$UPGRADE_DB" boot-from-nulls.log
+    wait_for_root "FROM (nulls)" "$LOG_DIR/boot-from-nulls.log" || fail "the FROM build did not start, see boot-from-nulls.log"
+  fi
   exercise checks --base "$BASE_URL" --state "$STATE" --label from --out "$LOG_DIR/checks-from.json" || fail "the checks did not run on FROM"
 fi
 

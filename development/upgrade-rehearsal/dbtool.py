@@ -3,6 +3,7 @@
 files do for SQL Server.
 
   seed         adds rows the newer schema cannot take as they are (see README.md)
+  nulls        sets the nullable columns to NULL (PostgreSQL only)
   schema       checks that the upgraded database has every unique index and NOT NULL column
   fingerprint  writes the row count and a checksum of every table to a file
   data         compares two fingerprints and names the tables that lost or changed rows
@@ -245,6 +246,41 @@ def schema(args):
     print(f"OK|{len(wanted)} tables, {len(wanted_unique)} unique indexes and every NOT NULL column are in the upgraded database")
 
 
+# Columns that say which row is which. Nulling them only hides the row from both builds.
+KEYS = re.compile(r"(id|uuid|guid|permalink)_*$|^m?(bank|account)(_c)?$")
+# Tables that a caller needs to get in. Of these only the descriptive columns are nulled.
+ACCESS = {"authuser", "resourceuser", "consumer", "token", "nonce", "mappedentitlement", "viewdefinition",
+          "viewpermission", "accountaccess", "mappedscope"}
+DESCRIPTIVE = re.compile(r"first_?name|last_?name|locale|timezone|description|company|logo|url|certificate|createdby|"
+                         r"lastmarketing|lastused|mobile|createdat|updatedat|metadataview|hide|alias")
+# Liquibase's own tables and the record of the migration scripts.
+BOOKKEEPING = {"databasechangelog", "databasechangeloglock", "migrationscriptlog"}
+
+
+def nulls(args):
+    """Sets the nullable columns to NULL, as in rows written before a column existed."""
+    unique, tables = layout(args, args.db)
+    indexed = {(t, c) for t, cs in unique for c in cs.split(",")}
+    columns = 0
+    for table, fields in sorted(tables.items()):
+        if table in BOOKKEEPING:
+            continue
+        chosen = [f for name, f in sorted(fields.items()) if f["nullable"] and not f["pk"] and not f["auto"]
+                  and (table, name) not in indexed and not KEYS.search(name.lower())
+                  and (table not in ACCESS or DESCRIPTIVE.search(name.lower()))]
+        if not chosen:
+            continue
+        assignments = ", ".join(f'{quote("postgres", f["name"])} = NULL' for f in chosen)
+        rows = query(args, args.db, f'WITH changed AS (UPDATE {quote("postgres", chosen[0]["table"])} SET {assignments} '
+                                    "RETURNING 1) SELECT count(*) FROM changed;")
+        if int(rows[0][0]):
+            columns += len(chosen)
+            print(f"NULLED|{table}|{rows[0][0]} rows|{','.join(f['name'] for f in chosen)}")
+    print(f"NULLEDSUMMARY|{columns} columns set to NULL")
+    if not columns:
+        sys.exit("no row was changed, so the rehearsal would test nothing")
+
+
 def md5(content):
     return hashlib.md5(content.encode()).hexdigest()
 
@@ -292,7 +328,8 @@ def data(args):
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sub = parser.add_subparsers(required=True)
 for name, function, options in [("seed", seed, ["container", "upgrade", "reference"]), ("schema", schema, ["container", "upgrade", "reference"]),
-                                ("fingerprint", fingerprint, ["container", "db", "out"]), ("data", data, ["unseeded", "before", "after"])]:
+                                ("fingerprint", fingerprint, ["container", "db", "out"]),
+                                ("nulls", nulls, ["container", "db"]), ("data", data, ["unseeded", "before", "after"])]:
     p = sub.add_parser(name)
     p.set_defaults(run=function)
     if name != "data":

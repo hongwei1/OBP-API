@@ -156,6 +156,13 @@ The older build was not made for MySQL or Oracle, so those two cases need help:
 Start it from the Actions tab with `from_ref` and `to_ref`, both optional. The logs are uploaded as
 `rehearsal-logs-<number>` artifacts.
 
+## Columns that are NULL
+
+Older builds added columns to existing tables without filling them, so real databases hold NULL where
+the seeded one does not. With `NULLS=true` (PostgreSQL only) the nullable columns of the older
+database are set to NULL before the two builds are asked anything. Ids and the columns needed to log
+in are left alone. `nulls.txt` lists what was changed.
+
 ## Rolling upgrade
 
 With `ROLLING=true` (PostgreSQL only) the older build keeps running while the newer one starts on
