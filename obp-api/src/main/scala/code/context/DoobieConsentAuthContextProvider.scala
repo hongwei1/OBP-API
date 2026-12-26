@@ -94,7 +94,7 @@ object DoobieConsentAuthContextProvider extends ConsentAuthContextProvider with 
       findOne(consentId, incoming.key) match {
         case Some(existing) =>
           DoobieUtil.runUpdate(
-            sql"UPDATE consentauthcontext SET value = ${incoming.value} WHERE consentauthcontextid = ${existing.consentAuthContextId}"
+            sql"UPDATE consentauthcontext SET value = ${incoming.value}, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE consentauthcontextid = ${existing.consentAuthContextId}"
               .update.run)
           existing.copy(value = incoming.value)
         case None =>

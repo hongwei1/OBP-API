@@ -102,7 +102,7 @@ object DoobieUserAuthContextProvider extends UserAuthContextProvider with MdcLog
       findOne(userId, incoming.key) match {
         case Some(existing) =>
           DoobieUtil.runUpdate(
-            sql"UPDATE mappeduserauthcontext SET mvalue = ${incoming.value} WHERE muserauthcontextid = ${existing.userAuthContextId}"
+            sql"UPDATE mappeduserauthcontext SET mvalue = ${incoming.value}, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE muserauthcontextid = ${existing.userAuthContextId}"
               .update.run)
           existing.copy(value = incoming.value)
         case None =>

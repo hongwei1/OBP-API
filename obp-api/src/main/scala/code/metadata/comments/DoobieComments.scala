@@ -55,9 +55,10 @@ object DoobieComments extends Comments {
       val commentId = UUID.randomUUID().toString
       val ts        = new Timestamp(datePosted.getTime)
       val txId      = transactionId.value
+      val now       = new Timestamp(System.currentTimeMillis())
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedcomment (view_c, date_c, account, apiid, text_, poster, bank, transaction_c)
-              VALUES ($metaViewId, $ts, ${accountId.value}, $commentId, $text, ${userId.value}, ${bankId.value}, $txId)"""
+        sql"""INSERT INTO mappedcomment (view_c, date_c, account, apiid, text_, poster, bank, transaction_c, createdat, updatedat)
+              VALUES ($metaViewId, $ts, ${accountId.value}, $commentId, $text, ${userId.value}, ${bankId.value}, $txId, $now, $now)"""
           .update.run
       )
       DoobieComment(CommentRow(0L, Some(metaViewId), Some(ts), Some(accountId.value),

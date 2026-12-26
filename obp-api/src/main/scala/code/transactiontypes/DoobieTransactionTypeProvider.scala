@@ -6,6 +6,7 @@ import code.api.v2_0_0.TransactionTypeJsonV200
 import com.openbankproject.commons.model.{AmountOfMoney, BankId, TransactionTypeId}
 import doobie._
 import doobie.implicits._
+import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
 import net.liftweb.common.Box
 import net.liftweb.util.Helpers.tryo
 
@@ -58,6 +59,7 @@ object DoobieTransactionTypeProvider extends TransactionTypeProvider {
     val id = t.id.toString
     val amount = t.charge.amount.toString.toLong
     val currency = t.charge.currency.toString
+    val now = new java.sql.Timestamp(System.currentTimeMillis())
 
     val exists = DoobieUtil.runQuery(
       sql"SELECT COUNT(*) FROM mappedtransactiontype WHERE mtransactiontypeid = $id".query[Int].unique) > 0
@@ -69,7 +71,7 @@ object DoobieTransactionTypeProvider extends TransactionTypeProvider {
             sql"""UPDATE mappedtransactiontype
                   SET mbankid = ${t.bank_id}, mshortcode = ${t.short_code}, msummary = ${t.summary},
                       mdescription = ${t.description}, mcustomerfee_currency = $currency,
-                      mcustomerfee_amount = $amount
+                      mcustomerfee_amount = $amount, updatedat = $now
                   WHERE mtransactiontypeid = $id""".update.run)
         } ?~! ErrorMessages.CreateTransactionTypeUpdateError
       } else {
@@ -77,9 +79,9 @@ object DoobieTransactionTypeProvider extends TransactionTypeProvider {
           DoobieUtil.runUpdate(
             sql"""INSERT INTO mappedtransactiontype
                     (mtransactiontypeid, mbankid, mshortcode, msummary, mdescription,
-                     mcustomerfee_currency, mcustomerfee_amount)
+                     mcustomerfee_currency, mcustomerfee_amount, createdat, updatedat)
                   VALUES ($id, ${t.bank_id}, ${t.short_code}, ${t.summary}, ${t.description},
-                          $currency, $amount)""".update.run)
+                          $currency, $amount, $now, $now)""".update.run)
         } ?~! ErrorMessages.CreateTransactionTypeInsertError
       }
 

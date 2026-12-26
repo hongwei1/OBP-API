@@ -87,7 +87,7 @@ object DoobieApiCollectionsProvider extends MdcLoggable with ApiCollectionsProvi
       case Full(existing: ApiCollectionRow) =>
         tryo {
           DoobieUtil.runUpdate(
-            sql"""UPDATE apicollection SET apicollectionname = $name, description = $description, issharable = $isSharable
+            sql"""UPDATE apicollection SET apicollectionname = $name, description = $description, issharable = $isSharable, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())}
                   WHERE apicollectionid = $apiCollectionId"""
               .update.run)
           existing.copy(apiCollectionName = name, description = description, isSharable = isSharable)

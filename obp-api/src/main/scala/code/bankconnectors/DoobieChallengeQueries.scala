@@ -30,6 +30,7 @@ package code.bankconnectors
 import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
+import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
 import net.liftweb.common.Box
 import net.liftweb.util.Helpers.tryo
 
@@ -42,7 +43,7 @@ object DoobieChallengeQueries {
     for {
       _ <- selectLock.query[Int].option
       _ <- sql"""UPDATE ExpectedChallengeAnswer
-                 SET attemptcounter = attemptcounter + 1
+                 SET attemptcounter = attemptcounter + 1, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())}
                  WHERE challengeid = $challengeId""".update.run
       counter <- sql"""SELECT attemptcounter FROM ExpectedChallengeAnswer
                        WHERE challengeid = $challengeId""".query[Int].unique

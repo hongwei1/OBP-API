@@ -60,10 +60,11 @@ object DoobieTags extends Tags {
     tryo {
       val tagId = UUID.randomUUID().toString
       val ts    = new Timestamp(datePosted.getTime)
+      val now   = new Timestamp(System.currentTimeMillis())
       val txId  = transactionId.value
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank, transaction_c)
-              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value}, $txId)"""
+        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank, transaction_c, createdat, updatedat)
+              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value}, $txId, $now, $now)"""
           .update.run
       )
       DoobieTag(TagRow(0L, Some(userId.value), Some(tagText), Some(metaViewId), Some(ts),
@@ -77,9 +78,10 @@ object DoobieTags extends Tags {
     tryo {
       val tagId = UUID.randomUUID().toString
       val ts    = new Timestamp(datePosted.getTime)
+      val now   = new Timestamp(System.currentTimeMillis())
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank)
-              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value})"""
+        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank, createdat, updatedat)
+              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value}, $now, $now)"""
           .update.run
       )
       DoobieTag(TagRow(0L, Some(userId.value), Some(tagText), Some(metaViewId), Some(ts),

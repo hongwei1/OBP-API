@@ -86,7 +86,7 @@ object DoobieFeaturedApiCollectionsProvider extends MdcLoggable with FeaturedApi
       case Full(existing: FeaturedApiCollectionRow) =>
         tryo {
           DoobieUtil.runUpdate(
-            sql"UPDATE featuredapicollection SET sortorder = $sortOrder WHERE featuredapicollectionid = $featuredApiCollectionId"
+            sql"UPDATE featuredapicollection SET sortorder = $sortOrder, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE featuredapicollectionid = $featuredApiCollectionId"
               .update.run)
           existing.copy(sortOrder = sortOrder)
         }

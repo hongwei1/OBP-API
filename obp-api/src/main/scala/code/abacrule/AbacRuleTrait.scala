@@ -191,12 +191,12 @@ object AbacRule {
 
   def setApproved(abacRuleId: String, hash: String, makeActive: Boolean = true): Boolean =
     DoobieUtil.runUpdate(
-      sql"""UPDATE abacrule SET approvedhash = ${Option(hash)}, isactive = CASE WHEN $makeActive = ${true} THEN ${true} ELSE isactive END
+      sql"""UPDATE abacrule SET approvedhash = ${Option(hash)}, isactive = CASE WHEN $makeActive = ${true} THEN ${true} ELSE isactive END, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())}
             WHERE abacruleid = $abacRuleId""".update.run) == 1
 
   def setActive(abacRuleId: String, active: Boolean): Boolean =
     DoobieUtil.runUpdate(
-      sql"""UPDATE abacrule SET isactive = $active WHERE abacruleid = $abacRuleId""".update.run) == 1
+      sql"""UPDATE abacrule SET isactive = $active, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE abacruleid = $abacRuleId""".update.run) == 1
 
   def findAllWithoutApprovedHash(): List[AbacRule] =
     query(fr"WHERE approvedhash IS NULL OR approvedhash = '' ORDER BY id ASC")

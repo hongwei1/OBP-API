@@ -30,6 +30,7 @@ package code.bankconnectors
 import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
+import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
 import net.liftweb.common.Box
 import net.liftweb.util.Helpers.tryo
 
@@ -54,7 +55,7 @@ object DoobieBankAccountQueries {
       newBalance = currentBalance + amount
       
       // 2. Update the row with the new balance
-      _ <- sql"UPDATE mappedbankaccount SET accountbalance = $newBalance WHERE bank = $bankId AND theaccountid = $accountId".update.run
+      _ <- sql"UPDATE mappedbankaccount SET accountbalance = $newBalance, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE bank = $bankId AND theaccountid = $accountId".update.run
     } yield newBalance
   }
 
