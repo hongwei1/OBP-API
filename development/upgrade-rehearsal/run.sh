@@ -33,6 +33,9 @@
 # With CONNECTOR_MESSAGES=true (PostgreSQL only) it compares what the two builds send to a bank
 # through the REST connector.
 #
+# With CONNECTOR_REPLIES=true (PostgreSQL only) it compares what the two builds answer when the bank
+# behind the REST connector replies in different ways.
+#
 # Usage: development/upgrade-rehearsal/run.sh [FROM_REF] [TO_REF]
 # See development/upgrade-rehearsal/README.md for the settings and how to read the result.
 
@@ -54,6 +57,7 @@ EXERCISE="${EXERCISE:-true}"
 WRITES="${WRITES:-false}"
 ROLLING="${ROLLING:-false}"
 CONNECTOR_MESSAGES="${CONNECTOR_MESSAGES:-false}"
+CONNECTOR_REPLIES="${CONNECTOR_REPLIES:-false}"
 GRPC="${GRPC:-false}"
 GRPC_PORT="${GRPC_PORT:-15051}"
 WEBHOOKS="${WEBHOOKS:-false}"
@@ -592,8 +596,19 @@ if [ "$ROLLING" = true ]; then
   exit 0
 fi
 
-if [ "$CONNECTOR_MESSAGES" = true ]; then
-  [ "$DB_VENDOR" = postgres ] || fail "CONNECTOR_MESSAGES=true needs PostgreSQL, which can copy a database"
+connector_side() {
+  # $1 from or to
+  if [ "$CONNECTOR_REPLIES" = true ]; then
+    exercise connector-replies --base "$BASE_URL" --state "$STATE" --label "$1" --examples "$LOG_DIR/reply-examples.json" \
+      --out "$LOG_DIR/replies-$1.json" || fail "no replies from $1"
+  else
+    exercise connector --base "$BASE_URL" --state "$STATE" --label "$1" --out "$LOG_DIR/messages-$1.json" \
+      || fail "no connector messages from $1"
+  fi
+}
+
+if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "the connector comparisons need PostgreSQL, which can copy a database"
   log "Booting FROM on the empty $UPGRADE_DB database"
   boot_from "$UPGRADE_DB"
   wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
@@ -604,20 +619,26 @@ if [ "$CONNECTOR_MESSAGES" = true ]; then
   docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
   boot_from obp_messages boot-from-messages.log
   wait_for_root "FROM (messages)" "$LOG_DIR/boot-from-messages.log" || fail "the FROM build did not start on the copy"
-  exercise connector --base "$BASE_URL" --state "$STATE" --label from --out "$LOG_DIR/messages-from.json" \
-    || fail "no connector messages from FROM"
+  connector_side from
   stop_app
   docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
   boot_to "$UPGRADE_DB" boot-to-upgrade.log
   wait_for_root "TO (upgrade)" "$LOG_DIR/boot-to-upgrade.log" || fail "the TO build did not start, see boot-to-upgrade.log"
-  exercise connector --base "$BASE_URL" --state "$STATE" --label to --out "$LOG_DIR/messages-to.json" \
-    || fail "no connector messages from TO"
+  connector_side to
   stop_app
-  exercise compare-connector --first "$LOG_DIR/messages-from.json" --new "$LOG_DIR/messages-to.json" \
-    --out "$LOG_DIR/compare-connector.txt" || fail "the comparison did not run"
-  grep -hE '^CONNECTOR\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
-  grep -E '^(CONNECTORCOMPARE|MESSAGE)' "$LOG_DIR/compare-connector.txt" | cut -c1-600 | head -80 >> "$LOG_DIR/rehearsal.log" || true
-  log "PASS: the connector messages of both builds are in compare-connector.txt"
+  if [ "$CONNECTOR_REPLIES" = true ]; then
+    exercise compare-replies --first "$LOG_DIR/replies-from.json" --new "$LOG_DIR/replies-to.json" \
+      --out "$LOG_DIR/compare-replies.txt" || fail "the comparison did not run"
+    grep -hE '^REPLIES\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
+    grep -E '^REPLY' "$LOG_DIR/compare-replies.txt" | grep -v '|reply ' | cut -c1-600 | tail -300 >> "$LOG_DIR/rehearsal.log" || true
+    log "PASS: what both builds answered is compared in compare-replies.txt"
+  else
+    exercise compare-connector --first "$LOG_DIR/messages-from.json" --new "$LOG_DIR/messages-to.json" \
+      --out "$LOG_DIR/compare-connector.txt" || fail "the comparison did not run"
+    grep -hE '^CONNECTOR\|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
+    grep -E '^(CONNECTORCOMPARE|MESSAGE)' "$LOG_DIR/compare-connector.txt" | cut -c1-600 | head -80 >> "$LOG_DIR/rehearsal.log" || true
+    log "PASS: the connector messages of both builds are in compare-connector.txt"
+  fi
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
 fi

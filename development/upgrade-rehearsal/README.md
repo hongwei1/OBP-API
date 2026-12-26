@@ -173,6 +173,12 @@ each on its own copy of the seeded database. `compare-connector.txt` lists the m
 Ids, dates and other values that change from one request to the next are left out. The differences
 are reported and do not fail the run.
 
+With `CONNECTOR_REPLIES=true` (PostgreSQL only) the same server replies to the connector. It sends
+the example reply of the message docs, and then changed forms of it: each field removed, set to null
+or given another type, error statuses and text that is not JSON. Both builds get identical replies.
+`compare-replies.txt` lists where the API then answers with another status, another body or another
+error code. A difference in the wording of an error is only counted.
+
 ## gRPC services
 
 Set `GRPC=true` to compare the gRPC services of the two builds (PostgreSQL only). Both builds are

@@ -5,6 +5,7 @@
   checks    on either build: runs the stored code, logs in, reads and writes; one line per check
   snapshot  on either build: calls the GET endpoints the build documents and stores the answers
   compare   reports the differences between the checks and snapshots of the two builds
+  connector-replies  records what the API answers when the bank replies in different ways
   writes    sends every documented POST and PUT with its example body and stores the answers
   compare-writes  reports where the two builds answered the same request differently
 
@@ -568,6 +569,39 @@ def normalised(value):
     return value
 
 
+def connector_battery(state):
+    """API requests that reach the connector."""
+    admin, owner = state["admin_token"], state["owner"]
+    bank = f"/obp/v6.0.0/banks/{BANK}"
+    account = f"{bank}/accounts/{owner['account']}"
+    mine = f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}"
+    ids = state.get("ids", {})
+    battery = [
+        ("GET", "/obp/v6.0.0/banks", None, admin), ("GET", bank, None, admin),
+        ("GET", "/obp/v6.0.0/my/accounts", None, owner["token"]), ("GET", f"{mine}/account", None, owner["token"]),
+        ("GET", f"{mine}/transactions", None, owner["token"]),
+        ("GET", f"{account}/owner/transactions/{ids.get('TRANSACTION_ID', 'none')}/transaction", None, owner["token"]),
+        ("GET", f"{account}/owner/other_accounts", None, owner["token"]),
+        ("GET", f"{account}/owner/counterparties", None, owner["token"]),
+        ("GET", f"{account}/owner/transaction-requests", None, owner["token"]),
+        ("GET", f"{bank}/atms", None, admin), ("GET", f"{bank}/branches", None, admin),
+        ("GET", f"{bank}/products", None, admin), ("GET", f"{bank}/customers", None, admin),
+        ("GET", "/obp/v6.0.0/users/current/customers", None, owner["token"]), ("GET", "/obp/v6.0.0/cards", None, owner["token"]),
+        ("POST", f"{account}/owner/transaction-request-types/SANDBOX_TAN/transaction-requests",
+         {"to": {"bank_id": state["target"]["bank"], "account_id": state["target"]["account"]},
+          "value": {"currency": owner["currency"], "amount": "0.01"}, "description": "connector messages"}, owner["token"]),
+    ]
+    battery += [("GET", path, None, token) for path, token in (
+        (f"{bank}/atms/{ids.get('ATM_ID', 'none')}", admin), (f"{bank}/branches/{ids.get('BRANCH_ID', 'none')}", admin),
+        (f"{bank}/products/{ids.get('PRODUCT_CODE', 'none')}", admin),
+        (f"{bank}/customers/{ids.get('CUSTOMER_ID', 'none')}", admin),
+        (f"{account}/owner/counterparties/{ids.get('COUNTERPARTY_ID', 'none')}", owner["token"]),
+        (f"{account}/owner/other_accounts/{ids.get('OTHER_ACCOUNT_ID', 'none')}", owner["token"]),
+        (f"{account}/owner/funds-available?amount=1&currency={owner['currency']}", owner["token"]),
+        (f"{bank}/fx/EUR/USD", admin))]
+    return battery
+
+
 def connector(args):
     """Routes one connector method at a time to the REST connector, pointed at a server of our own,
     sends the same API requests and records what the connector would have sent to the bank."""
@@ -600,25 +634,7 @@ def connector(args):
         raise RuntimeError(f"message docs answered {status}: {short(docs, 600)}")
     methods = sorted({d["process"].split(".")[-1] for d in docs["message_docs"]})
 
-    bank = f"/obp/v6.0.0/banks/{BANK}"
-    account = f"{bank}/accounts/{owner['account']}"
-    mine = f"/obp/v6.0.0/my/banks/{BANK}/accounts/{owner['account']}"
-    ids = state.get("ids", {})
-    battery = [
-        ("GET", "/obp/v6.0.0/banks", None, admin), ("GET", bank, None, admin),
-        ("GET", "/obp/v6.0.0/my/accounts", None, owner["token"]), ("GET", f"{mine}/account", None, owner["token"]),
-        ("GET", f"{mine}/transactions", None, owner["token"]),
-        ("GET", f"{account}/owner/transactions/{ids.get('TRANSACTION_ID', 'none')}/transaction", None, owner["token"]),
-        ("GET", f"{account}/owner/other_accounts", None, owner["token"]),
-        ("GET", f"{account}/owner/counterparties", None, owner["token"]),
-        ("GET", f"{account}/owner/transaction-requests", None, owner["token"]),
-        ("GET", f"{bank}/atms", None, admin), ("GET", f"{bank}/branches", None, admin),
-        ("GET", f"{bank}/products", None, admin), ("GET", f"{bank}/customers", None, admin),
-        ("GET", "/obp/v6.0.0/users/current/customers", None, owner["token"]), ("GET", "/obp/v6.0.0/cards", None, owner["token"]),
-        ("POST", f"{account}/owner/transaction-request-types/SANDBOX_TAN/transaction-requests",
-         {"to": {"bank_id": state["target"]["bank"], "account_id": state["target"]["account"]},
-          "value": {"currency": owner["currency"], "amount": "0.01"}, "description": "connector messages"}, owner["token"]),
-    ]
+    battery = connector_battery(state)
     messages, routed = {}, 0
     for method in methods:
         status, routing = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
@@ -667,6 +683,205 @@ def compare_connector(args):
     with open(args.out, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines[-60:]))
+
+
+def places(value, path=()):
+    """The paths of all fields below value. Of a list only the first element is looked into."""
+    items = value.items() if isinstance(value, dict) else [(0, value[0])] if isinstance(value, list) and value else []
+    for key, child in items:
+        yield path + (key,), child
+        yield from places(child, path + (key,))
+
+
+def changed(value, path, new):
+    """A copy of value with the field at path replaced by new, or removed if new is REMOVED."""
+    copy = dict(value) if isinstance(value, dict) else list(value)
+    key = path[0]
+    if len(path) > 1:
+        copy[key] = changed(copy[key], path[1:], new)
+    elif new is REMOVED:
+        del copy[key]
+    else:
+        copy[key] = new
+    return copy
+
+
+REMOVED = object()
+
+
+def other_values(value):
+    """Values a bank could send in place of value, each with a name."""
+    yield "removed", REMOVED
+    yield "null", None
+    if isinstance(value, bool):
+        yield "text", "true" if value else "false"
+        yield "number", 1
+    elif isinstance(value, (int, float)):
+        yield "text", str(value)
+        yield "fraction", 1.5
+        yield "large", 12345678901234567890
+    elif isinstance(value, str):
+        yield "number", 12345
+        yield "empty", ""
+        if re.match(r"\d{4}-\d\d-\d\d", value):
+            yield "day only", value[:10]
+            yield "with offset", value[:10] + "T10:20:30+0100"
+            yield "with millis", value[:10] + "T10:20:30.123Z"
+        else:
+            yield "unicode", "\u201cÄ中\u201d \U0001F600"
+    elif isinstance(value, dict):
+        yield "text", "text"
+        yield "empty", {}
+        yield "extra field", {**value, "rehearsalExtra": {"a": [1]}}
+    elif isinstance(value, list):
+        yield "empty", []
+        yield "object", value[0] if value else {}
+        yield "twice", value + value
+        yield "with null", value + [None]
+
+
+def bank_replies(example):
+    """(name, HTTP status, body) for the example reply of the message docs and for changed forms of it."""
+    yield "as documented", 200, json.dumps(example)
+    if not isinstance(example, dict):
+        return
+    for path, value in places(example):
+        name = ".".join("0" if isinstance(k, int) else k for k in path)
+        for kind, new in other_values(value):
+            yield f"{name} {kind}", 200, json.dumps(changed(example, path, new))
+    yield "extra field", 200, json.dumps({**example, "rehearsalExtra": 1})
+    yield "not JSON", 200, "no JSON here"
+    yield "empty body", 200, ""
+    yield "empty object", 200, "{}"
+    for status in (400, 404, 500):
+        yield f"HTTP {status}", status, json.dumps({"code": status, "message": "rehearsal says no"})
+        yield f"HTTP {status} not JSON", status, "no JSON here"
+
+
+def settled(value, today):
+    """value without what a build makes up itself: ids and the date of today."""
+    if isinstance(value, dict):
+        return {k: "<made up>" if re.search(r"correlation_?id|session_?id|request_?id|token|jwt|challenge|secret", k, re.I)
+                else settled(v, today) for k, v in value.items()}
+    if isinstance(value, list):
+        return [settled(v, today) for v in value]
+    if isinstance(value, str):
+        value = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "<uuid>", value)
+        value = re.sub(rf"({today})(T[0-9:.]+(Z|[+-]\d{{4}})?)?", "<now>", value)
+    return value
+
+
+def connector_replies(args):
+    """Routes one connector method at a time to a bank of our own and records what the API answers
+    when that bank replies with the documented example, and with changed forms of it. The older
+    build writes the examples it documents to a file, so that both builds get the same replies."""
+    with open(args.state) as f:
+        state = json.load(f)
+    admin, owner = state["admin_token"], state["owner"]
+    reply, received = [200, "{}"], []
+
+    class Bank(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            received.append(self.path)
+            answer = reply[1].encode()
+            self.send_response(reply[0])
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        do_GET = do_PUT = do_DELETE = do_POST
+
+        def log_message(self, *ignored):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Bank)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    if args.label == "from":
+        status, docs = call(args.base, "GET", "/obp/v6.0.0/message-docs/rest_vMar2019", token=admin, timeout=600)
+        if status != 200:
+            raise RuntimeError(f"message docs answered {status}: {short(docs, 600)}")
+        examples = {d["process"].split(".")[-1]: d["example_inbound_message"] for d in docs["message_docs"]}
+        with open(args.examples, "w") as f:
+            json.dump(examples, f)
+    else:
+        with open(args.examples) as f:
+            examples = json.load(f)
+
+    today = "|".join(time.strftime("%Y-%m-%d", time.gmtime(time.time() + d)) for d in (-86400, 0, 86400))
+    battery = connector_battery(state)
+    answers, routed, seen = {}, 0, set()
+    for method, example in sorted(examples.items()):
+        status, routing = call(args.base, "POST", "/obp/v3.1.0/management/method_routings", {
+            "method_name": method, "connector_name": "rest_vMar2019", "is_bank_id_exact_match": False, "bank_id_pattern": ".*",
+            "parameters": [{"key": "url", "value": f"http://127.0.0.1:{server.server_port}/{method}"}]}, admin)
+        if status != 201:
+            print(f"SKIPPED|route {method}|{status} {short(routing, 200)}")
+            continue
+        routed += 1
+        for verb, path, body, token in battery:
+            for name, http_status, text in bank_replies(example):
+                reply[:] = [http_status, text]
+                del received[:]
+                status, answer = call(args.base, verb, path, body, token, timeout=60)
+                if not any(p.startswith(f"/{method}") for p in received):
+                    break  # this request does not use the method
+                seen.add(method)
+                key = f"{method}|{name}|{verb} {path.replace(owner['account'], 'ACCOUNT')}"
+                answers[key] = {"status": status, "body": settled(answer, today), "reply": short(text, 300)}
+        status, body = call(args.base, "DELETE", f"/obp/v3.1.0/management/method_routings/{routing['method_routing_id']}", token=admin)
+        if status not in (200, 204):
+            raise RuntimeError(f"routing of {method} could not be removed: {status} {short(body)}")
+    server.shutdown()
+    with open(args.out, "w") as f:
+        json.dump(answers, f, indent=1, sort_keys=True)
+    statuses = {}
+    for a in answers.values():
+        statuses[a["status"]] = statuses.get(a["status"], 0) + 1
+    print(f"REPLIES|{args.label}|{routed} of {len(examples)} methods routed, {len(seen)} used, "
+          f"{len(answers)} answers, by status {dict(sorted(statuses.items()))}")
+
+
+def error_code(body):
+    message = body.get("message") if isinstance(body, dict) else None
+    found = re.match(r"OBP-\d+", message or "")
+    return found.group(0) if found else None
+
+
+def compare_replies(args):
+    with open(args.first) as f:
+        first = json.load(f)
+    with open(args.new) as f:
+        new = json.load(f)
+    lines, groups, wording = [], {}, 0
+    for key in sorted(set(first) | set(new)):
+        method, name, request = key.split("|", 2)
+        a, b = first.get(key), new.get(key)
+        if a is None or b is None:
+            kind, what = "REPLYCALL", "only the older build called the bank" if b is None else "only the newer build called the bank"
+        elif a["status"] != b["status"]:
+            kind, what = "REPLYSTATUS", f"{a['status']} -> {b['status']}"
+        elif a["body"] == b["body"]:
+            continue
+        elif 200 <= a["status"] < 300:
+            found = [f"{path} {sort}: {short(x, 60)} -> {short(y, 60)}" for path, sort, x, y in differences(a["body"], b["body"])]
+            kind, what = "REPLYBODY", short("; ".join(found), 300)
+        elif error_code(a["body"]) != error_code(b["body"]):
+            kind, what = "REPLYERROR", f"{a['status']}: {error_code(a['body'])} -> {error_code(b['body'])}"
+        else:
+            wording += 1
+            continue
+        lines.append(f"{kind}|{key}|{what}|reply {(a or b)['reply']}|from {short((a or {}).get('body'), 500)}|to {short((b or {}).get('body'), 500)}")
+        groups.setdefault((kind, method, name, what), []).append(request)
+    summary = [f"{kind}|{method}|{name}|{what}|{len(requests)} requests, one is {requests[0]}"
+               for (kind, method, name, what), requests in sorted(groups.items())]
+    summary.append(f"REPLYCOMPARE|{len(set(first) | set(new))} answers, {len(lines)} differ, {len(groups)} kinds of difference, "
+                   f"{wording} more differ only in the wording of an error")
+    with open(args.out, "w") as f:
+        f.write("\n".join(summary) + "\n\n" + "\n".join(lines) + "\n")
+    print("\n".join(summary[-60:]))
 
 
 # Writes that would spoil the requests sent after them: they lock or limit the caller, reroute the
@@ -1155,6 +1370,8 @@ for name, function, options in [
     ("compare-writes", compare_writes, ["first", "new", "out"]),
     ("connector", connector, ["base", "state", "label", "out"]),
     ("compare-connector", compare_connector, ["first", "new", "out"]),
+    ("connector-replies", connector_replies, ["base", "state", "label", "examples", "out"]),
+    ("compare-replies", compare_replies, ["first", "new", "out"]),
     ("consent", consent, ["base", "state", "label"]),
     ("rolling", rolling, ["old", "new", "first", "state", "out"]),
     ("grpc", grpc_calls, ["base", "target", "protos", "state", "label", "out"]),
