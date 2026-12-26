@@ -68,6 +68,7 @@ A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selec
 Stored code also cannot use what was removed from OBP-API itself:
 
 - Lift Mapper entities and queries (`By`, `find`, `save`), which are gone with Lift Mapper.
+- The names of most Mapper entity classes, also where the code only uses them as a type. Use the trait of the entity instead. For example, `code.bankattribute.BankAttribute` becomes `BankAttributeTrait`, `AtmAttribute` becomes `AtmAttributeTrait` and `BankAccountRouting` becomes `BankAccountRoutingTrait`, all in `com.openbankproject.commons.model`. `code.userlocks.UserLocks` becomes `code.userlocks.UserLocksTrait`. Some entities have no trait, such as `MappedETag`, and stored code cannot name them any more.
 - The helpers of `ReflectUtils` that took scala-reflect types or looked values up by name: `getType`, `typeTagToClass`, `classToSymbol`, `classToType`, `findMethod`, `invokeMethod`, `invokeConstructor`, `getPrimaryConstructor`, `getConstructorArgs`, `getValueByFieldName`, `getFieldsNameToValue`, `getNestedField`, `resetNestedFields`, `toSibling`, `toSiblings`, `toOthers`, `isSubtype`, `isTypeOf`, `isObpType` and the ones related to them. `getObject`, `getField`, `setField`, `isCaseClass`, `isObpClass`, `toOther` and `toValueObject` remain.
 
 An ABAC rule that does not compile denies access. The log has an ERROR with the rule's id and the compiler's message. To find such rules before or after an upgrade, send each one to the ABAC rule validation endpoint.
