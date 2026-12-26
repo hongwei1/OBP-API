@@ -93,8 +93,14 @@ object MappedProduct {
   private def query(condition: Fragment): List[MappedProduct] =
     DoobieUtil.runQuery((selectColumns ++ condition).query[Row].to[List]).map(fromRow)
 
+  // A null key matches nothing in a query, as with Mapper's By, so the product just written with one is the
+  // newest such row.
+  private def written(bankId: String, code: String): Box[MappedProduct] =
+    if (code != null) find(bankId, code)
+    else Box(query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mcode IS NULL ORDER BY id DESC")).headOption)
+
   def find(bankId: String, code: String): Box[MappedProduct] =
-    query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND" ++ equalsOrNull(fr"mcode", code) ++ fr"ORDER BY id ASC"))
+    query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mcode = $code ORDER BY id ASC"))
       .headOption match {
         case Some(row) => Full(row)
         case None => Empty
@@ -141,13 +147,13 @@ object MappedProduct {
       .getOrElse("")
     if (existing.isDefined) {
       DoobieUtil.runUpdate(
-        (fr"""UPDATE mappedproduct SET mname = ${Option(name)}, mparentproductcode = $parent,
+        sql"""UPDATE mappedproduct SET mname = ${Option(name)}, mparentproductcode = $parent,
                 mcategory = ${Option(category)}, mfamily = ${Option(family)},
                 msuperfamily = ${Option(superFamily)}, mmoreinfourl = ${Option(moreInfoUrl)},
                 mtermsandconditionsurl = ${Option(termsAndConditionsUrl)},
                 mdetails = ${Option(details)}, mdescription = ${Option(description)},
                 mlicenseid = ${Option(licenseId)}, mlicensename = ${Option(licenseName)}
-              WHERE mbankid = $bankId AND""" ++ equalsOrNull(fr"mcode", code)).update.run)
+              WHERE mbankid = $bankId AND mcode = $code""".update.run)
     } else {
       DoobieUtil.runUpdate(
         sql"""INSERT INTO mappedproduct
@@ -160,7 +166,7 @@ object MappedProduct {
                ${Option(licenseId)}, ${Option(licenseName)})"""
           .update.run)
     }
-    find(bankId, code).openOrThrowException("the product just written must be readable")
+    written(bankId, code).openOrThrowException("the product just written must be readable")
   }
 
   def delete(bankId: String, code: String): Boolean = {

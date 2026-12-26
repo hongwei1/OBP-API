@@ -80,7 +80,7 @@ object ChatMessage {
     case (chatMessageId, chatRoomId, senderUserId, senderConsumerId, content, messageType,
           mentionedUserIds, replyToMessageId, threadId, isDeleted, createdAt, updatedAt) =>
       ChatMessage(chatMessageId.orNull, chatRoomId.orNull, senderUserId.orNull,
-        senderConsumerId.orNull, content.getOrElse(""), messageType.orNull,
+        senderConsumerId.orNull, content.orNull, messageType.orNull,
         splitIds(mentionedUserIds), replyToMessageId.orNull, threadId.orNull,
         isDeleted.getOrElse(false), createdAt.orNull, updatedAt.orNull)
   }

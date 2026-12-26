@@ -29,7 +29,7 @@ object DoobieNarratives extends Narrative {
   }
 
   override def getNarrative(bankId: BankId, accountId: AccountId, transactionId: TransactionId)(): String =
-    findRow(bankId, accountId, transactionId).flatMap(_.narrative).getOrElse("")
+    findRow(bankId, accountId, transactionId).map(_.narrative.orNull).getOrElse("")
 
   override def setNarrative(bankId: BankId, accountId: AccountId, transactionId: TransactionId)(narrative: String): Boolean = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())

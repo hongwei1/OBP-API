@@ -39,7 +39,7 @@ object DoobieRegulatedEntityAttributeProvider extends RegulatedEntityAttributePr
     RegulatedEntityAttributeRow(
       regulatedEntityId = RegulatedEntityId(r._1.orNull),
       regulatedEntityAttributeId = r._2.orNull,
-      attributeType = RegulatedEntityAttributeType.withName(r._3.orNull),
+      attributeType = parsedOrNull(r._3)(RegulatedEntityAttributeType.withName),
       name = r._4.orNull,
       value = r._5.orNull,
       isActive = r._6

@@ -126,7 +126,7 @@ class Scala2BuildResponseParityTest extends ServerSetup {
       val atm = read()
       (atm.name, atm.address.line1, atm.meta.license.name) should equal((null, null, null))
       (atm.OpeningTimeOnMonday, atm.locatedAt, atm.moreInfo) should equal((Some(null), Some(null), Some(null)))
-      atm.address.county should equal(None)
+      atm.address.county should equal(Some(null))
 
       code.atms.DoobieAtmsProvider.createOrUpdateAtm(atm).isDefined should equal(true)
       nullColumns() should equal(1)
@@ -140,8 +140,10 @@ class Scala2BuildResponseParityTest extends ServerSetup {
       def product(name: String) = code.products.MappedProduct.createOrUpdate(
         bank, null, None, name, "c", "f", "s", null, null, null, "d", null, null)
       product("first").code.value should equal(null)
+      // Mapper's By(column, null) matched no row, so a second write made a second row and answered with it.
       product("second").name should equal("second")
-      DoobieUtil.runQuery(sql"SELECT COUNT(*) FROM mappedproduct WHERE mbankid = $bank".query[Int].unique) should equal(1)
+      DoobieUtil.runQuery(sql"SELECT COUNT(*) FROM mappedproduct WHERE mbankid = $bank".query[Int].unique) should equal(2)
+      code.products.MappedProduct.find(bank, null).isDefined should equal(false)
 
       val id = "atm-" + UUID.randomUUID.toString.take(8)
       DoobieUtil.runUpdate(
@@ -150,6 +152,39 @@ class Scala2BuildResponseParityTest extends ServerSetup {
         .asInstanceOf[code.atms.Atms.Atm]
       code.atms.DoobieAtmsProvider.createOrUpdateAtm(atm.copy(atmType = Some(null), phone = Some(null)))
         .isDefined should equal(true)
+    }
+  }
+
+  Feature("rows whose columns a Scala 2 build left NULL") {
+
+    Scenario("do not fail on an attribute nobody asks the type of") {
+      val bank = "bank-" + UUID.randomUUID
+      DoobieUtil.runUpdate(sql"INSERT INTO bankattribute (bankid_) VALUES ($bank)".update.run)
+      val rows = scala.concurrent.Await.result(
+        code.bankattribute.DoobieBankAttributeProvider.getBankAttributesFromProvider(BankId(bank)),
+        scala.concurrent.duration.Duration(10, "seconds"))
+      rows.map(_.map(row => (row.attributeType, row.name, row.isActive))) should equal(
+        net.liftweb.common.Full(List((null, null, None))))
+    }
+
+    Scenario("give null for a comment, a tag and a narrative") {
+      val bank = "bank-" + UUID.randomUUID
+      val (account, transaction) = ("account", "transaction")
+      val view = com.openbankproject.commons.model.ViewId("owner")
+      DoobieUtil.runUpdate(sql"""INSERT INTO mappedcomment (bank, account, transaction_c, view_c)
+                                 VALUES ($bank, $account, $transaction, ${view.value})""".update.run)
+      DoobieUtil.runUpdate(sql"""INSERT INTO mappedtag (bank, account, transaction_c, view_c)
+                                 VALUES ($bank, $account, $transaction, ${view.value})""".update.run)
+      DoobieUtil.runUpdate(sql"""INSERT INTO mappednarrative (bank, account, transaction_c)
+                                 VALUES ($bank, $account, $transaction)""".update.run)
+      val ids = (BankId(bank), com.openbankproject.commons.model.AccountId(account),
+        com.openbankproject.commons.model.TransactionId(transaction))
+
+      val comment = code.metadata.comments.DoobieComments.getComments(ids._1, ids._2, ids._3)(view).head
+      (comment.id_, comment.text, comment.replyToID, comment.datePosted) should equal((null, null, null, null))
+      val tag = code.metadata.tags.DoobieTags.getTags(ids._1, ids._2, ids._3)(view).head
+      (tag.id_, tag.value, tag.datePosted) should equal((null, null, null))
+      code.metadata.narrative.DoobieNarratives.getNarrative(ids._1, ids._2, ids._3)() should equal(null)
     }
   }
 }

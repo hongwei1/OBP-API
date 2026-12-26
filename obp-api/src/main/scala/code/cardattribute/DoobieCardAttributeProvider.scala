@@ -44,7 +44,7 @@ object DoobieCardAttributeProvider extends CardAttributeProvider {
       cardId = Some(r._2.orNull),
       cardAttributeId = Some(r._3.orNull),
       name = r._4.orNull,
-      attributeType = CardAttributeType.withName(r._5.orNull),
+      attributeType = parsedOrNull(r._5)(CardAttributeType.withName),
       value = r._6.orNull
     )
 

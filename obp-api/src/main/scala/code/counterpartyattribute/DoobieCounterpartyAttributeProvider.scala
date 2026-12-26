@@ -39,7 +39,7 @@ object DoobieCounterpartyAttributeProvider extends CounterpartyAttributeProvider
     CounterpartyAttributeRow(
       counterpartyId = CounterpartyId(r._1.orNull),
       counterpartyAttributeId = r._2.orNull,
-      attributeType = CounterpartyAttributeType.withName(r._3.orNull),
+      attributeType = parsedOrNull(r._3)(CounterpartyAttributeType.withName),
       name = r._4.orNull,
       value = r._5.orNull,
       isActive = r._6

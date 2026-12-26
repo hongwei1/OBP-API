@@ -40,7 +40,7 @@ object DoobieBankAttributeProvider extends BankAttributeProviderTrait {
     BankAttributeRow(
       bankId = BankId(r._1.orNull),
       bankAttributeId = r._2.orNull,
-      attributeType = BankAttributeType.withName(r._3.orNull),
+      attributeType = parsedOrNull(r._3)(BankAttributeType.withName),
       name = r._4.orNull,
       value = r._5.orNull,
       isActive = r._6

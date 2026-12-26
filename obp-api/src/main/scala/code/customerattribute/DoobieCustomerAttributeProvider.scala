@@ -47,7 +47,7 @@ object DoobieCustomerAttributeProvider extends CustomerAttributeProvider {
       bankId = BankId(r._1.orNull),
       customerId = CustomerId(r._2.orNull),
       customerAttributeId = r._3.orNull,
-      attributeType = CustomerAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(CustomerAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull
     )

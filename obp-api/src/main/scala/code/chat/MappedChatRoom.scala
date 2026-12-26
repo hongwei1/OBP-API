@@ -80,7 +80,7 @@ object ChatRoom {
     case (chatRoomId, bankId, name, description, joiningKey, createdByUserId, isOpenRoom,
           isArchived, lastMessageAt, lastMessagePreview, lastMessageSenderUsername,
           createdAt, updatedAt) =>
-      ChatRoom(chatRoomId.orNull, bankId.orNull, name.orNull, description.getOrElse(""),
+      ChatRoom(chatRoomId.orNull, bankId.orNull, name.orNull, description.orNull,
         joiningKey.orNull, createdByUserId.orNull, isOpenRoom.getOrElse(false),
         isArchived.getOrElse(false), lastMessageAt.map(ts => ts: Date), lastMessagePreview.orNull,
         lastMessageSenderUsername.orNull, createdAt.orNull, updatedAt.orNull)

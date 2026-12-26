@@ -41,7 +41,7 @@ object DoobieAtmAttributeProvider extends AtmAttributeProviderTrait {
       bankId = BankId(r._1.orNull),
       atmId = AtmId(r._2.orNull),
       atmAttributeId = r._3.orNull,
-      attributeType = AtmAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(AtmAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull,
       isActive = r._7

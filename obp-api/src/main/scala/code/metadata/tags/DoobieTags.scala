@@ -29,11 +29,11 @@ object DoobieTags extends Tags {
   )
 
   private case class DoobieTag(row: TagRow) extends TransactionTag {
-    override def id_ : String          = row.tagId.getOrElse("")
-    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).getOrElse(new Date(0))
+    override def id_ : String          = row.tagId.orNull
+    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).orNull
     override def postedBy: Box[User]   = row.userId.fold[Box[User]](Empty)(Users.users.vend.getUserByResourceUserId)
-    override def viewId: ViewId        = ViewId(row.view.getOrElse(""))
-    override def value: String         = row.tag.getOrElse("")
+    override def viewId: ViewId        = ViewId(row.view.orNull)
+    override def value: String         = row.tag.orNull
   }
 
   private val selectCols: Fragment =

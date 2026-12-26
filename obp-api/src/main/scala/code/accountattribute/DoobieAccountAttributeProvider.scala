@@ -60,7 +60,7 @@ object DoobieAccountAttributeProvider extends AccountAttributeProvider {
       accountId = AccountId(r._2.orNull),
       productCode = ProductCode(r._3.orNull),
       accountAttributeId = r._4.orNull,
-      attributeType = AccountAttributeType.withName(r._5.orNull),
+      attributeType = parsedOrNull(r._5)(AccountAttributeType.withName),
       name = r._6.orNull,
       value = r._7.orNull,
       // Already an Option field: a NULL column is None, not Some(null) as the bare bind produced.

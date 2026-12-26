@@ -104,7 +104,7 @@ object DoobieAtmsProvider extends AtmsProvider {
         line2       = r1.mline2.orNull,
         line3       = r1.mline3.orNull,
         city        = r1.mcity.orNull,
-        county      = r1.mcounty.filter(_.nonEmpty),
+        county      = r1.mcounty match { case Some("") => None; case stored => Some(stored.orNull) },
         state       = r1.mstate.orNull,
         postCode    = r1.mpostcode.orNull,
         countryCode = r1.mcountrycode.orNull

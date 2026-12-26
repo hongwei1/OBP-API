@@ -30,12 +30,12 @@ object DoobieComments extends Comments {
   )
 
   private case class DoobieComment(row: CommentRow) extends Comment {
-    override def id_ : String          = row.apiId.getOrElse("")
-    override def text: String          = row.text.getOrElse("")
+    override def id_ : String          = row.apiId.orNull
+    override def text: String          = row.text.orNull
     override def postedBy: Box[User]   = row.poster.fold[Box[User]](Empty)(Users.users.vend.getUserByResourceUserId)
-    override def replyToID: String     = row.replyTo.getOrElse("")
-    override def viewId: ViewId        = ViewId(row.view.getOrElse(""))
-    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).getOrElse(new Date(0))
+    override def replyToID: String     = row.replyTo.orNull
+    override def viewId: ViewId        = ViewId(row.view.orNull)
+    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).orNull
   }
 
   private val selectCols: Fragment =

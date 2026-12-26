@@ -253,8 +253,14 @@ object MappedBranch {
   private def query(condition: Fragment): List[MappedBranch] =
     DoobieUtil.runQuery((selectColumns ++ condition).query[Row].to[List]).map(fromRow)
 
+  // A null key matches nothing in a query, as with Mapper's By, so the branch just written with one is the
+  // newest such row.
+  private def written(bankId: String, branchId: String): Box[MappedBranch] =
+    if (branchId != null) find(bankId, branchId)
+    else Box(query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mbranchid IS NULL ORDER BY id DESC")).headOption)
+
   def find(bankId: String, branchId: String): Box[MappedBranch] =
-    query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND" ++ equalsOrNull(fr"mbranchid", branchId) ++ fr"ORDER BY id ASC"))
+    query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mbranchid = $branchId ORDER BY id ASC"))
       .headOption match {
         case Some(row) => Full(row)
         case None => Empty
@@ -288,7 +294,7 @@ branchIdRaw: String, bankIdRaw: String, nameRaw: String, line1: String,
     val existing = find(bankIdRaw, branchIdRaw)
     if (existing.isDefined) {
       DoobieUtil.runUpdate(
-        (fr"""UPDATE mappedbranch SET mname = ${Option(nameRaw)}, mline1 = ${Option(line1)}, mline2 = ${Option(line2)}, mline3 = ${Option(line3)},
+        sql"""UPDATE mappedbranch SET mname = ${Option(nameRaw)}, mline1 = ${Option(line1)}, mline2 = ${Option(line2)}, mline3 = ${Option(line3)},
               mcity = ${Option(city)}, mcounty = ${Option(county)}, mstate = ${Option(state)}, mpostcode = ${Option(postCode)},
               mcountrycode = ${Option(countryCode)}, mlocationlatitude = $latitude, mlocationlongitude = $longitude, mlicenseid = ${Option(licenseId)},
               mlicensename = ${Option(licenseName)}, mlobbyhours = ${Option(lobbyHours)}, mdriveuphours = ${Option(driveUpHours)}, mbranchroutingscheme = ${Option(branchRoutingSchemeRaw)},
@@ -301,7 +307,7 @@ branchIdRaw: String, bankIdRaw: String, nameRaw: String, line1: String,
               mdriveupclosingtimeonfriday = ${Option(driveUpCloseFriday)}, mdriveupopeningtimeonsaturday = ${Option(driveUpOpenSaturday)}, mdriveupclosingtimeonsaturday = ${Option(driveUpCloseSaturday)}, mdriveupopeningtimeonsunday = ${Option(driveUpOpenSunday)},
               mdriveupclosingtimeonsunday = ${Option(driveUpCloseSunday)}, misaccessible = ${Option(isAccessibleRaw)}, maccessiblefeatures = ${Option(accessibleFeaturesRaw)}, mbranchtype = ${Option(branchTypeRaw)},
               mmoreinfo = ${Option(moreInfoRaw)}, mphonenumber = ${Option(phoneNumberRaw)}, misdeleted = $isDeletedRaw
-              WHERE mbankid = $bankIdRaw AND""" ++ equalsOrNull(fr"mbranchid", branchIdRaw)).update.run)
+              WHERE mbankid = $bankIdRaw AND mbranchid = $branchIdRaw""".update.run)
     } else {
       DoobieUtil.runUpdate(
         sql"""INSERT INTO mappedbranch
@@ -325,7 +331,7 @@ branchIdRaw: String, bankIdRaw: String, nameRaw: String, line1: String,
              ${Option(accessibleFeaturesRaw)}, ${Option(branchTypeRaw)}, ${Option(moreInfoRaw)}, ${Option(phoneNumberRaw)}, $isDeletedRaw)"""
           .update.run)
     }
-    find(bankIdRaw, branchIdRaw).openOrThrowException("the branch just written must be readable")
+    written(bankIdRaw, branchIdRaw).openOrThrowException("the branch just written must be readable")
   }
 
   def deleteAll(): Unit = {

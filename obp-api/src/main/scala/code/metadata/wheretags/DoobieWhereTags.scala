@@ -29,7 +29,7 @@ object DoobieWhereTags extends WhereTags {
   )
 
   private case class DoobieWhereTag(row: WhereTagRow) extends GeoTag {
-    override def datePosted: Date    = row.date.map(t => new Date(t.getTime)).getOrElse(new Date(0))
+    override def datePosted: Date    = row.date.map(t => new Date(t.getTime)).orNull
     override def postedBy: Box[User] = row.userId.fold[Box[User]](Empty)(Users.users.vend.getUserByResourceUserId)
     override def latitude: Double    = row.geoLatitude.getOrElse(0.0)
     override def longitude: Double   = row.geoLongitude.getOrElse(0.0)

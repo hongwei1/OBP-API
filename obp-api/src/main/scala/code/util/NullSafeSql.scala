@@ -51,12 +51,12 @@ object NullSafeSql {
   implicit val nullSafeLastSqlDateRead: Read[java.sql.Date *: EmptyTuple] = lastRead(nullSafeSqlDateRead)
   implicit val nullSafeLastBigDecimalRead: Read[BigDecimal *: EmptyTuple] = lastRead(nullSafeBigDecimalRead)
 
-  /** `column = value`, or `column IS NULL` for a null value, as Mapper's `By` was rendered. */
-  def equalsOrNull(column: Fragment, value: String): Fragment = {
-    import doobie.implicits.toSqlInterpolator
-   
-    if (value == null) column ++ fr"IS NULL" else column ++ fr"= $value"
-  }
+  /**
+   * The value a stored name stands for, or null when it stands for none. Mapper parsed such a column only
+   * when it was read, so a row nobody asked about that must not fail the read of its neighbours.
+   */
+  def parsedOrNull[A >: Null](stored: Option[String])(parse: String => A): A =
+    stored.flatMap(name => scala.util.Try(parse(name)).toOption).orNull
 
   /** A java.util.Date as the Timestamp to bind, keeping a missing date missing. */
   def sqlTimestamp(date: java.util.Date): java.sql.Timestamp =

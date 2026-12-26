@@ -33,11 +33,11 @@ object DoobieTransactionImages extends TransactionImages {
   private val notFoundUrl = new URL("http://example.com/notfound.png")
 
   private case class DoobieTransactionImage(row: ImageRow) extends TransactionImage {
-    override def id_ : String          = row.imageId.getOrElse("")
-    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).getOrElse(new Date(0))
+    override def id_ : String          = row.imageId.orNull
+    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).orNull
     override def postedBy: Box[User]   = row.userId.fold[Box[User]](Empty)(Users.users.vend.getUserByResourceUserId)
-    override def viewId: ViewId        = ViewId(row.view.getOrElse(""))
-    override def description: String   = row.imageDescription.getOrElse("")
+    override def viewId: ViewId        = ViewId(row.view.orNull)
+    override def description: String   = row.imageDescription.orNull
     override def imageUrl: URL         = row.url.flatMap(u => tryo(new URL(u)).toOption).getOrElse(notFoundUrl)
   }
 

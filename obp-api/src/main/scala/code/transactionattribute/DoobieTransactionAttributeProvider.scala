@@ -48,7 +48,7 @@ object DoobieTransactionAttributeProvider extends TransactionAttributeProvider {
       bankId = BankId(r._1.orNull),
       transactionId = TransactionId(r._2.orNull),
       transactionAttributeId = r._3.orNull,
-      attributeType = TransactionAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(TransactionAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull
     )

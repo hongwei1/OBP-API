@@ -52,7 +52,7 @@ object DoobieTransactionRequestAttributeProvider extends TransactionRequestAttri
       bankId = BankId(r._1.orNull),
       transactionRequestId = TransactionRequestId(r._2.orNull),
       transactionRequestAttributeId = r._3.orNull,
-      attributeType = TransactionRequestAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(TransactionRequestAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull,
       isPersonal = r._7.getOrElse(false)
