@@ -48,6 +48,11 @@ The newer build upgrades the original database and is sent the same requests. `c
 lists each request the two builds answered differently. `SERVERERROR` lines are requests that only the
 newer build answers with a server error. The differences are reported and do not fail the run.
 
+After those, every documented DELETE is sent twice, with ids taken from the answers of the same build.
+At the end the rows of both databases are compared. `compare-rows.txt` names each table whose row
+count differs, and each column that holds other values. Ids, dates, hashes and random strings are left
+out of that comparison.
+
 ### The rows it adds
 
 `seed-dirty-data.sql` (SQL Server) and `dbtool.py seed` (the other databases) compare the two schemas. For each
