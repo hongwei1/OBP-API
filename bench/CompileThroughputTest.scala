@@ -42,7 +42,7 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     def together(name: String, from: Int, n: Int)(f: Int => Unit): Unit = {
       heap(); peak()
       val times = new ConcurrentLinkedQueue[Double]; val wrong = new ConcurrentLinkedQueue[String]; val go = new CountDownLatch(1); var start = 0L
-      val threads = (from until from + n).map(i => new Thread(() => { go.await(); try { f(i); times.add(seconds(start)); () } catch { case e: Throwable => wrong.add(e.toString.take(200)); () } }))
+      val threads = (from until from + n).map(i => new Thread(() => { go.await(); try { f(i); times.add(seconds(start)); () } catch { case e: Throwable => println("BENCH thread failed: " + e.toString.take(200)); wrong.add(e.toString.take(200)); () } }))
       threads.foreach(_.start()); start = System.nanoTime(); go.countDown(); threads.foreach(_.join())
       val sorted = scala.jdk.CollectionConverters.IteratorHasAsScala(times.iterator()).asScala.toList.sorted
       println(f"BENCH $label | $n $name at once: ${sorted.size} right, ${wrong.size} wrong ${Option(wrong.peek()).getOrElse("")}, done in ${seconds(start)}%.0f s, within 55 s ${sorted.count(_ <= 55)}, heap peak ${peak()} MiB, after gc ${heap()} MiB")
@@ -50,7 +50,7 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     one(100000)
     println(s"BENCH $label | heap at the start ${heap()} MiB, max ${Runtime.getRuntime.maxMemory / 1048576}")
     series("good code", 1, 30)(one)
-    series("refused code", 1, 10)(fails)
+    if (sys.env.get("MODE").contains("warm")) series("refused code", 1, 10)(fails)
     series("old code", 1, 10)(runsOld)
     series("good code again", 101, 60)(one)
     together("good", 1000, 400)(one)
