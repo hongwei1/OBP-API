@@ -22,6 +22,7 @@
 # its example body, so that the newer build is asked to read many more kinds of stored data.
 # With WRITES=true (PostgreSQL only) it does something else: it sends the same POST and PUT requests
 # to both builds, each on its own copy of the seeded database, and reports where they answer differently.
+# POPULATE=true and NULLS=true then change the seeded database before it is copied.
 #
 # With ROLLING=true (PostgreSQL only) it leaves the older build running while the newer one starts on
 # the same database and Redis, and sends requests to both, as during a rolling upgrade.
@@ -534,6 +535,28 @@ boot_to() {
   APP_PID=$!
 }
 
+populate_from() {
+  log "Storing many more kinds of data on FROM with the documented write requests"
+  exercise writes --populate --base "$BASE_URL" --state "$STATE" --label populate \
+    --requests "$LOG_DIR/write-requests.json" --out "$LOG_DIR/writes-populate.json" \
+    || fail "the write requests did not run on FROM, see exercise.log"
+  python3 "$HERE/dbtool.py" rows --container "$POSTGRES_CONTAINER" --db "$UPGRADE_DB" --out "$LOG_DIR/rows-populated.json" \
+    || fail "could not read the rows of $UPGRADE_DB"
+  python3 -c 'import json, sys
+tables = json.load(open(sys.argv[1]))
+empty = sorted(name for name, rows in tables.items() if not rows)
+names = " ".join(empty)
+print(f"POPULATED|{len(tables) - len(empty)} of {len(tables)} tables hold rows; empty: {names}")' \
+    "$LOG_DIR/rows-populated.json" | tee -a "$LOG_DIR/rehearsal.log"
+  grep -h '^WRITES|populate|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
+}
+
+null_columns() {
+  python3 "$HERE/dbtool.py" nulls --container "$POSTGRES_CONTAINER" --db "$UPGRADE_DB" > "$LOG_DIR/nulls.txt" 2>&1 \
+    || { cat "$LOG_DIR/nulls.txt"; fail "could not set the columns to NULL, see nulls.txt"; }
+  grep '^NULLEDSUMMARY' "$LOG_DIR/nulls.txt" | tee -a "$LOG_DIR/rehearsal.log"
+}
+
 if [ "$WRITES" = true ]; then
   [ "$DB_VENDOR" = postgres ] || fail "WRITES=true needs PostgreSQL, which can copy a database"
   log "Booting FROM on the empty $UPGRADE_DB database"
@@ -541,7 +564,9 @@ if [ "$WRITES" = true ]; then
   wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
   exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
     --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  [ "$POPULATE" != true ] || populate_from
   stop_app
+  [ "$NULLS" != true ] || null_columns
   docker exec "$POSTGRES_CONTAINER" createdb -U postgres -T "$UPGRADE_DB" obp_writes || fail "could not copy the database"
   docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
   log "Sending the write requests to FROM, on a copy of the database"
@@ -876,27 +901,13 @@ if [ "$EXERCISE" = true ]; then
     --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
   if [ "$POPULATE" = true ]; then
     [ "$DB_VENDOR" = postgres ] || fail "POPULATE=true needs PostgreSQL"
-    log "Storing many more kinds of data on FROM with the documented write requests"
-    exercise writes --populate --base "$BASE_URL" --state "$STATE" --label populate \
-      --requests "$LOG_DIR/write-requests.json" --out "$LOG_DIR/writes-populate.json" \
-      || fail "the write requests did not run on FROM, see exercise.log"
-    python3 "$HERE/dbtool.py" rows --container "$POSTGRES_CONTAINER" --db "$UPGRADE_DB" --out "$LOG_DIR/rows-populated.json" \
-      || fail "could not read the rows of $UPGRADE_DB"
-    python3 -c 'import json, sys
-tables = json.load(open(sys.argv[1]))
-empty = sorted(name for name, rows in tables.items() if not rows)
-names = " ".join(empty)
-print(f"POPULATED|{len(tables) - len(empty)} of {len(tables)} tables hold rows; empty: {names}")' \
-      "$LOG_DIR/rows-populated.json" | tee -a "$LOG_DIR/rehearsal.log"
-    grep -h '^WRITES|populate|' "$LOG_DIR/exercise.log" >> "$LOG_DIR/rehearsal.log" || true
+    populate_from
   fi
   if [ "$NULLS" = true ]; then
     [ "$DB_VENDOR" = postgres ] || fail "NULLS=true needs PostgreSQL"
     log "Setting nullable columns of $UPGRADE_DB to NULL"
     stop_app
-    python3 "$HERE/dbtool.py" nulls --container "$POSTGRES_CONTAINER" --db "$UPGRADE_DB" > "$LOG_DIR/nulls.txt" 2>&1 \
-      || { cat "$LOG_DIR/nulls.txt"; fail "could not set the columns to NULL, see nulls.txt"; }
-    grep '^NULLEDSUMMARY' "$LOG_DIR/nulls.txt" | tee -a "$LOG_DIR/rehearsal.log"
+    null_columns
     # FROM starts again with nothing cached, so that it answers from the changed rows.
     docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
     boot_from "$UPGRADE_DB" boot-from-nulls.log
