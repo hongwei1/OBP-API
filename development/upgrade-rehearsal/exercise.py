@@ -548,7 +548,7 @@ def rate_limit_counters(order, admin, count):
     """Both builds count the calls of one caller in Redis. Calls sent to them in turn have to use up
     one count: the calls left go down by one each time."""
     base = order[0][1]
-    status, consumer = call(base, "GET", "/obp/v5.1.0/consumers/current", token=admin)
+    status, consumer = call(base, "GET", "/obp/v6.0.0/consumers/current", token=admin)
     if status != 200:
         return [f"ROLLING|STATUS|the consumer of the admin|{status}|{short(consumer, 300)}"]
     limits = {f"per_{p}_call_limit": "-1" for p in ("second", "minute", "day", "week", "month")}
