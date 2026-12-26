@@ -36,6 +36,9 @@ jobs:
           - name: Postgres, the same connector messages from both builds
             vendor: postgres
             connector_messages: 'true'
+          - name: Postgres, the same bank replies to both builds
+            vendor: postgres
+            connector_replies: 'true'
           - name: Postgres, the gRPC services of both builds
             vendor: postgres
             grpc: 'true'
@@ -86,6 +89,7 @@ jobs:
       EXERCISE: ${{ matrix.exercise || 'true' }}
       FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
       CONNECTOR_MESSAGES: ${{ matrix.connector_messages }}
+      CONNECTOR_REPLIES: ${{ matrix.connector_replies }}
       ROLLING: ${{ matrix.rolling }}
       GRPC: ${{ matrix.grpc }}
       WEBHOOKS: ${{ matrix.webhooks }}
