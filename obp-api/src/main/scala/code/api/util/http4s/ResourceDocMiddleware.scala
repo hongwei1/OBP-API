@@ -384,6 +384,7 @@ object ResourceDocMiddleware extends MdcLoggable {
         // pattern). Scala 3's stricter reachability checking (unlike Scala 2's) makes an
         // unreachable case a hard error rather than a warning.
         case Left(e) =>
+          logger.error("rehearsal: sign in failed", e)
           // anonymousAccess threw a plain Exception(json_of_APIFailureNewStyle).
           // Parse the JSON to recover the original message and failCode (typically 401).
           // Old Style endpoints (v1.x, v2.0.0) keep 400 to match Lift Old Style behavior.
