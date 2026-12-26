@@ -6,11 +6,14 @@ import scala.concurrent.Await
 import scala.concurrent.duration._
 
 import code.api.util.CustomJsonFormats
+import code.api.util.DoobieUtil
 import code.customer.MappedCustomer
 import code.dynamicMessageDoc.DynamicMessageDoc
 import code.meetings.{MappedMeeting, MappedMeetingInvitee}
 import code.metadata.tags.Tags
 import code.setup.ServerSetup
+import code.util.NullSafeSql._
+import doobie.implicits._
 import com.openbankproject.commons.model.{AccountId, BankId, ContactDetails, Invitee}
 import net.liftweb.common.{Empty, Failure}
 import org.json4s.{Extraction, Formats, JNull, jvalue2monadic}
@@ -104,6 +107,29 @@ class Scala2BuildResponseParityTest extends ServerSetup {
       val second = code.chat.ChatRoom.insert(bank, "second", "d", "user", isOpenRoom = false)
 
       code.chat.ChatRoom.updateNameAndDescription(second.chatRoomId, Some("first"), None) shouldBe a[Failure]
+    }
+  }
+
+  Feature("an ATM whose columns a Scala 2 build left NULL") {
+
+    Scenario("is read with null, not an empty string, and stays NULL when it is written back") {
+      val bank = "bank-" + UUID.randomUUID
+      val id = "atm-" + UUID.randomUUID.toString.take(8)
+      DoobieUtil.runUpdate(
+        sql"INSERT INTO mappedatm (matmid, mbankid, createdat, updatedat) VALUES ($id, $bank, NOW(), NOW())".update.run)
+      def read() = code.atms.DoobieAtmsProvider.getAtm(BankId(bank), com.openbankproject.commons.model.AtmId(id)).get
+      def nullColumns() = DoobieUtil.runQuery(
+        sql"""SELECT COUNT(*) FROM mappedatm WHERE matmid = $id AND mname IS NULL AND mline1 IS NULL
+              AND mcounty IS NULL AND mlicensename IS NULL AND mopeningtimeonmonday IS NULL
+              AND mlocatedat IS NULL AND mmoreinfo IS NULL""".query[Int].unique)
+
+      val atm = read()
+      (atm.name, atm.address.line1, atm.meta.license.name) should equal((null, null, null))
+      (atm.OpeningTimeOnMonday, atm.locatedAt, atm.moreInfo) should equal((Some(null), Some(null), Some(null)))
+      atm.address.county should equal(None)
+
+      code.atms.DoobieAtmsProvider.createOrUpdateAtm(atm).isDefined should equal(true)
+      nullColumns() should equal(1)
     }
   }
 }

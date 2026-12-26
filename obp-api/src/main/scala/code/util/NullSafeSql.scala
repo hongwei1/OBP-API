@@ -29,6 +29,10 @@ object NullSafeSql {
   implicit val nullSafeSqlDateWrite: Write[java.sql.Date] = write[java.sql.Date]
   implicit val nullSafeBigDecimalWrite: Write[BigDecimal] = write[BigDecimal]
 
+  // Some(null), as a value read the Mapper way may be, is bound as NULL too.
+  implicit val nullSafeOptionStringWrite: Write[Option[String]] =
+    nullSafeStringWrite.contramap((value: Option[String]) => value.orNull)
+
   implicit val nullSafeStringRead: Read[String] = read[String]
   implicit val nullSafeTimestampRead: Read[java.sql.Timestamp] = read[java.sql.Timestamp]
   implicit val nullSafeSqlDateRead: Read[java.sql.Date] = read[java.sql.Date]
