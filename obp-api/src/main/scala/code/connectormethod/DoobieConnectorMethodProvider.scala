@@ -87,10 +87,11 @@ object DoobieConnectorMethodProvider extends ConnectorMethodProvider {
       // Mapper implementation returned a Failure the endpoint could report.
       val hash = APIUtil.dynamicCodeHash(entity.programmingLang, entity.decodedMethodBody)
       DoobieUtil.runUpdate(
+        // isactive is written because an older node reads NULL as false and then does not run the code.
         sql"""INSERT INTO connectormethod (connectormethodid, methodname, methodbody, lang,
-                createdbyuserid, methodbodyhash, createdat, updatedat)
+                createdbyuserid, methodbodyhash, createdat, updatedat, isactive)
               VALUES ($id, ${entity.methodName}, ${entity.methodBody}, ${entity.programmingLang},
-                $createdByUserId, ${Option(hash)}, $now, $now)"""
+                $createdByUserId, ${Option(hash)}, $now, $now, ${true})"""
           .update.run)
       JsonConnectorMethod(Some(id), entity.methodName, entity.methodBody, entity.programmingLang)
     }

@@ -181,16 +181,18 @@ object DynamicResourceDoc {
              methodBodyHash: Option[String]): DynamicResourceDoc = {
     // CreatedUpdated set both on create; the row is never written without them.
     val now = new java.sql.Timestamp(System.currentTimeMillis())
+    // isactive is written because an older node reads NULL as false and then does not run the code.
     DoobieUtil.runUpdate(
       sql"""INSERT INTO dynamicresourcedoc
             (dynamicresourcedocid, bankid, partialfunctionname, requestverb, requesturl, summary,
              description, examplerequestbody, successresponsebody, errorresponsebodies, tags,
-             roles_c, methodbody, lang, createdbyuserid, methodbodyhash, createdat, updatedat)
+             roles_c, methodbody, lang, createdbyuserid, methodbodyhash, createdat, updatedat, isactive)
             VALUES ($dynamicResourceDocId, ${storedBankId(bankId)}, ${Option(partialFunctionName)},
              ${Option(requestVerb)}, ${Option(requestUrl)}, ${Option(summary)},
              ${Option(description)}, $exampleRequestBody, $successResponseBody,
              ${Option(errorResponseBodies)}, ${Option(tags)}, ${Option(roles)},
-             ${Option(methodBody)}, ${Option(programmingLang)}, $createdByUserId, $methodBodyHash, $now, $now)"""
+             ${Option(methodBody)}, ${Option(programmingLang)}, $createdByUserId, $methodBodyHash, $now, $now,
+             ${true})"""
         .update.run)
     findById(None, dynamicResourceDocId)
       .openOrThrowException("the resource doc just inserted must be readable")
