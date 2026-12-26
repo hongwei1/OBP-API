@@ -894,7 +894,7 @@ def account_lists(args):
             record(f"{step}: current user", (status, me))
             return
         status, permissions = call(args.base, "GET", f"/obp/v5.1.0/users/{me['user_id']}/entitlements-and-permissions", token=admin)
-        record(f"{step}: permissions", (status, permissions.get("permissions") if status == 200 else permissions))
+        record(f"{step}: permissions", (status, permissions))
 
     for step, accounts in [
         ("two accounts", [account(first, "owner", "accountant"), account(second, "owner")]),
