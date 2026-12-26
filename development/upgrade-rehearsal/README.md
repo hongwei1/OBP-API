@@ -45,6 +45,7 @@ MariaDB runs as `DB_VENDOR=mysql` with a MariaDB image in `MYSQL_IMAGE`.
 With `WRITES=true`, on PostgreSQL, the rehearsal compares how the two builds answer writes. The older
 build stores data as usual. The database is then copied. The older build is sent every documented POST
 and PUT request on the copy, once with the example body of the endpoint and once with an empty body.
+Requests higher up in a path are sent first, and the ids that answers give are used in the later ones.
 The newer build upgrades the original database and is sent the same requests. `compare-writes.txt`
 lists each request the two builds answered differently. `SERVERERROR` lines are requests that only the
 newer build answers with a server error. The differences are reported and do not fail the run.
@@ -53,6 +54,13 @@ After those, every documented DELETE is sent twice, with ids taken from the answ
 At the end the rows of both databases are compared. `compare-rows.txt` names each table whose row
 count differs, and each column that holds other values. Ids, dates, hashes and random strings are left
 out of that comparison.
+
+### Data for the reads
+
+With `POPULATE=true`, on PostgreSQL, the older build is sent the POST and PUT requests with their
+example bodies before the two builds are compared. A request that fails is sent again, up to three
+times in all, since what it needs may exist by then. The newer build is then asked to read many more
+kinds of stored data. `rehearsal.log` names the tables that stay empty.
 
 ### The rows it adds
 

@@ -493,6 +493,7 @@ def snapshot(args):
     known = {"BANK_ID": BANK, "ACCOUNT_ID": owner["account"], "VIEW_ID": "owner", "TRANSACTION_ID": transaction,
              "USER_ID": state["admin_user_id"], "USERNAME": ADMIN, "PROVIDER": "http%3A%2F%2F127.0.0.1%3A8080", "EMAIL": "robert.x.0.gh@example.com",
              "API_VERSION": "v6.0.0", "CONNECTOR": "rest_vMar2019", "SCHEME": "OBP"}
+    known = {**state.get("ids", {}), **known}
 
     def one(template):
         path = "/".join(known.get(part, "rehearsal-none" if re.fullmatch(r"[A-Z][A-Z0-9_]+", part) else part) for part in template.split("/"))
@@ -1295,17 +1296,26 @@ def filled(template, known):
     return "/".join(known.get(part, "rehearsal-none" if re.fullmatch(r"[A-Z][A-Z0-9_]+", part) else part) for part in template.split("/"))
 
 
-def with_known_ids(value, known):
-    """Points the bank and account ids of an example body at ones that exist."""
-    if isinstance(value, dict):
-        return {k: known[k.upper()] if k in ("bank_id", "account_id") and isinstance(v, str) else with_known_ids(v, known)
-                for k, v in value.items()}
+def with_known_ids(value, known, state):
+    """Points the ids of an example body at objects that exist, and its money at the owner's account."""
     if isinstance(value, list):
-        return [with_known_ids(v, known) for v in value]
-    return value
+        return [with_known_ids(v, known, state) for v in value]
+    if not isinstance(value, dict):
+        return value
+    filled_in = {}
+    for k, v in value.items():
+        if k == "to" and isinstance(v, dict) and "bank_id" in v and "account_id" in v:
+            filled_in[k] = {"bank_id": state["target"]["bank"], "account_id": state["target"]["account"]}
+        elif k.endswith("_id") and isinstance(v, str) and k.upper() in known:
+            filled_in[k] = known[k.upper()]
+        elif k == "currency" and isinstance(v, str):
+            filled_in[k] = state["owner"]["currency"]
+        else:
+            filled_in[k] = with_known_ids(v, known, state)
+    return filled_in
 
 
-def write_requests(base, admin, known):
+def write_requests(base, admin):
     """One request per documented POST or PUT operation, with its example body and with an empty one."""
     operations, deletions = {}, {}
     for version in DOC_VERSIONS:
@@ -1323,11 +1333,12 @@ def write_requests(base, admin, known):
                 continue
             operations.setdefault(doc["operation_id"], (verb, url, doc.get("example_request_body")))
     requests = []
-    for operation, (verb, url, example) in sorted(operations.items()):
-        for variant, payload in (("example", with_known_ids(example, known)), ("empty", {})):
-            requests.append({"key": f"{verb} {operation} {url} [{variant}]", "verb": verb, "path": filled(url, known), "body": payload})
-    # Last, and what lies below first. The ids are filled in when the request is sent, because each
-    # build makes its own.
+    # What lies higher first, so that an object exists when something is made below it. The ids are
+    # filled in when a request is sent, because each build makes its own.
+    for operation, (verb, url, example) in sorted(operations.items(), key=lambda o: (o[1][1].count("/"), o[1][1], o[0])):
+        for variant, payload in (("example", example), ("empty", {})):
+            requests.append({"key": f"{verb} {operation} {url} [{variant}]", "verb": verb, "template": url, "body": payload})
+    # Last, and what lies below first.
     for operation, url in sorted(deletions.items(), key=lambda d: (-d[1].count("/"), d[0])):
         for variant in ("first", "again"):
             requests.append({"key": f"DELETE {operation} {url} [{variant}]", "verb": "DELETE", "template": url, "body": None})
@@ -1354,6 +1365,14 @@ def shape_of(value, path=""):
     return {f"{path}:{type(value).__name__}"}
 
 
+def harvest_created(template, body, made):
+    """An answer that only says "id" names it after what was asked for: a chat room, a transaction request."""
+    harvest(body, made)
+    names = [part for part in template.split("/") if part and not re.fullmatch(r"[A-Z][A-Z0-9_]+", part)]
+    if isinstance(body, dict) and isinstance(body.get("id"), str) and body["id"] and names:
+        made.setdefault(names[-1].rstrip("s").replace("-", "_").upper() + "_ID", body["id"])
+
+
 def writes(args):
     base = args.base
     with open(args.state) as f:
@@ -1361,34 +1380,59 @@ def writes(args):
     admin, owner = state["admin_token"], state["owner"]
     known = {"BANK_ID": BANK, "ACCOUNT_ID": owner["account"], "VIEW_ID": "owner", "USER_ID": state["admin_user_id"],
              "USERNAME": ADMIN, "PROVIDER": "http%3A%2F%2F127.0.0.1%3A8080", "EMAIL": "robert.x.0.gh@example.com",
-             "API_VERSION": "v6.0.0", "SCHEME": "OBP", "GRANT_VIEW_ID": "owner", **state.get("ids", {})}
+             "API_VERSION": "v6.0.0", "SCHEME": "OBP", "GRANT_VIEW_ID": "owner", "TRANSACTION_REQUEST_TYPE": "SANDBOX_TAN",
+             **state.get("ids", {})}
     # The older build writes the list, so that both builds get exactly the same requests.
     try:
         with open(args.requests) as f:
             requests = json.load(f)
     except FileNotFoundError:
-        requests = write_requests(base, admin, known)
+        requests = write_requests(base, admin)
         with open(args.requests, "w") as f:
             json.dump(requests, f)
+    # To store data the examples are enough, and a request that failed is sent again, since what it
+    # needs may exist by now.
+    if args.populate:
+        requests = [r for r in requests if r["verb"] != "DELETE" and r["key"].endswith("[example]")]
     answers, lost, made = {}, False, {}
-    for i, r in enumerate(requests):
-        path = filled(r["template"], {**made, **known}) if "template" in r else r["path"]
-        status, body = call(base, r["verb"], path, r["body"], token=admin, timeout=90)
+
+    def send(r):
+        ids = {**made, **known}
+        path, payload = filled(r["template"], ids), with_known_ids(r["body"], ids, state)
+        status, body = call(base, r["verb"], path, payload, token=admin, timeout=90)
+        # Only the owner has a view on the owner's account.
+        if status >= 400 and "OBP-20017" in short(body, 500):
+            status, body = call(base, r["verb"], path, payload, token=owner["token"], timeout=90)
         if 200 <= status < 300:
-            harvest(body, made)
+            harvest_created(r["template"], body, made)
         message = body.get("message", body.get("error")) if isinstance(body, dict) else (body if status >= 400 or status == 0 else None)
         code = re.search(r"OBP-\d{5}", str(message))
         answers[r["key"]] = {"status": status, "code": code.group(0) if code else None, "message": short(message, 500) if status >= 400 or status == 0 else None,
                              "shape": sorted(shape_of(body)) if 200 <= status < 300 else None}
-        if i % 100 == 99 and not lost and call(base, "GET", "/obp/v6.0.0/users/current", token=admin)[0] != 200:
-            lost = True
-            print(f"WRITES|{args.label}|the admin can no longer call the API after request {i + 1}: {r['key']}")
+
+    pending = requests
+    for round_number in range(1, 4 if args.populate else 2):
+        for i, r in enumerate(pending):
+            send(r)
+            if i % 100 == 99 and not lost and call(base, "GET", "/obp/v6.0.0/users/current", token=admin)[0] != 200:
+                lost = True
+                print(f"WRITES|{args.label}|the admin can no longer call the API after request {i + 1}: {r['key']}")
+        failed = [r for r in pending if not 200 <= answers[r["key"]]["status"] < 300]
+        print(f"WRITES|{args.label}|round {round_number}: {len(pending) - len(failed)} of {len(pending)} succeeded")
+        if len(failed) == len(pending):
+            break
+        pending = failed
     statuses = {}
     for a in answers.values():
         statuses[a["status"]] = statuses.get(a["status"], 0) + 1
     print(f"WRITES|{args.label}|{len(answers)} requests, by status {dict(sorted(statuses.items()))}")
     with open(args.out, "w") as f:
         json.dump(answers, f, indent=1)
+    if args.populate:
+        # The reads that follow ask for what has just been stored.
+        state["ids"] = {**made, **state.get("ids", {})}
+        with open(args.state, "w") as f:
+            json.dump(state, f)
 
 
 def compare_writes(args):
@@ -1535,5 +1579,7 @@ for name, function, options in [
     p.set_defaults(run=function)
     for option in options:
         p.add_argument(f"--{option}", required=True)
+    if name == "writes":
+        p.add_argument("--populate", action="store_true", help="only store data, for the reads that follow")
 arguments = parser.parse_args()
 arguments.run(arguments)
