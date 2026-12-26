@@ -531,6 +531,45 @@ def consent(args):
     print(f"CONSENT|{args.label}|{body['consent_id']}|{body['status']}")
 
 
+def remaining(base, token):
+    """The calls the rate limit headers say are left, or None when the answer has no such header."""
+    request = urllib.request.Request(base + "/obp/v6.0.0/banks", method="GET")
+    if token:
+        request.add_header("DirectLogin", f"token={token}")
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            left = response.headers.get("X-Rate-Limit-Remaining")
+    except urllib.error.HTTPError as e:
+        left = e.headers.get("X-Rate-Limit-Remaining")
+    return None if left is None else int(left)
+
+
+def rate_limit_counters(order, admin, count):
+    """Both builds count the calls of one caller in Redis. Calls sent to them in turn have to use up
+    one count: the calls left go down by one each time."""
+    base = order[0][1]
+    status, consumer = call(base, "GET", "/obp/v5.1.0/consumers/current", token=admin)
+    if status != 200:
+        return [f"ROLLING|STATUS|the consumer of the admin|{status}|{short(consumer, 300)}"]
+    limits = {f"per_{p}_call_limit": "-1" for p in ("second", "minute", "day", "week", "month")}
+    status, body = call(base, "POST", f"/obp/v6.0.0/management/consumers/{consumer['consumer_id']}/consumer/rate-limits",
+                        {"from_date": "2020-01-01T00:00:00Z", "to_date": "2099-01-01T00:00:00Z",
+                         "per_hour_call_limit": "100000", **limits}, admin)
+    if status != 201:
+        return [f"ROLLING|STATUS|a rate limit for the consumer of the admin|{status}|{short(body, 300)}"]
+    problems = []
+    for name, token in (("a consumer", admin), ("an anonymous caller", None)):
+        left = []
+        for i in range(8):
+            left.append(remaining(order[i % 2][1], token))
+            count[0] += 1
+        shown = f"{name}, {order[0][0]} and {order[1][0]} in turn: calls left {left}"
+        print(f"ROLLING|COUNTER|{shown}")
+        if None in left or left != list(range(left[0], left[0] - 8, -1)):
+            problems.append(f"ROLLING|STATUS|rate limit count of {shown}|the builds do not share one count|")
+    return problems
+
+
 def rolling(args):
     """Both builds serve the same database and Redis at once, as during a rolling upgrade. Each
     request goes to one build and then to the other, so the second one reads what the first cached."""
@@ -573,6 +612,8 @@ def rolling(args):
                 count[0] += 1
                 if status != expected and not (method == "DELETE" and status == 204):
                     problems.append(f"ROLLING|STATUS|{method} {entity} made on {label}, asked on {'it' if where == base else 'the other'}|{status}|{short(body, 400)}")
+
+    problems += rate_limit_counters(order, admin, count)
 
     paths = {}
     for version in DOC_VERSIONS:
