@@ -49,6 +49,9 @@ jobs:
           - name: Postgres, the same bank replies to both builds
             vendor: postgres
             connector_replies: 'true'
+          - name: Postgres, the same bank replies to both builds over RabbitMQ
+            vendor: postgres
+            rabbitmq: 'true'
           - name: Postgres, the akka connector of both builds
             vendor: postgres
             akka: 'true'
@@ -106,6 +109,7 @@ jobs:
       FROM_MIGRATIONS: ${{ matrix.from_migrations || 'true' }}
       CONNECTOR_MESSAGES: ${{ matrix.connector_messages }}
       CONNECTOR_REPLIES: ${{ matrix.connector_replies }}
+      RABBITMQ: ${{ matrix.rabbitmq }}
       ROLLING: ${{ matrix.rolling }}
       GRPC: ${{ matrix.grpc }}
       WEBHOOKS: ${{ matrix.webhooks }}
@@ -146,6 +150,9 @@ jobs:
         name: Install the database drivers of dbtool.py
         run: |
           python3 -m pip install --user --only-binary :all: 'PyMySQL[rsa]==1.1.1' 'oracledb==3.4.2'
+      - if: matrix.rabbitmq == 'true'
+        name: Install the RabbitMQ client of exercise.py
+        run: python3 -m pip install --user --only-binary :all: 'pika==1.3.2'
       - id: from-cache
         uses: actions/cache/restore@v4
         with:
