@@ -71,7 +71,7 @@ object UserLocksProvider extends MdcLoggable {
       DoobieUtil.firstRowOf(sql"""SELECT userid, typeoflock, lastlockdate FROM userlocks
             WHERE userid = $userId""")
         .query[(Option[String], Option[String], Timestamp)].option
-    ).map { case (u, t, d) => UserLockRow(u.orNull, t.orNull, new Date(d.getTime)) }
+    ).map { case (u, t, d) => UserLockRow(u.orNull, t.orNull, Option(d).map(t => new Date(t.getTime)).orNull) }
 
   def isLocked(provider: String, username: String): Boolean =
     Users.users.vend.getUserByProviderAndUsername(provider, username) match {

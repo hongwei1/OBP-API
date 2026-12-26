@@ -35,7 +35,7 @@ case class FXRateRow(
 object DoobieFXRateQueries {
 
   private def rowOf(r: (Option[String], Option[String], Option[String], Option[Double], Option[Double], Timestamp)): FXRateRow =
-    FXRateRow(BankId(r._1.orNull), r._2.orNull, r._3.orNull, r._4.getOrElse(0.0), r._5.getOrElse(0.0), new Date(r._6.getTime))
+    FXRateRow(BankId(r._1.orNull), r._2.orNull, r._3.orNull, r._4.getOrElse(0.0), r._5.getOrElse(0.0), Option(r._6).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols: Fragment =
     fr"""SELECT mbankid, mfromcurrencycode, mtocurrencycode, mconversionvalue, minverseconversionvalue, meffectivedate

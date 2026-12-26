@@ -55,7 +55,7 @@ case class UserAuthContextRow(
 object DoobieUserAuthContextProvider extends UserAuthContextProvider with MdcLoggable {
 
   private def rowOf(r: (Option[String], Option[String], Option[String], Option[String], Option[String], Timestamp)): UserAuthContextRow =
-    UserAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, new Date(r._6.getTime))
+    UserAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, Option(r._6).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols =
     fr"SELECT muserauthcontextid, muserid, mkey, mvalue, mconsumerid, createdat FROM mappeduserauthcontext"

@@ -24,19 +24,39 @@ object NullSafeSql {
   private def read[A >: Null](implicit get: Get[A]): Read[A] =
     Read.fromGetOption[A].map(_.orNull)
 
+  // Some(null), as a value read or parsed the Mapper way may be, is bound as NULL too.
+  private def writeOption[A](implicit put: Put[A]): Write[Option[A]] =
+    Write.fromPutOption[A].contramap((value: Option[A]) => value.flatMap(Option(_)))
+
+  // doobie reads the last element of a tuple or case class as `A *: EmptyTuple`, past the Read[A] above.
+  private def lastRead[A](one: Read[A]): Read[A *: EmptyTuple] = one.map(_ *: EmptyTuple)
+
   implicit val nullSafeStringWrite: Write[String] = write[String]
   implicit val nullSafeTimestampWrite: Write[java.sql.Timestamp] = write[java.sql.Timestamp]
   implicit val nullSafeSqlDateWrite: Write[java.sql.Date] = write[java.sql.Date]
   implicit val nullSafeBigDecimalWrite: Write[BigDecimal] = write[BigDecimal]
 
-  // Some(null), as a value read the Mapper way may be, is bound as NULL too.
-  implicit val nullSafeOptionStringWrite: Write[Option[String]] =
-    nullSafeStringWrite.contramap((value: Option[String]) => value.orNull)
+  implicit val nullSafeOptionStringWrite: Write[Option[String]] = writeOption[String]
+  implicit val nullSafeOptionTimestampWrite: Write[Option[java.sql.Timestamp]] = writeOption[java.sql.Timestamp]
+  implicit val nullSafeOptionSqlDateWrite: Write[Option[java.sql.Date]] = writeOption[java.sql.Date]
+  implicit val nullSafeOptionBigDecimalWrite: Write[Option[BigDecimal]] = writeOption[BigDecimal]
 
   implicit val nullSafeStringRead: Read[String] = read[String]
   implicit val nullSafeTimestampRead: Read[java.sql.Timestamp] = read[java.sql.Timestamp]
   implicit val nullSafeSqlDateRead: Read[java.sql.Date] = read[java.sql.Date]
   implicit val nullSafeBigDecimalRead: Read[BigDecimal] = read[BigDecimal]
+
+  implicit val nullSafeLastStringRead: Read[String *: EmptyTuple] = lastRead(nullSafeStringRead)
+  implicit val nullSafeLastTimestampRead: Read[java.sql.Timestamp *: EmptyTuple] = lastRead(nullSafeTimestampRead)
+  implicit val nullSafeLastSqlDateRead: Read[java.sql.Date *: EmptyTuple] = lastRead(nullSafeSqlDateRead)
+  implicit val nullSafeLastBigDecimalRead: Read[BigDecimal *: EmptyTuple] = lastRead(nullSafeBigDecimalRead)
+
+  /** `column = value`, or `column IS NULL` for a null value, as Mapper's `By` was rendered. */
+  def equalsOrNull(column: Fragment, value: String): Fragment = {
+    import doobie.implicits.toSqlInterpolator
+   
+    if (value == null) column ++ fr"IS NULL" else column ++ fr"= $value"
+  }
 
   /** A java.util.Date as the Timestamp to bind, keeping a missing date missing. */
   def sqlTimestamp(date: java.util.Date): java.sql.Timestamp =

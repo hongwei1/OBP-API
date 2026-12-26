@@ -132,4 +132,24 @@ class Scala2BuildResponseParityTest extends ServerSetup {
       nullColumns() should equal(1)
     }
   }
+
+  Feature("a product, branch or ATM written with a null the request carried") {
+
+    Scenario("is written and read back, and written again, as the Scala 2 build did") {
+      val bank = "bank-" + UUID.randomUUID
+      def product(name: String) = code.products.MappedProduct.createOrUpdate(
+        bank, null, None, name, "c", "f", "s", null, null, null, "d", null, null)
+      product("first").code.value should equal(null)
+      product("second").name should equal("second")
+      DoobieUtil.runQuery(sql"SELECT COUNT(*) FROM mappedproduct WHERE mbankid = $bank".query[Int].unique) should equal(1)
+
+      val id = "atm-" + UUID.randomUUID.toString.take(8)
+      DoobieUtil.runUpdate(
+        sql"INSERT INTO mappedatm (matmid, mbankid, createdat, updatedat) VALUES ($id, $bank, NOW(), NOW())".update.run)
+      val atm = code.atms.DoobieAtmsProvider.getAtm(BankId(bank), com.openbankproject.commons.model.AtmId(id)).get
+        .asInstanceOf[code.atms.Atms.Atm]
+      code.atms.DoobieAtmsProvider.createOrUpdateAtm(atm.copy(atmType = Some(null), phone = Some(null)))
+        .isDefined should equal(true)
+    }
+  }
 }

@@ -94,7 +94,7 @@ object MappedProduct {
     DoobieUtil.runQuery((selectColumns ++ condition).query[Row].to[List]).map(fromRow)
 
   def find(bankId: String, code: String): Box[MappedProduct] =
-    query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mcode = $code ORDER BY id ASC"))
+    query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND" ++ equalsOrNull(fr"mcode", code) ++ fr"ORDER BY id ASC"))
       .headOption match {
         case Some(row) => Full(row)
         case None => Empty
@@ -141,13 +141,13 @@ object MappedProduct {
       .getOrElse("")
     if (existing.isDefined) {
       DoobieUtil.runUpdate(
-        sql"""UPDATE mappedproduct SET mname = ${Option(name)}, mparentproductcode = $parent,
+        (fr"""UPDATE mappedproduct SET mname = ${Option(name)}, mparentproductcode = $parent,
                 mcategory = ${Option(category)}, mfamily = ${Option(family)},
                 msuperfamily = ${Option(superFamily)}, mmoreinfourl = ${Option(moreInfoUrl)},
                 mtermsandconditionsurl = ${Option(termsAndConditionsUrl)},
                 mdetails = ${Option(details)}, mdescription = ${Option(description)},
                 mlicenseid = ${Option(licenseId)}, mlicensename = ${Option(licenseName)}
-              WHERE mbankid = $bankId AND mcode = $code""".update.run)
+              WHERE mbankid = $bankId AND""" ++ equalsOrNull(fr"mcode", code)).update.run)
     } else {
       DoobieUtil.runUpdate(
         sql"""INSERT INTO mappedproduct

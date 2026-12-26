@@ -80,7 +80,7 @@ case class UserAuthContextUpdateRow(
 object MappedUserAuthContextUpdateProvider extends UserAuthContextUpdateProvider with MdcLoggable {
 
   private def rowOf(r: (Long, Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Timestamp)): UserAuthContextUpdateRow =
-    UserAuthContextUpdateRow(r._1, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, r._6.orNull, r._7.orNull, r._8.orNull, new Date(r._9.getTime))
+    UserAuthContextUpdateRow(r._1, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, r._6.orNull, r._7.orNull, r._8.orNull, Option(r._9).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols: Fragment =
     fr"""SELECT id, muserauthcontextupdateid, muserid, mconsumerid, mkey, mvalue, mchallenge, mstatus, createdat

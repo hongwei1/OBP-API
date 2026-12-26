@@ -48,7 +48,7 @@ case class BadLoginAttemptRow(
 object DoobieBadLoginAttemptQueries {
 
   private def rowOf(r: (String, Option[String], Option[Int], Timestamp)): BadLoginAttemptRow =
-    BadLoginAttemptRow(r._1, r._2.orNull, r._3.getOrElse(0), new Date(r._4.getTime))
+    BadLoginAttemptRow(r._1, r._2.orNull, r._3.getOrElse(0), Option(r._4).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols =
     fr"""SELECT musername, provider, mbadattemptssincelastsuccessorreset, mlastfailuredate

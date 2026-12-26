@@ -49,7 +49,7 @@ case class ConsentAuthContextRow(
 object DoobieConsentAuthContextProvider extends ConsentAuthContextProvider with MdcLoggable {
 
   private def rowOf(r: (Option[String], Option[String], Option[String], Option[String], Timestamp)): ConsentAuthContextRow =
-    ConsentAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, new Date(r._5.getTime))
+    ConsentAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, Option(r._5).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols =
     fr"SELECT consentauthcontextid, consentid, key_c, value, createdat FROM consentauthcontext"

@@ -11,6 +11,10 @@ import doobie.implicits.javasql._
 
 import scala.jdk.CollectionConverters._
 
+object NullSafeSqlTest {
+  case class Row(id: Int, at: java.sql.Timestamp)
+}
+
 class NullSafeSqlTest extends ServerSetup {
 
   private val nothing: String = null
@@ -28,12 +32,37 @@ class NullSafeSqlTest extends ServerSetup {
         sql"SELECT CASE WHEN CAST($noAmount AS DECIMAL(10,2)) IS NULL THEN 1 ELSE 0 END".query[Int].unique) should equal(1)
     }
 
+    Scenario("binding Some(null)") {
+      val text: Option[String] = Some(null)
+      val time: Option[java.sql.Timestamp] = Some(null)
+      val amount: Option[BigDecimal] = Some(null)
+      DoobieUtil.runQuery(sql"""SELECT CASE WHEN CAST($text AS VARCHAR(10)) IS NULL AND CAST($time AS TIMESTAMP) IS NULL
+                                AND CAST($amount AS DECIMAL(10,2)) IS NULL THEN 1 ELSE 0 END""".query[Int].unique) should equal(1)
+    }
+
     Scenario("reading NULL into a plain type gives null, and into an Option gives None") {
       val row = sql"""SELECT CAST(NULL AS VARCHAR(10)), CAST(NULL AS TIMESTAMP), CAST(NULL AS VARCHAR(10)),
                              CAST('a' AS VARCHAR(10))"""
       DoobieUtil.runQuery(row.query[(String, java.sql.Timestamp, Option[String], Option[String])].unique) should
         equal((null, null, None, Some("a")))
       DoobieUtil.runQuery(sql"SELECT CAST(NULL AS VARCHAR(10))".query[Option[String]].unique) should equal(None)
+    }
+  }
+
+  Feature("NULL in the last column of a row") {
+
+    // doobie reads the last element of a tuple or case class as `A *: EmptyTuple`.
+    Scenario("is read as null there too") {
+      DoobieUtil.runQuery(sql"SELECT 1, CAST(NULL AS VARCHAR(10))".query[(Int, String)].unique) should equal((1, null))
+      DoobieUtil.runQuery(sql"SELECT 1, CAST(NULL AS TIMESTAMP)".query[(Int, java.sql.Timestamp)].unique) should
+        equal((1, null))
+      DoobieUtil.runQuery(sql"SELECT 1, CAST(NULL AS DATE)".query[(Int, java.sql.Date)].unique) should equal((1, null))
+      DoobieUtil.runQuery(sql"SELECT 1, CAST(NULL AS DECIMAL(10,2))".query[(Int, BigDecimal)].unique) should
+        equal((1, null))
+      DoobieUtil.runQuery(sql"SELECT 1, CAST(NULL AS TIMESTAMP)".query[NullSafeSqlTest.Row].unique) should
+        equal(NullSafeSqlTest.Row(1, null))
+      DoobieUtil.runQuery(sql"SELECT 1, CAST(NULL AS VARCHAR(10))".query[(Int, Option[String])].unique) should
+        equal((1, None))
     }
   }
 
