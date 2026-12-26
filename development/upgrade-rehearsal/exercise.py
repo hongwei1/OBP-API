@@ -22,6 +22,9 @@ SYSTEM_SPACE = "SYS"
 
 def call(base, method, path, body=None, token=None, headers=None, timeout=60):
     """Returns (status, parsed body). Status 0 means that no answer came."""
+    # Paths come from files the older build wrote: never let one climb out of the API.
+    if not path.startswith("/") or ".." in path.split("?")[0].split("/"):
+        raise ValueError(f"not an API path: {path}")
     data = None if body is None else (body if isinstance(body, str) else json.dumps(body)).encode()
     request = urllib.request.Request(base + path, data=data, method=method)
     request.add_header("Content-Type", "application/json")
@@ -1192,7 +1195,7 @@ def grpc_calls(args):
 
     def services():
         stub = reflection_pb2_grpc.ServerReflectionStub(channel)
-        replies = stub.ServerReflectionInfo(iter([reflection_pb2.ServerReflectionRequest(list_services="")]), timeout=30)
+        replies = stub.ServerReflectionInfo(iter([reflection_pb2.ServerReflectionRequest(list_services="")]), timeout=30)  # NOSONAR a generated gRPC method
         return sorted(s.name for reply in replies for s in reply.list_services_response.service)
 
     answer("reflection services", services)
