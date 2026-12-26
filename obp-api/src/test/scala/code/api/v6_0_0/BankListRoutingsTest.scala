@@ -59,9 +59,14 @@ class BankListRoutingsTest extends V600ServerSetup {
     MappedBank.findByBankId(com.openbankproject.commons.model.BankId(id)).openOrThrowException("the bank just stored")
   }
 
+  // A scheme and address name one bank, and the scenarios share the database, so every BIC is counted
+  // rather than drawn: two random characters give only 1024 of them.
+  private val bicNumber = new java.util.concurrent.atomic.AtomicInteger()
+  private def nextBic(): String = f"TESTDE${bicNumber.incrementAndGet()}%02dXXX"
+
   private def someBanks(): List[MappedBank] =
     newBank(Nil) :: (1 to 5).toList.map(_ => newBank(List(
-      BankRoutingJson("BIC", s"TESTDE${randomString(2).toUpperCase}XXX"),
+      BankRoutingJson("BIC", nextBic()),
       BankRoutingJson("BLZ", randomString(8)))))
 
   feature("Bank routings in a list of banks") {
