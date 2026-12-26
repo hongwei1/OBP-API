@@ -1065,6 +1065,8 @@ object JSONFactory1_4_0 extends MdcLoggable{
       // An array body is described by the array itself, with no "value" wrapper around its schema
       case JArrayBody(items) => json.parse(translateEntity(items, false))
       case _: PrimaryDataBody[_] => json.parse(res) \ "value"
+      // A response that is only true or false has no fields: its schema is the type itself.
+      case Full(v: Boolean) => json.parse(elementSchema(v))
       case _ => json.parse(res)
     }
   }

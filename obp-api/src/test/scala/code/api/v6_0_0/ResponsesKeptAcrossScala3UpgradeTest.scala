@@ -31,6 +31,8 @@ class ResponsesKeptAcrossScala3UpgradeTest extends V600ServerSetup with DefaultU
         case other => fail(s"unexpected consumer key field of type ${other.getClass.getSimpleName}")
       }
       com.openbankproject.commons.util.JsonAliases.compactRender(response.body) should not include testConsumer.secret
+      // Nothing else of the application either, such as its owner's email address.
+      (response.body \ "consumer") should equal(org.json4s.JObject(List("primaryKeyField" -> org.json4s.JObject(Nil))))
     }
   }
 
@@ -102,6 +104,15 @@ class ResponsesKeptAcrossScala3UpgradeTest extends V600ServerSetup with DefaultU
       response.code should equal(200)
       (response.body \ "branch_routing" \ "scheme") should equal(JString("OBP"))
       (response.body \ "branch_routing" \ "address") should equal(JString("addr-1"))
+    }
+  }
+
+  Feature("The schema of a response that is only true or false") {
+    Scenario("is the boolean type, not an object without fields") {
+      import code.api.v1_4_0.JSONFactory1_4_0.createTypedBody
+
+      createTypedBody(net.liftweb.common.Full(true)) should
+        equal(org.json4s.JObject(List("type" -> JString("boolean"))))
     }
   }
 }

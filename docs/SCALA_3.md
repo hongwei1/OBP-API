@@ -82,6 +82,10 @@ Role that way, and then could not find them again. The Scala 3 build stores an e
 the first start creates a second `general` chat room beside the old one. Grant system Roles again
 after the upgrade.
 
+## One field name in GET /obp/v5.1.0/webui-props
+
+Entries that come from the database now have the field `web_ui_props_id`. A Scala 2 build called it `webUiPropsId`. The new name is the one in the example of that endpoint and in its other versions. A client that reads the old name has to be changed.
+
 ## Column widths
 
 The settings `account_id.length`, `uuid_string.length`, `medium_string.length` and `time_string.length` are no longer read. The database changelog now sets the width of each column. An upgraded database keeps the widths it already has. New tables and new installations use the widths in the changelog.
