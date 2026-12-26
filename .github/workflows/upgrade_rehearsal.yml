@@ -33,6 +33,10 @@ jobs:
           - name: Postgres, many kinds of data written by the older build
             vendor: postgres
             populate: 'true'
+          - name: Postgres, many kinds of data, nullable columns set to NULL
+            vendor: postgres
+            populate: 'true'
+            nulls: 'true'
           - name: Postgres, the same write requests to both builds
             vendor: postgres
             writes: 'true'
