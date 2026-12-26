@@ -67,6 +67,10 @@ What the requests stored is also read back through the API. `compare-reads.txt` 
 builds reading the rows that the older one wrote. `compare-own.txt` compares each build reading its
 own rows, where only the `STATUS` lines mean much because the ids differ.
 
+With `POPULATE=true` and `NULLS=true` as well, the older build first stores a row for most kinds of
+data, and the nullable columns of those rows are set to NULL. Both builds then change and delete rows
+that an earlier release could have left without values.
+
 ### Data for the reads
 
 With `POPULATE=true`, on PostgreSQL, the older build is sent the POST and PUT requests with their
