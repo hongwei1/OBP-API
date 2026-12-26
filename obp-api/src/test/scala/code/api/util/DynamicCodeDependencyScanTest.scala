@@ -73,6 +73,42 @@ class DynamicCodeDependencyScanTest extends ServerSetup {
     }
   }
 
+  // A method handle reaches any method by name, so no OBP call shows up in the snippet's bytecode.
+  Feature("the allowlist covers calls made through java.lang.invoke") {
+
+    Scenario("a method of an OBP object cannot be reached through a method handle") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """import java.lang.invoke.{MethodHandles, MethodType}
+          |val call: () => Any = new Function0[Any] {
+          |  def apply(): Any = {
+          |    val target = MethodHandles.lookup().findClass("code.api.util.APIUtil$")
+          |    MethodHandles.publicLookup().findVirtual(target, "generateUUID", MethodType.methodType(classOf[String]))
+          |  }
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      val refused = the[JsonResponseException] thrownBy DynamicUtil.Validation.validateDependency(function)
+
+      refused.jsonResponse.toString should include("java.lang.invoke")
+    }
+
+    // The compiler uses java.lang.invoke for closures and lazy values; those are not the author's calls.
+    Scenario("closures, lazy values and pattern matches are still accepted") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """val call: () => Any = new Function0[Any] {
+          |  lazy val base = List(1, 2, 3).map(n => n * 2).sum
+          |  def apply(): Any = (base, "x") match { case (n, s) if n > 0 => s"$s$n"; case _ => "" }
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      noException should be thrownBy DynamicUtil.Validation.validateDependency(function)
+    }
+  }
+
   Feature("the allowlist accepts what the templates themselves call") {
 
     Scenario("a dynamic resource doc that calls no OBP method is accepted") {
