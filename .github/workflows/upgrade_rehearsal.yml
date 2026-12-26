@@ -27,6 +27,9 @@ jobs:
         include:
           - name: Postgres from the last Scala 2 build
             vendor: postgres
+          - name: Postgres, nullable columns set to NULL before the upgrade
+            vendor: postgres
+            nulls: 'true'
           - name: Postgres, the same write requests to both builds
             vendor: postgres
             writes: 'true'
@@ -94,6 +97,7 @@ jobs:
       GRPC: ${{ matrix.grpc }}
       WEBHOOKS: ${{ matrix.webhooks }}
       WRITES: ${{ matrix.writes || 'false' }}
+      NULLS: ${{ matrix.nulls }}
       FROM_REF: ${{ matrix.from || inputs.from_ref || '5cf322eee41e5f5231e42101dc103079830a66f5' }}
       TO_REF: ${{ inputs.to_ref || github.sha }}
     steps:
