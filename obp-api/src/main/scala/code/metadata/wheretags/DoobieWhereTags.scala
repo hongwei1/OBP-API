@@ -48,19 +48,20 @@ object DoobieWhereTags extends WhereTags {
                            (userId: UserPrimaryKey, viewId: ViewId, datePosted: Date, longitude: Double, latitude: Double): Boolean = {
     val metaViewId = MetaViews.views.vend.getMetadataViewId(BankIdAccountId(bankId, accountId), viewId)
     val ts         = new Timestamp(datePosted.getTime)
+    val now        = new Timestamp(System.currentTimeMillis())
     val existing   = findRow(bankId.value, accountId.value, transactionId.value, metaViewId)
     tryo {
       existing match {
         case Some(row) =>
           DoobieUtil.runUpdate(
             sql"""UPDATE mappedwheretag SET user_c = ${userId.value}, date_c = $ts,
-                  geolatitude = $latitude, geolongitude = $longitude
+                  geolatitude = $latitude, geolongitude = $longitude, updatedat = $now
                   WHERE id = ${row.id}""".update.run
           )
         case None =>
           DoobieUtil.runUpdate(
-            sql"""INSERT INTO mappedwheretag (user_c, view_c, date_c, account, geolatitude, geolongitude, bank, transaction_c)
-                  VALUES (${userId.value}, $metaViewId, $ts, ${accountId.value}, $latitude, $longitude, ${bankId.value}, ${transactionId.value})"""
+            sql"""INSERT INTO mappedwheretag (user_c, view_c, date_c, account, geolatitude, geolongitude, bank, transaction_c, createdat, updatedat)
+                  VALUES (${userId.value}, $metaViewId, $ts, ${accountId.value}, $latitude, $longitude, ${bankId.value}, ${transactionId.value}, $now, $now)"""
               .update.run
           )
       }

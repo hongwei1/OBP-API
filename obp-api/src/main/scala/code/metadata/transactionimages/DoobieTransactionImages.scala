@@ -58,9 +58,10 @@ object DoobieTransactionImages extends TransactionImages {
       val imageId = UUID.randomUUID().toString
       val ts      = new Timestamp(datePosted.getTime)
       val txId    = transactionId.value
+      val now     = new Timestamp(System.currentTimeMillis())
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedtransactionimage (url, user_c, view_c, date_c, account, imageid, imagedescription, bank, transaction_c)
-              VALUES ($imageURL, ${userId.value}, $metaViewId, $ts, ${accountId.value}, $imageId, $description, ${bankId.value}, $txId)"""
+        sql"""INSERT INTO mappedtransactionimage (url, user_c, view_c, date_c, account, imageid, imagedescription, bank, transaction_c, createdat, updatedat)
+              VALUES ($imageURL, ${userId.value}, $metaViewId, $ts, ${accountId.value}, $imageId, $description, ${bankId.value}, $txId, $now, $now)"""
           .update.run
       )
       DoobieTransactionImage(ImageRow(Some(imageURL), 0L, Some(userId.value), Some(metaViewId), Some(ts),
