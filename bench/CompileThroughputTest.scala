@@ -40,6 +40,9 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     System.gc(); Thread.sleep(1000)
     val r = Runtime.getRuntime
     println(s"BENCH $label | heap after gc ${(r.totalMemory - r.freeMemory) / 1048576} MiB")
+    val again = System.nanoTime(); (2001 to 4000).foreach(one)
+    System.gc(); Thread.sleep(1000)
+    println(f"BENCH $label | 2000 more took ${seconds(again)}%.0f s, heap after gc ${(r.totalMemory - r.freeMemory) / 1048576} MiB")
     wrong.size shouldBe 0
   }
 }

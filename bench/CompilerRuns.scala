@@ -1,6 +1,6 @@
 package code.api.util.dynamiccompiler
 
-import java.util.concurrent.{ConcurrentHashMap, ConcurrentLinkedQueue, Semaphore}
+import java.util.concurrent.Semaphore
 
 import dotty.tools.dotc.{Compiler, Driver}
 import dotty.tools.dotc.core.Contexts.Context
@@ -30,23 +30,31 @@ object CompilerRuns {
     }
   }
 
-  private val idle = new ConcurrentHashMap[String, ConcurrentLinkedQueue[Warm]]
+  // The compiler refuses a context that another thread has used, so every slot has a thread of its own.
+  private class Slot(n: Int) {
+    private val warm = scala.collection.mutable.Map.empty[String, Warm]
+    val thread = java.util.concurrent.Executors.newSingleThreadExecutor { (r: Runnable) =>
+      val t = new Thread(null, r, s"obp-scala-compiler-$n", 16L * 1024 * 1024); t.setDaemon(true); t
+    }
+    def run(settings: Array[String], out: String, source: String): Reporter =
+      warm.getOrElseUpdate(settings.mkString("\u0000"), new Warm(settings)).run(out, source)
+  }
+  private val slots = {
+    val q = new java.util.concurrent.ArrayBlockingQueue[Slot](Runtime.getRuntime.availableProcessors, true)
+    (1 to Runtime.getRuntime.availableProcessors).foreach(n => q.add(new Slot(n)))
+    q
+  }
 
   def process(args: Array[String]): Reporter = mode match {
     case "current" => new Driver().process(args)
-    case other =>
+    case "gate" =>
       gate.acquire()
-      try {
-        if (other == "gate") new Driver().process(args)
-        else {
-          val d = args.indexOf("-d")
-          val settings = args.patch(d, Nil, 2).dropRight(1)
-          val queue = idle.computeIfAbsent(settings.mkString("\u0000"), _ => new ConcurrentLinkedQueue[Warm])
-          val warm = Option(queue.poll()).getOrElse(new Warm(settings))
-          val reporter = warm.run(args(d + 1), args.last)
-          queue.add(warm)
-          reporter
-        }
-      } finally gate.release()
+      try new Driver().process(args) finally gate.release()
+    case _ =>
+      val d = args.indexOf("-d")
+      val settings = args.patch(d, Nil, 2).dropRight(1)
+      val slot = slots.take()
+      try slot.thread.submit(() => slot.run(settings, args(d + 1), args.last)).get()
+      finally slots.put(slot)
   }
 }
