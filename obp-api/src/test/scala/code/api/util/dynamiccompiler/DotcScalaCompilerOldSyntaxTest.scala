@@ -30,6 +30,14 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     "an indented line after else" -> "var n = 1\nif (n == 1) n = 1\nelse\n  n = 2\n  n += 10\nn == 11",
     "then and export as names" -> "val then = \"then export\"; val export = 1\nexport == 1 && then == \"then export\"",
     "a member of an anonymous class" -> "val o = new { def hello = \"hi\" }; o.hello == \"hi\"",
+    "a member of an anonymous class of a trait" ->
+      "trait Named { def name: String }\nval made = new Named { def name = \"a\"; def say() = \"hi\" }\nmade.say() == \"hi\" && made.name == \"a\"",
+    "a member of an anonymous class with constructor arguments" ->
+      "class Base(val s: String)\nval made = new Base(\"(\" + List(1).size) { def twice = s + s }\nmade.twice == \"(1(1\"",
+    "a member of an anonymous class of two traits" ->
+      "trait A; trait B[T]\nval made = new A with B[List[Int]] { def n = 1 }\nmade.n == 1",
+    "a member of an anonymous class whose body starts on the next line" ->
+      "trait A\nval made = new A\n{\n  def n = 1\n}\nmade.n == 1",
     "an existential type" -> "val l: List[T] forSome { type T } = List(1); l.size == 1",
     // Scala 2 compared values of any two types; each of these comparisons is false there.
     "a Char compared with a String" -> "val verb = \"GET\"; !verb.exists(_ == \"GET\") && verb.exists(_ != \"GET\")",

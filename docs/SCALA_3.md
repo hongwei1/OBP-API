@@ -45,7 +45,7 @@ ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector meth
 1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead.
 2. Scala 3.
 3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
-4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks, `new { ... }` becomes `new scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
+4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks, `new { ... }` becomes `new scala.reflect.Selectable { ... }` and `new T { ... }` becomes `new T with scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
 
 5. When a `==` or `!=` is refused because its two types cannot be compared, such as a Char with a String in `verb.exists(_ == "GET")`, the same tries with a `CanEqual` instance for those two types. The comparison then gives what it gave on Scala 2.
 

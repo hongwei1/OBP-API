@@ -38,6 +38,74 @@ private[dynamiccompiler] object ScalaSourceText {
   private val Existential: Regex =
     "([\\w.]+)\\[\\s*(\\w+)\\s*\\]\\s*forSome\\s*\\{\\s*type\\s+\\2\\s*\\}".r
 
+  private val New: Regex = "(?<![\\w.$`])new(?![\\w$`])".r
+  private val TypeName: Regex = "\\s*[\\w$.`]+".r
+  private val With: Regex = "\\s*\\bwith\\b".r
+
+  /**
+   * Gives `new T { ... }`, with or without type arguments, constructor arguments and more traits, the
+   * same Selectable as `new { ... }`, so that a member the body adds can still be called.
+   */
+  private def makeSelectable(source: String): String = {
+    // The same text with comments and literals blanked, so that their brackets are not counted.
+    val code = NotCode.replaceAllIn(source, found => Regex.quoteReplacement(found.matched.replaceAll("[^\n]", "_")))
+
+    def after(pattern: Regex, from: Int): Option[Int] =
+      pattern.findPrefixMatchOf(code.substring(from)).map(found => from + found.end)
+
+    def nextVisible(from: Int): Int = code.indexWhere(c => !c.isWhitespace, from)
+
+    // The position after the bracket that closes the one at `from`.
+    def closing(from: Int): Option[Int] = {
+      var depth = 0
+      var index = from
+      while (index < code.length) {
+        code.charAt(index) match {
+          case '(' | '[' => depth += 1
+          case ')' | ']' => depth -= 1; if (depth == 0) return Some(index + 1)
+          case _ =>
+        }
+        index += 1
+      }
+      None
+    }
+
+    // The position after a type name and the brackets that follow it on the same line.
+    def afterType(from: Int): Option[Int] = after(TypeName, from).map { end =>
+      var position = end
+      var more = true
+      while (more) {
+        val open = code.indexWhere(c => c != ' ' && c != '\t', position)
+        val closed = if (open >= 0 && "([".contains(code.charAt(open))) closing(open) else None
+        closed.foreach(position = _)
+        more = closed.isDefined
+      }
+      position
+    }
+
+    // Where the types end and where the body opens. Scala 2 took a body that opens on the next line too.
+    def bodyAfterTypes(from: Int): Option[(Int, Int)] = afterType(from).flatMap { end =>
+      after(With, end) match {
+        case Some(next) => bodyAfterTypes(next)
+        case None =>
+          val brace = nextVisible(end)
+          if (brace >= 0 && code.charAt(brace) == '{' && code.substring(end, brace).count(_ == '\n') <= 1) Some(end -> brace)
+          else None
+      }
+    }
+
+    val places = New.findAllMatchIn(code).flatMap(found => bodyAfterTypes(found.end)).toList.distinct
+    // From the last place to the first, so that the earlier positions stay right.
+    places.sortBy(-_._1).foldLeft(source) { case (text, (end, brace)) =>
+      // Scala 3 reads a brace on the next line as a block of its own, so it moves up; the lines stay.
+      val onTheNextLine = text.substring(end, brace).contains('\n')
+      val rest =
+        if (onTheNextLine) " {" + text.substring(end, brace) + " " + text.substring(brace + 1)
+        else text.substring(end)
+      text.substring(0, end) + " with scala.reflect.Selectable" + rest
+    }
+  }
+
   /**
    * Rewrites what Scala 2 accepted and no Scala 3 setting does, keeping every line where it is:
    * `then` and `export` used as names, a member added to an anonymous class, and the simple form of
@@ -46,7 +114,7 @@ private[dynamiccompiler] object ScalaSourceText {
    */
   def rewriteRemovedSyntax(source: String): String =
     if (hasEarlyInitializer(source)) source
-    else mapCode(source) { code =>
+    else mapCode(makeSelectable(source)) { code =>
       val named = NewKeywordName.replaceAllIn(code, "`$1`")
       val members = AnonymousClass.replaceAllIn(named, "new scala.reflect.Selectable$1{")
       Existential.replaceAllIn(members, "$1[?]")
