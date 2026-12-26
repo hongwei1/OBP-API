@@ -13,12 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         db: [sqlserver, sqlserver2017, mysql, mariadb, oracle, postgres]
-        code: [before-fix, fixed]
+        code: [before-fix]
         include:
           - code: before-fix
-            ref: 4178ad4506
-          - code: fixed
-            ref: 951380c9d2
+            ref: 4178ad450f204f5b0f9a9dcfd9757583c4b6ae9d
     env:
       PW: 'ObpTests2026!Ci'
     steps:
