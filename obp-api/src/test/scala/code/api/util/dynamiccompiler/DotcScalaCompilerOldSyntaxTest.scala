@@ -145,6 +145,22 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     DotcScalaCompiler.compile(code) shouldBe Right(42)
   }
 
+  // The ABAC and endpoint templates of Scala 2 did not import `DynamicUtil.importStatements`, so stored
+  // code could use these names in its own way.
+  "Code that the built-in imports get in the way of" should "compile as it did without them" in {
+    val executionContext = inMethodBody(
+      """import scala.concurrent._
+        |import scala.concurrent.duration._
+        |import ExecutionContext.Implicits.global
+        |Await.result(Future(1), 5.seconds)""".stripMargin)
+    val added = inMethodBody("\"GET /x\".exists(_ == '/') + \"abc\"(1).toString")
+
+    DotcScalaCompiler.check(executionContext) shouldBe Nil
+    DotcScalaCompiler.compile(executionContext) shouldBe Right(1)
+    DotcScalaCompiler.check(added) shouldBe Nil
+    DotcScalaCompiler.compile(added) shouldBe Right("trueb")
+  }
+
   "Code that Scala 2 and Scala 3 both refuse" should "report what Scala 3 says" in {
     val code = "val x: Int = \"a\"; x"
 

@@ -1,5 +1,6 @@
 package code.api.util.dynamiccompiler
 
+import code.api.util.DynamicUtil
 import code.util.Helper.MdcLoggable
 
 import java.io.{ByteArrayInputStream, InputStream}
@@ -84,8 +85,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // seconds, and much memory, for every run of a snippet that it refuses. The errors stay the same.
   private val NoImportSuggestions = "-Ximport-suggestion-timeout:0"
 
-  /** The settings a snippet is compiled with. `imports` are put in front of the code. */
-  private case class Dialect(sourceVersion: String, imports: List[String] = Nil, indentation: Boolean = true) {
+  /**
+   * The settings a snippet is compiled with. `imports` are put in front of the code, and so are
+   * `DynamicUtil.importStatements`, unless `builtIn` is false.
+   */
+  private case class Dialect(sourceVersion: String, imports: List[String] = Nil, indentation: Boolean = true,
+                             builtIn: Boolean = true) {
     def options: List[String] = s"-source:$sourceVersion" :: (if (indentation) Nil else List("-no-indent"))
   }
 
@@ -109,12 +114,25 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   private def settings(dialect: Dialect): List[String] =
     List("-classpath", runtimeClasspath, "-deprecation", "-feature", NoImportSuggestions) ++ dialect.options
 
-  /** What to try, in order. The first one that compiles decides the meaning of the code. */
-  private def attempts(code: String): List[(String, Dialect)] = {
+  private case class Attempts(groups: List[List[(String, Dialect)]], reported: (String, Dialect))
+
+  /**
+   * What to try, in order. The first one that compiles decides the meaning of the code, and each group is
+   * tried as written and then with what `allowingScala2` adds, before the next group.
+   *
+   * The ABAC and endpoint templates of Scala 2 had none of `importStatements`, and what those bring can
+   * change a result: with them `"abc"(1)` is a JSON lookup. So code that does not start with them is first
+   * compiled without them, and only then with them, for code that was written on Scala 3 and uses them.
+   * The messages for code that nothing accepts are those with them.
+   */
+  private def attempts(code: String): Attempts = {
     val scala3Layout = ScalaSourceText.usesIndentationSyntax(code)
     val dialects = (if (scala3Layout) List(Scala3) else List(Scala3Braces, Scala3)) ++ Scala2Compatible
     val rewritten = if (scala3Layout) code else ScalaSourceText.rewriteRemovedSyntax(code)
-    dialects.map(code -> _) ++ (if (rewritten == code) Nil else dialects.map(rewritten -> _))
+    def tries(all: List[Dialect]) = all.map(code -> _) ++ (if (rewritten == code) Nil else all.map(rewritten -> _))
+    val startsWithThem = code.trim.startsWith(DynamicUtil.importStatements.trim)
+    val without = if (startsWithThem) Nil else List(tries(dialects.map(_.copy(builtIn = false))))
+    Attempts(without :+ tries(dialects), code -> dialects.head)
   }
 
   // Scala 2 let `==` and `!=` compare values of any two types. Scala 3 refuses some pairs, such as a
@@ -134,7 +152,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     val instances = pairs.zipWithIndex.map { case ((left, right), index) =>
       s"implicit val obpComparison$index: scala.CanEqual[$left, $right] = scala.CanEqual.derived"
     }
-    val calls = if (dialect != Scala3 && messages.contains(refusedStructuralCall)) List(StructuralCalls) else Nil
+    val readAsScala3 = dialect.sourceVersion == Scala3.sourceVersion && dialect.indentation
+    val calls = if (!readAsScala3 && messages.contains(refusedStructuralCall)) List(StructuralCalls) else Nil
     val added = calls ++ instances
     if (added.isEmpty) None else Some(dialect.copy(imports = dialect.imports ++ added))
   }
@@ -161,17 +180,16 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * from, through the number each line carries as a trailing comment; a line that only exists in the wrapper is reported as 0.
    */
   def check(code: String): List[DynamicCompileDiagnostic] = {
-    // The same tries as `compile`, so that both accept the same code. When none accepts it, the
-    // author gets the messages of the first one.
-    val (first, dialect) = attempts(code).head
-    val refused = checkWith(first, dialect)
-    def acceptedWithAllowances = attempts(code).exists { case (source, other) =>
-      allowingScala2(other, checkWith(source, other).map(_.message).mkString("; "))
-        .exists(checkWith(source, _).isEmpty)
-    }
-    if (refused.isEmpty || attempts(code).tail.exists { case (source, other) => checkWith(source, other).isEmpty } ||
-      acceptedWithAllowances) Nil
-    else refused.map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
+    // The same tries as `compile`, so that both accept the same code.
+    val Attempts(groups, (source, dialect)) = attempts(code)
+    val all = groups.flatten
+    def accepted = all.exists { case (source, other) => checkWith(source, other).isEmpty } ||
+      all.exists { case (source, other) =>
+        allowingScala2(other, checkWith(source, other).map(_.message).mkString("; "))
+          .exists(checkWith(source, _).isEmpty)
+      }
+    if (accepted) Nil
+    else checkWith(source, dialect).map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
   }
 
   private def checkWith(code: String, dialect: Dialect): List[DynamicCompileDiagnostic] = {
@@ -218,26 +236,29 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   }
 
   private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] = {
-    val (first, dialect) = attempts(code).head
+    val Attempts(groups, reported) = attempts(code)
+    val (first, dialect) = groups.head.head
     compileToClasses(first, dialect) match {
       // A cause means that the compiler itself failed, which a second try would not change.
       case Left(refused) if refused.cause.isEmpty =>
-        // An iterator, so that a later try is compiled only when the ones before it refuse.
-        def asWritten = attempts(code).tail.iterator
+        def asWritten(group: List[(String, Dialect)]) = group.iterator.filterNot(_ == (first -> dialect))
           .map { case (source, other) => (source, other, compileToClasses(source, other)) }
           .collectFirst { case (source, other, Right(classes)) => (source, other, classes) }
-        def withAllowances = attempts(code).iterator.flatMap { case (source, other) =>
+        def withAllowances(group: List[(String, Dialect)]) = group.iterator.flatMap { case (source, other) =>
           compileToClasses(source, other).left.toOption
             .flatMap(failure => allowingScala2(other, failure.message))
             .flatMap(allowing => compileToClasses(source, allowing).toOption.map(classes => (source, allowing, classes)))
         }.nextOption()
-        asWritten.orElse(withAllowances) match {
+        // An iterator, so that a later try is compiled only when the ones before it refuse.
+        groups.iterator.flatMap(group => asWritten(group).orElse(withAllowances(group))).nextOption() match {
           case Some((source, other, classes)) =>
-            if (source != code || other.imports.nonEmpty || Scala2Compatible.contains(other))
+            if (source != code || other.imports.nonEmpty || Scala2Compatible.exists(_.sourceVersion == other.sourceVersion))
               logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
                 s"Scala 3 says: ${refused.message}")
             evaluate(withExtractableClasses(source, other, classes))
-          case None => Left(refused.copy(message = withHint(code, refused.message)))
+          case None =>
+            val failure = compileToClasses(reported._1, reported._2).left.getOrElse(refused)
+            Left(failure.copy(message = withHint(code, failure.message)))
         }
       case Left(failure) => Left(failure)
       case Right(classes) => evaluate(withExtractableClasses(first, dialect, classes))
@@ -295,16 +316,11 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   private def newPackageName(): String = "obpdyn" + UUID.randomUUID().toString.replace("-", "")
 
   private def wrap(packageName: String, wrapperName: String, code: String, dialect: Dialect): String = {
-    // `code.api.util.DynamicUtil.importStatements` is prepended unconditionally - some
-    // callers already prepend it themselves (harmless: Scala tolerates a repeated identical
-    // import), but others pass a snippet that only compiles because these imports (and, in
-    // particular, `org.json4s.{JValue, _}`'s extraction extension methods) are in scope. That
-    // was true for free under Scala 2's ToolBox, whose implicit-scope search reached
-    // `org.json4s`'s package-object implicits via the `JValue` type alias without an explicit
-    // import; Scala 3's extension-method lookup does not extend that far, so a snippet like
-    // `jValue.extract[T]` (see `DynamicUtil.toCaseObject`) fails to compile unless the import
-    // is actually present in this compilation unit.
-    val imports = _root_.code.api.util.DynamicUtil.importStatements
+    // Without `importStatements` there are still the json4s conversions of a JValue, such as
+    // `jValue.extract[T]`: Scala 2 found them without an import, and Scala 3 does not.
+    val imports =
+      if (dialect.builtIn) DynamicUtil.importStatements
+      else "import org.json4s.{jvalue2extractable, jvalue2monadic, jvalue2readerSyntax}"
     val (hoisted, kept) = hoistTypeDefinitions(code)
     val (_, builtIn) = hoistTypeDefinitions(imports)
     // A type of the code stands in the wrapper object, outside `result`. The imports that the code starts

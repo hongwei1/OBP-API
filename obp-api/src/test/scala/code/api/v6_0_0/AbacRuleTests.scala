@@ -136,6 +136,19 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       result.result should equal(true)
     }
 
+    // A Scala 2 build put fewer imports in front of a rule. What they bring must not change its decision.
+    Scenario("A rule gives the value that it gave without the built-in imports", ApiEndpoint1, VersionOfApi) {
+      val ruleId = createAbacRuleViaApi("plain-conversions-test",
+        s""""abc"(1) == 'b' && (Some(1) ++ List(2)) == List(1, 2) && authenticatedUser.emailAddress == "${resourceUser1.emailAddress}"""")
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, canExecuteAbacRule.toString)
+
+      val request = (v6_0_0_Request / "management" / "abac-rules" / ruleId / "execute").POST <@ (user1)
+      val response = makePostRequest(request, write(ExecuteAbacRuleJsonV600(None, None, None, None, None, None, None, None, None)))
+
+      response.code should equal(200)
+      response.body.extract[AbacRuleResultJsonV600].result should equal(true)
+    }
+
     Scenario("Execute a deny-all rule should return false", ApiEndpoint1, VersionOfApi) {
       val ruleId = createAbacRuleViaApi("deny-all-test", "false")
       Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, canExecuteAbacRule.toString)

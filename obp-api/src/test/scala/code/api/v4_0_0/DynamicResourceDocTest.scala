@@ -321,6 +321,37 @@ class DynamicResourceDocTest extends V400ServerSetup {
       response.body should equal(example)
     }
 
+    // The same for an endpoint body: the values are those without the built-in imports, and JSON is read
+    // into the generated case classes and into those of the body, lists included.
+    Scenario("A dynamic resource doc gives plain Scala values and reads lists from its request body", ApiEndpoint1, VersionOfApi) {
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, ApiRole.canCreateDynamicResourceDoc.toString)
+      val example = json.parse("""{"name":"a","tags":["x"],"items":[{"code":"c"}]}""")
+      val expected = json.parse("""{"name":"a b List(1, 2)","tags":["x"],"items":[{"code":"c"}]}""")
+      val body =
+        """case class Named(name: String, tags: List[String])
+          |val posted = com.openbankproject.commons.util.JsonAliases.parse(callContext.httpBody.getOrElse("{}"))
+          |val entity = posted.extract[RequestRootJsonClass]
+          |val name = posted.extract[Named].tags.map(_ => entity.name).head
+          |val answer = name + " " + "abc"(1).toString + " " + (Some(1) ++ List(2)).toString
+          |Future.successful((entity.copy(name = answer), HttpCode.`200`(callContext.callContext)))""".stripMargin
+      val doc = SwaggerDefinitionsJSON.jsonDynamicResourceDoc.copy(
+        dynamicResourceDocId = None,
+        bankId = None,
+        roles = "",
+        partialFunctionName = "plainValuesTest",
+        requestUrl = "/my_plain_user/MY_USER_ID",
+        exampleRequestBody = Some(example),
+        successResponseBody = Some(example),
+        methodBody = java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
+      )
+      makePostRequest((v4_0_0_Request / "management" / "dynamic-resource-docs").POST <@ (user1), write(doc)).code should equal(201)
+
+      val call = (dynamicEndpoint_Request / "dynamic-resource-doc" / "my_plain_user" / "user-xyz").POST <@ (user1)
+      val response = makePostRequest(call, json.compactRender(example))
+      response.code should equal(200)
+      response.body should equal(expected)
+    }
+
     // Exercises ResourceDoc.authCheckIO's role-gated path (the native mirror of wrappedWithAuthCheck):
     // a runtime-compiled dynamic-resource-doc declaring a role must enforce 401 (no auth) / 403 (no role)
     // / 200 (role granted). The existing scenario above only covers the no-role (anonymous-ish) path.
