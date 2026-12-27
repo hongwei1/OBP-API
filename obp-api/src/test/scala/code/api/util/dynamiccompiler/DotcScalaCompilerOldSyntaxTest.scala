@@ -45,6 +45,15 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     "such a comparison next to old syntax" -> "var i = 0; do { i += 1 } while (i < 2); !\"GET\".exists(_ == \"GET\")"
   )
 
+  // `check` writes a number on each line. It must leave an empty line empty, which ends an expression.
+  private val emptyLines = List(
+    "a postfix call before an empty line" ->
+      "import scala.language.postfixOps\ndef f() = {\nval l = List(3, 4)\nval n = l size\n\nn + 1 == 3\n}\nf()",
+    "an empty line before - 1" -> "def f() = {\nval a = 5\nval b = a\n\n- 1\nb\n}\nf() == 5",
+    "an empty line before a block" ->
+      "def f() = {\nvar n = 0\nval v = List(1)\n\n{ n += 1 }\nv == List(1) && n == 1\n}\nf()"
+  )
+
   private val scala3 = List(
     "if ... then" -> "val a = 1; (if a > 0 then 1 else 2) == 1",
     "given and using" -> "given factor: Int = 3; def by(k: Int)(using f: Int) = k * f; by(2) == 6",
@@ -77,7 +86,7 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       (code.api.util.DynamicUtil.importStatements + "\ncase class Box(n: Int)\nBox(2).n == 2")
   )
 
-  (scala2 ++ scala3 ++ typesOnOneLine ++ typesAndImports).foreach { case (name, code) =>
+  (scala2 ++ scala3 ++ typesOnOneLine ++ typesAndImports ++ emptyLines).foreach { case (name, code) =>
     s"Code with $name" should "compile, validate and give its result" in {
       DotcScalaCompiler.check(code) shouldBe Nil
       DotcScalaCompiler.compile(code) shouldBe Right(true)
@@ -86,6 +95,13 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
 
   "A refused type on the line of another statement" should "be reported on that line" in {
     DotcScalaCompiler.check("val a = 1\ncase class Half(n: Missing); a").map(_.line) shouldBe List(2)
+  }
+
+  "An expression with empty lines before its end" should "be refused by the check as by the compiler" in {
+    val code = "def f(x: Int) = {\nval y = x +\n\n\n1\ny\n}\nf(1)"
+
+    DotcScalaCompiler.compile(code).isLeft shouldBe true
+    DotcScalaCompiler.check(code) should not be empty
   }
 
   "Code that Scala 2 and Scala 3 both refuse" should "report what Scala 3 says" in {

@@ -169,8 +169,11 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     val wrapperName = s"DynCheck_${nextId.incrementAndGet()}"
     // Every line of the author's code carries its own number as a trailing comment, so a compiler
     // position can be traced back to the line it came from however the wrapper hoists and reorders.
-    // The comment is at the end of the line, so no column moves.
-    val tagged = code.split("\n", -1).zipWithIndex.map { case (line, index) => s"$line //@L${index + 1}" }.mkString("\n")
+    // The comment is at the end of the line, so no column moves. An empty line gets none: it ends an
+    // expression, and with a comment on it the line would not be empty any more.
+    val tagged = code.split("\n", -1).zipWithIndex.map { case (line, index) =>
+      if (line.trim.isEmpty) line else s"$line //@L${index + 1}"
+    }.mkString("\n")
     val packageName = newPackageName()
     val source = wrap(packageName, wrapperName, tagged, dialect)
 

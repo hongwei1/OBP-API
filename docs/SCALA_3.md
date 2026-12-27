@@ -63,7 +63,7 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 | the most general implicit of a contravariant type class is not preferred | the choice can differ |
 | a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
 
-A line that starts with a name in backticks can continue the line before in the same way, and Scala 3 then refuses the code. In both cases, end the line before with `;`.
+A line that starts with a name in backticks can continue the line before in the same way, and Scala 3 then refuses the code. In both cases, end the line before with `;`, or put an empty line between the two.
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 
