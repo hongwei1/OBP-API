@@ -1492,3 +1492,55 @@ implicit val formats: Formats = DefaultFormats
 case class Q(n: String)
 case class P(l: List[Q])
 write(P(List(Q("a"))))
+### lift-local-value-import
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+object Names { val first = "a" }
+import Names._
+case class P(l: List[String])
+parse("""{"l":["x"]}""").extract[P].l.mkString + first
+### lift-renamed-import
+import org.json4s._
+import org.json4s.native.JsonMethods._
+import java.util.{Date => D, List => _}
+implicit val formats: Formats = DefaultFormats
+case class P(d: D, l: List[String])
+parse("""{"d":"2020-01-02T03:04:05Z","l":["x"]}""").extract[P].l.mkString
+### lift-shadowed-name
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class User(name: String, l: List[String])
+parse("""{"name":"n","l":["x"]}""").extract[User].name
+### lift-java-list-import
+import org.json4s._
+import org.json4s.native.JsonMethods._
+import java.util._
+implicit val formats: Formats = DefaultFormats
+case class P(n: String, d: Date)
+parse("""{"d":"2020-01-02T03:04:05Z","n":"x"}""").extract[P].n
+### type-alias-of-local-value
+val keys = Map("a" -> 1)
+type K = keys.type
+val k: K = keys
+k.size
+### type-alias-generic
+type Pair[A] = (A, A)
+val p: Pair[Int] = (1, 2)
+p._1 + p._2
+### type-alias-function-and-class
+type F = Int => C
+case class C(n: Int)
+val f: F = n => C(n + 1)
+f(1).n
+### type-alias-with-imported
+import java.util.Date
+type When = Date
+val w: When = new Date(5L)
+w.getTime
+### type-as-text
+val s = """
+type X = Int
+"""
+s.trim
