@@ -117,6 +117,34 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     DotcScalaCompiler.check(code) should not be empty
   }
 
+  // The templates of stored code put it in a method body. Scala 3 writes no generic signature for a class
+  // that is defined there, and json4s needs that signature to extract into it.
+  private def inMethodBody(body: String) = s"def m() = {\nval result = {\n$body\n}\nresult\n}\nm()"
+
+  "A JSON value" should "be extracted into the case classes that a method body defines" in {
+    val code = inMethodBody(
+      """import org.json4s._
+        |import org.json4s.native.JsonMethods._
+        |implicit val formats: Formats = DefaultFormats
+        |case class Q(n: BigDecimal, ok: Boolean)
+        |case class P(id: Long,
+        |             qs: List[Q], m: Map[String, String]) // on two lines
+        |parse("{\"id\":3,\"qs\":[{\"n\":1.5,\"ok\":true}],\"m\":{\"k\":\"v\"}}").extract[P].toString""".stripMargin)
+
+    DotcScalaCompiler.check(code) shouldBe Nil
+    DotcScalaCompiler.compile(code) shouldBe Right("P(3,List(Q(1.5,true)),Map(k -> v))")
+  }
+
+  it should "leave a case class where it is when it uses a value of the method body" in {
+    val code = inMethodBody(
+      """implicit val formats: org.json4s.Formats = org.json4s.DefaultFormats
+        |val start = 40
+        |case class Sum(n: Int = start)
+        |org.json4s.JInt(2).extract[Int] + Sum().n""".stripMargin)
+
+    DotcScalaCompiler.compile(code) shouldBe Right(42)
+  }
+
   "Code that Scala 2 and Scala 3 both refuse" should "report what Scala 3 says" in {
     val code = "val x: Int = \"a\"; x"
 

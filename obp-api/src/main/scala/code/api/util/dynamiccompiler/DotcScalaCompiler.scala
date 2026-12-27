@@ -236,13 +236,17 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
             if (source != code || other.imports.nonEmpty || Scala2Compatible.contains(other))
               logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
                 s"Scala 3 says: ${refused.message}")
-            evaluate(classes)
+            evaluate(withExtractableClasses(source, other, classes))
           case None => Left(refused.copy(message = withHint(code, refused.message)))
         }
       case Left(failure) => Left(failure)
-      case Right(classes) => evaluate(classes)
+      case Right(classes) => evaluate(withExtractableClasses(first, dialect, classes))
     }
   }
+
+  // Code that compiles can still fail when it runs: see `ScalaSourceText.liftCaseClasses`.
+  private def withExtractableClasses(code: String, dialect: Dialect, classes: CompiledClasses): CompiledClasses =
+    ScalaSourceText.liftCaseClasses(code).flatMap(lifted => compileToClasses(lifted, dialect).toOption).getOrElse(classes)
 
   /** What the compiler wrote, by path relative to its output directory, e.g. `DynCompiled_1$.class`. */
   private case class CompiledClasses(wrapperName: String, files: Map[String, Array[Byte]])

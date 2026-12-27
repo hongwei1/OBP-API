@@ -42,33 +42,93 @@ private[dynamiccompiler] object ScalaSourceText {
   private val TypeName: Regex = "\\s*[\\w$.`]+".r
   private val With: Regex = "\\s*\\bwith\\b".r
 
+  // The same text with comments and literals blanked, so that their brackets are not counted.
+  private def blanked(source: String): String =
+    NotCode.replaceAllIn(source, found => Regex.quoteReplacement(found.matched.replaceAll("[^\n]", "_")))
+
+  // The position after the bracket that closes the one at `from`.
+  private def closing(code: String, from: Int): Option[Int] = {
+    var depth = 0
+    var index = from
+    while (index < code.length) {
+      code.charAt(index) match {
+        case '(' | '[' => depth += 1
+        case ')' | ']' => depth -= 1; if (depth == 0) return Some(index + 1)
+        case _ =>
+      }
+      index += 1
+    }
+    None
+  }
+
+  private val Extraction: Regex = "\\b(extract|extractOpt|extractOrElse)\\b|\\bread\\s*\\[".r
+  private val CaseClass: Regex = "(?m)(^|[;{])[ \\t]*(case[ \\t]+class[ \\t]+\\w+)".r
+
+  /**
+   * Code that reads JSON into a case class needs the generic signature of the class, such as the `Q` of a
+   * `List[Q]`. Scala 3 writes none for a class that is defined inside a method, where the templates put
+   * stored code. This gives the code with such classes moved to its start, where they are members of the
+   * object that wraps the code, with every other line where it was.
+   *
+   * Only a case class that has nothing but its parameters is moved. The result does not compile when such
+   * a class uses something of the method, and the code then has to stay as it was.
+   */
+  def liftCaseClasses(source: String): Option[String] = {
+    val code = blanked(source)
+    if (Extraction.findFirstIn(code).isEmpty) None
+    else {
+      def insideBlock(position: Int): Boolean =
+        code.substring(0, position).count(_ == '{') > code.substring(0, position).count(_ == '}')
+
+      // The end of the parameter lists, if nothing but the end of the statement follows them.
+      def endOfDefinition(from: Int): Option[Int] = {
+        var position = from
+        var parameters = false
+        var open = code.indexWhere(c => c != ' ' && c != '\t', position)
+        while (open >= 0 && (code.charAt(open) == '(' || code.charAt(open) == '[')) {
+          parameters = parameters || code.charAt(open) == '('
+          closing(code, open) match {
+            case Some(end) => position = end
+            case None => return None
+          }
+          open = code.indexWhere(c => c != ' ' && c != '\t', position)
+        }
+        val next = code.indexWhere(c => !c.isWhitespace, position)
+        val rest = code.substring(position).takeWhile(_ != '\n').trim
+        val goesOn = next >= 0 && (code.charAt(next) == '{' ||
+          List("extends", "derives").exists(word => code.startsWith(word, next)))
+        // A comment at the end of the line is blanked to underscores.
+        if (parameters && !goesOn && (rest.isEmpty || rest.startsWith(";") || rest.startsWith("}") || rest.forall(c => c == '_' || c == ' ')))
+          Some(position)
+        else None
+      }
+
+      val definitions = CaseClass.findAllMatchIn(code)
+        .filter(found => insideBlock(found.start(2)))
+        .flatMap(found => endOfDefinition(found.end).map(found.start(2) -> _))
+        .toList
+      if (definitions.isEmpty) None
+      else {
+        val lifted = definitions.map { case (start, end) => source.substring(start, end) }
+        val rest = definitions.reverse.foldLeft(source) { case (text, (start, end)) =>
+          text.substring(0, start) + text.substring(start, end).replaceAll("[^\n]", " ") + text.substring(end)
+        }
+        Some(lifted.mkString("", "\n", "\n") + rest)
+      }
+    }
+  }
+
   /**
    * Gives `new T { ... }`, with or without type arguments, constructor arguments and more traits, the
    * same Selectable as `new { ... }`, so that a member the body adds can still be called.
    */
   private def makeSelectable(source: String): String = {
-    // The same text with comments and literals blanked, so that their brackets are not counted.
-    val code = NotCode.replaceAllIn(source, found => Regex.quoteReplacement(found.matched.replaceAll("[^\n]", "_")))
+    val code = blanked(source)
 
     def after(pattern: Regex, from: Int): Option[Int] =
       pattern.findPrefixMatchOf(code.substring(from)).map(found => from + found.end)
 
     def nextVisible(from: Int): Int = code.indexWhere(c => !c.isWhitespace, from)
-
-    // The position after the bracket that closes the one at `from`.
-    def closing(from: Int): Option[Int] = {
-      var depth = 0
-      var index = from
-      while (index < code.length) {
-        code.charAt(index) match {
-          case '(' | '[' => depth += 1
-          case ')' | ']' => depth -= 1; if (depth == 0) return Some(index + 1)
-          case _ =>
-        }
-        index += 1
-      }
-      None
-    }
 
     // The position after a type name and the brackets that follow it on the same line.
     def afterType(from: Int): Option[Int] = after(TypeName, from).map { end =>
@@ -76,7 +136,7 @@ private[dynamiccompiler] object ScalaSourceText {
       var more = true
       while (more) {
         val open = code.indexWhere(c => c != ' ' && c != '\t', position)
-        val closed = if (open >= 0 && "([".contains(code.charAt(open))) closing(open) else None
+        val closed = if (open >= 0 && "([".contains(code.charAt(open))) closing(code, open) else None
         closed.foreach(position = _)
         more = closed.isDefined
       }
