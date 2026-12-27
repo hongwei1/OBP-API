@@ -1713,3 +1713,36 @@ f(2)
 val export = 2
 val a = export
 export + a
+### lead-minus-windows-lines-comment
+/* a
+- 1
+*/
+val a = 5 // x
+- 1 // y
+a
+### lead-minus-deep
+val r = List(1, 2).map { n =>
+  val m = n
+  - 1
+  m
+}
+r.sum
+### lead-minus-partial
+val f: PartialFunction[Int, Int] = { case n if n > 0 => n
+  - 1 }
+f(3)
+### lead-plus-string
+val s = "a"
+val t = s
++ 1
+t
+### lead-not-condition
+val done = false
+var n = 1
+if (n > 0) n = 2
+! done
+### lead-minus-interpolated
+val a = 5
+val s = s"${a}"
+- 1
+s
