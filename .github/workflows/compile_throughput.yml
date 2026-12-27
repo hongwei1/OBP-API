@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {mode: current, suggest: 'yes', renew: 1000000, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
+          - {mode: ascommitted, suggest: '-', renew: 0, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -26,7 +26,7 @@ jobs:
           rm -rf obp-api/src/test/scala/* obp-commons/src/test/scala/*
           mkdir -p obp-api/src/test/scala/code/api/util
           cp /tmp/bench/CompileThroughputTest.scala obp-api/src/test/scala/code/api/util/
-          if [ ${{ matrix.mode }} != scala2 ]; then
+          if [ ${{ matrix.mode }} = patched ]; then
             D=obp-api/src/main/scala/code/api/util/dynamiccompiler
             cp /tmp/bench/CompilerRuns.scala $D/
             sed -i 's/new Driver().process(args)/CompilerRuns.process(args)/' $D/DotcScalaCompiler.scala
@@ -43,4 +43,4 @@ jobs:
           MAVEN_OPTS="-Xmx1G" timeout 2400 taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
           grep -E "^BENCH|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-400 | head -40
           echo '--- end of the log'; grep -vE '^BENCH' run.log | cut -c1-250 | tail -40; grep -aoE 'OutOfMemoryError[^,]*' run.log | sort | uniq -c | head
-          grep -q "Tests: succeeded 1, failed 0" run.log
+          grep -q "Tests: succeeded 2, failed 0" run.log
