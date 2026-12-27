@@ -10,13 +10,27 @@ class SnippetShapesTest extends AnyFlatSpec {
     text.split("(?m)^### ").toList.filter(_.trim.nonEmpty).foreach { part =>
       val (name, rest) = part.span(_ != '\n')
       val code = rest.drop(1).stripSuffix("\n").replace("<CR>", "\r")
-      val outcome =
-        try DynamicUtil.compileScalaCode[Any](code) match {
-          case net.liftweb.common.Full(v) => "value " + (v match { case f if f.getClass.getName.contains("Lambda") => "function"; case other => other.toString })
-          case f: net.liftweb.common.Failure => "refused " + f.msg.replaceAll("\\s+", " ").take(140)
-          case other => other.toString
+      def outcomeOf(source: String)(run: Any => Any): String =
+        try DynamicUtil.compileScalaCode[Any](source) match {
+          case net.liftweb.common.Full(f) =>
+            val v = run(f)
+            "value " + (if (v == null) "null" else if (v.getClass.getName.contains("Lambda")) "function" else v.toString.replaceAll("@[0-9a-f]+", "@"))
+          case f: net.liftweb.common.Failure => "refused " + String.valueOf(f.msg).replaceAll("\\s+", " ").take(170)
+          case other => String.valueOf(other)
         } catch { case e: Throwable => "threw " + e.toString.replaceAll("\\s+", " ").take(140) }
-      println(s"SHAPE $name | $outcome")
+      val imports = DynamicUtil.importStatements
+      // The places where the four kinds of stored code stand.
+      val connector = outcomeOf(s"$imports\n\nval fn = new ((Array[AnyRef], Option[String]) => Any) (){\n  override def apply(args: Array[AnyRef], callContext: Option[String]): Any = {\n    $code\n  }\n}\n\nfn\n")(
+        _.asInstanceOf[(Array[AnyRef], scala.Option[String]) => Any].apply(Array.empty[AnyRef], None))
+      val internal = outcomeOf(s"$imports\n\ndef getThing (callContext: Option[String]): Any = {\n\n  val _$$result$$_ = {$code}\n   _$$result$$_\n}\n\ngetThing _\n")(
+        _.asInstanceOf[scala.Option[String] => Any].apply(None))
+      val abac = outcomeOf(s"\nimport net.liftweb.common._\nimport code.api.util.CallContext\n\n// ABAC Rule Function\n(user: String, callContext: Option[CallContext]) => {\n  $code\n}\n")(
+        _.asInstanceOf[(String, scala.Option[Any]) => Any].apply("u", None))
+      val endpoint = outcomeOf(s"\nimport scala.concurrent.Future\n\nimplicit val formats = code.api.util.CustomJsonFormats.formats\n\ncase class RequestRootJsonClass(name: String)\n\ncase class ResponseRootJsonClass(name: String)\n\nval endpoint: PartialFunction[Int, String => Any] = {\n  case request => { callContext =>\n    val Some(pathParams) = Option(request)\n    $code\n  }\n}\n\nendpoint\n\n")(
+        _.asInstanceOf[PartialFunction[Int, String => Any]].apply(1).apply("c"))
+      List("connector" -> connector, "internal" -> internal, "abac" -> abac, "endpoint" -> endpoint).foreach { case (place, outcome) =>
+        println(s"SHAPE $place/$name | $outcome")
+      }
     }
   }
 }
