@@ -1,0 +1,32 @@
+name: number scan
+on:
+  push:
+    branches: ['tmp/number-scan']
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v4
+        with: {java-version: '25', distribution: temurin, cache: maven}
+      - name: Build the plugin and scan
+        run: |
+          set -e
+          cp -r scan /tmp/scan
+          git checkout -q --detach 74175e0231f94246a5ea594e14f2bc6beec33e3e
+          mvn -B -q dependency:get -Dartifact=org.scala-lang:scala3-compiler_3:3.3.8
+          CP=$(find ~/.m2 \( -name "scala3-compiler_3-3.3.8.jar" -o -name "scala3-library_3-3.3.8.jar" -o -name "scala3-interfaces-3.3.8.jar" -o -name "tasty-core_3-3.3.8.jar" -o -name "scala-library-2.13.*.jar" -o -name "scala-asm-*.jar" -o -name "compiler-interface-*.jar" -o -name "util-interface-*.jar" \) | tr '\n' ':')
+          mkdir -p /tmp/plugin /tmp/probe
+          java -cp "$CP" dotty.tools.dotc.Main -classpath "$CP" -d /tmp/plugin /tmp/scan/NumberScan.scala
+          cp /tmp/scan/plugin.properties /tmp/plugin/
+          (cd /tmp/plugin && jar cf /tmp/numberscan.jar .)
+          echo "== probe"; java -cp "$CP" dotty.tools.dotc.Main -Xplugin:/tmp/numberscan.jar -classpath "$CP" -d /tmp/probe /tmp/scan/Probe.scala
+          echo "== sources"
+          MAVEN_OPTS="-Xmx5G -Xss4m" mvn -B -pl obp-commons,obp-api -am test-compile -DaddScalacArgs="-Xplugin:/tmp/numberscan.jar" > run.log 2>&1 || { grep -a "ERROR" run.log | head -20; tail -5 run.log; exit 1; }
+          grep -a "NUMBERSCAN" run.log | sort | uniq -c || echo "none found"
+          grep -aE "Compiling|compiling [0-9]+|BUILD" run.log | cut -c1-200
+          grep -c numberscan run.log || true
