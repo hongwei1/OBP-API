@@ -18,7 +18,7 @@ class SnippetShapesTest extends AnyFlatSpec {
         try DynamicUtil.compileScalaCode[Any](source) match {
           case net.liftweb.common.Full(f) =>
             val v = run(f)
-            "value " + (if (v == null) "null" else if (v.getClass.getName.contains("Lambda")) "function" else v.toString.replaceAll("@[0-9a-f]+", "@"))
+            "value " + (if (v == null) "null" else if (v.getClass.getName.contains("Lambda")) "function" else v.toString.replaceAll("@[0-9a-f]+", "@").replaceAll("\\s+", " "))
           case f: net.liftweb.common.Failure => "refused " + String.valueOf(f.msg).replaceAll("\\s+", " ").take(170)
           case other => String.valueOf(other)
         } catch { case e: Throwable => "threw " + e.toString.replaceAll("\\s+", " ").take(140) }

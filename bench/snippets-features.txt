@@ -1,0 +1,511 @@
+### weak-conformance-list
+List(1, 2.5).toString
+### weak-conformance-if
+val c = true
+val x = if (c) 1 else 2.5
+x.toString
+### weak-conformance-match
+val x = 1 match { case 1 => 1; case _ => 2L }
+x.getClass.toString
+### weak-conformance-map-values
+Map("a" -> 1, "b" -> 2.5).toString
+### char-plus-int
+('a' + 1).toString + 'a'
+### int-division-and-long
+(7 / 2).toString + (7L / 2) + (7 / 2.0)
+### auto-tupling
+def f(p: (Int, Int)) = p._1 + p._2
+f(1, 2)
+### auto-tupling-some
+Some(1, 2).toString
+### tupled-companion
+case class X(a: Int, b: Int)
+X.tupled((1, 2)).b
+### companion-as-function
+case class X(a: Int)
+List(1, 2).map(X).toString
+### companion-with-body-as-function
+case class X(a: Int)
+object X { val z = 1 }
+List(1, 2).map(X.apply).toString
+### curried-companion
+case class X(a: Int, b: Int)
+(X.apply _).curried(1)(2).b
+### eta-zero-arity
+def f() = 5
+val g = f _
+g()
+### eta-zero-arity-as-value
+def f() = 5
+val g: () => Int = f
+g()
+### nullary-with-parens-call
+val s = "abc"
+s.length() + s.size
+### java-nullary-without-parens
+"abc".toUpperCase + "abc".length + "abc".hashCode
+### override-parens-mismatch
+trait T { def a: Int }
+class X extends T { def a() = 3 }
+new X().a
+### unit-insertion
+def f(u: Unit) = 4
+f()
+### value-discard
+def f: Unit = 5
+f.toString
+### type-projection
+class Outer { class Inner { def a = 2 } }
+val o = new Outer
+val i: Outer#Inner = new o.Inner
+i.a
+### type-lambda
+def f[F[_]](n: Int) = n
+f[({ type L[A] = Either[String, A] })#L](3)
+### higher-kinded
+trait Functor[F[_]] { def map[A, B](fa: F[A])(f: A => B): F[B] }
+object ListFunctor extends Functor[List] { def map[A, B](fa: List[A])(f: A => B) = fa.map(f) }
+ListFunctor.map(List(1))(_ + 1).toString
+### type-class-implicit
+trait Show[A] { def show(a: A): String }
+implicit val showInt: Show[Int] = new Show[Int] { def show(a: Int) = "i" + a }
+implicit def showList[A](implicit s: Show[A]): Show[List[A]] = new Show[List[A]] { def show(a: List[A]) = a.map(s.show).mkString(",") }
+implicitly[Show[List[Int]]].show(List(1, 2))
+### implicit-without-type
+implicit val n = 5
+def f(implicit i: Int) = i
+f
+### implicit-shadowing
+implicit val a: Int = 1
+def f(implicit i: Int) = i
+def g(implicit b: Int) = f
+g(7)
+### implicit-more-specific
+class A; class B extends A
+implicit val a: A = new A
+implicit val b: B = new B
+def f(implicit x: A) = x.getClass.getSimpleName.take(1)
+f
+### implicit-conversion-function-value
+implicit val conv: Int => String = n => "n" + n
+val s: String = 5
+s
+### implicit-conversion-from-parameter
+def f[A](a: A)(implicit ev: A => String): Int = ev(a).length
+f("abc")
+### view-bound-ordered
+def max[T <% Ordered[T]](a: T, b: T): T = if (a > b) a else b
+max(3, 4)
+### context-bound-ordering
+def m[T: Ordering](l: List[T]) = l.max
+m(List(1, 3))
+### class-tag
+import scala.reflect.ClassTag
+def f[T: ClassTag](a: Any) = a match { case t: T => "yes"; case _ => "no" }
+f[String]("a") + f[Int]("a")
+### manifest
+def f[T](implicit m: Manifest[T]) = m.toString
+f[List[Int]]
+### type-tag
+import scala.reflect.runtime.universe._
+def f[T: TypeTag] = typeOf[T].toString
+f[List[Int]]
+### array-ops
+val a = Array(3, 1, 2)
+a.sorted.mkString(",") + a.map(_ * 2).sum
+### array-generic
+def f[T: scala.reflect.ClassTag](t: T) = Array(t, t).length
+f("x")
+### stream
+Stream.from(1).take(3).toList.toString
+### java-converters
+import scala.collection.JavaConverters._
+val l = new java.util.ArrayList[Int]()
+l.add(1)
+l.asScala.toList.toString
+### java-conversions-jdk
+import scala.jdk.CollectionConverters._
+List(1, 2).asJava.size
+### string-format
+"%05.2f|%s|%d".format(3.14159, "x", 7)
+### f-interpolator
+val d = 2.5
+f"$d%.2f and ${3}%03d"
+### raw-and-custom-interpolator
+implicit class Up(sc: StringContext) { def up(args: Any*) = sc.s(args: _*).toUpperCase }
+val n = "x"
+up"a$n" + raw"\n"
+### regex-pattern
+val R = "(\\d+)-(\\w+)".r
+"12-ab" match { case R(n, w) => w + n; case _ => "none" }
+### interpolated-pattern
+"a-b" match { case s"$x-$y" => y + x; case _ => "none" }
+### pattern-alias
+List(1, 2) match { case l @ (h :: _) => l.size + h; case _ => 0 }
+### pattern-alternative
+2 match { case 1 | 2 => "low"; case _ => "high" }
+### pattern-type-erased
+(List(1): Any) match { case l: List[Int] => l.sum; case _ => -1 }
+### pattern-in-lambda
+List((1, 2), (3, 4)).map { case (a, b) => a * b }.sum
+### pattern-in-for
+(for ((a, b) <- List((1, 2), (3, 4)) if a > 1) yield a + b).toString
+### pattern-in-for-filters
+(for (Some(a) <- List(Some(1), None)) yield a).toString
+### non-exhaustive-match
+val o: Option[Int] = None
+try { o match { case Some(x) => "s" } } catch { case e: MatchError => "me" }
+### val-pattern-fails
+try { val h :: t = List[Int](); "no" } catch { case e: MatchError => "me" }
+### varargs-pattern
+List(1, 2, 3) match { case List(a, rest @ _*) => rest.size + a }
+### for-assignments
+(for { a <- List(1, 2); b = a * 2; c <- List(b, b + 1) } yield c).toString
+### for-future
+import scala.concurrent._
+import scala.concurrent.duration._
+import ExecutionContext.Implicits.global
+Await.result(for { a <- Future(1); b <- Future.successful(2) } yield a + b, 5.seconds)
+### early-return-in-lambda
+def f(l: List[Int]): Int = { l.foreach { n => if (n > 1) return n }; 0 }
+f(List(1, 2, 3))
+### tailrec
+@scala.annotation.tailrec
+def f(n: Int, a: Int): Int = if (n == 0) a else f(n - 1, a + n)
+f(10, 0)
+### lazy-val
+var n = 0
+lazy val x = { n += 1; n }
+x + x + n
+### default-and-named-args
+def f(a: Int, b: Int = 2, c: Int = 3) = a * 100 + b * 10 + c
+f(1, c = 5)
+### overloaded-lambda
+class O { def f(g: Int => Int) = "i"; def f(g: (Int, Int) => Int) = "ii" }
+new O().f((a, b) => a + b)
+### overloaded-numeric
+class O { def f(a: Long) = "l"; def f(a: Double) = "d" }
+new O().f(1)
+### sam
+val r: java.util.function.Function[Int, Int] = n => n + 1
+r.apply(3)
+### anonymous-function-class
+val f = new Function1[Int, Int] { def apply(n: Int) = n + 5 }
+f(1)
+### self-type
+trait A { def a = 1 }
+trait B { self: A => def b = a + 1 }
+(new B with A).b
+### abstract-type-member
+trait T { type E; def e: E }
+val t = new T { type E = Int; def e = 5 }
+t.e.toString
+### private-this
+class X { private[this] val n = 4; def m = n }
+new X().m
+### protected-and-super
+class A { protected def n = 1 }
+class B extends A { override def n = super.n + 1 }
+new B().n
+### trait-linearization
+trait A { def s = "a" }; trait B extends A { override def s = "b" + super.s }; trait C extends A { override def s = "c" + super.s }
+(new B with C).s
+### trait-val-order
+trait A { val n: Int; val m = n + 1 }
+val x = new A { val n = 5 }
+x.m
+### early-initializer
+trait A { val n: Int; val m = n + 1 }
+val x = new { val n = 5 } with A
+x.m
+### case-class-copy-equals
+case class X(a: Int, b: String = "z")
+(X(1).copy(a = 2) == X(2, "z")).toString + X(1).hashCode
+### case-class-private-constructor
+case class X private (a: Int)
+object X { def make = new X(3) }
+X.make.a
+### product-iterator
+case class X(a: Int, b: String)
+X(1, "q").productIterator.mkString("/") + X(1, "q").productPrefix
+### tuple-ops
+val t = (1, "a", 2.0)
+t._2 + t.productArity + t.swap2
+### tuple-swap
+(1, "a").swap.toString
+### either-ops
+val e: Either[String, Int] = Right(3)
+e.right.map(_ + 1).toString + e.map(_ + 2) + e.left.toOption
+### option-ops
+Option(null: String).toString + Option(3).fold("n")(_.toString)
+### try-ops
+import scala.util.{Try, Success, Failure}
+Try("x".toInt) match { case Success(n) => "s"; case Failure(e) => e.getClass.getSimpleName }
+### string-ops
+"abc".map(c => (c + 1).toChar) + "a,b".split(",").toList + "x" * 3
+### string-index-and-exists
+"GET /x".exists(_ == '/') + "abc"(1).toString
+### compare-different-types
+val a: Any = 1
+(a == 1L).toString + (1 == 1.0) + ("a" == 'a')
+### null-checks
+val s: String = null
+(s == null).toString + (s eq null) + s
+### boxed-equality
+val a: java.lang.Integer = 1000
+val b: Int = a
+(a == b).toString
+### numeric-ops
+BigDecimal("1.10").toString + (BigDecimal(1) / 3).scale + BigDecimal(1.1) + BigInt(2).pow(70)
+### bigdecimal-implicit
+val b: BigDecimal = 5
+(b + 1.5).toString
+### double-to-string
+1.0.toString + 1e10 + 100.0f + 0.1f.toDouble
+### char-arithmetic-widening
+val c: Char = 97
+val b: Byte = 5
+(c + b).toString
+### integer-overflow
+(Int.MaxValue + 1).toString + (1 << 33)
+### range-by
+(1 to 10 by 3).toList.toString + (10 until 0 by -4).toList
+### collection-builders
+val m = scala.collection.mutable.Map("a" -> 1)
+m += ("b" -> 2)
+m("c") = 3
+m.toList.sorted.toString
+### list-buffer
+val b = scala.collection.mutable.ListBuffer[Int]()
+b += 1
+b ++= List(2, 3)
+b.toList.toString
+### fold-symbols
+((0 /: List(1, 2, 3))(_ + _)).toString + (List(1, 2) :\ 0)(_ + _)
+### group-and-sort
+List("bb", "a", "cc").groupBy(_.length).toList.sortBy(_._1).toString
+### map-values
+Map("a" -> 1).mapValues(_ + 1).toMap.toString
+### map-to-list-with-case
+Map("a" -> 1).map { case (k, v) => v -> k }.toString
+### collect-partial
+List(1, "a", 2).collect { case n: Int => n * 2 }.toString
+### infix-method
+class V(val n: Int) { def plus(o: V) = new V(n + o.n) }
+(new V(1) plus new V(2)).n
+### symbolic-method
+class V(val n: Int) { def |+|(o: V) = new V(n + o.n); def unary_! = -n }
+(new V(1) |+| new V(2)).n + !new V(4)
+### right-associative
+class V { def ::(n: Int) = n + 1 }
+5 :: new V
+### apply-update-unapply
+object E { def unapply(n: Int): Option[Int] = if (n % 2 == 0) Some(n / 2) else None }
+8 match { case E(h) => h; case _ => -1 }
+### unapply-boolean
+object Even { def unapply(n: Int): Boolean = n % 2 == 0 }
+4 match { case Even() => "even"; case _ => "odd" }
+### unapply-seq
+object W { def unapplySeq(s: String): Option[Seq[String]] = Some(s.split(" ").toSeq) }
+"a b" match { case W(a, b) => b + a }
+### structural-return
+def mk = new { def a = 3; val b = 4 }
+mk.a + mk.b
+### structural-parameter-args
+def f(x: { def substring(a: Int): String }) = x.substring(1)
+f("abc")
+### structural-close
+class R { var open = true; def close(): Unit = open = false }
+def using[T <: { def close(): Unit }, A](r: T)(f: T => A): A = try f(r) finally r.close()
+val r = new R
+using(r)(_.open).toString + r.open
+### structural-type-alias
+type Named = { def name: String }
+class P { def name = "p" }
+def f(n: Named) = n.name
+f(new P)
+### dynamic-trait
+import scala.language.dynamics
+class D extends Dynamic { def selectDynamic(n: String) = n * 2 }
+new D().foo
+### java-static-and-nested
+java.util.Map.Entry.comparingByKey[String, String]().getClass.getName.nonEmpty.toString + java.lang.Math.max(1, 2)
+### java-varargs
+String.format("%s-%s", "a", "b") + java.util.Arrays.asList(1, 2).size
+### java-wildcards
+val c: Class[_] = "a".getClass
+c.getName
+### existential-forsome
+def f(l: List[T] forSome { type T }) = l.size
+f(List(1))
+### synchronized-volatile
+class X { @volatile var n = 0; def inc() = synchronized { n += 1; n } }
+new X().inc()
+### throws-annotation
+@throws[Exception]("x") def f(n: Int): Int = if (n > 0) n else throw new Exception("neg")
+try f(-1) catch { case e: Exception => e.getMessage }
+### nested-try-finally
+var s = ""
+try { try { sys.error("a") } finally { s += "f" } } catch { case e: RuntimeException => s += e.getMessage }
+s
+### while-and-break
+import scala.util.control.Breaks._
+var i = 0
+breakable { while (true) { i += 1; if (i > 3) break() } }
+i
+### break-without-parens
+import scala.util.control.Breaks._
+var i = 0
+breakable { while (true) { i += 1; if (i > 3) break } }
+i
+### nested-comments-and-strings
+val s = "/* no */ // no"
+s.length
+### char-escapes
+"\t|\u0041|\\|\"".length
+### octal-like
+"\0".length
+### unicode-names
+val größe = 3
+val π = 3.14
+größe + π
+### dollar-names
+val a$b = 3
+a$b
+### underscore-digits
+val x_1 = 0xFF
+x_1 + 1000000L
+### numeric-literal-suffix
+1f.toString + 1d + 1L + .5
+### json4s-extract
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(name: String, age: Option[Int])
+val p = parse("""{"name":"a","age":3}""").extract[P]
+p.name + p.age
+### json4s-extract-list-and-nested
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class Q(n: BigDecimal, ok: Boolean)
+case class P(id: Long, qs: List[Q], m: Map[String, String])
+parse("""{"id":3,"qs":[{"n":1.5,"ok":true}],"m":{"k":"v"}}""").extract[P].toString
+### json4s-dsl
+import org.json4s._
+import org.json4s.JsonDSL._
+import org.json4s.native.JsonMethods._
+compact(render(("a" -> 1) ~ ("b" -> List("x", "y")) ~ ("c" -> Option.empty[Int])))
+### json4s-query
+import org.json4s._
+import org.json4s.native.JsonMethods._
+val j = parse("""{"a":[{"b":1},{"b":2}]}""")
+(j \ "a" \ "b").toString + (j \\ "b").children.size
+### json4s-write
+import org.json4s._
+import org.json4s.native.Serialization.write
+implicit val formats: Formats = DefaultFormats
+case class P(name: String, n: Option[Int], d: Double)
+write(P("a", None, 1.5)) + write(P("b", Some(2), 2.0))
+### lift-box
+import net.liftweb.common._
+val b: Box[Int] = Full(3)
+(b.map(_ + 1) openOr 0) + (Empty openOr 5)
+### lift-tryo
+import net.liftweb.util.Helpers.tryo
+tryo("x".toInt).isDefined.toString + tryo("4".toInt)
+### name-of
+import com.github.dwickern.macros.NameOf.nameOf
+val abc = 1
+nameOf(abc)
+### assert-and-require
+try { require(1 > 2, "bad"); "no" } catch { case e: IllegalArgumentException => e.getMessage }
+### classof-and-instanceof
+val a: Any = "s"
+classOf[String].getSimpleName + a.isInstanceOf[String] + a.asInstanceOf[String]
+### instanceof-primitive
+val a: Any = 3
+a.isInstanceOf[Int].toString + (a.asInstanceOf[Int] + 1)
+### inferred-lub
+val l = List(Some(1), None, Some("x"))
+l.flatten.toString
+### inferred-union-return
+def f(b: Boolean) = if (b) "s" else 3
+f(true).toString + f(false)
+### set-invariance
+val s: Set[Any] = Set(1, "a")
+s.size
+### ordering-on
+case class X(a: Int, b: String)
+List(X(2, "a"), X(1, "b")).sortBy(x => (x.b, x.a)).head.a + List(X(2, "a"), X(1, "b")).min(Ordering.by((x: X) => x.a)).a
+### date-types
+import java.util.Date
+new Date(0L).getTime + java.time.Instant.EPOCH.getEpochSecond
+### multi-parameter-lists
+def f(a: Int)(b: Int) = a - b
+val g = f(5) _
+g(2)
+### partially-applied-underscore
+def f(a: Int, b: Int, c: Int) = a * 100 + b * 10 + c
+val g = f(1, _: Int, 3)
+g(2)
+### function-composition
+val f = (_: Int) + 1
+val g = (_: Int) * 2
+(f andThen g)(3).toString + (f compose g)(3)
+### by-name-evaluation
+var n = 0
+def f(x: => Int) = { x; x }
+f { n += 1; n }
+n
+### recursive-local-class
+class Node(val v: Int, val next: Option[Node])
+new Node(1, Some(new Node(2, None))).next.get.v
+### generic-variance
+class Box1[+A](val a: A)
+val b: Box1[Any] = new Box1[Int](3)
+b.a.toString
+### bounded-generic
+def f[A <: Comparable[A]](a: A, b: A) = a.compareTo(b)
+f("a", "b")
+### enumeration
+object Color extends Enumeration { val Red, Blue = Value }
+Color.Red.toString + Color.withName("Blue").id + Color.values.size
+### symbol-class
+Symbol("ab").name
+### parallel-assign
+val a, b = 3
+a + b
+### operator-assignment-on-val-object
+var s = Set(1)
+s += 2
+s.size
+### if-without-else-value
+val x = if (1 > 2) 5
+x.toString
+### nested-block-shadow
+val a = 1
+{
+  val a = 2
+}
+a
+### string-switch
+"b" match { case "a" => 1; case "b" => 2 }
+### stable-identifier-pattern
+val Expected = 5
+val lower = 5
+(5 match { case Expected => "e" }) + (6 match { case `lower` => "l"; case _ => "x" })
+### throw-as-expression
+val f: Int => Int = n => if (n > 0) n else throw new IllegalStateException("x")
+f(2)
+### nothing-inference
+val l = Nil
+(1 :: l).toString
+### empty-list-inference
+var l = List.empty[Int]
+l = 3 :: l
+l.head
+### option-get-or-else-widening
+Option(1).getOrElse("none").toString + Option.empty[Int].getOrElse("none")
+### xor-and-bits
+(5 ^ 3) + (5 & 3) + (~5) + (-8 >>> 28) + (-8 >> 1)
