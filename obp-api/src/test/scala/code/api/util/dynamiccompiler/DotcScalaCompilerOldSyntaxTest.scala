@@ -71,6 +71,18 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     failure.message should include("Required: Int")
   }
 
+  // Looking for an import that would help searches the whole classpath, which takes seconds for each run.
+  "Refused code" should "be reported without a search for an import that would help" in {
+    val code = "val value: Any = 1; (value + 2) == null"
+
+    val checked = DotcScalaCompiler.check(code).map(_.message).mkString
+    val compiled = DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message
+    List(checked, compiled).foreach { message =>
+      message should include("is not a member of Any")
+      message should not include "might fix the problem"
+    }
+  }
+
   "Code with an early initializer" should "be refused with a message that says to rewrite it" in {
     val code = "trait T { val a: Int; val b = a + 1 }; val t = new { val a = 1 } with T; t.b == 2"
 

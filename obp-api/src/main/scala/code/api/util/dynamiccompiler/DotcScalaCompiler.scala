@@ -82,6 +82,10 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // freshly-resolved one. Read once: it does not change for the lifetime of the JVM.
   private val runtimeClasspath: String = System.getProperty("java.class.path")
 
+  // For each error the compiler searches the whole classpath for an import that would help. That takes
+  // seconds, and much memory, for every run of a snippet that it refuses. The errors stay the same.
+  private val NoImportSuggestions = "-Ximport-suggestion-timeout:0"
+
   /** The settings a snippet is compiled with. `imports` are put in front of the code. */
   private case class Dialect(sourceVersion: String, imports: List[String] = Nil, indentation: Boolean = true) {
     def options: List[String] = s"-source:$sourceVersion" :: (if (indentation) Nil else List("-no-indent"))
@@ -179,7 +183,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-classpath", runtimeClasspath,
         "-d", outDir.toString,
         "-deprecation",
-        "-feature"
+        "-feature",
+        NoImportSuggestions
       ) ++ dialect.options :+ sourceFile.toString
 
       val wrappedLines = source.split("\n", -1)
@@ -316,7 +321,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         "-classpath", runtimeClasspath,
         "-d", outDir.toString,
         "-deprecation",
-        "-feature"
+        "-feature",
+        NoImportSuggestions
       ) ++ dialect.options :+ sourceFile.toString
 
       val reporter = new Driver().process(args)
