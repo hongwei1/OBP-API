@@ -1,0 +1,302 @@
+### json-one-string-field
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(name: String)
+parse("""{"name":"a"}""").extract[P].name
+### json-nested
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class Q(n: String)
+case class P(q: Q)
+parse("""{"q":{"n":"a"}}""").extract[P].q.n
+### json-cause
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(name: String, l: List[String])
+try parse("""{"name":"a","l":["x"]}""").extract[P].toString
+catch { case e: Throwable => Iterator.iterate[Throwable](e)(_.getCause).takeWhile(_ != null).map(c => c.toString.take(110) + " at " + c.getStackTrace.take(3).mkString(" ")).mkString(" / ") }
+### json-list-of-class
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(name: String)
+parse("""[{"name":"a"},{"name":"b"}]""").extract[List[P]].map(_.name).mkString
+### json-class-in-object
+import org.json4s._
+import org.json4s.native.JsonMethods._
+object Model { case class P(name: String, n: Int) }
+implicit val formats: Formats = DefaultFormats
+parse("""{"name":"a","n":2}""").extract[Model.P].n
+### json-default-value
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(name: String, city: String = "Berlin")
+parse("""{"name":"a"}""").extract[P].city
+### json-option-string
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(name: Option[String])
+parse("""{}""").extract[P].name.isEmpty
+### json-extractopt
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+(parse("""{"a":3}""") \ "a").extractOpt[Int].toString + (parse("""{"a":3}""") \ "b").extractOpt[Int]
+### json-for-comprehension
+import org.json4s._
+import org.json4s.native.JsonMethods._
+val j = parse("""{"l":[{"a":1,"b":"x"},{"a":2}]}""")
+(for { JObject(o) <- j; JField("a", JInt(a)) <- o } yield a).toString
+### json-pattern
+import org.json4s._
+import org.json4s.native.JsonMethods._
+parse("""{"a":{"b":[1,2.5,"s",null,true]}}""") match { case JObject(List(("a", JObject(List(("b", JArray(l))))))) => l.map(_.getClass.getSimpleName).mkString(",") }
+### json-merge-transform
+import org.json4s._
+import org.json4s.native.JsonMethods._
+val a = parse("""{"a":1,"b":{"c":2}}""")
+val b = parse("""{"b":{"d":3}}""")
+compact(render((a merge b) transformField { case ("a", v) => ("z", v) }))
+### json-replace-remove
+import org.json4s._
+import org.json4s.native.JsonMethods._
+compact(render(parse("""{"a":1,"b":null}""") removeField { case (k, _) => k == "a" }))
+### json-number-output
+import org.json4s._
+import org.json4s.native.JsonMethods._
+compact(render(parse("""{"a":1.10,"b":1e3,"c":100000000000000000000,"d":0.1}""")))
+### json-escape-output
+import org.json4s._
+import org.json4s.native.JsonMethods._
+compact(render(JString("ä/\"\\ \u2028 \u0007é")))
+### json-pretty
+import org.json4s._
+import org.json4s.native.JsonMethods._
+pretty(render(parse("""{"a":[1,{"b":2}],"c":{}}"""))).replace("\n", "~")
+### json-values
+import org.json4s._
+import org.json4s.native.JsonMethods._
+parse("""{"a":1,"b":[1.5,"x"]}""").values.toString
+### json-decompose-map
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+compact(render(Extraction.decompose(Map("a" -> 1, "b" -> List(1, "x"), "c" -> None, "d" -> Some(2)))))
+### obp-commons-json-alias
+import com.openbankproject.commons.util.json
+import org.json4s._
+json.compactRender(json.parse("""{"a":[1,2]}"""))
+### obp-custom-formats
+import org.json4s._
+implicit val f: Formats = code.api.util.CustomJsonFormats.formats
+com.openbankproject.commons.util.json.compactRender(Extraction.decompose(code.api.util.APIUtil.DateWithMsFormat.parse("2020-01-02T03:04:05.006Z")))
+### obp-model-bankid
+import com.openbankproject.commons.model._
+val b = BankId("x")
+b.value + b + AccountId("y")
+### obp-model-commons
+import com.openbankproject.commons.model._
+val a = AmountOfMoney("EUR", "10.00")
+a.currency + a.copy(amount = "5").amount + a
+### obp-model-pattern
+import com.openbankproject.commons.model._
+AmountOfMoney("EUR", "1") match { case AmountOfMoney(c, a) => c + a }
+### obp-user-trait-implementation
+import com.openbankproject.commons.model._
+val r = new AccountRoutingJsonV121("IBAN", "DE1")
+r.scheme + r.address
+### obp-error-messages
+code.api.util.ErrorMessages.InvalidJsonFormat.take(9)
+### obp-enum
+import com.openbankproject.commons.model.enums._
+AccountAttributeType.STRING.toString + AccountAttributeType.withName("INTEGER") + AccountAttributeType.values.size
+### obp-enum-pattern
+import com.openbankproject.commons.model.enums._
+(AccountAttributeType.withName("STRING"): Any) match { case AccountAttributeType.STRING => "s"; case _ => "o" }
+### obp-generate-uuid
+code.api.util.APIUtil.generateUUID().length
+### obp-apiutil-dates
+import code.api.util.APIUtil._
+DateWithDayFormat.format(new java.util.Date(0L)).length
+### obp-prop
+code.api.util.APIUtil.getPropsAsBoolValue("no.such.prop", false).toString + code.api.util.APIUtil.getPropsValue("no.such.prop", "d")
+### box-pattern
+import net.liftweb.common._
+def f(b: Box[Int]) = b match { case Full(n) => n; case Failure(m, _, _) => m.length; case Empty => -1; case _ => -2 }
+f(Full(3)) + f(Failure("abc")) + f(Empty)
+### box-for
+import net.liftweb.common._
+(for { a <- Full(1): Box[Int]; b <- Box(Some(2)) } yield a + b).toString
+### box-filter-msg
+import net.liftweb.common._
+((Empty: Box[Int]) ?~ "none").toString + ((Empty: Box[Int]) ?~! "x" ~> 404)
+### box-legacy-null
+import net.liftweb.common._
+Box.legacyNullTest(null: String).isEmpty.toString + (Box !! "a") + Box.!!(null: String).isEmpty
+### box-to-option-implicit
+import net.liftweb.common._
+val o: Option[Int] = Full(3)
+o.toString + List(1, 2).flatMap(n => Full(n + 1): Box[Int])
+### box-foreach-list
+import net.liftweb.common._
+List(Full(1), Empty, Full(3)).flatten.toString
+### helpers-days
+import net.liftweb.util.Helpers._
+(3.days.toMillis + 2.hours).toString
+### helpers-as
+import net.liftweb.util.Helpers._
+asInt("12").toString + asLong("x").isEmpty + "a".charSplit(',')
+### helpers-hash
+import net.liftweb.util.Helpers._
+base64Encode("ab".getBytes("UTF-8")) + hashHex("a").take(4)
+### future-types
+import com.openbankproject.commons.ExecutionContext.Implicits.global
+import scala.concurrent.{Await, Future}
+import scala.concurrent.duration._
+Await.result(Future.sequence(List(Future(1), Future(2))), 5.seconds).toString
+### future-with-own-ec
+import scala.concurrent.{Await, ExecutionContext, Future}
+import scala.concurrent.duration.Duration
+implicit val ec: ExecutionContext = ExecutionContext.global
+Await.result(Future { 3 }.map(_ + 1).recover { case _ => 0 }, Duration("5s"))
+### future-wildcard-global
+import scala.concurrent._
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.duration._
+Await.result(Future(1).flatMap(n => Future(n + 1)), 5.seconds)
+### future-zip
+import scala.concurrent.Await
+import scala.concurrent.Future
+import scala.concurrent.duration.DurationInt
+Await.result(Future.successful(1).zip(Future.successful("a")), 1.second).toString
+### wildcard-commons-and-java
+import java.util._
+val m = new HashMap[String, Int]()
+m.put("a", 1)
+m.get("a")
+### wildcard-mutable
+import scala.collection.mutable._
+val m = Map("a" -> 1)
+m += "b" -> 2
+m.size
+### wildcard-mutable-set-buffer
+import scala.collection.mutable._
+val b = Buffer(1); b += 2
+val s = Set(1); s += 2
+b.size + s.size
+### wildcard-java-time
+import java.time._
+import java.time.format._
+LocalDate.parse("02.01.2020", DateTimeFormatter.ofPattern("dd.MM.yyyy")).plusDays(30).toString + Duration.ofHours(2) + Period.ofDays(3)
+### wildcard-util
+import scala.util._
+Try(1 / 0).isFailure.toString + Left(1) + Success(2)
+### name-clash-failure
+import scala.util.{Failure, Success, Try}
+Try("x".toInt) match { case Success(n) => n; case Failure(e) => -1 }
+### name-clash-date
+import java.util.Date
+import java.sql.Timestamp
+new Timestamp(5L).getTime + new Date(6L).getTime
+### name-clash-user-defined-user
+case class User(name: String)
+case class Bank(id: String)
+User("a").name + Bank("b").id
+### name-clash-user-defined-method
+def generateUUID() = "own"
+def now = "n"
+val json = "j"
+val code1 = "c"
+generateUUID() + now + json + code1
+### name-clash-val-code
+val status = 3
+val error = "e"
+val Empty1 = 4
+status + error + Empty1
+### name-clash-own-extension
+implicit class StrOps(s: String) { def shout = s.toUpperCase + "!" }
+"a".shout
+### string-apply
+"abc"(1)
+### string-ops-many
+"abc".reverse + "abc".head + "abc".take(2) + "abc".filter(_ > 'a') + "a b".split(' ').length + "abc".contains("b") + "abc".zipWithIndex.map(_._2).sum + "Abc".capitalize + "3".toInt + "x".padTo(3, 'y')
+### string-compare
+("a" < "b").toString + "abc".compareTo("abd") + ("a" > "b")
+### string-strip
+"  a ".trim + "abc".stripPrefix("a").stripSuffix("c") + "a\nb".linesIterator.size + "ab".toList + "ab".toCharArray.length
+### option-implicit-to-iterable
+List(1, 2).flatMap(n => if (n > 1) Some(n) else None).toString + Option(3).toList + (Some(1) ++ List(2))
+### arrow-pairs
+val p = "a" -> 1 -> 2
+p.toString + (1 → 2)
+### tuple-json-dsl-inference
+val m = ("a" -> "b")
+m._1 + Map(m) + List(m, "c" -> "d").toMap.size
+### http-client
+val u = new java.net.URI("http://localhost/x?a=1").toURL
+u.getPath + u.getQuery
+### sha
+val d = java.security.MessageDigest.getInstance("SHA-256").digest("a".getBytes("UTF-8"))
+d.map("%02x".format(_)).mkString.take(8)
+### base64
+new String(java.util.Base64.getDecoder.decode(java.util.Base64.getEncoder.encode("ab".getBytes)), "UTF-8")
+### xml-scala
+scala.xml.XML.loadString("<a><b>1</b></a>").child.head.text
+### cats-io
+import cats.effect.IO
+import cats.effect.unsafe.implicits.global
+IO(3).map(_ + 1).flatMap(n => IO.pure(n)).unsafeRunSync()
+### http4s-status
+import org.http4s._
+Status.Ok.code.toString + Method.GET + Uri.unsafeFromString("/a/b?c=1").query.renderString
+### logger
+val l = org.slf4j.LoggerFactory.getLogger("x")
+l.getName
+### reflection-java
+val m = "abc".getClass.getMethod("length")
+m.invoke("abc").toString
+### array-of-anyref
+val a: Array[AnyRef] = Array("a", Int.box(1))
+a(0).asInstanceOf[String] + a(1).asInstanceOf[Int]
+### array-pattern
+Array(1, 2) match { case Array(a, b) => a + b }
+### seq-is-immutable
+val s: Seq[Int] = Array(1, 2)
+s.toString.take(4) + s.sum
+### mutable-to-seq
+val b = scala.collection.mutable.ArrayBuffer(1, 2)
+b.toSeq.getClass.getSimpleName.nonEmpty.toString + b.toList
+### default-arg-in-local-def-with-class
+case class A(n: Int = 4)
+def f(a: A = A()) = a.n
+f() + A(n = 5).n
+### case-object-tostring
+case object Z
+case class Y(a: Z.type)
+Y(Z).toString
+### nested-function-types
+val f: Int => Int => Int = a => b => a - b
+f(5)(3)
+### method-type-inference-recursion
+def fact(n: Int): BigInt = if (n <= 1) 1 else n * fact(n - 1)
+fact(20).toString
+### anonymous-trait-instance
+trait Greeter { def hi(n: String): String; def twice(n: String) = hi(n) + hi(n) }
+val g = new Greeter { def hi(n: String) = "h" + n }
+g.twice("a")
+### comparator-sam
+val l = new java.util.ArrayList(java.util.Arrays.asList(3, 1, 2))
+java.util.Collections.sort(l, new java.util.Comparator[Integer] { def compare(a: Integer, b: Integer) = b.compareTo(a) })
+l.toString
+### runnable-thread
+@volatile var n = 0
+val t = new Thread(new Runnable { def run() { n = 5 } })
+t.start(); t.join()
+n
+### callcontext-arg
+callContext == null
