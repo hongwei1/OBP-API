@@ -47,9 +47,13 @@ ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector meth
 3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
 4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks, `new { ... }` becomes `new scala.reflect.Selectable { ... }` and `new T { ... }` becomes `new T with scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
 
-5. When a `==` or `!=` is refused because its two types cannot be compared, such as a Char with a String in `verb.exists(_ == "GET")`, the same tries with a `CanEqual` instance for those two types. The comparison then gives what it gave on Scala 2.
+5. When a `==` or `!=` is refused because its two types cannot be compared, such as a Char with a String in `verb.exists(_ == "GET")`, the same tries with a `CanEqual` instance for those two types. The comparison then gives what it gave on Scala 2. A call through a structural type, such as `x.size` with `x: { def size: Int }`, gets `import scala.reflect.Selectable.reflectiveSelectable` in the same way.
+
+The ABAC and dynamic endpoint templates of Scala 2 did not import `DynamicUtil.importStatements`, and those imports can change a result: with them `"abc"(1)` is a JSON lookup. So code that does not start with them is first compiled with all these tries without them, and only when nothing accepts it, with them.
 
 A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
+
+Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`) is compiled once more with the case classes moved out of the method, because Scala 3 writes no generic signature for a class in a method and json4s needs one. This is done for a case class that has nothing but its parameters and uses nothing of the method.
 
 Code that uses an early initializer (`new { val a = 1 } with T`) has to be rewritten: make `a` a parameter of the trait, or a `lazy val`.
 
@@ -68,6 +72,12 @@ A line that starts with a name in backticks can continue the line before in the 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 
 Under that allowlist, a pattern on a case class (`case BankRoutingJson(scheme, _)`) needs every field of the class listed, because Scala 3 also reads the fields matched by `_`.
+
+Some code that Scala 2 accepted has to be rewritten:
+
+- Scala 2 added a missing `()`, so `f()` and `Future.successful()` passed the Unit value. Write `f(())`.
+- A `case class` of the code has no `tupled` or `curried` on its name. Write `(P.apply _).tupled`.
+- `scala.reflect.runtime.universe`, with `TypeTag` and `typeOf`, is not there.
 
 Stored code also cannot use what was removed from OBP-API itself:
 
