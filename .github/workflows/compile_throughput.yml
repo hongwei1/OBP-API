@@ -37,6 +37,7 @@ jobs:
       - name: Measure on two processors
         env:
           MODE: ${{ matrix.mode }}
+          ONLY: isolation
           SUGGEST: ${{ matrix.suggest }}
           RENEW: ${{ matrix.renew }}
         run: |
