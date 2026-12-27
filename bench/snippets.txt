@@ -1383,3 +1383,112 @@ n
 Option("a").map(_ + "b").getOrElse("c") + Option("a").exists(_ == "a") + Option("a").contains("a")
 ### conv-bigdecimal-compare
 (BigDecimal("1.0") == BigDecimal("1.00")).toString + (BigDecimal("2") > 1) + BigDecimal("1.5").toInt
+### lift-imported-date
+import org.json4s._
+import org.json4s.native.JsonMethods._
+import java.util.Date
+implicit val formats: Formats = DefaultFormats
+case class P(d: Date, l: List[String])
+parse("""{"d":"2020-01-02T03:04:05Z","l":["x"]}""").extract[P].l.mkString
+### lift-imported-obp-model
+import org.json4s._
+import org.json4s.native.JsonMethods._
+import com.openbankproject.commons.model._
+implicit val formats: Formats = DefaultFormats
+case class P(a: List[AmountOfMoneyJsonV121])
+parse("""{"a":[{"currency":"EUR","amount":"1"}]}""").extract[P].a.head.currency
+### lift-jvalue-field
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(j: JValue, l: List[JValue])
+parse("""{"j":{"a":1},"l":[1,2]}""").extract[P].l.size
+### lift-type-alias
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+type Names = List[String]
+case class P(l: Names)
+parse("""{"l":["x"]}""").extract[P].l.mkString
+### lift-with-body
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(l: List[Int]) { def total = l.sum }
+parse("""{"l":[1,2]}""").extract[P].total
+### lift-extends-trait
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+trait HasList { def l: List[Int] }
+case class P(l: List[Int]) extends HasList
+parse("""{"l":[1,2]}""").extract[P].l.sum
+### lift-with-companion
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(l: List[Int])
+object P { val empty = P(Nil) }
+parse("""{"l":[1,2]}""").extract[P].l.sum + P.empty.l.size
+### lift-default-from-method
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+val standard = "s"
+case class P(l: List[Int], n: String = standard)
+parse("""{"l":[1,2]}""").extract[P].n
+### lift-inside-def
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+def f(s: String) = { case class P(l: List[Int]); parse(s).extract[P].l.sum }
+f("""{"l":[1,2]}""")
+### lift-option-list
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(l: Option[List[Int]], o: Option[Int])
+parse("""{"l":[1,2],"o":3}""").extract[P].toString
+### lift-extractopt
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(l: List[Int])
+parse("""{"l":[1,2]}""").extractOpt[P].isDefined
+### lift-set-seq-array
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class P(s: Set[Int], q: Seq[String], v: Vector[Int])
+parse("""{"s":[1,1],"q":["a"],"v":[3]}""").extract[P].toString
+### lift-serialization-read
+import org.json4s._
+import org.json4s.native.Serialization
+implicit val formats: Formats = DefaultFormats
+case class P(l: List[Int])
+Serialization.read[P]("""{"l":[1,2]}""").l.sum
+### lift-serialization-imported-read
+import org.json4s._
+import org.json4s.native.Serialization.{read, write}
+implicit val formats: Formats = DefaultFormats
+case class P(l: List[Int])
+write(read[P]("""{"l":[1,2]}"""))
+### lift-multiline-class
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val formats: Formats = DefaultFormats
+case class Q(n: String, // the name
+             k: Int)
+case class P(
+  l: List[Q], /* all */
+  m: Map[String, List[Q]]
+)
+val p = parse("""{"l":[{"n":"a","k":1}],"m":{"z":[{"n":"b","k":2}]}}""").extract[P]
+p.l.head.n + p.m("z").head.k
+### lift-write-list-of-own
+import org.json4s._
+import org.json4s.native.Serialization.write
+implicit val formats: Formats = DefaultFormats
+case class Q(n: String)
+case class P(l: List[Q])
+write(P(List(Q("a"))))
