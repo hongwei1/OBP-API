@@ -1746,3 +1746,52 @@ val a = 5
 val s = s"${a}"
 - 1
 s
+### unit-future
+import scala.concurrent.{Await, Future}
+import scala.concurrent.duration.DurationInt
+Await.result(Future.successful(), 1.second).toString
+### unit-two-methods
+def f(u: Unit) = 1
+def g(u: Unit) = 2
+f() + g()
+### unit-generic
+def f[T](t: T): String = String.valueOf(t)
+f() + f[Unit]()
+### unit-some
+Some().toString
+### unit-right-and-text
+def f(u: Unit) = "f()"
+f() + "f()" // f()
+### unit-other-overload
+def f(u: Unit) = 1
+def h() = 5
+f() + h()
+### unit-forgotten-int
+def f(n: Int) = n
+f()
+### tupled-map
+case class X(a: Int, b: String)
+List((1, "a"), (2, "b")).map(X.tupled).map(_.b).mkString
+### tupled-line-start
+case class X(a: Int, b: Int)
+val n = 3
+X.tupled((n, 2)).b
+### tupled-curried
+case class X(a: Int, b: Int)
+X.curried(1)(2).b
+### tupled-commons
+com.openbankproject.commons.model.AmountOfMoney.tupled(("EUR", "1")).amount
+### tupled-and-unit
+case class X(a: Int, b: Int)
+def f(u: Unit) = 4
+X.tupled((1, 2)).b + f()
+### tupled-own-companion
+case class X(a: Int, b: Int)
+object X { def tupled(t: (Int, Int)) = 9 }
+X.tupled((1, 2))
+### then-end-of-line-layout
+val then = 3
+val x = then
+val y = 4 +
+  then
+x + y
