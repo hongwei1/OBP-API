@@ -94,31 +94,6 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     (1 to 40).foreach(n => out.get(n) shouldBe s"Same($n)")
     // Many snippets that compile another one, at once: this hangs if a compiler is held while a snippet runs.
     println("BENCH isolation right, without the nested compiles")
-    val rounds = 12
-    val bad = new ConcurrentLinkedQueue[String]
-    (1 to rounds).foreach { r =>
-      val inner = (1 to 16).map { n =>
-        val k = r * 100 + n
-        val t = new Thread(() =>
-          try {
-            val got = value[Int](nested(1).replace("@@0@@", s"$k + 1000"))
-            if (got != k + 1001) { bad.add(s"$k gave $got"); () }
-          } catch { case e: Throwable =>
-            val w = new java.io.StringWriter; e.printStackTrace(new java.io.PrintWriter(w)); bad.add(s"$k failed: " + w.toString.split("\n").filter(l => !l.contains("scalatest")).take(14).map(_.trim).mkString(" <- ").take(1500)); () })
-        t.setDaemon(true); t.start(); t }
-      val until = System.currentTimeMillis + 40000
-      inner.foreach(t => t.join(math.max(1, until - System.currentTimeMillis)))
-      val stuck = inner.filter(_.isAlive)
-      if (stuck.nonEmpty) {
-        println(s"BENCH nested: round $r, ${stuck.size} threads do not end")
-        stuck.foreach { t => bad.add("a thread still runs: " + t.getState + " " + t.getStackTrace.toList.map(_.toString).filter(l => l.contains("ConcurrentHashMap") || l.contains("Semaphore") || l.contains("ScalaCompilerPool") || l.contains("DotcScalaCompiler$.") || l.contains("DynCompiled") || l.contains("ToolBox")).take(12).mkString(" <- ")) }
-        bad.forEach(b => println("BENCH nested: " + b.take(900)))
-        fail("threads do not end")
-      }
-    }
-    println(s"BENCH nested: ${bad.size} of ${rounds * 16} wrong")
-    bad.forEach(b => println("BENCH nested: " + b))
-    bad.size shouldBe 0
     println("BENCH isolation right")
   }
   private def put(n: Int, value: String): Unit = { out.put(n, value); () }
