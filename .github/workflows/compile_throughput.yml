@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {mode: fixed, suggest: '-', renew: 0, ref: d5948c9a2d9187571fe8c2d845ad97a1fe619c3e}
+          - {mode: fixed, suggest: '-', renew: 0, ref: 2e1da171bed624b0a8afba94a8af10018e203c42}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
