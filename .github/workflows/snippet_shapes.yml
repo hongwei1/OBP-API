@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - {name: scala2, ref: 5cf322eee41e5f5231e42101dc103079830a66f5}
-          - {name: fixed, ref: d5948c9a2d9187571fe8c2d845ad97a1fe619c3e}
+          - {name: fixed, ref: 2e1da171bed624b0a8afba94a8af10018e203c42}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}

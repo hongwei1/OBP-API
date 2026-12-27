@@ -2167,3 +2167,502 @@ val n = 1
 val n = 16777217
 val f = 1.5f
 List(n, f).toString
+### sem-one-armed-string
+val n = 1
+s"${if (n > 0) "b"}"
+### sem-one-armed-def-any
+def f(c: Boolean): Any = if (c) "b"
+f(true).toString + f(false)
+### sem-one-armed-def-inferred
+def f(c: Boolean) = if (c) "b"
+f(true).toString + f(false)
+### sem-one-armed-statement
+var n = 1
+if (n > 0) n = 5
+n
+### sem-one-armed-in-lambda
+List(1, 2).map(n => if (n > 1) n).toString
+### sem-one-armed-in-map-any
+val c = true
+Map[String, Any]("a" -> (if (c) 1)).toString
+### sem-one-armed-nested
+val a = 1
+val r = if (a > 0) if (a > 1) "x" else "y"
+r.toString
+### sem-match-unit-case
+val r = 1 match { case 1 => "a"; case _ => }
+r.toString
+### sem-try-unit
+val r = try { "a" } catch { case _: Exception => }
+r.toString
+### sem-while-value
+var i = 0
+val r = while (i < 2) i += 1
+r.toString + i
+### sem-nonlocal-return
+def f(l: List[Int]): Int = { l.foreach(n => if (n > 1) return n); 0 }
+f(List(1, 2, 3))
+### sem-nonlocal-return-try
+def f(l: List[Int]): Int = { try { l.foreach(n => if (n > 1) return n) } catch { case e: Exception => return -1 }; 0 }
+f(List(1, 2, 3))
+### sem-nonlocal-return-try-throwable
+def f(l: List[Int]): Int = { try { l.foreach(n => if (n > 1) return n) } catch { case e: Throwable => return -1 }; 0 }
+f(List(1, 2, 3))
+### sem-nonlocal-return-try-util
+import scala.util.Try
+def f(l: List[Int]): Int = { val t = Try(l.foreach(n => if (n > 1) return n)); 0 }
+f(List(1, 2, 3))
+### sem-for-pattern-filter
+val l: List[Any] = List((1, 2), 3, (4, 5))
+(for ((a, b) <- l) yield a).toString
+### sem-for-pattern-some
+val l = List(Some(1), None, Some(3))
+(for (Some(a) <- l) yield a).toString
+### sem-for-pattern-tuple
+(for ((k, v) <- Map("a" -> 1)) yield k + v).toString
+### sem-for-pattern-literal
+(for ((1, b) <- List((1, 2), (3, 4))) yield b).toString
+### sem-for-pattern-typed
+(for (n: Int <- List[Any](1, "a")) yield n).toString
+### sem-for-if-mid
+(for { a <- List(1, 2, 3); if a > 1; b = a * 2; if b < 6 } yield b).toString
+### sem-val-pattern-fails
+val l: List[Int] = Nil
+try { val h :: t = l; "ok" } catch { case e: MatchError => "me" }
+### sem-val-pattern-option
+val o: Option[Int] = None
+try { val Some(x) = o; "ok" } catch { case e: MatchError => "me" }
+### sem-eta-nullary
+def g() = 3
+val h = g
+h.toString
+### sem-eta-nullary-function
+def g() = 3
+val h: () => Int = g
+h()
+### sem-eta-any-expected
+def g() = 3
+val h: Any = g
+h.toString
+### sem-eta-one-arg
+def g(n: Int) = n + 1
+List(1).map(g).toString
+### sem-eta-underscore
+def g(n: Int, m: Int) = n - m
+val h = g _
+h(3, 1)
+### sem-auto-tupling
+def f(a: Any) = a.toString
+f(1, 2)
+### sem-auto-tupling-list
+val b = scala.collection.mutable.ListBuffer[Any]()
+b.append((1, 2))
+b.toString
+### sem-some-two-args
+Some(1, 2).toString
+### sem-overload-any-string
+def f(a: Any) = "any"
+def g(a: String) = "s"
+f("x") + g("x")
+### sem-overload-object
+object O { def f(a: Any) = "any"; def f(a: String) = "string"; def f(a: Int) = "int"; def f(a: Long) = "long" }
+O.f("x") + O.f(1) + O.f(1L) + O.f(1.5) + O.f('c')
+### sem-overload-function
+object O { def f(g: Int => Int) = "f1"; def f(g: String) = "s" }
+O.f(_ + 1) + O.f("a")
+### sem-overload-varargs
+object O { def f(a: Int) = "one"; def f(a: Int*) = "many" }
+O.f(1) + O.f(1, 2)
+### sem-overload-default
+object O { def f(a: Int, b: Int = 2) = "d"; def f(a: Int) = "one" }
+O.f(1)
+### sem-overload-byname
+object O { def f(a: => Int) = "byname"; def f(a: String) = "s" }
+O.f(1)
+### sem-overload-null
+object O { def f(a: String) = "string"; def f(a: Any) = "any" }
+O.f(null)
+### sem-overload-if
+object O { def f(a: Any) = "any"; def f(a: AnyVal) = "anyval" }
+val n = 1
+O.f(if (n > 0) n else 2L)
+### sem-stringbuilder-char-int
+val sb = new StringBuilder
+sb.append('a').append(1).append('a' + 1).append("b").toString
+### sem-println-valueof
+String.valueOf('a') + String.valueOf('a' + 1) + ('a' + 1).toChar
+### sem-char-plus-string
+'a' + "b" + 1 + 'c'
+### sem-string-times
+"ab" * 2 + "-" * 3
+### sem-implicit-nesting
+implicit val a: Int = 1
+def f(implicit n: Int) = n
+{ implicit val a: Int = 2; f }.toString
+### sem-implicit-nesting-other-name
+implicit val a: Int = 1
+def f(implicit n: Int) = n
+def g = { implicit val b: Int = 2; f }
+g.toString
+### sem-implicit-param-shadow
+def f(implicit s: String) = s
+def g(implicit t: String) = f
+implicit val x: String = "x"
+g("y")
+### sem-implicit-companion-vs-local
+class A(val s: String)
+object A { implicit val d: A = new A("companion") }
+implicit val l: A = new A("local")
+implicitly[A].s
+### sem-implicit-specific
+class A; class B extends A { override def toString = "B" }
+implicit val a: A = new A { override def toString = "A" }
+implicit val b: B = new B
+implicitly[A].toString
+### sem-implicit-conversion-val
+implicit val f: Int => String = n => "s" + n
+val s: String = 5
+s
+### sem-implicit-conversion-def
+implicit def f(n: Int): String = "s" + n
+val s: String = 5
+s
+### sem-implicit-conversion-member
+class W(n: Int) { def twice = n * 2 }
+implicit def w(n: Int): W = new W(n)
+3.twice
+### sem-implicit-class-shadows-member
+implicit class S(s: String) { def length = 99; def size2 = 7 }
+"abc".length + "abc".size2
+### sem-implicit-default
+def f(n: Int)(implicit s: String = "d") = s + n
+f(1)
+### sem-implicit-by-type
+implicit val l: List[Int] = List(1)
+implicit val s: Seq[String] = Seq("a")
+implicitly[Seq[Int]].toString + implicitly[Seq[String]]
+### sem-enumeration
+object E extends Enumeration { val A, B = Value; val C = Value("c") }
+E.A.toString + E.B + E.C + E.values + E.withName("B")
+### sem-enumeration-type
+object E extends Enumeration { type E = Value; val A = Value(5); val B = Value }
+import E._
+def f(e: E) = e.id
+f(A) + f(B)
+### sem-init-order
+trait T { val a: String; val b = "b" + a }
+class C extends T { val a = "a" }
+(new C).b
+### sem-init-order-lazy
+trait T { def a: String; lazy val b = "b" + a }
+class C extends T { val a = "a" }
+(new C).b
+### sem-init-order-two
+val log = new StringBuilder
+trait A { log.append("A") }
+trait B extends A { log.append("B") }
+trait C extends A { log.append("C") }
+class D extends B with C { log.append("D") }
+new D
+log.toString
+### sem-super-order
+trait A { def f = "A" }
+trait B extends A { override def f = "B" + super.f }
+trait C extends A { override def f = "C" + super.f }
+(new A with B with C {}).f
+### sem-object-init
+var n = 0
+object O { n += 1; val x = 5 }
+val a = n
+O.x + O.x + n * 10 + a
+### sem-lazy-local
+var n = 0
+lazy val x = { n += 1; 5 }
+x + x + n
+### sem-equality-numbers
+(1 == 1L).toString + (1 == 1.0) + ('a' == 97) + (1.equals(1L)) + (BigDecimal(1) == 1) + (List(1) == List(1L)) + (1: Any).equals(1L) + ((1: Any) == (1L: Any))
+### sem-equality-map-key
+Map[Any, String](1 -> "a").get(1L).toString + Map(1L -> "a").contains(1)
+### sem-equality-ref
+val a = new String("x")
+val b = new String("x")
+(a == b).toString + (a eq b)
+### sem-nan
+(Double.NaN == Double.NaN).toString + Double.NaN.equals(Double.NaN) + (0.0 == -0.0) + (1 / 0.0)
+### sem-null-unbox
+null.asInstanceOf[Int].toString + null.asInstanceOf[Boolean]
+### sem-uninitialized
+class A { var n: Int = _; var s: String = _ }
+val a = new A
+a.n.toString + a.s
+### sem-int-overflow
+(Int.MaxValue + 1).toString + (1 << 33) + (-5 / 2) + (-5 % 3) + (-1 >>> 28)
+### sem-interpolators
+val d = 1.5
+val n = 3
+f"$d%.2f $n%03d" + raw"a\nb" + s"a\tb".length
+### sem-interpolator-dollar
+val n = 3
+s"$$${n + 1}$n"
+### sem-strip-margin
+"""a
+  |b
+  |c""".stripMargin.replace("\n", "-")
+### sem-unicode-escape
+"\u0041\u00e4".length.toString + "\u0041"
+### sem-match-guard-order
+def f(x: Any) = x match { case i: Int if i > 3 => "big"; case _: Int => "int"; case s: String => s; case (a, b) => "pair"; case Seq(1, _*) => "seq1"; case null => "null"; case _ => "other" }
+f(5) + f(1) + f("s") + f((1, 2)) + f(List(1, 2)) + f(null) + f(2.0)
+### sem-match-boxed
+def f(x: Any) = x match { case 1 => "one"; case 1.5 => "d"; case 'a' => "c"; case _ => "o" }
+f(1) + f(1L) + f(1.0) + f(1.5) + f('a')
+### sem-match-alternatives
+def f(x: Any) = x match { case 1 | 2 => "a"; case "x" | "y" => "b"; case _: Int | _: Long => "n"; case _ => "o" }
+f(1) + f("y") + f(5L) + f(1.0)
+### sem-match-bind
+List(1, 2, 3) match { case all @ (h :: (t @ _)) => all.size + h + t.size }
+### sem-match-regex
+val R = "(\\d+)-(\\w+)".r
+"12-ab" match { case R(a, b) => b + a; case _ => "no" }
+### sem-match-interpolator
+"a-b" match { case s"$x-$y" => y + x; case _ => "no" }
+### sem-match-custom-unapply
+object Even { def unapply(n: Int): Option[Int] = if (n % 2 == 0) Some(n / 2) else None }
+List(4, 5).map { case Even(h) => h; case o => -o }.toString
+### sem-match-boolean-unapply
+object Big { def unapply(n: Int): Boolean = n > 3 }
+5 match { case Big() => "b"; case _ => "s" }
+### sem-match-backtick
+val x = 3
+4 match { case `x` => "x"; case x => "v" + x }
+### sem-partial-function
+val f: PartialFunction[Any, String] = { case i: Int => "i" + i }
+f.isDefinedAt("a").toString + f.lift(3) + f.applyOrElse("z", (a: Any) => "e" + a)
+### sem-placeholder
+List(1, 2, 3).map(_ + 1).filter(_ % 2 == 0).reduce(_ * _) + List((1, 2)).map(p => p._1 - p._2).sum
+### sem-function-andthen
+val f = (n: Int) => n + 1
+val g = (n: Int) => n * 2
+(f andThen g)(3) + (f compose g)(3)
+### sem-curried
+def f(a: Int)(b: Int) = a - b
+val g = f(5) _
+g(2)
+### sem-named-default
+def f(a: Int = 1, b: Int = 2, c: Int = 3) = a * 100 + b * 10 + c
+f(c = 9) + f(b = 5, a = 4)
+### sem-named-eval-order
+val log = new StringBuilder
+def t(n: Int) = { log.append(n); n }
+def f(a: Int, b: Int) = a - b
+f(b = t(1), a = t(2))
+log.toString
+### sem-byname
+var n = 0
+def f(a: => Int) = a + a
+f({ n += 1; n })
+### sem-byname-implicit
+var n = 0
+def f(implicit a: Int) = a + a
+implicit def x: Int = { n += 1; n }
+f
+### sem-assignment-op
+var l = List(1)
+l ::= 0
+l :+= 2
+var m = Map("a" -> 1)
+m += ("b" -> 2)
+m -= "a"
+l.toString + m
+### sem-update-apply
+val a = Array(1, 2)
+a(0) += 5
+val m = scala.collection.mutable.Map("x" -> 1)
+m("x") += 2
+m("y") = 3
+a(0).toString + m("x") + m("y")
+### sem-setter
+class A { private var x = 1; def v = x; def v_=(n: Int): Unit = { x = n * 2 } }
+val a = new A
+a.v = 5
+a.v += 1
+a.v
+### sem-operator-assoc
+List(1) ++ List(2) :+ 3 mkString ","
+### sem-operator-precedence
+(1 + 2 * 3 - 4 / 2 % 3 << 1 & 7 | 8 ^ 3).toString
+### sem-unary
+val a = 5
+(-a).toString + (- a) + ~a + !(a > 3) + -a.abs
+### sem-unary-minus-literal
+(-2.abs).toString + (-2).abs + -2.toString
+### sem-class-in-method-equality
+case class A(n: Int)
+def f = { case class B(n: Int); B(1) == B(1) }
+f.toString + (A(1) == A(1)) + A(1).hashCode.equals(A(1).hashCode)
+### sem-hashcode
+case class A(n: Int, s: String)
+A(1, "x").hashCode.toString + (1, "x").hashCode + List(1, 2).hashCode + Some(1).hashCode
+### sem-tostring-types
+case class A(n: Int)
+A(1).toString + (A.toString.take(1)) + ((n: Int) => n).toString.take(10) + Array(1).toString.take(2) + List.empty + None
+### sem-copy-private
+class A private (val n: Int) { def this() = this(7) }
+(new A).n
+### sem-sealed-abstract-override
+abstract class A { def f: Int = 1; val g: Int = 2 }
+class B extends A { override def f = super.f + 1; override val g = 5 }
+val b: A = new B
+b.f + b.g
+### sem-type-lambda-member
+trait M[F[_]] { def f(a: F[Int]): Int }
+val m = new M[List] { def f(a: List[Int]) = a.sum }
+m.f(List(1, 2))
+### sem-either-for
+(for { a <- Right(1): Either[String, Int]; b <- Left("e"): Either[String, Int] } yield a + b).toString
+### sem-sorted-stable
+List("b" -> 1, "a" -> 2, "a" -> 1).sortBy(_._1).toString + List(3, 1, 2).sortWith(_ > _) + List("B", "a").sorted
+### sem-groupby
+List(1, 2, 3, 4).groupBy(_ % 2).toList.sortBy(_._1).toString
+### sem-view-lazy
+var n = 0
+val v = List(1, 2, 3).view.map { x => n += 1; x }
+v.head + n * 10
+### sem-string-switch-try-finally
+val log = new StringBuilder
+def f = try { log.append("t"); 1 } finally { log.append("f"); 2 }
+f.toString + log
+### sem-catch-order
+def f(e: => Any) = try { e; "none" } catch { case _: IllegalArgumentException => "iae"; case _: RuntimeException => "re"; case _: Exception => "e" }
+f(throw new IllegalArgumentException) + f(1 / 0) + f(throw new Exception)
+### sem-catch-function
+val h: PartialFunction[Throwable, String] = { case _: ArithmeticException => "a" }
+try { (1 / 0).toString } catch h
+### sem-symbol
+'abc.name
+### sem-procedure-syntax
+var n = 0
+def f(a: Int) { n = a }
+f(4)
+n
+### sem-do-while
+var i = 0
+do { i += 1 } while (i < 3)
+i
+### sem-wildcard-type
+val l: List[_] = List(1, 2)
+l.size.toString + l.head
+### sem-existential-map
+val m: Map[String, _ <: Any] = Map("a" -> 1)
+m("a").toString
+### sem-vararg-splice
+def f(a: Int*) = a.sum
+f(List(1, 2): _*)
+### sem-import-rename
+import scala.collection.mutable.{Map => MMap, _}
+val m = MMap("a" -> 1)
+val b = ArrayBuffer(1)
+m.size + b.size
+### sem-import-shadow-local
+val a = 1
+object O { val a = 2 }
+{ import O.{a => b}; b + a }
+### sem-package-object-names
+val x: Seq[Int] = scala.collection.mutable.ArrayBuffer(1).toSeq
+val y: IndexedSeq[Int] = Vector(2)
+x.head + y.head
+### sem-instanceof-union
+val n = 1
+val x = if (n > 0) "s" else List(1)
+x.isInstanceOf[String].toString + x.toString
+### sem-union-list-type
+val l = List("a", 1, 2.5)
+l.map(_.getClass.getSimpleName).mkString(",")
+### sem-inferred-option
+val n = 1
+val o = if (n > 1) Some("a") else None
+o.map(_.length).getOrElse(-1)
+### sem-literal-type-match
+def f(n: Int) = n match { case -1 => "neg"; case 0 => "z"; case _ => "p" }
+f(-1) + f(0)
+### sem-numeric-literals
+0x1F.toString + 1e3 + 1.5f + 100L + 1d + .5 + '\n'.toInt
+### arm-foreach-add
+val b = scala.collection.mutable.ListBuffer[Int]()
+List(1, 2, 3).foreach(n => if (n > 1) b += n)
+b.toString
+### arm-foreach-block
+var s = 0
+List(1, 2, 3).foreach { n =>
+  val m = n * 2
+  if (m > 2) s += m
+}
+s
+### arm-in-while
+var i = 0
+var s = 0
+while (i < 5) { i += 1; if (i % 2 == 0) s += i }
+s
+### arm-last-in-unit-def
+var s = 0
+def f(n: Int): Unit = { if (n > 1) s = n }
+f(1); f(3)
+s
+### arm-last-in-unit-def-value
+def f(n: Int): Unit = if (n > 1) n
+f(3).toString
+### arm-in-match-case
+def f(x: Any) = x match { case n: Int => if (n > 1) "big"; case _ => "other" }
+f(3).toString + f(1) + f("a")
+### arm-in-try
+val r = try { if (1 > 0) "a" } catch { case _: Exception => "b" }
+r.toString
+### arm-else-if-no-else
+def f(n: Int) = if (n == 1) "one" else if (n == 2) "two"
+f(1).toString + f(2) + f(3)
+### arm-numbers-else-if
+def f(n: Int) = if (n == 1) n else if (n == 2) 2.5
+f(1).toString + f(2) + f(3)
+### arm-in-option
+Option(if (1 > 0) "a").toString + Some(if (1 > 2) "a")
+### arm-in-tuple
+(1, if (1 > 0) "a").toString
+### arm-in-list
+List(if (1 > 0) 1, if (1 > 2) 2).toString
+### arm-equals
+((if (1 > 0) 5) == 5).toString + ((if (1 > 2) 5) == (()))
+### arm-in-parens-statement
+var n = 1
+(if (n > 0) n = 7)
+n
+### arm-class-body
+class A(n: Int) { var s = 0; if (n > 0) s = n; val v = if (n > 1) n }
+val a = new A(2)
+a.s.toString + a.v
+### arm-throw
+def f(n: Int) = { if (n < 0) throw new IllegalArgumentException("neg"); n }
+f(3).toString + (try f(-1).toString catch { case e: Exception => e.getMessage })
+### arm-early-return
+def f(n: Int): String = { if (n > 1) return "early"; "late" }
+f(3) + f(1)
+### arm-generic-block
+def run[T](b: => T): T = b
+run { if (1 > 0) "x" }.toString
+### arm-future
+import scala.concurrent._
+import scala.concurrent.duration._
+import scala.concurrent.ExecutionContext.Implicits.global
+Await.result(Future { if (1 > 0) "x" }, 5.seconds).toString
+### arm-json-any
+import org.json4s._
+import org.json4s.native.Serialization.write
+implicit val f: Formats = DefaultFormats
+val vip = "x".length == 1
+write(Map[String, Any]("limit" -> (if (vip) 100)))
+### arm-map-get
+val m = scala.collection.mutable.Map[String, Int]()
+List("a", "b", "a").foreach { k => if (m.contains(k)) m(k) += 1 else m(k) = 1 }
+m.toList.sorted.toString
+### arm-isinstance
+val r = if (1 > 0) "a"
+r.isInstanceOf[String].toString + (r match { case s: String => s; case _ => "unit" })
