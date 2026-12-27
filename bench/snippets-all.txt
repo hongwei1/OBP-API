@@ -1795,3 +1795,375 @@ val x = then
 val y = 4 +
   then
 x + y
+### num-list-literals
+List(1, 2L, 3.5).toString
+### num-list-int-double-literals
+List(1, 2.5).toString
+### num-list-int-long-literals
+List(1, 2L).toString
+### num-list-char-int
+List(1, 'a').toString
+### num-list-variables
+val n = 1
+val d = 2.5
+List(n, d).toString
+### num-list-variable-and-literal
+val n = 1
+List(n, 2.5).toString
+### num-list-long-variable
+val n = 1L
+List(n, 2).toString
+### num-list-long-double-vars
+val n = 1L
+val d = 2.5
+List(d, n).toString
+### num-list-sum-loud
+val n = 1
+val d = 2.5
+List(n, d).sum
+### num-list-max
+val n = 3
+val d = 2.5
+List(n, d).max.toString
+### num-list-expected
+val n = 1
+val l: List[Double] = List(n, 2.5)
+l.toString
+### num-list-bigdecimal
+val n = 1
+List(BigDecimal(2), n).toString
+### num-list-contains
+val n = 1
+val d = 2.5
+List(n, d).contains(1.0)
+### num-list-contains-long
+val n = 1
+val l = 2L
+List(n, l).contains(1L)
+### num-list-equality
+val n = 1
+val d = 2.5
+(List(n, d) == List(1.0, 2.5)).toString
+### num-set-mixed
+val n = 1
+val l = 1L
+Set(n, l).size
+### num-set-double
+val n = 1
+val d = 1.0
+Set(n, d).size
+### num-map-values
+val n = 1
+Map("a" -> n, "b" -> 2.5).toString
+### num-map-value-literals
+Map("a" -> 1, "b" -> 2.5)("a").toString
+### num-array-mixed
+val n = 1
+Array(n, 2.5).mkString(",")
+### num-seq-append
+val l = List(1, 2)
+(l :+ 2.5).toString
+### num-seq-prepend
+val l = List(2.5)
+(1 :: l).toString
+### num-seq-concat
+val a = List(1)
+val b = List(2.5)
+(a ++ b).toString
+### num-if-literals
+val c = "x".length == 1
+val r = if (c) 1 else 2.5
+r.toString
+### num-if-variables
+val c = "x".length == 1
+val n = 1
+val d = 2.5
+val r = if (c) n else d
+r.toString
+### num-if-long
+val c = "x".length == 1
+val n = 1
+val d = 2L
+val r = if (c) n else d
+r.getClass.getName
+### num-if-long-interpolated
+val c = "x".length == 1
+val n = 1
+s"${if (c) n else 2.5}"
+### num-if-arithmetic
+val c = "x".length == 1
+val n = 1
+((if (c) n else 2.5) * 2).toString
+### num-if-compare
+val c = "x".length == 1
+val n = 1
+(if (c) n else 2.5) > 0
+### num-if-division
+val c = "x".length == 1
+val n = 3
+val m = 2L
+val r = if (c) n else 2.0
+(r / m).toString
+### num-if-char-int
+val c = "x".length == 1
+val n = 1
+val r = if (c) 'a' else n
+r.toString
+### num-if-def-result
+def f(c: Boolean, n: Int) = if (c) n else 2.5
+f(true, 1).toString
+### num-if-lambda
+val f = (n: Int) => if (n > 1) n else 0.5
+f(3).toString
+### num-if-equality
+val c = "x".length == 1
+val n = 1
+val r = if (c) n else 2.5
+(r == 1.0).toString + r.equals(1.0)
+### num-match-mixed
+val n = 1
+val r = "a" match { case "a" => n; case _ => 2.5 }
+r.toString
+### num-match-long
+val n = 1
+val r = "a" match { case "a" => n; case _ => 2L }
+r.equals(1L)
+### num-try-mixed
+val n = 1
+val r = try n catch { case _: Exception => 2.5 }
+r.toString
+### num-getorelse-int-for-double
+Option(1.5).filter(_ > 2).getOrElse(0).toString
+### num-getorelse-variable
+val n = 0
+Option.empty[Double].getOrElse(n).toString
+### num-getorelse-long
+Option.empty[Long].getOrElse(0).toString + Option(5L).getOrElse(0)
+### num-getorelse-compare
+val x = Option(1.5).getOrElse(0)
+x.toString
+### num-map-getorelse
+Map("a" -> 1.5).getOrElse("b", 0).toString
+### num-fold
+Option.empty[Int].fold(0.0)(_.toDouble).toString
+### num-foldleft
+List(1.5, 2.5).foldLeft(0.0)(_ + _).toString
+### num-foldleft-int-start
+List(1, 2).foldLeft(0L)(_ + _).toString
+### num-tuple-mixed
+val t = (1, 2.5, 3L)
+t.toString
+### num-int-division
+val a = 7
+val b = 2
+(a / b).toString + (a / 2.0) + (a % b)
+### num-long-to-float
+val f: Float = 123456789
+f.toString
+### num-widening-arg
+def f(d: Double) = d.toString
+val n = 1
+f(n) + f(2L)
+### num-widening-in-list-arg
+def f(l: Seq[Double]) = l.toString
+f(Seq(1, 2))
+### num-varargs-any
+def f(a: Any*) = a.map(_.getClass.getSimpleName).mkString
+f(1, 2.5, 3L)
+### num-varargs-generic
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+val n = 1
+f(n, 2.5)
+### num-json-decompose-if
+import org.json4s._
+import org.json4s.native.JsonMethods._
+import org.json4s.native.Serialization.write
+implicit val formats: Formats = DefaultFormats
+val n = 1
+val c = "x".length == 1
+write(Map("amount" -> (if (c) n else 2.5)))
+### num-json-decompose-list
+import org.json4s._
+import org.json4s.native.Serialization.write
+implicit val formats: Formats = DefaultFormats
+val n = 1
+write(List(n, 2.5))
+### num-amount-bigdecimal-or-int
+val c = "x".length == 1
+val b = BigDecimal("1.0")
+val r = if (c) b else 0
+r.toString
+### num-abac-like
+val amount = 100
+val limit = Option.empty[Double].getOrElse(50)
+val factor = if (amount > 10) 2 else 1.5
+(amount.toString + limit + factor)
+### num-class-name-simple
+case class P(n: Int)
+P(1).getClass.getSimpleName
+### num-class-name-prefix
+class P
+(new P).toString.split("@")(0)
+### num-class-product-prefix
+case class P(n: Int)
+P(1).productPrefix + P(1)
+### num-implicit-ordering
+implicit val o: Ordering[Int] = Ordering.Int.reverse
+List(1, 3, 2).sorted.toString
+### num-implicit-contravariant
+trait Show[-T] { def s: String }
+implicit val a: Show[Any] = new Show[Any] { def s = "any" }
+implicit val i: Show[Int] = new Show[Int] { def s = "int" }
+implicitly[Show[Int]].s
+### num-implicit-contravariant-one
+trait Show[-T] { def s: String }
+implicit val a: Show[Any] = new Show[Any] { def s = "any" }
+implicitly[Show[Int]].s
+### num-implicit-low-priority
+trait Low { implicit val a: Seq[Int] = Seq(1) }
+object Hi extends Low { implicit val b: List[Int] = List(2) }
+import Hi._
+implicitly[Seq[Int]].toString
+### num-overload-numeric
+def f(n: Long) = "long"
+val n = 1
+f(n) + f(2)
+### num-sum-of-map
+val m = Map("a" -> 1, "b" -> 2)
+m.values.sum.toString + m.map(_._2 * 1.5).sum
+### num2-abac-limit
+val vip = "x".length == 1
+val n = 100
+val amount = BigDecimal(50)
+(amount.toDouble < (if (vip) n else 2.5)).toString
+### num2-nested-if
+val c = "x".length == 1
+val n = 1
+val l = 2L
+val r = if (c) (if (c) n else l) else 2.5
+r.toString
+### num2-else-if-chain
+val k = "x".length
+val n = 1
+val r = if (k == 1) n else if (k == 2) 2L else 3.5f
+r.toString
+### num2-in-def-in-object
+object O { def f(c: Boolean, n: Int) = if (c) n else 2.5 }
+O.f(true, 1).toString
+### num2-in-class-field
+class A(n: Int) { val r = if (n > 0) n else 2.5 }
+(new A(1)).r.toString
+### num2-in-for
+(for (n <- List(1, 3)) yield if (n > 2) n else 0.5).toString
+### num2-in-map-lambda
+List(1, 3).map(n => if (n > 2) n else 0.5).sum
+### num2-in-block
+val r = { val n = 1; if (n > 0) n else 2.5 }
+r.toString
+### num2-branch-block
+val n = 1
+val r = if (n > 0) { val m = n + 1; m } else 2.5
+r.toString
+### num2-branch-return-unit
+val n = 1
+val r = if (n > 0) n else ()
+r.toString
+### num2-branch-no-else
+val n = 1
+val r = if (n > 0) n
+r.toString
+### num2-branch-throw
+val n = 1
+val r = if (n > 0) n else throw new Exception("x")
+r.toString
+### num2-branch-null-string
+val n = 1
+val r = if (n > 0) n else "a"
+r.toString
+### num2-boxed-integer
+val n: Integer = 1
+val r = if (n > 0) n else 2.5
+r.toString
+### num2-bigdecimal-branch
+val n = 1
+val r: BigDecimal = if (n > 0) n else BigDecimal("2.5")
+r.toString
+### num2-expected-any
+val n = 1
+val r: Any = if (n > 0) n else 2.5
+r.toString
+### num2-expected-any-list
+val n = 1
+val r = List[Any](n, 2.5)
+r.toString
+### num2-expected-any-varargs
+def f(a: Any*) = a.mkString(",")
+val n = 1
+f(n, 2.5, if (n > 0) n else 2.5)
+### num2-expected-map-any
+val n = 1
+val m: Map[String, Any] = Map("a" -> n, "b" -> 2.5)
+m.toString
+### num2-expected-map-any-if
+val n = 1
+val m: Map[String, Any] = Map("a" -> (if (n > 0) n else 2.5))
+m.toString
+### num2-expected-long
+val n = 1
+val r: Long = if (n > 0) n else 2L
+r.toString
+### num2-expected-option
+val n = 1
+val r: Option[Any] = Some(if (n > 0) n else 2.5)
+r.toString
+### num2-expected-string-format
+val n = 1
+"%s".format(if (n > 0) n else 2.5)
+### num2-string-plus-if
+val n = 1
+"x" + (if (n > 0) n else 2.5)
+### num2-short-byte
+val s: Short = 1
+val b: Byte = 2
+List(s, b).toString + (if (s > 0) s else b).getClass.getName
+### num2-long-float
+val l = 1L
+val r = if (l > 0) l else 2.5f
+r.toString
+### num2-math-max
+val n = 1
+math.max(n, 2.5).toString + math.max(n, 2L)
+### num2-array-type
+val n = 1
+Array(n, 2.5).getClass.getSimpleName
+### num2-list-of-tuples
+val n = 1
+List("a" -> n, "b" -> 2.5).toString
+### num2-list-nested
+val n = 1
+List(List(n), List(2.5)).toString
+### num2-list-options
+val n = 1
+List(Some(n), Some(2.5)).toString
+### num2-match-pattern-type
+val x: Any = 3
+(x match { case i: Int => i; case d: Double => d; case _ => 0L }).toString
+### num2-collect
+List[Any](1, 2.5).collect { case i: Int => i; case d: Double => d }.toString
+### num2-json-render-if
+import org.json4s._
+import org.json4s.JsonDSL._
+import org.json4s.native.JsonMethods._
+val n = 1
+val j: JObject = ("a" -> (if (n > 0) n else 2.5))
+compact(render(j))
+### num2-int-times-if
+val n = 2
+(3 * (if (n > 0) n else 2.5)).toString
+### num2-compare-if-equals
+val n = 1
+((if (n > 0) n else 2.5) == 1).toString
+### num2-big-literal
+val n = 16777217
+val f = 1.5f
+List(n, f).toString
