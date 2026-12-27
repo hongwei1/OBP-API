@@ -1544,3 +1544,172 @@ val s = """
 type X = Int
 """
 s.trim
+### lead-plus
+var n = 0
+n = 5
++ 2
+n
+### lead-not
+val a = true
+val b = a
+! b
+### lead-tilde
+val a = 5
+val b = a
+~ b
+### lead-minus-last
+def f() = 7
+f()
+- 1
+### lead-minus-in-parens
+val x = (5
+  - 1)
+x
+### lead-minus-in-args
+def f(a: Int) = a
+f(5
+  - 1)
+### lead-minus-in-block-in-parens
+def f(a: => Int) = a
+f({ val x = 5
+  x
+  - 1
+})
+### lead-minus-after-operator
+val x = 5 +
+  - 1
+x
+### lead-minus-after-equals
+val x =
+  - 1
+x
+### lead-minus-after-arrow
+val f = (a: Int) =>
+  - 1
+f(3)
+### lead-minus-if-else
+val c = true
+if (c)
+  - 1
+else
+  - 2
+### lead-minus-match-case
+3 match {
+  case 3 =>
+    - 1
+  case _ =>
+    - 2
+}
+### lead-minus-after-comment
+val a = 5
+val b = a // the value
+// one less
+- 1
+b
+### lead-minus-after-block-comment
+val a = 5
+val b = a /* x */
+/* y */ - 1
+b
+### lead-minus-after-empty-line
+val a = 5
+val b = a
+
+- 1
+b
+### lead-minus-no-space
+val a = 5
+val b = a
+-1
+b
+### lead-minus-after-call-and-brace
+val l = List(1, 2).map { n => n }
+- 1
+l.size
+### lead-minus-after-string
+val s = "a"
+- 1
+s
+### lead-minus-in-string
+val s = """a
+- 1
+"""
+s.trim
+### lead-minus-return
+def f(): Int = {
+  return 3
+  - 1
+}
+f()
+### lead-minus-after-literal-types
+val d = 1.5
+- 1
+val c = 'c'
+- 1
+d.toString + c
+### lead-minus-method-chain
+val x = List(1, 2)
+  .map(_ + 1)
+  .sum
+- 1
+x
+### lead-minus-for-yield
+val r = for (i <- 1 to 2) yield
+  - i
+r.toString
+### lead-minus-while
+var i = 0
+while (i < 3) i += 1
+- 1
+i
+### lead-minus-after-type
+type T = Int
+- 1
+val x: T = 4
+x
+### lead-minus-after-this-word
+val matched = 3
+val y = matched
+- 1
+y
+### lead-or
+val a = false
+val b = a
+  || true
+b
+### lead-backtick-many
+val `a b` = 3
+val c = `a b`
+`a b` + c
+### lead-backtick-call
+def `my fun`(n: Int) = n + 1
+val x = 3
+`my fun`(x)
+### lead-backtick-match
+val `t` = 3
+val r = 3 match {
+  case `t` => 1
+  case _ => 2
+}
+`t` + r
+### lead-then-in-block
+val then = 3
+def f(n: Int) = {
+  val m = n
+  then + m
+}
+f(1) + then
+### lead-inline-names
+val inline = 3
+val x = inline
+inline * x
+### lead-inline-param
+def f(inline: Int) = {
+  val a = 1
+  inline + a
+}
+f(2)
+### lead-export-name
+val export = 2
+val a = export
+export + a
