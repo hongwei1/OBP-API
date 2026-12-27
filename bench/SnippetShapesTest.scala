@@ -1,10 +1,9 @@
 package code.api.util
 
-import org.scalatest.{FlatSpec, Matchers}
-import scala.util.control.NonFatal
+import org.scalatest.flatspec.AnyFlatSpec
 
 /** Prints what every snippet of snippets.txt gives, so that two builds can be compared. */
-class SnippetShapesTest extends FlatSpec with Matchers {
+class SnippetShapesTest extends AnyFlatSpec {
   "Snippets" should "be run" in {
     val source = scala.io.Source.fromFile(sys.env("SNIPPETS"), "UTF-8")
     val text = try source.mkString finally source.close()
