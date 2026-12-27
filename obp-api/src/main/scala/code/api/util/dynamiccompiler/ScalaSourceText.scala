@@ -34,6 +34,8 @@ private[dynamiccompiler] object ScalaSourceText {
   def hasEarlyInitializer(source: String): Boolean = EarlyInitializer.findFirstIn(codeOnly(source)).isDefined
 
   private val NewKeywordName: Regex = "(?<![\\w.$])(then|export)(?![\\w$])".r
+  // `inline` at the start of a line and before an operator is a name. Before a word it is the modifier.
+  private val InlineName: Regex = "(?m)(^[ \\t]*)inline(?=[ \\t]+[^\\w\\s$`(\\[{])".r
   private val AnonymousClass: Regex = "\\bnew(\\s*)\\{".r
   private val Existential: Regex =
     "([\\w.]+)\\[\\s*(\\w+)\\s*\\]\\s*forSome\\s*\\{\\s*type\\s+\\2\\s*\\}".r
@@ -62,6 +64,88 @@ private[dynamiccompiler] object ScalaSourceText {
   }
 
   private val Extraction: Regex = "\\b(extract|extractOpt|extractOrElse)\\b|\\bread\\s*\\[".r
+  // Words after which a statement cannot end, so that the next line belongs to it.
+  private val OpenWords: Set[String] = ("abstract case catch class def do else extends final finally for forSome if " +
+    "implicit import lazy match new object override package private protected return sealed then throw trait " +
+    "try type val var while with yield").split(' ').toSet
+
+  /**
+   * Puts a `;` where Scala 2 ended a statement and Scala 3 does not: before a line that starts with `+`, `-`,
+   * `!` or `~` and a space, or with a name in backticks and a space. Scala 3 joins such a line to the one
+   * before it, so that `val b = a` with `- 1` under it gives one less than on Scala 2.
+   *
+   * The `;` goes after the last code of the line before, so no line and no column of the code moves. Inside
+   * `(` and `[` Scala 2 joined the lines as well, and nothing is changed there.
+   */
+  def separateStatementLines(source: String): String = {
+    val literals = NotCode.findAllMatchIn(source).toList
+    // Comments as spaces, and each literal or name in backticks as letters, so that it counts as a value.
+    val code = {
+      val result = new StringBuilder(source)
+      literals.foreach { found =>
+        val filler = if (found.matched.startsWith("/")) ' ' else 'a'
+        (found.start until found.end).filter(source.charAt(_) != '\n').foreach(result.setCharAt(_, filler))
+      }
+      result.toString
+    }
+    val backticked = literals.filter(_.matched.startsWith("`")).map(found => found.start -> found.end).toMap
+
+    def startsStatement(position: Int): Boolean = {
+      def spaceAt(index: Int) = index < source.length && (source.charAt(index) == ' ' || source.charAt(index) == '\t')
+      backticked.get(position) match {
+        case Some(end) => spaceAt(end)
+        case None => "+-!~".contains(code.charAt(position)) && spaceAt(position + 1)
+      }
+    }
+
+    // Whether the `)` at `close` ends the condition of an `if`, `while` or `for`, whose body follows.
+    def closesCondition(close: Int): Boolean = {
+      var depth = 0
+      var index = close
+      while (index >= 0) {
+        if (code.charAt(index) == ')') depth += 1
+        else if (code.charAt(index) == '(') {
+          depth -= 1
+          if (depth == 0) return Set("if", "while", "for").contains(wordBefore(index))
+        }
+        index -= 1
+      }
+      false
+    }
+
+    def isNamePart(c: Char) = c.isLetterOrDigit || c == '_' || c == '$'
+
+    def wordBefore(end: Int): String = {
+      val word = code.substring(0, end).reverse.dropWhile(_.isWhitespace).takeWhile(isNamePart)
+      word.reverse
+    }
+
+    def canEndStatement(last: Int): Boolean = {
+      val c = code.charAt(last)
+      if (c == ')') !closesCondition(last)
+      else if (c == ']' || c == '}') true
+      else isNamePart(c) && !OpenWords.contains(wordBefore(last + 1))
+    }
+
+    var open = List.empty[Char]
+    var last = -1
+    var lineStart = true
+    val places = List.newBuilder[Int]
+    code.indices.foreach { index =>
+      val c = code.charAt(index)
+      if (c == '\n') lineStart = true
+      else if (!c.isWhitespace) {
+        if (lineStart && last >= 0 && !open.headOption.exists(bracket => bracket == '(' || bracket == '[') &&
+          startsStatement(index) && canEndStatement(last)) places += last + 1
+        lineStart = false
+        if (c == '(' || c == '[' || c == '{') open = c :: open
+        else if (c == ')' || c == ']' || c == '}') open = open.drop(1)
+        last = index
+      }
+    }
+    places.result().reverse.foldLeft(source)((text, place) => text.substring(0, place) + ";" + text.substring(place))
+  }
+
   private val Import: Regex = "(?m)(^|[;{])[ \\t]*(import\\b(?:[^;\\n{}]|\\{[^{}]*\\})*)".r
   private val TypeAlias: Regex =
     "(?m)(^|[;{])[ \\t]*(type[ \\t]+\\w+(?:\\[[^\\]\\n]*\\])?[ \\t]*=[^;\\n{}]+)".r
@@ -200,7 +284,7 @@ private[dynamiccompiler] object ScalaSourceText {
   def rewriteRemovedSyntax(source: String): String =
     if (hasEarlyInitializer(source)) source
     else mapCode(makeSelectable(source)) { code =>
-      val named = NewKeywordName.replaceAllIn(code, "`$1`")
+      val named = InlineName.replaceAllIn(NewKeywordName.replaceAllIn(code, "`$1`"), "$1`inline`")
       val members = AnonymousClass.replaceAllIn(named, "new scala.reflect.Selectable$1{")
       Existential.replaceAllIn(members, "$1[?]")
     }

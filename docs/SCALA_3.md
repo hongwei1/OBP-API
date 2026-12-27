@@ -45,11 +45,13 @@ ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector meth
 1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead.
 2. Scala 3.
 3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
-4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks, `new { ... }` becomes `new scala.reflect.Selectable { ... }` and `new T { ... }` becomes `new T with scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
+4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks (and `inline` at the start of a line), `new { ... }` becomes `new scala.reflect.Selectable { ... }` and `new T { ... }` becomes `new T with scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
 
 5. When a `==` or `!=` is refused because its two types cannot be compared, such as a Char with a String in `verb.exists(_ == "GET")`, the same tries with a `CanEqual` instance for those two types. The comparison then gives what it gave on Scala 2. A call through a structural type, such as `x.size` with `x: { def size: Int }`, gets `import scala.reflect.Selectable.reflectiveSelectable` in the same way.
 
 The ABAC and dynamic endpoint templates of Scala 2 did not import `DynamicUtil.importStatements`, and those imports can change a result: with them `"abc"(1)` is a JSON lookup. So code that does not start with them is first compiled with all these tries without them, and only when nothing accepts it, with them.
+
+Scala 3 joins a line that starts with an operator or a name in backticks and a space, such as `- 1`, to the line before it. In stored code such a line is a new statement, as on Scala 2, also in code that is written now.
 
 A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
 
@@ -63,11 +65,8 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 |---|---|
 | `List(1, 2L, 3.5)` is a `List[Double]` | the numbers keep their types |
 | `List(1, 'a')` is a `List[Int]` | `List[AnyVal]`, so `'a'` stays a `Char` |
-| a line that starts with an operator and a space, such as `- 1`, is a new expression | it can continue the line before |
 | the most general implicit of a contravariant type class is not preferred | the choice can differ |
 | a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
-
-A line that starts with a name in backticks can continue the line before in the same way, and Scala 3 then refuses the code. In both cases, end the line before with `;`, or put an empty line between the two.
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 

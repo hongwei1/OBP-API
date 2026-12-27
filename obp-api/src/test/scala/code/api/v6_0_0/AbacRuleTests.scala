@@ -149,6 +149,22 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       response.body.extract[AbacRuleResultJsonV600].result should equal(true)
     }
 
+    // On Scala 2 the line with `- 1` is a statement of its own, so the total stays 5.
+    Scenario("A rule whose line starts with an operator decides as it did on Scala 2", ApiEndpoint1, VersionOfApi) {
+      val ruleId = createAbacRuleViaApi("operator-line-test",
+        s"""val limit = 5
+           |val total = limit
+           |- 1
+           |total == 5 && authenticatedUser.emailAddress == "${resourceUser1.emailAddress}"""".stripMargin)
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, canExecuteAbacRule.toString)
+
+      val request = (v6_0_0_Request / "management" / "abac-rules" / ruleId / "execute").POST <@ (user1)
+      val response = makePostRequest(request, write(ExecuteAbacRuleJsonV600(None, None, None, None, None, None, None, None, None)))
+
+      response.code should equal(200)
+      response.body.extract[AbacRuleResultJsonV600].result should equal(true)
+    }
+
     Scenario("Execute a deny-all rule should return false", ApiEndpoint1, VersionOfApi) {
       val ruleId = createAbacRuleViaApi("deny-all-test", "false")
       Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, canExecuteAbacRule.toString)

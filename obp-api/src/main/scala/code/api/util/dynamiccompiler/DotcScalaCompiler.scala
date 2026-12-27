@@ -129,7 +129,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     val scala3Layout = ScalaSourceText.usesIndentationSyntax(code)
     val dialects = (if (scala3Layout) List(Scala3) else List(Scala3Braces, Scala3)) ++ Scala2Compatible
     val rewritten = if (scala3Layout) code else ScalaSourceText.rewriteRemovedSyntax(code)
-    def tries(all: List[Dialect]) = all.map(code -> _) ++ (if (rewritten == code) Nil else all.map(rewritten -> _))
+    // Each text first with the lines that Scala 2 separated kept apart: it can compile either way, with
+    // another result.
+    val texts = List(code, rewritten).distinct.flatMap { text =>
+      if (scala3Layout) List(text) else List(ScalaSourceText.separateStatementLines(text), text)
+    }.distinct
+    def tries(all: List[Dialect]) = texts.flatMap(text => all.map(text -> _))
     val startsWithThem = code.trim.startsWith(DynamicUtil.importStatements.trim)
     val without = if (startsWithThem) Nil else List(tries(dialects.map(_.copy(builtIn = false))))
     Attempts(without :+ tries(dialects), code -> dialects.head)

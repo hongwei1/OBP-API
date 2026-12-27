@@ -174,6 +174,40 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     DotcScalaCompiler.compile(code) shouldBe Right(41)
   }
 
+  // Scala 3 joins such a line to the one before it. Scala 2 started a new statement there.
+  "A line that starts with an operator and a space" should "be a statement of its own, as in Scala 2" in {
+    def gives(code: String, expected: Any) = withClue(code) {
+      DotcScalaCompiler.check(code) shouldBe Nil
+      DotcScalaCompiler.compile(code) shouldBe Right(expected)
+    }
+    List("-", "+", "~").foreach(operator => gives(inMethodBody(s"val a = 5\nval b = a\n$operator 1\nb"), 5))
+    gives(inMethodBody("val a = true\nval b = a // the flag\n! false\nb"), true)
+    gives(inMethodBody("val a = \"x\"\nval b = a.length\n/* then */\n- 1\nb"), 1)
+    gives("val a = 5\nval b = a\n- 1\nb", 5)
+  }
+
+  it should "stay part of the line before it where Scala 2 read it so" in {
+    def gives(code: String, expected: Any) = withClue(code) {
+      DotcScalaCompiler.compile(code) shouldBe Right(expected)
+    }
+    gives(inMethodBody("val a = 5\n(a\n- 1)"), 4)
+    gives(inMethodBody("val a = 5\nList(a\n- 1).head"), 4)
+    gives(inMethodBody("val a = 5 -\n- 1\na"), 6)
+    gives(inMethodBody("val a =\n- 1\na"), -1)
+    gives(inMethodBody("var a = 5\nif (a > 0)\n- 1\nif (a > 9) a = 0 else\n- 1\na"), 5)
+    gives(inMethodBody("val text = \"\"\"x\n- 1\"\"\"\ntext"), "x\n- 1")
+  }
+
+  "A line that starts with a name in backticks, or with a name that Scala 3 reserves" should "be a statement of its own" in {
+    def gives(code: String, expected: Any) = withClue(code) {
+      DotcScalaCompiler.check(code) shouldBe Nil
+      DotcScalaCompiler.compile(code) shouldBe Right(expected)
+    }
+    gives(inMethodBody("val `my val` = 3\n`my val` + 1"), 4)
+    gives(inMethodBody("val then = 3\nthen + 1"), 4)
+    gives(inMethodBody("val inline = 3\nval open = 4\ninline + open"), 7)
+  }
+
   "Code that the built-in imports get in the way of" should "compile as it did without them" in {
     val executionContext = inMethodBody(
       """import scala.concurrent._
