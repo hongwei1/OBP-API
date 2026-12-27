@@ -54,6 +54,19 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       "def f() = {\nvar n = 0\nval v = List(1)\n\n{ n += 1 }\nv == List(1) && n == 1\n}\nf()"
   )
 
+  private val structuralTypes = List(
+    "a call through a structural type of a parameter" ->
+      "def size(x: { def size: Int }) = x.size\nsize(List(1, 2)) == 2",
+    "methods with arguments of a structural type" ->
+      ("class Till { var n = 0; def add(k: Int): Int = { n += k; n }; def close(): Unit = n = 0 }\n" +
+        "def use(t: { def add(k: Int): Int; def close(): Unit }) = { val sum = t.add(2) + t.add(3); t.close(); sum }\n" +
+        "val till = new Till\nuse(till) == 7 && till.n == 0"),
+    "a structural type used by an object" ->
+      "object Sizes { def of(x: { def size: Int }) = x.size }\nSizes.of(List(1)) == 1",
+    "a structural type next to old syntax" ->
+      "def size(x: { def size: Int }) = x.size\nvar i = 0; do { i += 1 } while (i < size(List(1, 2)))\ni == 2"
+  )
+
   private val scala3 = List(
     "if ... then" -> "val a = 1; (if a > 0 then 1 else 2) == 1",
     "given and using" -> "given factor: Int = 3; def by(k: Int)(using f: Int) = k * f; by(2) == 6",
@@ -86,7 +99,7 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       (code.api.util.DynamicUtil.importStatements + "\ncase class Box(n: Int)\nBox(2).n == 2")
   )
 
-  (scala2 ++ scala3 ++ typesOnOneLine ++ typesAndImports ++ emptyLines).foreach { case (name, code) =>
+  (scala2 ++ scala3 ++ typesOnOneLine ++ typesAndImports ++ emptyLines ++ structuralTypes).foreach { case (name, code) =>
     s"Code with $name" should "compile, validate and give its result" in {
       DotcScalaCompiler.check(code) shouldBe Nil
       DotcScalaCompiler.compile(code) shouldBe Right(true)

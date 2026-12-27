@@ -122,12 +122,21 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // CanEqual for such a pair allows the comparison again, with the result that Scala 2 gave.
   private val refusedComparison = """Values of types (\S+) and (\S+) cannot be compared""".r
 
-  private def allowingComparisons(dialect: Dialect, messages: String): Option[Dialect] = {
+  // Scala 2 also ran a call through a structural type, such as `x.size` with `x: { def size: Int }`. Scala 3
+  // asks for an import, which is added where Scala 3 reads the code as Scala 2 did. The call goes through
+  // `scala.reflect.Selectable`, which the allowlist refuses, as it refused Java reflection.
+  private val refusedStructuralCall = "Required: Selectable | Dynamic"
+  private val StructuralCalls = "import scala.reflect.Selectable.reflectiveSelectable"
+
+  /** The dialect with what allows what Scala 2 allowed and `messages` refuse, if there is such a thing. */
+  private def allowingScala2(dialect: Dialect, messages: String): Option[Dialect] = {
     val pairs = refusedComparison.findAllMatchIn(messages).map(found => (found.group(1), found.group(2))).toList.distinct
     val instances = pairs.zipWithIndex.map { case ((left, right), index) =>
       s"implicit val obpComparison$index: scala.CanEqual[$left, $right] = scala.CanEqual.derived"
     }
-    if (pairs.isEmpty) None else Some(dialect.copy(imports = dialect.imports ++ instances))
+    val calls = if (dialect != Scala3 && messages.contains(refusedStructuralCall)) List(StructuralCalls) else Nil
+    val added = calls ++ instances
+    if (added.isEmpty) None else Some(dialect.copy(imports = dialect.imports ++ added))
   }
 
   private def withHint(code: String, message: String): String =
@@ -156,12 +165,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // author gets the messages of the first one.
     val (first, dialect) = attempts(code).head
     val refused = checkWith(first, dialect)
-    def acceptedWithComparisons = attempts(code).exists { case (source, other) =>
-      allowingComparisons(other, checkWith(source, other).map(_.message).mkString("; "))
+    def acceptedWithAllowances = attempts(code).exists { case (source, other) =>
+      allowingScala2(other, checkWith(source, other).map(_.message).mkString("; "))
         .exists(checkWith(source, _).isEmpty)
     }
     if (refused.isEmpty || attempts(code).tail.exists { case (source, other) => checkWith(source, other).isEmpty } ||
-      acceptedWithComparisons) Nil
+      acceptedWithAllowances) Nil
     else refused.map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
   }
 
@@ -217,12 +226,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         def asWritten = attempts(code).tail.iterator
           .map { case (source, other) => (source, other, compileToClasses(source, other)) }
           .collectFirst { case (source, other, Right(classes)) => (source, other, classes) }
-        def withComparisons = attempts(code).iterator.flatMap { case (source, other) =>
+        def withAllowances = attempts(code).iterator.flatMap { case (source, other) =>
           compileToClasses(source, other).left.toOption
-            .flatMap(failure => allowingComparisons(other, failure.message))
+            .flatMap(failure => allowingScala2(other, failure.message))
             .flatMap(allowing => compileToClasses(source, allowing).toOption.map(classes => (source, allowing, classes)))
         }.nextOption()
-        asWritten.orElse(withComparisons) match {
+        asWritten.orElse(withAllowances) match {
           case Some((source, other, classes)) =>
             if (source != code || other.imports.nonEmpty || Scala2Compatible.contains(other))
               logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
@@ -301,7 +310,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       if (hoisted.isEmpty) (Nil, builtIn ++ dialect.imports ++ kept)
       else {
         val (leading, rest) = kept.span(isImport)
-        (builtIn ++ leading, dialect.imports ++ rest)
+        val (added, definitions) = dialect.imports.partition(_ == StructuralCalls)
+        (builtIn ++ added ++ leading, definitions ++ rest)
       }
     // The package clause shares its line, so that it moves no line of the wrapped code.
     s"""package $packageName; ${outer.mkString("\n")}

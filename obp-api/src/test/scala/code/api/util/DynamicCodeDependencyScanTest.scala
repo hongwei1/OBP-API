@@ -73,6 +73,26 @@ class DynamicCodeDependencyScanTest extends ServerSetup {
     }
   }
 
+  // The compiler adds the import of reflectiveSelectable to stored code that needs it. The call stays one
+  // that the allowlist refuses.
+  Feature("the allowlist covers a structural type of code stored by Scala 2") {
+
+    Scenario("a method of an OBP object cannot be reached through a structural parameter") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """def reach(target: { def generateUUID(): String }) = target.generateUUID()
+          |val call: () => Any = new Function0[Any] {
+          |  def apply(): Any = reach((code.api.util.APIUtil: Any).asInstanceOf[{ def generateUUID(): String }])
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      val refused = the[JsonResponseException] thrownBy DynamicUtil.Validation.validateDependency(function)
+
+      refused.jsonResponse.toString should include("scala.reflect.Selectable")
+    }
+  }
+
   // A method handle reaches any method by name, so no OBP call shows up in the snippet's bytecode.
   Feature("the allowlist covers calls made through java.lang.invoke") {
 
