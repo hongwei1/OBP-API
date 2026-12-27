@@ -836,12 +836,14 @@ if [ "$CONNECTOR_MESSAGES" = true ] || [ "$CONNECTOR_REPLIES" = true ] || [ "$AK
     log "Starting RabbitMQ"
     docker rm -f "$RABBITMQ_CONTAINER" >/dev/null 2>&1 || true
     docker run -d --name "$RABBITMQ_CONTAINER" -p "$RABBITMQ_PORT:5672" "$RABBITMQ_IMAGE" >/dev/null || fail "RabbitMQ did not start"
-    # The server writes this line when its listeners are up.
+    # The server writes this line when its listeners are up. The log is read whole: `grep -q` stops at
+    # the first match, and with pipefail the interrupted `docker logs` would count as no match.
+    answers=false
     for _ in $(seq 1 90); do
-      docker logs "$RABBITMQ_CONTAINER" 2>&1 | grep -q "Server startup complete" && break
+      if [[ "$(docker logs "$RABBITMQ_CONTAINER" 2>&1)" == *"Server startup complete"* ]]; then answers=true; break; fi
       sleep 2
     done
-    if ! docker logs "$RABBITMQ_CONTAINER" 2>&1 | grep -q "Server startup complete"; then
+    if [ "$answers" != true ]; then
       docker logs "$RABBITMQ_CONTAINER" 2>&1 | tail -40 >> "$LOG_DIR/rehearsal.log"
       fail "RabbitMQ does not answer"
     fi
