@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {mode: fixed, suggest: '-', renew: 0, ref: 0d916e35b99245c8890d228a8f5e853a01246a6a}
+          - {mode: fixed, suggest: '-', renew: 0, ref: a36f8afc18fc49e7db3a1c97903fbce4cd8f05d8}
           - {mode: before, suggest: '-', renew: 0, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
           - {mode: scala2, suggest: '-', renew: 0, ref: 5cf322eee41e5f5231e42101dc103079830a66f5}
     steps:
@@ -43,7 +43,7 @@ jobs:
           SUGGEST: ${{ matrix.suggest }}
           RENEW: ${{ matrix.renew }}
         run: |
-          MAVEN_OPTS="-Xmx1G" timeout 2400 taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
+          MAVEN_OPTS="-Xmx1G" timeout 900 taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
           grep -E "^BENCH|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-1700 | head -60
           echo '--- end of the log'; grep -vE '^BENCH' run.log | cut -c1-250 | tail -40; grep -aoE 'OutOfMemoryError[^,]*' run.log | sort | uniq -c | head
           grep -q "Tests: succeeded 1, failed 0" run.log
