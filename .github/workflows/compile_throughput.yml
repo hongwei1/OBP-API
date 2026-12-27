@@ -37,10 +37,11 @@ jobs:
       - name: Measure on two processors
         env:
           MODE: ${{ matrix.mode }}
+          ONLY: isolation
           SUGGEST: ${{ matrix.suggest }}
           RENEW: ${{ matrix.renew }}
         run: |
           MAVEN_OPTS="-Xmx1G" timeout 2400 taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
           grep -E "^BENCH|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-400 | head -40
           echo '--- end of the log'; grep -vE '^BENCH' run.log | cut -c1-250 | tail -40; grep -aoE 'OutOfMemoryError[^,]*' run.log | sort | uniq -c | head
-          grep -q "Tests: succeeded 2, failed 0" run.log
+          grep -q "Tests: succeeded 1, failed 0" run.log

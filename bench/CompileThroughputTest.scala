@@ -76,7 +76,7 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     message("implicitly[Int] + 1") should include("Int")
     // A refused snippet changes nothing for the next one, and its message says the same every time.
     val first = message("val x: Int = \"no\"; x")
-    val names = """DynCompiled_\\d+|\\d+""".r
+    val names = """\d+""".r
     (1 to 5).foreach { n => value[Int](s"val y = $n; y * 2") shouldBe n * 2 }
     names.replaceAllIn(message("val x: Int = \"no\" ; x"), "#").take(60) shouldBe names.replaceAllIn(first, "#").take(60)
     // Old syntax after new and the other way round.
