@@ -45,11 +45,23 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   }
 
   override def typedIf(tree: untpd.If, pt: Type)(using Context): tpd.Tree = {
-    val valueUsed = tree.elsep.isEmpty && !tree.isInline && !pt.isRef(defn.UnitClass) &&
+    val valueUsed = lacksElse(tree) && !tree.isInline && !pt.isRef(defn.UnitClass) &&
       tree.getAttachment(Scala2NumbersTyper.Statement).isEmpty
-    if (!valueUsed) super.typedIf(tree, pt)
-    else super.typedIf(untpd.cpy.If(tree)(tree.cond, tree.thenp,
-      untpd.Literal(Constant(())).withSpan(tree.span.endPos)), pt)
+    super.typedIf(if (valueUsed) withElse(tree) else tree, pt)
+  }
+
+  // As the compiler asks it: where the last `else` of a chain is missing, it types every branch as a Unit.
+  private def lacksElse(tree: untpd.If): Boolean = tree.elsep match {
+    case next: untpd.If => lacksElse(next)
+    case elsePart => elsePart.isEmpty
+  }
+
+  private def withElse(tree: untpd.If)(using Context): untpd.If = {
+    val elsePart = tree.elsep match {
+      case next: untpd.If => withElse(next)
+      case _ => untpd.Literal(Constant(())).withSpan(tree.span.endPos)
+    }
+    untpd.cpy.If(tree)(tree.cond, tree.thenp, elsePart)
   }
 
   override def harmonize(trees: List[tpd.Tree])(using Context): List[tpd.Tree] = {

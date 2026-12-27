@@ -284,6 +284,25 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("val r = if (n > 0) if (n > 5) \"a\"\nr.toString", "()")
   }
 
+  it should "give the values of the branches in a chain whose last else is missing" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
+    gives("def f(x: Int) = if (x == 1) \"one\" else if (x == 2) \"two\"\nf(1).toString + f(2) + f(3)", "onetwo()")
+    gives("def g(x: Int) = if (x == 1) x else if (x == 2) 2.5\ng(1).toString + g(2) + g(3)", "12.5()")
+    gives("def f(x: Int) = if (x == 1) \"a\" else if (x == 2) \"b\" else if (x == 3) \"c\"\nf(1).toString + f(2) + f(3) + f(4)", "abc()")
+    gives("val r = if (n == 2) \"x\" else if (n == 1) \"y\"\nr.toString", "y")
+    gives("val m: Map[String, Any] = Map(\"k\" -> (if (n == 1) \"y\" else if (n == 2) \"z\"))\nm.toString", "Map(k -> y)")
+    gives("List(1, 2, 3).map(x => if (x == 1) \"a\" else if (x == 2) \"b\").toString", "List(a, b, ())")
+    gives("def f(x: Int) = if (x == 1) \"one\" else { if (x == 2) \"two\" }\nf(1).toString + f(2) + f(3)", "onetwo()")
+  }
+
+  it should "run each statement of a chain once" in {
+    givesAsOnScala2(withNumbers(
+      "var k = 0\nval buf = scala.collection.mutable.ListBuffer.empty[Int]\n" +
+        "if (n == 1) k += 1 else if (n == 2) k += 10\nif (n == 2) buf += 2 else if (n == 1) buf += 1\n" +
+        "def h(x: Int): Unit = if (x == 1) buf += 5 else if (x == 2) buf += 6\nh(1)\nh(2)\nh(3)\n" +
+        "\"\" + k + buf.mkString(\",\")"), "11,5,6")
+  }
+
   it should "stay a Unit where Unit is expected, and as a statement" in {
     givesAsOnScala2(withNumbers("def f(b: Boolean) = if (b) println(\"x\")\nf(!c).toString"), "()")
     givesAsOnScala2(withNumbers(
