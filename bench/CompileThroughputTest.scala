@@ -81,7 +81,7 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     names.replaceAllIn(message("val x: Int = \"no\" ; x"), "#").take(60) shouldBe names.replaceAllIn(first, "#").take(60)
     // Old syntax after new and the other way round.
     value[Int]("var i = 0; do { i += 1 } while (i < 5); i") shouldBe 5
-    value[Int]("enum Colour { case Red, Blue }\nColour.values.length") shouldBe 2
+    if (!sys.env.get("MODE").contains("scala2")) value[Int]("enum Colour { case Red, Blue }\nColour.values.length") shouldBe 2
     value[Int]("var i = 0; do { i += 2 } while (i < 5); i") shouldBe 6
     // A snippet that compiles another one while it runs, more deeply than there are processors.
     def nested(depth: Int): String =
@@ -93,9 +93,24 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     threads.foreach(_.join())
     (1 to 40).foreach(n => out.get(n) shouldBe s"Same($n)")
     // Many snippets that compile another one, at once: this hangs if a compiler is held while a snippet runs.
-    val inner = (1 to 16).map { n => val t = new Thread(() => put(-n, scala.util.Try(value[Int](nested(1).replace("@@0@@", s"$n + 100")).toString).getOrElse("failed"))); t.setDaemon(true); t.start(); t }
-    inner.foreach(_.join(120000))
-    (1 to 16).foreach(n => out.get(-n) shouldBe (n + 101).toString)
+    val rounds = 12
+    val bad = new ConcurrentLinkedQueue[String]
+    (1 to rounds).foreach { r =>
+      val inner = (1 to 16).map { n =>
+        val k = r * 100 + n
+        val t = new Thread(() =>
+          try {
+            val got = value[Int](nested(1).replace("@@0@@", s"$k + 1000"))
+            if (got != k + 1001) { bad.add(s"$k gave $got"); () }
+          } catch { case e: Throwable =>
+            val w = new java.io.StringWriter; e.printStackTrace(new java.io.PrintWriter(w)); bad.add(s"$k failed: " + w.toString.split("\n").filter(l => !l.contains("scalatest")).take(14).map(_.trim).mkString(" <- ").take(1500)); () })
+        t.setDaemon(true); t.start(); t }
+      inner.foreach(_.join(120000))
+      inner.filter(_.isAlive).foreach(_ => bad.add("a thread still runs"))
+    }
+    println(s"BENCH nested: ${bad.size} of ${rounds * 16} wrong")
+    bad.forEach(b => println("BENCH nested: " + b))
+    bad.size shouldBe 0
     println("BENCH isolation right")
   }
   private def put(n: Int, value: String): Unit = { out.put(n, value); () }
