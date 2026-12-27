@@ -6,13 +6,11 @@ import java.io.{ByteArrayInputStream, InputStream}
 import java.net.{URI, URL, URLConnection, URLStreamHandler}
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path}
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import scala.jdk.CollectionConverters._
 import scala.util.control.NonFatal
-
-import dotty.tools.dotc.Driver
-import dotty.tools.dotc.reporting.Diagnostic
 
 /** A class loader that can name the classes it defines, so that every one of them can be inspected. */
 trait DefinesClasses extends ClassLoader {
@@ -21,7 +19,7 @@ trait DefinesClasses extends ClassLoader {
 
 /**
  * Scala 3 implementation of [[DynamicScalaCompiler]], driving the compiler directly
- * (`dotty.tools.dotc.Driver`) rather than through a REPL-style API - Scala 3 has no
+ * (the compilers of [[ScalaCompilerPool]]) rather than through a REPL-style API - Scala 3 has no
  * ToolBox, and `scala.quoted.staging` compiles quotes rather than arbitrary source text.
  *
  * The shape of a `dotc` invocation is the CLI's: source file(s) in, `-classpath`/`-d` as
@@ -39,7 +37,7 @@ trait DefinesClasses extends ClassLoader {
  * together inside `result`'s own body, in original order:
  *
  * {{{
- *   object DynCompiled_<n> {
+ *   package obpdyn<random>; object DynCompiled_<n> {
  *     <hoisted type definitions, verbatim>
  *     def result: Any = {
  *       <everything else, verbatim, trailing expression last>
@@ -107,6 +105,10 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     Dialect("3.0-migration"),
     Dialect("3.0-migration", List("import scala.Predef.{any2stringadd, *}")))
 
+  /** The command line of the compiler, without the output directory and the source file. */
+  private def settings(dialect: Dialect): List[String] =
+    List("-classpath", runtimeClasspath, "-deprecation", "-feature", NoImportSuggestions) ++ dialect.options
+
   /** What to try, in order. The first one that compiles decides the meaning of the code. */
   private def attempts(code: String): List[(String, Dialect)] = {
     val scala3Layout = ScalaSourceText.usesIndentationSyntax(code)
@@ -169,7 +171,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // position can be traced back to the line it came from however the wrapper hoists and reorders.
     // The comment is at the end of the line, so no column moves.
     val tagged = code.split("\n", -1).zipWithIndex.map { case (line, index) => s"$line //@L${index + 1}" }.mkString("\n")
-    val source = wrap(wrapperName, tagged, dialect)
+    val packageName = newPackageName()
+    val source = wrap(packageName, wrapperName, tagged, dialect)
 
     var workDir: Path = null
     try {
@@ -178,14 +181,6 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       val outDir = Files.createDirectory(workDir.resolve("out"))
       val sourceFile = srcDir.resolve(s"$wrapperName.scala")
       Files.write(sourceFile, source.getBytes(StandardCharsets.UTF_8))
-
-      val args = Array(
-        "-classpath", runtimeClasspath,
-        "-d", outDir.toString,
-        "-deprecation",
-        "-feature",
-        NoImportSuggestions
-      ) ++ dialect.options :+ sourceFile.toString
 
       val wrappedLines = source.split("\n", -1)
       val lineTag = """//@L(\d+)\s*$""".r.unanchored
@@ -198,15 +193,9 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
           case _ => 0
         }
 
-      val reporter = new Driver().process(args)
-      reporter.allErrors.reverse.map { error =>
-        // Same Java-facing interfaces API as formatErrors, and for the same reason: the
-        // Scala-side accessors need an implicit Context this call site does not have.
-        val diagnostic: dotty.tools.dotc.interfaces.Diagnostic = error
-        val position = diagnostic.position()
-        val (line, column) =
-          if (position.isPresent) (position.get().line(), position.get().column() + 1) else (0, 0)
-        DynamicCompileDiagnostic(lineInCode(line), column, "ERROR", diagnostic.message())
+      ScalaCompilerPool.default.compile(settings(dialect), sourceFile, outDir).reverse.map { error =>
+        val (line, column) = error.position.fold((0, 0)) { case (_, line, column) => (line, column + 1) }
+        DynamicCompileDiagnostic(lineInCode(line), column, "ERROR", error.message.replace(s"$packageName.", ""))
       }
     } catch {
       case NonFatal(e) =>
@@ -284,7 +273,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       java.util.Collections.enumeration(Option(findResource(name)).toList.asJava)
   }
 
-  private def wrap(wrapperName: String, code: String, dialect: Dialect): String = {
+  // A compiler is used again for other code, and it keeps what an earlier run defined in a package. So
+  // every run gets a package of its own, which also holds whatever code puts outside its wrapper object.
+  // The name is random, so that other code cannot name it.
+  private def newPackageName(): String = "obpdyn" + UUID.randomUUID().toString.replace("-", "")
+
+  private def wrap(packageName: String, wrapperName: String, code: String, dialect: Dialect): String = {
     // `code.api.util.DynamicUtil.importStatements` is prepended unconditionally - some
     // callers already prepend it themselves (harmless: Scala tolerates a repeated identical
     // import), but others pass a snippet that only compiles because these imports (and, in
@@ -296,7 +290,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // is actually present in this compilation unit.
     val imports = _root_.code.api.util.DynamicUtil.importStatements + dialect.imports.map("\n" + _).mkString
     val (hoisted, kept) = hoistTypeDefinitions(s"$imports\n$code")
-    s"""object $wrapperName {
+    s"""package $packageName; object $wrapperName {
        |${hoisted.mkString("\n")}
        |  def result: Any = {
        |${kept.mkString("\n")}
@@ -307,7 +301,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
 
   private def compileToClasses(code: String, dialect: Dialect): Either[DynamicCompileFailure, CompiledClasses] = {
     val wrapperName = s"DynCompiled_${nextId.incrementAndGet()}"
-    val source = wrap(wrapperName, code, dialect)
+    val packageName = newPackageName()
+    val source = wrap(packageName, wrapperName, code, dialect)
 
     var workDir: Path = null
     try {
@@ -317,20 +312,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       val sourceFile = srcDir.resolve(s"$wrapperName.scala")
       Files.write(sourceFile, source.getBytes(StandardCharsets.UTF_8))
 
-      val args = Array(
-        "-classpath", runtimeClasspath,
-        "-d", outDir.toString,
-        "-deprecation",
-        "-feature",
-        NoImportSuggestions
-      ) ++ dialect.options :+ sourceFile.toString
+      val errors = ScalaCompilerPool.default.compile(settings(dialect), sourceFile, outDir)
 
-      val reporter = new Driver().process(args)
-
-      if (reporter.hasErrors) {
-        Left(DynamicCompileFailure(formatErrors(reporter.allErrors), None))
+      if (errors.nonEmpty) {
+        Left(DynamicCompileFailure(formatErrors(errors).replace(s"$packageName.", ""), None))
       } else {
-        Right(CompiledClasses(wrapperName, readFiles(outDir)))
+        Right(CompiledClasses(s"$packageName.$wrapperName", readFiles(outDir)))
       }
     } catch {
       case NonFatal(e) => Left(DynamicCompileFailure(e.getMessage, Some(e)))
@@ -452,21 +439,10 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     (hoisted.toList, kept.toList)
   }
 
-  // Uses the Java-facing `interfaces.Diagnostic`/`interfaces.SourcePosition` API rather than
-  // the Scala-side `Diagnostic.pos`/`SourcePosition.line` accessors: the latter take an
-  // implicit `Contexts.Context` (needed for expanding macro-generated positions), which this
-  // call site has no reason to construct. The interface's no-arg methods give the same
-  // information for a plain compile-error report.
-  private def formatErrors(errors: List[Diagnostic.Error]): String =
+  private def formatErrors(errors: List[ScalaCompilerError]): String =
     errors.map { error =>
-      val diagnostic: dotty.tools.dotc.interfaces.Diagnostic = error
-      val position = diagnostic.position()
-      val prefix =
-        if (position.isPresent) {
-          val p = position.get()
-          s"${p.source().name()}:${p.line() + 1}: "
-        } else ""
-      prefix + diagnostic.message()
+      val prefix = error.position.fold("") { case (source, line, _) => s"$source:${line + 1}: " }
+      prefix + error.message
     }.mkString("; ")
 
   // Loads the compiled module and calls its `result` method exactly once - that call is
