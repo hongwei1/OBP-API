@@ -55,11 +55,37 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     "an indented method body" -> "def f(k: Int) =\n  val y = k + 1\n  y\nf(1) == 2"
   )
 
-  (scala2 ++ scala3).foreach { case (name, code) =>
+
+  // Scala 2 gave the value of the last expression, also when a type is defined on the same line.
+  private val typesOnOneLine = List(
+    "a case class and its use on one line" -> "case class Half(n: Int); Half(2).n == 2",
+    "a case class, a value and its use on one line" -> "case class Half(n: Int); val half = Half(2); half.n == 2",
+    "an object and its use on one line" -> "object Ones { def one = 1 }; Ones.one == 1",
+    "two types and their use on one line" -> "trait Named; case class Half(n: Int) extends Named; Half(2).n == 2",
+    "a string with a semicolon next to a type" -> "case class Text(s: String); Text(\"a;b\").s == \"a;b\""
+  )
+
+  // In Scala 2 a type of the code hid an imported name, and could use imported types.
+  private val typesAndImports = List(
+    "a case class named like an imported class" -> "case class Box(n: Int)\nBox(2).n == 2",
+    "a case class named like an imported object" -> "case class Full(n: Int)\nFull(2).n == 2",
+    "a case class named like a class of OBP" -> "case class Consent(n: Int)\nConsent(2).n == 2",
+    "a field of an imported type" -> "case class Seen(at: Date, bank: BankId)\nSeen(new Date(0), BankId(\"b\")).bank.value == \"b\"",
+    "a field of a type that the code imports" ->
+      "import java.time.LocalDate\ncase class Born(on: LocalDate)\nBorn(LocalDate.of(2000, 1, 2)).on.getYear == 2000",
+    "a case class named like an import that the code repeats" ->
+      (code.api.util.DynamicUtil.importStatements + "\ncase class Box(n: Int)\nBox(2).n == 2")
+  )
+
+  (scala2 ++ scala3 ++ typesOnOneLine ++ typesAndImports).foreach { case (name, code) =>
     s"Code with $name" should "compile, validate and give its result" in {
       DotcScalaCompiler.check(code) shouldBe Nil
       DotcScalaCompiler.compile(code) shouldBe Right(true)
     }
+  }
+
+  "A refused type on the line of another statement" should "be reported on that line" in {
+    DotcScalaCompiler.check("val a = 1\ncase class Half(n: Missing); a").map(_.line) shouldBe List(2)
   }
 
   "Code that Scala 2 and Scala 3 both refuse" should "report what Scala 3 says" in {

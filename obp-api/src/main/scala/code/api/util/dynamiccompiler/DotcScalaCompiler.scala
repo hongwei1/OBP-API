@@ -288,12 +288,24 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // import; Scala 3's extension-method lookup does not extend that far, so a snippet like
     // `jValue.extract[T]` (see `DynamicUtil.toCaseObject`) fails to compile unless the import
     // is actually present in this compilation unit.
-    val imports = _root_.code.api.util.DynamicUtil.importStatements + dialect.imports.map("\n" + _).mkString
-    val (hoisted, kept) = hoistTypeDefinitions(s"$imports\n$code")
-    s"""package $packageName; object $wrapperName {
+    val imports = _root_.code.api.util.DynamicUtil.importStatements
+    val (hoisted, kept) = hoistTypeDefinitions(code)
+    val (_, builtIn) = hoistTypeDefinitions(imports)
+    // A type of the code stands in the wrapper object, outside `result`. The imports that the code starts
+    // with have to be outside that object: the type can then use them, and it hides an imported name, as
+    // it did in Scala 2. Code that defines no type keeps every import in `result`.
+    val (outer, inner) =
+      if (hoisted.isEmpty) (Nil, builtIn ++ dialect.imports ++ kept)
+      else {
+        val (leading, rest) = kept.span(isImport)
+        (builtIn ++ leading, dialect.imports ++ rest)
+      }
+    // The package clause shares its line, so that it moves no line of the wrapped code.
+    s"""package $packageName; ${outer.mkString("\n")}
+       |object $wrapperName {
        |${hoisted.mkString("\n")}
        |  def result: Any = {
-       |${kept.mkString("\n")}
+       |${inner.mkString("\n")}
        |  }
        |}
        |""".stripMargin
@@ -346,6 +358,29 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     typeDefKeywords.exists(k => rest.startsWith(k) && rest.drop(k.length).headOption.forall(c => c.isWhitespace || c == '['))
   }
 
+  private def isImport(statement: String): Boolean =
+    statement.split(";").map(_.trim).forall(part => part.isEmpty || part.startsWith("//") || part.startsWith("import "))
+
+  private val lineTag = """//@L\d+""".r
+
+  /**
+   * A line that starts with a type definition can go on with another statement after a `;`, such as
+   * `case class Half(n: Int); Half(2).n`. Only the type definitions are to be hoisted, not what follows
+   * them. `semicolons` are the positions in `code` of the semicolons outside all brackets, strings and
+   * comments. Each part of a divided line keeps the number that `check` wrote at the end of the line.
+   */
+  private def divide(code: String, start: Int, end: Int, semicolons: List[Int]): (String, Option[String]) = {
+    val cut = semicolons.filter(position => position >= start && position < end).find { position =>
+      val rest = code.substring(position + 1, end).trim
+      rest.nonEmpty && !rest.startsWith("//") && !rest.startsWith(";") && !isTypeDefinition(rest)
+    }
+    cut.fold((code.substring(start, end), Option.empty[String])) { position =>
+      val rest = code.substring(position + 1, end)
+      val tag = lineTag.findFirstIn(rest).fold("")(number => s" $number")
+      (code.substring(start, position) + tag, Some(rest))
+    }
+  }
+
   /**
    * Splits `code` into the top-level type definitions it contains (hoisted out, so they end
    * up as siblings of `result` rather than nested inside its block) and everything else
@@ -371,6 +406,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     var inString = false
     var inChar = false
     val boundaries = scala.collection.mutable.ListBuffer(0)
+    val semicolons = scala.collection.mutable.ListBuffer.empty[Int]
 
     while (i < n) {
       val c = code.charAt(i)
@@ -422,18 +458,24 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       } else if (c == '}' || c == ')' || c == ']') {
         depth -= 1; i += 1
       } else {
+        if (c == ';' && depth == 0) semicolons += i
         i += 1
       }
     }
 
     val offsets = boundaries.distinct.sorted.toList
-    val statements = offsets.zip(offsets.drop(1) :+ n).map { case (start, end) => code.substring(start, end) }
+    val statements = offsets.zip(offsets.drop(1) :+ n)
 
     val hoisted = scala.collection.mutable.ListBuffer.empty[String]
     val kept = scala.collection.mutable.ListBuffer.empty[String]
-    statements.foreach { statement =>
+    statements.foreach { case (start, end) =>
+      val statement = code.substring(start, end)
       if (statement.trim.nonEmpty) {
-        if (isTypeDefinition(statement)) hoisted += statement else kept += statement
+        if (isTypeDefinition(statement)) {
+          val (definitions, rest) = divide(code, start, end, semicolons.toList)
+          hoisted += definitions
+          rest.foreach(kept += _)
+        } else kept += statement
       }
     }
     (hoisted.toList, kept.toList)

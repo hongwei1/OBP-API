@@ -22,7 +22,7 @@ class DotcScalaCompilerReuseTest extends AnyFlatSpec with Matchers with PropsRes
     val refused = "val a = 1\nval b: String = a\nb"
     val first = refusal(refused)
 
-    DotcScalaCompiler.compile("case class Half(n: Int); val x = ").isLeft shouldBe true
+    DotcScalaCompiler.compile("case class Half(n: Int); val x: Int = \"a\"").isLeft shouldBe true
     DotcScalaCompiler.compile("object Loop extends Loop; 1").isLeft shouldBe true
 
     refusal(refused) shouldBe first
