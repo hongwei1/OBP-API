@@ -165,6 +165,21 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       response.body.extract[AbacRuleResultJsonV600].result should equal(true)
     }
 
+    // On Scala 2 the limit is a Double whichever branch gives it, so it can be compared.
+    Scenario("A rule with an Int and a Double limit compares as it did on Scala 2", ApiEndpoint1, VersionOfApi) {
+      val ruleId = createAbacRuleViaApi("mixed-numbers-test",
+        s"""val n = authenticatedUser.name.length
+           |val limit = if (n > 0) n else 2.5
+           |limit > 0 && limit.toString.endsWith(".0") && authenticatedUser.emailAddress == "${resourceUser1.emailAddress}"""".stripMargin)
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, canExecuteAbacRule.toString)
+
+      val request = (v6_0_0_Request / "management" / "abac-rules" / ruleId / "execute").POST <@ (user1)
+      val response = makePostRequest(request, write(ExecuteAbacRuleJsonV600(None, None, None, None, None, None, None, None, None)))
+
+      response.code should equal(200)
+      response.body.extract[AbacRuleResultJsonV600].result should equal(true)
+    }
+
     Scenario("Execute a deny-all rule should return false", ApiEndpoint1, VersionOfApi) {
       val ruleId = createAbacRuleViaApi("deny-all-test", "false")
       Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, canExecuteAbacRule.toString)

@@ -20,7 +20,7 @@ case class ScalaCompilerError(position: Option[(String, Int, Int)], message: Str
  * several times slower than with a compiler that has read them already.
  *
  * A compiler may only ever be used by the thread that made it, so there are `size` threads, each with
- * its own compilers, one for each list of settings. A caller waits for a free one. The thread that was
+ * its own compilers, one for each list of settings and way of typing numbers. A caller waits for a free one. The thread that was
  * used last is used first, so that code compiled one snippet at a time needs one compiler only.
  *
  * A compiler keeps something of every run, so it is replaced after `runsPerCompiler` runs, and after a
@@ -33,14 +33,14 @@ class ScalaCompilerPool(size: Int, runsPerCompiler: Int, idleTime: FiniteDuratio
   /** How many compilers have been made so far. */
   def compilersCreated: Int = created.get()
 
-  private class WarmCompiler(settings: List[String]) extends Driver {
+  private class WarmCompiler(settings: List[String], scala2Numbers: Boolean) extends Driver {
     override protected def sourcesRequired: Boolean = false
 
     private val (base: Context, compiler: Compiler) = {
       val context = setup(settings.toArray, initCtx.fresh)
         .getOrElse(throw new IllegalArgumentException(s"The compiler refuses the settings $settings"))._2
       context.initialize()(using context)
-      (context, newCompiler(using context))
+      (context, if (scala2Numbers) new Scala2NumbersCompiler else newCompiler(using context))
     }
     var runs = 0
 
@@ -72,25 +72,27 @@ class ScalaCompilerPool(size: Int, runsPerCompiler: Int, idleTime: FiniteDuratio
 
   private class Worker {
     // Held by the thread, so that they are freed when the thread ends.
-    private val compilers = new ThreadLocal[mutable.Map[List[String], WarmCompiler]] {
-      override def initialValue(): mutable.Map[List[String], WarmCompiler] = mutable.Map.empty
+    private val compilers = new ThreadLocal[mutable.Map[(List[String], Boolean), WarmCompiler]] {
+      override def initialValue(): mutable.Map[(List[String], Boolean), WarmCompiler] = mutable.Map.empty
     }
 
     private val thread = new ThreadPoolExecutor(1, 1, idleTime.toMillis, TimeUnit.MILLISECONDS,
       new LinkedBlockingQueue[Runnable](), threadFactory)
     thread.allowCoreThreadTimeOut(true)
 
-    def compile(settings: List[String], source: Path, outputDirectory: Path): Future[List[ScalaCompilerError]] =
+    def compile(settings: List[String], source: Path, outputDirectory: Path,
+                scala2Numbers: Boolean): Future[List[ScalaCompilerError]] =
       thread.submit { () =>
         val own = compilers.get()
         var succeeded = false
         try {
-          val compiler = own.getOrElseUpdate(settings, { created.incrementAndGet(); new WarmCompiler(settings) })
+          val key = (settings, scala2Numbers)
+          val compiler = own.getOrElseUpdate(key, { created.incrementAndGet(); new WarmCompiler(settings, scala2Numbers) })
           val errors = compiler.run(source, outputDirectory)
           compiler.runs += 1
           succeeded = compiler.runs < runsPerCompiler
           errors
-        } finally if (!succeeded) { own.remove(settings); () }
+        } finally if (!succeeded) { own.remove((settings, scala2Numbers)); () }
       }
   }
 
@@ -100,13 +102,15 @@ class ScalaCompilerPool(size: Int, runsPerCompiler: Int, idleTime: FiniteDuratio
 
   /**
    * Compiles one source file into `outputDirectory` and returns the errors, newest first. `settings` are
-   * the command line settings without `-d` and without source files.
+   * the command line settings without `-d` and without source files. With `scala2Numbers`, numbers of
+   * different types get the largest of them, see `Scala2NumbersTyper`.
    */
-  def compile(settings: List[String], source: Path, outputDirectory: Path): List[ScalaCompilerError] = {
+  def compile(settings: List[String], source: Path, outputDirectory: Path,
+              scala2Numbers: Boolean = false): List[ScalaCompilerError] = {
     permits.acquireUninterruptibly()
     try {
       val worker = free.pollFirst()
-      try await(worker.compile(settings, source, outputDirectory))
+      try await(worker.compile(settings, source, outputDirectory, scala2Numbers))
       finally free.addFirst(worker)
     } finally permits.release()
   }

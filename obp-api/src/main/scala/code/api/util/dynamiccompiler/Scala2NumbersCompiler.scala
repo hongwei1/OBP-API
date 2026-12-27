@@ -1,0 +1,64 @@
+package code.api.util.dynamiccompiler
+
+import dotty.tools.dotc.{Compiler, Run}
+import dotty.tools.dotc.ast.tpd
+import dotty.tools.dotc.ast.tpd.TreeOps
+import dotty.tools.dotc.core.Contexts.{Context, ctx}
+import dotty.tools.dotc.core.Names.termName
+import dotty.tools.dotc.core.Symbols.{Symbol, defn}
+import dotty.tools.dotc.typer.Typer
+
+/**
+ * A typer that gives numbers of different types the largest of those types, where no type is expected, as
+ * Scala 2 did: `if (c) n else 2.5` with `n: Int` is a `Double`, and so are the elements of `List(n, 2.5)`.
+ * Scala 3 does this for Int literals only, so such code is refused, or a `1.0` becomes `1` without a
+ * message.
+ *
+ * The compiler calls `harmonize` for the branches of an `if`, a `match` or a `try` and for repeated
+ * arguments, and only when no type is expected.
+ */
+private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typer(nestingLevel) {
+
+  // The typer of an inner scope has to be one of these too.
+  override def newLikeThis(nestingLevel: Int): Typer = new Scala2NumbersTyper(nestingLevel)
+
+  override def harmonize(trees: List[tpd.Tree])(using Context): List[tpd.Tree] = {
+    // From the smallest to the largest. A value of one can be given as any later one, except that a Char is
+    // neither a Byte nor a Short.
+    val order: List[Symbol] = List(defn.ByteClass, defn.ShortClass, defn.CharClass, defn.IntClass, defn.LongClass,
+      defn.FloatClass, defn.DoubleClass)
+    def classOf(tree: tpd.Tree): Symbol = tree.tpe.widen.classSymbol
+    // A branch that throws has no number to change.
+    val classes = trees.filterNot(tree => tree.tpe.widen.isRef(defn.NothingClass)).map(classOf).distinct
+
+    val target = if (classes.forall(order.contains) && classes.nonEmpty) {
+      val largest = classes.maxBy(order.indexOf)
+      // A Byte or a Short with a Char has no largest type among them, and Scala 2 took Int.
+      Some(if (largest == defn.CharClass && classes.sizeIs > 1) defn.IntClass else largest)
+    } else None
+
+    target match {
+      case Some(largest) if !ctx.isAfterTyper && classes.sizeIs > 1 =>
+        val conversion = termName("to" + largest.name.toString)
+        def convert(tree: tpd.Tree): tpd.Tree = tree match {
+          case caseDef: tpd.CaseDef @unchecked => tpd.cpy.CaseDef(caseDef)(body = convert(caseDef.body))
+          case value if classOf(value) != largest && order.contains(classOf(value)) => value.select(conversion)
+          case unchanged => unchanged
+        }
+        trees.map(convert)
+      case _ => super.harmonize(trees)
+    }
+  }
+}
+
+/** A compiler that types with `Scala2NumbersTyper`. */
+private[dynamiccompiler] class Scala2NumbersCompiler extends Compiler {
+
+  override def newRun(using Context): Run = {
+    reset()
+    new Run(this, ctx) {
+      override def rootContext(using Context): Context =
+        super.rootContext.fresh.setTyper(new Scala2NumbersTyper(0))
+    }
+  }
+}

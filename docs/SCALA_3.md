@@ -53,6 +53,10 @@ The ABAC and dynamic endpoint templates of Scala 2 did not import `DynamicUtil.i
 
 Scala 3 joins a line that starts with an operator or a name in backticks and a space, such as `- 1`, to the line before it. In stored code such a line is a new statement, as on Scala 2, also in code that is written now.
 
+Where no type is expected, Scala 2 gave the numbers in the branches of an `if`, `match` or `try`, and in repeated arguments, the largest of their types: `if (c) n else 2.5` with `n: Int` is a `Double`, and `List(1, 'a')` a `List[Int]`. Scala 3 does this for Int literals only. Stored code is typed as Scala 2 typed it, also code that is written now, unless it uses Scala 3 layout.
+
+This does not follow Scala 2 in two rarer places where a type is expected from outside. In `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))`, or with a tuple type, the `n` becomes `1.0` where Scala 2 kept `1`. In a call of a method such as `def f[T](a: T*)`, `f(n, 2.5)` keeps the `1` where Scala 2 gave `1.0`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
+
 A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
 
 Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`) is compiled once more with the case classes and type aliases moved out of the method, because Scala 3 writes no generic signature for a class in a method and json4s needs one. This is done for a case class that has nothing but its parameters and uses nothing of the method.
@@ -63,8 +67,6 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 
 | Scala 2 | Scala 3 |
 |---|---|
-| `List(1, 2L, 3.5)` is a `List[Double]` | the numbers keep their types |
-| `List(1, 'a')` is a `List[Int]` | `List[AnyVal]`, so `'a'` stays a `Char` |
 | the most general implicit of a contravariant type class is not preferred | the choice can differ |
 | a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
 

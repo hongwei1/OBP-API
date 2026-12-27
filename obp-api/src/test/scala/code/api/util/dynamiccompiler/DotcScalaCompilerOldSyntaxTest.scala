@@ -243,6 +243,35 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     givesAsOnScala2(inMethodBody(classes + "def f(u: Unit) = 1\nList((1, 2)).map(P.tupled).head.b + f()"), 3)
   }
 
+  // Where no type was expected, Scala 2 gave the numbers of branches and of repeated arguments the largest of
+  // their types. Scala 3 does that for Int literals only.
+  private def withNumbers(code: String) = inMethodBody("val n = \"1\".toInt\nval c = \"true\".toBoolean\n" + code)
+
+  "Numbers of different types in branches and repeated arguments" should "become the largest of the types" in {
+    givesAsOnScala2(withNumbers("(if (c) n else 2.5) > 0"), true)
+    givesAsOnScala2(withNumbers("List((if (c) n else 2.5) * 2, List(n, 2.5).sum, List(n, 2.5).max, (if (c) n else 2.5) / n)"),
+      List(2.0, 3.5, 2.5, 1.0))
+    givesAsOnScala2(withNumbers("val r = if (c) n else 2.5\nr.toString + r.equals(1.0)"), "1.0true")
+    givesAsOnScala2(withNumbers("val r = n match { case 1 => n case _ => 2L }\nr.getClass.getName"), "long")
+    givesAsOnScala2(withNumbers("val r = try n catch { case _: Exception => 2.5 }\nr.toString"), "1.0")
+    givesAsOnScala2(withNumbers("def f(b: Boolean) = if (b) n else 2.5\nList(true).map(f).mkString + List(true).map(b => if (b) n else 2L).head.getClass.getName"),
+      "1.0long")
+    givesAsOnScala2(withNumbers("List(n, 2.5).mkString(\" \") + Array(n, 2.5).mkString(\" \")"), "1.0 2.51.0 2.5")
+    givesAsOnScala2(withNumbers("List(1, 'a').toString + (if (c) 'a' else n) + (if (!c) n else if (c) 2L else 3.5f)"), "List(1, 97)a2")
+    givesAsOnScala2(withNumbers("(if (c) { val x = n; if (c) x else 2L } else 2.5).toString"), "1.0")
+    givesAsOnScala2(withNumbers("(if (c) n else if (!c) 2.5 else throw new Exception).toString"), "1.0")
+  }
+
+  it should "become an Int where a Char stands with a Byte or a Short" in {
+    givesAsOnScala2(withNumbers("List(1.toByte, 'a').mkString + (if (c) 1.toShort else 'a')"), "1971")
+  }
+
+  it should "stay as they are where a type is expected, and where they have none in common" in {
+    givesAsOnScala2(withNumbers("val x: Any = if (c) n else 2.5\nx.toString"), "1")
+    givesAsOnScala2(withNumbers("def f(a: Any*) = a.mkString(\" \")\nList[Any](n, 2.5).mkString(\" \") + f(n, 2.5)"), "1 2.51 2.5")
+    givesAsOnScala2(withNumbers("List(n, \"x\").mkString + List(n, BigDecimal(2)).mkString"), "1x12")
+  }
+
   "Code that the built-in imports get in the way of" should "compile as it did without them" in {
     val executionContext = inMethodBody(
       """import scala.concurrent._

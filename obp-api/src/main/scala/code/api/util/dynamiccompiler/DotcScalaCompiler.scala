@@ -91,7 +91,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * `DynamicUtil.importStatements`, unless `builtIn` is false.
    */
   private case class Dialect(sourceVersion: String, imports: List[String] = Nil, indentation: Boolean = true,
-                             builtIn: Boolean = true) {
+                             builtIn: Boolean = true, scala2Numbers: Boolean = false) {
     def options: List[String] = s"-source:$sourceVersion" :: (if (indentation) Nil else List("-no-indent"))
   }
 
@@ -138,7 +138,9 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         if (layout) List(code)
         else List(code, ScalaSourceText.rewriteRemovedSyntax(code)).distinct
           .flatMap(text => List(ScalaSourceText.separateStatementLines(text), text)).distinct
-      def tries(all: List[Dialect]) = texts.flatMap(text => all.map(text -> _))
+      // Code with layout is Scala 3 code, so its numbers are typed as Scala 3 does.
+      def tries(all: List[Dialect]) =
+        texts.flatMap(text => all.map(dialect => text -> dialect.copy(scala2Numbers = !layout)))
       val without = if (startsWithThem) Nil else List(tries(dialects.map(_.copy(builtIn = false))))
       without :+ tries(dialects)
     }
@@ -146,7 +148,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // Code can only look like Scala 3 layout, as with `then` used as a name at the end of a line, so it is
     // tried without the layout too when nothing accepts it with it.
     val all = if (scala3Layout) groups(layout = true) ++ groups(layout = false) else groups(layout = false)
-    Attempts(all, code -> (if (scala3Layout) Scala3 else Scala3Braces))
+    val reported = if (scala3Layout) Scala3 else Scala3Braces.copy(scala2Numbers = true)
+    Attempts(all, code -> reported)
   }
 
   // Scala 2 let `==` and `!=` compare values of any two types. Scala 3 refuses some pairs, such as a
@@ -258,7 +261,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
           case _ => 0
         }
 
-      ScalaCompilerPool.default.compile(settings(dialect), sourceFile, outDir).reverse.map { error =>
+      ScalaCompilerPool.default.compile(settings(dialect), sourceFile, outDir, dialect.scala2Numbers).reverse.map { error =>
         val (line, column) = error.position.fold((0, 0)) { case (_, line, column) => (line, column + 1) }
         DynamicCompileDiagnostic(lineInCode(line), column, "ERROR", error.message.replace(s"$packageName.", ""))
       }
@@ -391,7 +394,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       val sourceFile = srcDir.resolve(s"$wrapperName.scala")
       Files.write(sourceFile, source.getBytes(StandardCharsets.UTF_8))
 
-      val errors = ScalaCompilerPool.default.compile(settings(dialect), sourceFile, outDir)
+      val errors = ScalaCompilerPool.default.compile(settings(dialect), sourceFile, outDir, dialect.scala2Numbers)
 
       if (errors.nonEmpty) {
         Left(DynamicCompileFailure(formatErrors(errors).replace(s"$packageName.", ""), None))
