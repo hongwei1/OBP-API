@@ -146,6 +146,34 @@ private[dynamiccompiler] object ScalaSourceText {
     places.result().reverse.foldLeft(source)((text, place) => text.substring(0, place) + ";" + text.substring(place))
   }
 
+  // The parameter types for which Scala 2 wrote a missing `()` itself: Unit, Any, and a type parameter,
+  // which is taken to be a capital letter such as `T` or `A1`.
+  private val MissingUnit: Regex = ("missing argument for parameter \\S+ of method (\\S+)(?: in (?:object|class) ([^\\s:]+))?: " +
+    "\\((?:implicit |using )?\\S+: (?:Unit|Any|AnyVal|[A-Z]\\d?)\\)").r
+  private val MissingCompanionMember: Regex = "value (tupled|curried) is not a member of object (?:[\\w$]+\\.)*([\\w$]+)".r
+
+  /**
+   * Writes what Scala 3 refuses with `messages` the way it accepts: `f()` as `f(())`, and `P.tupled` as
+   * `identity(P.apply _).tupled`, which cannot be read as part of the line before. The same code comes back
+   * when there is nothing to write differently.
+   */
+  def repair(source: String, messages: String): String = {
+    val calls = MissingUnit.findAllMatchIn(messages).flatMap { found =>
+      // `Full()` calls `apply` of `Full`, and it is `Full` that stands in the code.
+      found.group(1) :: (if (found.group(1) == "apply") Option(found.group(2)).toList else Nil)
+    }.toList.distinct
+    val withArguments = calls.foldLeft(source) { (text, name) =>
+      val call = ("(?<![\\w$])(?<!def )(" + Regex.quote(name) +
+        "(?:[ \\t]*\\[(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*\\])?[ \\t]*)\\(\\s*\\)").r
+      mapCode(text)(code => call.replaceAllIn(code, "$1(())"))
+    }
+    MissingCompanionMember.findAllMatchIn(messages).map(found => found.group(1) -> found.group(2)).toList.distinct
+      .foldLeft(withArguments) { case (text, (member, name)) =>
+        val selection = ("(?<![\\w$.])((?:[\\w$]+\\.)*" + Regex.quote(name) + ")\\." + member + "(?![\\w$])").r
+        mapCode(text)(code => selection.replaceAllIn(code, "_root_.scala.Predef.identity($1.apply _)." + member))
+      }
+  }
+
   private val Import: Regex = "(?m)(^|[;{])[ \\t]*(import\\b(?:[^;\\n{}]|\\{[^{}]*\\})*)".r
   private val TypeAlias: Regex =
     "(?m)(^|[;{])[ \\t]*(type[ \\t]+\\w+(?:\\[[^\\]\\n]*\\])?[ \\t]*=[^;\\n{}]+)".r

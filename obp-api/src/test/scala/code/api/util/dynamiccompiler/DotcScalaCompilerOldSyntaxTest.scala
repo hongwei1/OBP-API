@@ -208,6 +208,41 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives(inMethodBody("val inline = 3\nval open = 4\ninline + open"), 7)
   }
 
+  private def givesAsOnScala2(code: String, expected: Any) = withClue(code) {
+    DotcScalaCompiler.check(code) shouldBe Nil
+    DotcScalaCompiler.compile(code) shouldBe Right(expected)
+  }
+
+  "Code with `then` as a name at the end of a line" should "compile, although it looks like Scala 3 layout" in {
+    givesAsOnScala2(inMethodBody("val then = 3\ndef f(n: Int) = {\nval m = n\nthen + m\n}\nf(1) + then"), 7)
+  }
+
+  // Scala 2 put the `()` in itself where the parameter can take it.
+  "A call without its Unit argument" should "be given it" in {
+    givesAsOnScala2(inMethodBody("def f(u: Unit) = 1\nf() + f ()"), 2)
+    givesAsOnScala2(inMethodBody("def g[T](a: T) = a\ndef h(a: Any) = a\ng().toString + h() + g[Unit]()"), "()()()")
+    givesAsOnScala2(inMethodBody("scala.concurrent.Future.successful().value.get.get.toString"), "()")
+    givesAsOnScala2(inMethodBody("net.liftweb.common.Full().openOr(1).toString"), "()")
+    givesAsOnScala2(inMethodBody("def f(u: Unit) = 1\nval text = \"f()\"\ntext + f()"), "f()1")
+  }
+
+  it should "stay refused where Scala 2 refused it" in {
+    List("Int", "AnyRef", "Option[Int]", "String").foreach { kind =>
+      val code = inMethodBody(s"def f(a: $kind) = 1\nf()")
+      withClue(code) {
+        DotcScalaCompiler.check(code).map(_.message).mkString should include("missing argument")
+        DotcScalaCompiler.compile(code).left.map(_.message).left.getOrElse("") should include("missing argument")
+      }
+    }
+  }
+
+  "`tupled` and `curried` on the name of a case class" should "work" in {
+    val classes = "object Held { case class Q(a: Int, b: Int) }\ncase class P(a: Int, b: Int)\n"
+    givesAsOnScala2(inMethodBody(classes + "P.tupled((1, 2)).a + P.curried(3)(4).b + Held.Q.tupled((5, 6)).a"), 10)
+    givesAsOnScala2(inMethodBody("case class P(a: Int, b: Int)\nP.tupled((1, 2)).a"), 1)
+    givesAsOnScala2(inMethodBody(classes + "def f(u: Unit) = 1\nList((1, 2)).map(P.tupled).head.b + f()"), 3)
+  }
+
   "Code that the built-in imports get in the way of" should "compile as it did without them" in {
     val executionContext = inMethodBody(
       """import scala.concurrent._

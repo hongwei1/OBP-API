@@ -3,6 +3,7 @@ package code.api.util.dynamiccompiler
 import code.api.util.DynamicUtil
 import code.util.Helper.MdcLoggable
 
+import scala.annotation.tailrec
 import java.io.{ByteArrayInputStream, InputStream}
 import java.net.{URI, URL, URLConnection, URLStreamHandler}
 import java.nio.charset.StandardCharsets
@@ -127,17 +128,25 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    */
   private def attempts(code: String): Attempts = {
     val scala3Layout = ScalaSourceText.usesIndentationSyntax(code)
-    val dialects = (if (scala3Layout) List(Scala3) else List(Scala3Braces, Scala3)) ++ Scala2Compatible
-    val rewritten = if (scala3Layout) code else ScalaSourceText.rewriteRemovedSyntax(code)
-    // Each text first with the lines that Scala 2 separated kept apart: it can compile either way, with
-    // another result.
-    val texts = List(code, rewritten).distinct.flatMap { text =>
-      if (scala3Layout) List(text) else List(ScalaSourceText.separateStatementLines(text), text)
-    }.distinct
-    def tries(all: List[Dialect]) = texts.flatMap(text => all.map(text -> _))
     val startsWithThem = code.trim.startsWith(DynamicUtil.importStatements.trim)
-    val without = if (startsWithThem) Nil else List(tries(dialects.map(_.copy(builtIn = false))))
-    Attempts(without :+ tries(dialects), code -> dialects.head)
+
+    def groups(layout: Boolean): List[List[(String, Dialect)]] = {
+      val dialects = (if (layout) List(Scala3) else List(Scala3Braces, Scala3)) ++ Scala2Compatible
+      // Without layout, each text first with the lines that Scala 2 separated kept apart: it can compile
+      // either way, with another result.
+      val texts =
+        if (layout) List(code)
+        else List(code, ScalaSourceText.rewriteRemovedSyntax(code)).distinct
+          .flatMap(text => List(ScalaSourceText.separateStatementLines(text), text)).distinct
+      def tries(all: List[Dialect]) = texts.flatMap(text => all.map(text -> _))
+      val without = if (startsWithThem) Nil else List(tries(dialects.map(_.copy(builtIn = false))))
+      without :+ tries(dialects)
+    }
+
+    // Code can only look like Scala 3 layout, as with `then` used as a name at the end of a line, so it is
+    // tried without the layout too when nothing accepts it with it.
+    val all = if (scala3Layout) groups(layout = true) ++ groups(layout = false) else groups(layout = false)
+    Attempts(all, code -> (if (scala3Layout) Scala3 else Scala3Braces))
   }
 
   // Scala 2 let `==` and `!=` compare values of any two types. Scala 3 refuses some pairs, such as a
@@ -159,8 +168,28 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     }
     val readAsScala3 = dialect.sourceVersion == Scala3.sourceVersion && dialect.indentation
     val calls = if (!readAsScala3 && messages.contains(refusedStructuralCall)) List(StructuralCalls) else Nil
-    val added = calls ++ instances
+    val added = (calls ++ instances).filterNot(dialect.imports.contains)
     if (added.isEmpty) None else Some(dialect.copy(imports = dialect.imports ++ added))
+  }
+
+  /**
+   * For a try that is refused: what the messages ask for is added or written differently, again as long as
+   * that brings something new, and the first result that compiles is given. `tryIt` gives the messages of
+   * a text that does not compile.
+   */
+  private def withAllowances[A](source: String, dialect: Dialect,
+                                tryIt: (String, Dialect) => Either[String, A]): Option[(String, Dialect, A)] = {
+    @tailrec
+    def next(source: String, dialect: Dialect, messages: String, rounds: Int): Option[(String, Dialect, A)] = {
+      val repaired = ScalaSourceText.repair(source, messages)
+      val allowing = allowingScala2(dialect, messages).getOrElse(dialect)
+      if (rounds == 0 || (repaired == source && allowing == dialect)) None
+      else tryIt(repaired, allowing) match {
+        case Right(result) => Some((repaired, allowing, result))
+        case Left(further) => next(repaired, allowing, further, rounds - 1)
+      }
+    }
+    tryIt(source, dialect).left.toOption.flatMap(next(source, dialect, _, 5))
   }
 
   private def withHint(code: String, message: String): String =
@@ -188,11 +217,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // The same tries as `compile`, so that both accept the same code.
     val Attempts(groups, (source, dialect)) = attempts(code)
     val all = groups.flatten
+    def messages(source: String, dialect: Dialect): Either[String, Unit] = {
+      val found = checkWith(source, dialect)
+      if (found.isEmpty) Right(()) else Left(found.map(_.message).mkString("; "))
+    }
     def accepted = all.exists { case (source, other) => checkWith(source, other).isEmpty } ||
-      all.exists { case (source, other) =>
-        allowingScala2(other, checkWith(source, other).map(_.message).mkString("; "))
-          .exists(checkWith(source, _).isEmpty)
-      }
+      all.exists { case (source, other) => withAllowances(source, other, messages).isDefined }
     if (accepted) Nil
     else checkWith(source, dialect).map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
   }
@@ -249,13 +279,11 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         def asWritten(group: List[(String, Dialect)]) = group.iterator.filterNot(_ == (first -> dialect))
           .map { case (source, other) => (source, other, compileToClasses(source, other)) }
           .collectFirst { case (source, other, Right(classes)) => (source, other, classes) }
-        def withAllowances(group: List[(String, Dialect)]) = group.iterator.flatMap { case (source, other) =>
-          compileToClasses(source, other).left.toOption
-            .flatMap(failure => allowingScala2(other, failure.message))
-            .flatMap(allowing => compileToClasses(source, allowing).toOption.map(classes => (source, allowing, classes)))
+        def allowed(group: List[(String, Dialect)]) = group.iterator.flatMap { case (source, other) =>
+          withAllowances(source, other, (text, dialect) => compileToClasses(text, dialect).left.map(_.message))
         }.nextOption()
         // An iterator, so that a later try is compiled only when the ones before it refuse.
-        groups.iterator.flatMap(group => asWritten(group).orElse(withAllowances(group))).nextOption() match {
+        groups.iterator.flatMap(group => asWritten(group).orElse(allowed(group))).nextOption() match {
           case Some((source, other, classes)) =>
             if (source != code || other.imports.nonEmpty || Scala2Compatible.exists(_.sourceVersion == other.sourceVersion))
               logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +

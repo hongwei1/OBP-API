@@ -42,7 +42,7 @@ The second one is new, because the Scala 3 build runs on a Java version that has
 
 ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` tries, in this order, until one compiles:
 
-1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead.
+1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead, and without it only when nothing accepts it that way, because `then` as a name can end a line.
 2. Scala 3.
 3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
 4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks (and `inline` at the start of a line), `new { ... }` becomes `new scala.reflect.Selectable { ... }` and `new T { ... }` becomes `new T with scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
@@ -72,11 +72,12 @@ A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selec
 
 Under that allowlist, a pattern on a case class (`case BankRoutingJson(scheme, _)`) needs every field of the class listed, because Scala 3 also reads the fields matched by `_`.
 
-Some code that Scala 2 accepted has to be rewritten:
+Two more refusals are undone in the same way, by writing the text differently:
 
-- Scala 2 added a missing `()`, so `f()` and `Future.successful()` passed the Unit value. Write `f(())`.
-- A `case class` of the code has no `tupled` or `curried` on its name. Write `(P.apply _).tupled`.
-- `scala.reflect.runtime.universe`, with `TypeTag` and `typeOf`, is not there.
+- Scala 2 added a missing `()` where the parameter is a Unit, an Any or a type parameter, so `f()` and `Future.successful()` passed the Unit value. They are compiled as `f(())`.
+- A `case class` has no `tupled` or `curried` on its name. `P.tupled` is compiled as `_root_.scala.Predef.identity(P.apply _).tupled`.
+
+`scala.reflect.runtime.universe`, with `TypeTag` and `typeOf`, was removed with scala-reflect, and code that uses it has to be rewritten.
 
 Stored code also cannot use what was removed from OBP-API itself:
 
