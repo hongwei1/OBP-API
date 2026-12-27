@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {mode: ascommitted, suggest: '-', renew: 0, ref: 951380c9d2b1a2d0a01dd7b35bca0c24754c7d38}
+          - {mode: ascommitted, suggest: '-', renew: 0, ref: c3ca547518967958d3f7b876857d384068c05898}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -37,7 +37,6 @@ jobs:
       - name: Measure on two processors
         env:
           MODE: ${{ matrix.mode }}
-          ONLY: isolation
           SUGGEST: ${{ matrix.suggest }}
           RENEW: ${{ matrix.renew }}
         run: |
