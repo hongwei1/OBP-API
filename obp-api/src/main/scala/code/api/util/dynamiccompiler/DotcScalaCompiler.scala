@@ -267,7 +267,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
 
   // Code that compiles can still fail when it runs: see `ScalaSourceText.liftCaseClasses`.
   private def withExtractableClasses(code: String, dialect: Dialect, classes: CompiledClasses): CompiledClasses =
-    ScalaSourceText.liftCaseClasses(code).flatMap(lifted => compileToClasses(lifted, dialect).toOption).getOrElse(classes)
+    ScalaSourceText.liftCaseClasses(code).iterator
+      .flatMap(lifted => compileToClasses(lifted, dialect).toOption).nextOption().getOrElse(classes)
 
   /** What the compiler wrote, by path relative to its output directory, e.g. `DynCompiled_1$.class`. */
   private case class CompiledClasses(wrapperName: String, files: Map[String, Array[Byte]])
@@ -375,7 +376,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // need to see as a proper named member rather than a local class - a plain `val`/`def`/
   // `import`, or the trailing expression, has no such requirement and is left where a naive
   // whole-snippet wrap would have put it: inside `result`'s own block.
-  private val typeDefKeywords = Set("case class", "case object", "class", "object", "trait", "enum")
+  private val typeDefKeywords = Set("case class", "case object", "class", "object", "trait", "enum", "type")
 
   private val modifierKeywords =
     Set("private", "protected", "implicit", "final", "sealed", "abstract", "lazy", "override")

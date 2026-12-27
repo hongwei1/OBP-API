@@ -62,20 +62,25 @@ private[dynamiccompiler] object ScalaSourceText {
   }
 
   private val Extraction: Regex = "\\b(extract|extractOpt|extractOrElse)\\b|\\bread\\s*\\[".r
+  private val Import: Regex = "(?m)(^|[;{])[ \\t]*(import\\b(?:[^;\\n{}]|\\{[^{}]*\\})*)".r
+  private val TypeAlias: Regex =
+    "(?m)(^|[;{])[ \\t]*(type[ \\t]+\\w+(?:\\[[^\\]\\n]*\\])?[ \\t]*=[^;\\n{}]+)".r
   private val CaseClass: Regex = "(?m)(^|[;{])[ \\t]*(case[ \\t]+class[ \\t]+\\w+)".r
 
   /**
    * Code that reads JSON into a case class needs the generic signature of the class, such as the `Q` of a
    * `List[Q]`. Scala 3 writes none for a class that is defined inside a method, where the templates put
    * stored code. This gives the code with such classes moved to its start, where they are members of the
-   * object that wraps the code, with every other line where it was.
+   * object that wraps the code.
    *
-   * Only a case class that has nothing but its parameters is moved. The result does not compile when such
-   * a class uses something of the method, and the code then has to stay as it was.
+   * Only a case class that has nothing but its parameters is moved. What it names can come from the method,
+   * so the first of the results also moves the type aliases and repeats in front the imports that apply
+   * where a class stood. The second moves the classes alone, for when an import or alias needs a value of
+   * the method. None of the results compiles when a class itself uses such a value.
    */
-  def liftCaseClasses(source: String): Option[String] = {
+  def liftCaseClasses(source: String): List[String] = {
     val code = blanked(source)
-    if (Extraction.findFirstIn(code).isEmpty) None
+    if (Extraction.findFirstIn(code).isEmpty) Nil
     else {
       def insideBlock(position: Int): Boolean =
         code.substring(0, position).count(_ == '{') > code.substring(0, position).count(_ == '}')
@@ -103,17 +108,37 @@ private[dynamiccompiler] object ScalaSourceText {
         else None
       }
 
-      val definitions = CaseClass.findAllMatchIn(code)
+      val classes = CaseClass.findAllMatchIn(code)
         .filter(found => insideBlock(found.start(2)))
         .flatMap(found => endOfDefinition(found.end).map(found.start(2) -> _))
         .toList
-      if (definitions.isEmpty) None
-      else {
+
+      // The classes and aliases, moved to the start, and in the source the empty lines they leave.
+      def moved(definitions: List[(Int, Int)], imports: List[String]): String = {
         val lifted = definitions.map { case (start, end) => source.substring(start, end) }
         val rest = definitions.reverse.foldLeft(source) { case (text, (start, end)) =>
           text.substring(0, start) + text.substring(start, end).replaceAll("[^\n]", " ") + text.substring(end)
         }
-        Some(lifted.mkString("", "\n", "\n") + rest)
+        (imports ++ lifted).mkString("", "\n", "\n") + rest
+      }
+
+      // Whether the block that `from` stands in is still open at `to`.
+      def appliesAt(from: Int, to: Int): Boolean = from < to &&
+        code.substring(from, to).scanLeft(0)((depth, c) => depth + (if (c == '{') 1 else if (c == '}') -1 else 0))
+          .forall(_ >= 0)
+
+      if (classes.isEmpty) Nil
+      else {
+        val aliases = TypeAlias.findAllMatchIn(code)
+          .filter(found => insideBlock(found.start(2)))
+          .map(found => found.start(2) -> found.end(2))
+          .toList
+        val imports = Import.findAllMatchIn(code)
+          .filter(found => classes.exists { case (start, _) => appliesAt(found.start(2), start) })
+          // On one line, so that `wrap` sees the whole of it as an import.
+          .map(found => source.substring(found.start(2), found.end(2)).replaceAll("\\s*\\n\\s*", " "))
+          .toList
+        List(moved((classes ++ aliases).sortBy(_._1), imports), moved(classes, Nil)).distinct
       }
     }
   }

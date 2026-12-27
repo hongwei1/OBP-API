@@ -147,6 +147,33 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
 
   // The ABAC and endpoint templates of Scala 2 did not import `DynamicUtil.importStatements`, so stored
   // code could use these names in its own way.
+  "A case class that names what the body imports" should "still be extracted into" in {
+    val start = "import org.json4s._\nimport org.json4s.native.JsonMethods._\n" +
+      "implicit val formats: Formats = DefaultFormats\n"
+    def extracted(definitions: String, json: String, result: String) = DotcScalaCompiler.compile(
+      inMethodBody(s"""$start$definitions\nparse("$json").extract[P]$result"""))
+    val dated = """{\"d\":\"2020-01-02T03:04:05Z\",\"l\":[\"x\"]}"""
+
+    extracted("import java.util.Date\ncase class P(d: Date, l: List[String])", dated, ".l.mkString") shouldBe Right("x")
+    extracted("import java.util.{Date => D,\n  UUID}\ncase class P(d: D, l: List[String])", dated, ".l.mkString") shouldBe Right("x")
+    extracted("import com.openbankproject.commons.model._\ncase class P(a: List[AmountOfMoneyJsonV121])",
+      """{\"a\":[{\"currency\":\"EUR\",\"amount\":\"1\"}]}""", ".a.head.currency") shouldBe Right("EUR")
+    extracted("case class P(j: JValue, l: List[JValue])", """{\"j\":1,\"l\":[2]}""", ".l.size") shouldBe Right(1)
+    extracted("type Names = List[String]\ncase class P(l: Names)", """{\"l\":[\"x\"]}""", ".l.mkString") shouldBe Right("x")
+  }
+
+  it should "still be extracted into when another import or alias needs a value of the body" in {
+    val code = inMethodBody(
+      """object Held { val number = 40; type Kind = Int }
+        |import Held._
+        |type Same = Held.type
+        |implicit val formats: org.json4s.Formats = org.json4s.DefaultFormats
+        |case class P(l: List[String])
+        |org.json4s.native.JsonMethods.parse("{\"l\":[\"x\"]}").extract[P].l.size + number""".stripMargin)
+
+    DotcScalaCompiler.compile(code) shouldBe Right(41)
+  }
+
   "Code that the built-in imports get in the way of" should "compile as it did without them" in {
     val executionContext = inMethodBody(
       """import scala.concurrent._
