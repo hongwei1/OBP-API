@@ -1,0 +1,356 @@
+### plain
+val a = 1; a + 1
+### class-uses-val
+val k = 3
+case class X(n: Int) { def m = n * k }
+X(2).m
+### object-uses-def
+def double(n: Int) = n * 2
+object Helper { def f(n: Int) = double(n) + 1 }
+Helper.f(4)
+### class-uses-earlier-local-type-alias
+type Num = Int
+case class X(n: Num)
+X(2).n
+### class-uses-import-after-val
+val z = 1
+import java.time.LocalDate
+case class D(d: LocalDate)
+D(LocalDate.of(2020, 1, 2)).d.toString + z
+### extends-on-next-line
+trait T { def t: Int = 5 }
+case class X(n: Int)
+  extends T
+X(2).t
+### with-on-next-line
+trait A { def a = 1 }
+trait B { def b = 2 }
+class C extends A
+  with B
+val c = new C; c.a + c.b
+### brace-on-next-line
+class X
+{
+  def a = 7
+}
+new X().a
+### object-brace-on-next-line
+object O
+{
+  val a = 8
+}
+O.a
+### params-on-next-lines
+case class X(
+  n: Int,
+  s: String
+)
+X(1, "a").toString
+### body-of-operators
+val s = 1 +
+  2 +
+  3
+s
+### leading-dot
+val l = List(3, 1, 2)
+  .sorted
+  .map(_ * 2)
+l.toString
+### else-on-next-line
+val n = 5
+if (n > 3) "big"
+else "small"
+### catch-on-next-line
+try { "x".toInt }
+catch { case _: Exception => -1 }
+finally { () }
+### yield-on-next-line
+for (i <- List(1, 2))
+  yield i * 2
+### brace-of-def-on-next-line
+def f(n: Int): Int =
+{
+  n + 1
+}
+f(1)
+### match-over-lines
+val v = Some(3)
+v match {
+  case Some(x) if x > 2 => "gt"
+  case _ => "other"
+}
+### char-literals
+val c = '"'
+case class X(n: Int)
+s"$c${X(1).n}${'\''}"
+### type-name-in-string
+val s = """
+case class Fake(n: Int)
+object Q
+"""
+s.trim.length
+### type-in-block
+{
+  case class X(n: Int)
+  X(3).n
+}
+### companion
+case class X(n: Int)
+object X { def make: X = X(9) }
+X.make.n
+### companion-one-line
+case class X(n: Int); object X { def make: X = X(9) }; X.make.n
+### annotated-class
+@deprecated("x", "1") case class X(n: Int)
+X(3).n
+### annotation-line-above
+@SuppressWarnings(Array("x"))
+class X { def a = 4 }
+new X().a
+### val-then-class-same-line
+val k = 2; case class X(n: Int); X(k).n + k
+### class-then-comment
+case class X(n: Int) // a; comment
+X(3).n
+### comment-with-semicolon-in-class-line
+case class X(n: Int) /* one; two */ ; X(4).n
+### docs-above-class
+/** Doc; with 'quote and "string */
+case class X(n: Int)
+X(5).n
+### class-last
+val a = 4
+case class X(n: Int)
+### class-only
+case class X(n: Int)
+### implicit-class
+implicit class Rich(val n: Int) { def twice = n * 2 }
+4.twice
+### implicit-def-and-class
+case class Money(n: Int)
+implicit def toMoney(n: Int): Money = Money(n)
+val m: Money = 5
+m.n
+### implicit-val-for-class
+implicit val factor: Int = 4
+case class X(n: Int) { def m(implicit f: Int) = n * f }
+X(2).m
+### implicit-val-used-inside-class
+implicit val factor: Int = 4
+class X { def m = implicitly[Int] }
+new X().m
+### shadowed-name
+val String = 3
+String + 1
+### var-captured-by-object
+var count = 0
+object Counter { def inc(): Int = { count += 1; count } }
+Counter.inc(); Counter.inc()
+### lazy-object-order
+val log = new StringBuilder
+object O { log.append("o"); val a = 1 }
+log.append("v")
+O.a
+log.toString
+### sealed-hierarchy
+sealed trait S
+case class A(n: Int) extends S
+case object B extends S
+def f(s: S): Int = s match { case A(n) => n; case B => 0 }
+f(A(6)) + f(B)
+### generic-class
+class Pair[A, B](val a: A, val b: B) { def swap = new Pair(b, a) }
+new Pair(1, "x").swap.a
+### class-with-type-params-next-line
+def id[T](t: T): T = t
+class W[T](val t: T)
+id(new W("w")).t
+### abstract-anonymous
+abstract class P { def a: Int }
+val p = new P { def a = 11 }
+p.a
+### early-return-value-unit
+val x = 3
+### ends-with-comment
+val x = 3
+x + 1 // end
+### ends-with-block-comment
+val x = 3
+x + 1
+/* end
+of code */
+### blank-lines-in-expression
+val x = 3
+
+x +
+
+  1
+### semicolon-at-end
+val x = 3;
+x + 2;
+### only-semicolons
+;;3;;
+### comment-only
+// nothing
+### empty
+
+### incomplete-val
+val x =
+### incomplete-plus
+val x = 3
+x +
+### incomplete-dot
+val x = 3
+x.
+### incomplete-def
+def f(n: Int): Int =
+### incomplete-if
+val x = 3
+if (x > 2)
+### incomplete-else
+if (true) 1 else
+### incomplete-lambda
+val f = (n: Int) =>
+f
+### incomplete-paren
+val x = (1 + 2
+x
+### incomplete-brace
+val f = { 1
+### extra-brace
+val x = 1 }
+x
+### closes-the-wrapper
+1 }
+def other: Any = { 2
+### closes-object
+1 } } ; object Evil { val a = { 3
+### unterminated-comment
+val x = 3
+/* never closed
+x
+### unterminated-string
+val s = "abc
+s
+### unterminated-triple
+val s = """abc
+s
+### symbol-literal
+val s = 'name
+case class X(n: Int)
+s.name + X(1).n
+### xml-literal
+val x = <a>1</a>
+x.text
+### method-with-class-inside
+def f = { class I { def a = 3 }; new I().a }
+f
+### recursion-forward-reference
+def even(n: Int): Boolean = if (n == 0) true else odd(n - 1)
+def odd(n: Int): Boolean = if (n == 0) false else even(n - 1)
+even(10)
+### two-classes-mutual
+class A { def b: B = new B; def n = 1 }
+class B { def a: A = new A }
+new A().b.a.n
+### redefined-name-in-nested-scope
+val a = 1
+val b = { val a = 2; a + 1 }
+a + b
+### class-named-like-result
+class result { def a = 21 }
+new result().a
+### val-named-result
+val result = 5
+result + 1
+### def-named-result-used-in-class
+def result = 6
+class X { def a = result }
+new X().a
+### class-shadows-scala-type
+case class List(n: Int)
+List(3).n
+### class-shadows-option-in-signature
+case class Option(n: Int)
+def f(o: Option): Int = o.n
+f(Option(2))
+### import-inside-then-class
+import scala.collection.mutable.ListBuffer
+class Q { val b = ListBuffer(1, 2) }
+new Q().b.sum
+### import-braces-rename
+import java.util.{UUID => Id}
+class Q { def a = Id.fromString("00000000-0000-0000-0000-000000000001").toString.length }
+new Q().a
+### import-from-val
+case class Conf(n: Int)
+val conf = Conf(4)
+import conf._
+n + 1
+### import-from-own-object
+object O { val a = 5 }
+import O._
+a + 1
+### import-from-own-object-used-in-class
+object O { val a = 5 }
+import O._
+class Q { def b = a + 1 }
+new Q().b
+### backtick-name
+val `my val` = 3
+`my val` + 1
+### unicode-escape
+"\u0041".length
+### windows-line-ends
+val a = 1<CR>
+case class X(n: Int)<CR>
+X(a).n + 1
+### tabs
+	val a = 1
+	case class X(n: Int)
+	X(a).n + 2
+### class-after-if-block
+if (1 > 2) { println("x") }
+class X { def a = 3 }
+new X().a
+### trailing-lambda
+(n: Int) => n + 1
+### partial-function
+val pf: PartialFunction[Int, String] = { case 1 => "one" }
+pf(1)
+### interpolated-braces
+val a = 3
+case class X(n: Int)
+s"${X(a).n} { ${"}"}"
+### triple-quote-with-quotes
+val s = """a "quoted" word""""
+case class X(n: Int)
+s.length + X(1).n
+### return-type-from-class
+case class X(n: Int)
+def mk(n: Int): X = X(n)
+mk(3)
+### private-class
+private case class X(n: Int)
+X(3).n
+### final-class-next-line-modifiers
+final
+class X { def a = 12 }
+new X().a
+### package-clause
+package foo
+1
+### type-member-late
+class X { type T = Int; def t: T = 3 }
+val x = new X
+val t: x.T = x.t
+t
+### nested-comment
+/* a /* b */ case class No(n: Int) */
+2
+### else-if-chain
+val n = 2
+val r = if (n == 1) "a"
+  else if (n == 2) "b"
+  else "c"
+r
