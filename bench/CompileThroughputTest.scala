@@ -89,14 +89,15 @@ class CompileThroughputTest extends AnyFlatSpec with Matchers {
     val source = (1 to 1).map(_ => nested(1).replace("@@0@@", "7 + 0")).head
     value[Int](source) shouldBe 8
     val threads = (1 to 40).map { n =>
-      val t = new Thread(() => out.put(n, scala.util.Try(value[String](s"case class Same(v: Int)\nval k = $n\nSame(k).toString")).getOrElse("failed"))); t.start(); t }
+      val t = new Thread(() => put(n, scala.util.Try(value[String](s"case class Same(v: Int)\nval k = $n\nSame(k).toString")).getOrElse("failed"))); t.start(); t }
     threads.foreach(_.join())
     (1 to 40).foreach(n => out.get(n) shouldBe s"Same($n)")
     // Many snippets that compile another one, at once: this hangs if a compiler is held while a snippet runs.
-    val inner = (1 to 16).map { n => val t = new Thread(() => out.put(-n, scala.util.Try(value[Int](nested(1).replace("@@0@@", s"$n + 100")).toString).getOrElse("failed"))); t.setDaemon(true); t.start(); t }
+    val inner = (1 to 16).map { n => val t = new Thread(() => put(-n, scala.util.Try(value[Int](nested(1).replace("@@0@@", s"$n + 100")).toString).getOrElse("failed"))); t.setDaemon(true); t.start(); t }
     inner.foreach(_.join(120000))
     (1 to 16).foreach(n => out.get(-n) shouldBe (n + 101).toString)
     println("BENCH isolation right")
   }
+  private def put(n: Int, value: String): Unit = { out.put(n, value); () }
   private val out = new java.util.concurrent.ConcurrentHashMap[Int, String]
 }
