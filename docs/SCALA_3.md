@@ -57,6 +57,8 @@ Where no type is expected, Scala 2 gave the numbers in the branches of an `if`, 
 
 This does not follow Scala 2 in two rarer places where a type is expected from outside. In `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))`, or with a tuple type, the `n` becomes `1.0` where Scala 2 kept `1`. In a call of a method such as `def f[T](a: T*)`, `f(n, 2.5)` keeps the `1` where Scala 2 gave `1.0`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
 
+An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
+
 A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
 
 Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`) is compiled once more with the case classes and type aliases moved out of the method, because Scala 3 writes no generic signature for a class in a method and json4s needs one. This is done for a case class that has nothing but its parameters and uses nothing of the method.

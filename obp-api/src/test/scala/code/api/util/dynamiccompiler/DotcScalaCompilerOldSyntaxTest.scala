@@ -272,6 +272,31 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     givesAsOnScala2(withNumbers("List(n, \"x\").mkString + List(n, BigDecimal(2)).mkString"), "1x12")
   }
 
+  // Scala 2 gave the value of the branch. Scala 3 types the branch as a Unit where there is no `else`.
+  "An if without else that is used as a value" should "give the value of its branch" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
+    gives("val r = if (n > 0) n\nr.toString", "1")
+    gives("val r = if (n < 0) n\nr.toString", "()")
+    gives("s\"${if (n > 0) \"b\"}\" + (\"\" + (if (n > 0) \"c\")) + (if (n > 0) 2.5).toString", "bc2.5")
+    gives("def f(b: Boolean): Any = if (b) \"b\"\n\"\" + f(c) + f(!c)", "b()")
+    gives("val buf = scala.collection.mutable.Set[Int]()\ndef f(b: Boolean) = if (b) buf.add(1)\nf(c).toString", "true")
+    gives("List(1, -1).map(x => if (x > 0) x).toString + Some(if (n > 0) \"b\")", "List(1, ())Some(b)")
+    gives("val r = if (n > 0) if (n > 5) \"a\"\nr.toString", "()")
+  }
+
+  it should "stay a Unit where Unit is expected, and as a statement" in {
+    givesAsOnScala2(withNumbers("def f(b: Boolean) = if (b) println(\"x\")\nf(!c).toString"), "()")
+    givesAsOnScala2(withNumbers(
+      "var k = 0\nval buf = scala.collection.mutable.Set[Int]()\nif (n > 0) k += 1\nif (n > 0) buf.add(2)\n" +
+        "def g(b: Boolean): Unit = if (b) 5\nList(1).foreach(x => if (x > 0) buf.add(x))\ng(c)\n\"\" + k + buf.size"), "12")
+    // A call whose type argument Scala takes from what is expected keeps doing so in a statement.
+    givesAsOnScala2(withNumbers("def none[T]: T = null.asInstanceOf[T]\nif (n > 0) none\n\"ok\""), "ok")
+  }
+
+  it should "stay as Scala 3 reads it in code with Scala 3 layout" in {
+    DotcScalaCompiler.compile(inMethodBody("val n = 1\nval r = if n > 0 then\n  n\nr.toString")) shouldBe Right("()")
+  }
+
   "Code that the built-in imports get in the way of" should "compile as it did without them" in {
     val executionContext = inMethodBody(
       """import scala.concurrent._

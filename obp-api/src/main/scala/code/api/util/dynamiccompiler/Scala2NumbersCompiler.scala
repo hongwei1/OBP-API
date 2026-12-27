@@ -1,26 +1,56 @@
 package code.api.util.dynamiccompiler
 
 import dotty.tools.dotc.{Compiler, Run}
-import dotty.tools.dotc.ast.tpd
+import dotty.tools.dotc.ast.{tpd, untpd}
 import dotty.tools.dotc.ast.tpd.TreeOps
+import dotty.tools.dotc.core.Constants.Constant
 import dotty.tools.dotc.core.Contexts.{Context, ctx}
 import dotty.tools.dotc.core.Names.termName
 import dotty.tools.dotc.core.Symbols.{Symbol, defn}
+import dotty.tools.dotc.core.Types.Type
 import dotty.tools.dotc.typer.Typer
+import dotty.tools.dotc.util.Property
+
+private[dynamiccompiler] object Scala2NumbersTyper {
+  // Marks an `if` that stands as a statement, whose value nothing reads.
+  private val Statement = new Property.StickyKey[Unit]
+}
 
 /**
- * A typer that gives numbers of different types the largest of those types, where no type is expected, as
+ * A typer that types stored code as Scala 2 did where Scala 3 would give another result without a message.
+ *
+ * It gives numbers of different types the largest of those types, where no type is expected, as
  * Scala 2 did: `if (c) n else 2.5` with `n: Int` is a `Double`, and so are the elements of `List(n, 2.5)`.
  * Scala 3 does this for Int literals only, so such code is refused, or a `1.0` becomes `1` without a
  * message.
  *
  * The compiler calls `harmonize` for the branches of an `if`, a `match` or a `try` and for repeated
  * arguments, and only when no type is expected.
+ *
+ * It also gives an `if` without `else` the value of its branch where that value is used: `val r = if (c) n`
+ * is `n` when `c` holds, and Scala 3 makes it `()`.
  */
 private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typer(nestingLevel) {
 
   // The typer of an inner scope has to be one of these too.
   override def newLikeThis(nestingLevel: Int): Typer = new Scala2NumbersTyper(nestingLevel)
+
+  override def typedStats(stats: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[tpd.Tree], Context) = {
+    stats.foreach {
+      case statement: untpd.If if statement.getAttachment(Scala2NumbersTyper.Statement).isEmpty =>
+        statement.putAttachment(Scala2NumbersTyper.Statement, ())
+      case _ =>
+    }
+    super.typedStats(stats, exprOwner)
+  }
+
+  override def typedIf(tree: untpd.If, pt: Type)(using Context): tpd.Tree = {
+    val valueUsed = tree.elsep.isEmpty && !tree.isInline && !pt.isRef(defn.UnitClass) &&
+      tree.getAttachment(Scala2NumbersTyper.Statement).isEmpty
+    if (!valueUsed) super.typedIf(tree, pt)
+    else super.typedIf(untpd.cpy.If(tree)(tree.cond, tree.thenp,
+      untpd.Literal(Constant(())).withSpan(tree.span.endPos)), pt)
+  }
 
   override def harmonize(trees: List[tpd.Tree])(using Context): List[tpd.Tree] = {
     // From the smallest to the largest. A value of one can be given as any later one, except that a Char is
