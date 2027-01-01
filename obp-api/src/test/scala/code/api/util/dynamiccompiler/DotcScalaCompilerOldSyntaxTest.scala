@@ -392,6 +392,39 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("def List(x: Double) = x.toString\nval r: Any = List(v)\nr.toString", "1.0")
   }
 
+  // Scala 2 also took the type parameters of a call from what its result is expected to be, so an Any written
+  // there reached the arguments.
+  it should "stay as it is where the result type of a call carries the Any to it" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(
+      "class Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code.replace("MIX", "(if (c) n else 2.5)")), expected)
+    gives("def f[T](a: T): T = a\nval r: Any = f(MIX)\nr.toString", "1")
+    gives("def f[T](a: T): List[T] = List(a)\ndef g[T <: AnyVal](a: T): Option[T] = Some(a)\n" +
+      "val r: List[Any] = f(MIX)\nval o: Option[AnyVal] = g(MIX)\nr.toString + o", "List(1)Some(1)")
+    gives("def f[T](a: T): Int => T = _ => a\nval r: Int => Any = f(MIX)\nr(0).toString", "1")
+    gives("val m: Map[String, Any] = Map(\"z\" -> n)\nval r: Map[String, Any] = m + (\"a\" -> MIX)\n" +
+      "val u: Map[String, Any] = m.updated(\"b\", MIX)\nr(\"a\").toString + u(\"b\")", "11")
+    gives("val r: List[Any] = List(3) :+ MIX\nr.toString", "List(3, 1)")
+    gives("val r: List[Any] = List(1, 2).map(x => MIX)\nval s: Seq[Any] = for (x <- Seq(1)) yield MIX\nr.toString + s",
+      "List(1, 1)List(1)")
+    gives("val r: List[Any] = List(1).flatMap(x => List(MIX))\nval s: List[Any] = List(1).collect { case 1 => MIX }\n" +
+      "r.toString + s", "List(1)List(1)")
+    gives("val r: Any = Option.empty[String].getOrElse(MIX)\nr.toString", "1")
+    gives("val r: List[Any] = List.fill(1)(MIX)\nval s: Seq[Any] = Seq.tabulate(1)(i => MIX)\n" +
+      "val a: Array[Any] = Array.fill(1)(MIX)\nr.toString + s + a.mkString", "List(1)List(1)1")
+    gives("import scala.util._\nval r: Try[Any] = Try(MIX)\nval s: Try[Any] = Success(MIX)\nr.get.toString + s.get", "11")
+  }
+
+  // Here Scala 2 did not, so the numbers become the largest of the types although an Any is written.
+  it should "become the largest of the types where Scala 2 typed the argument on its own" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(
+      "class Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code.replace("MIX", "(if (c) n else 2.5)")), expected)
+    gives("val r: List[Any] = MIX :: List(3)\nval s: List[Any] = MIX +: Nil\nr.toString + s", "List(1.0, 3)List(1.0)")
+    gives("def f[T](a: T)(b: Int): T = a\nval r: Any = f(MIX)(0)\nr.toString", "1.0")
+    gives("val r: List[Any] = List(1).map(x => MIX).filter(x => true)\nr.toString", "List(1.0)")
+    gives("def f[T](a: T): String = a.toString\nval r: Any = f(MIX)\nr.toString", "1.0")
+    gives("\"sum \" + List(1, 2).foldRight(0)(_ + _)", "sum 3")
+  }
+
   "A pattern that looks like a call" should "be typed as before where an Any is expected" in {
     def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(code), expected)
     gives("val a: Array[Any] = Array(\"x\", \"y\")\na match { case Array(p, q) => p.toString + q\n case _ => \"no\" }", "xy")

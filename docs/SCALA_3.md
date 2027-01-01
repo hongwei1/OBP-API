@@ -57,7 +57,11 @@ Where no type is expected, Scala 2 gave the numbers in the branches of an `if`, 
 
 Where an `Any` or `AnyVal` is expected of a value, Scala 2 kept the `1`, and stored code does so too: `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))` has the value `1`. The same holds for a `List`, `Option`, `Either` or tuple of `Any`, for one inside another, and for the arguments of a `Set` or `Array` of `Any`.
 
-This does not follow Scala 2 where the expected type reaches the number through a method other than these, as in `val l: List[Any] = ids.map(id => if (c) n else 2.5)`, in `val m: Map[String, Any] = other + ("amount" -> (if (c) n else 2.5))`, or through one generic method of the code's own, `val r: Any = f(if (c) n else 2.5)`. There the `n` becomes `1.0` where Scala 2 kept `1`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
+Scala 2 also took the type parameters of a call from what its result is expected to be, and stored code does so too. The `n` stays `1` in `val l: List[Any] = ids.map(id => if (c) n else 2.5)`, in `val m: Map[String, Any] = other + ("amount" -> (if (c) n else 2.5))`, and in `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T): T`. As on Scala 2, it becomes `1.0` where the argument is typed on its own, as in `x :: xs`, or in the first argument list of a method with two.
+
+The numbers stay as they are where another argument has already said what the type parameter holds, as `List(n)` does in `f(List(n), n, 2.5)` with `def f[T](a: List[T], b: T, c: T)`.
+
+This still differs in a few places, where the `n` becomes `1.0` although Scala 2 kept `1`: a value of a `Map[_, Any]` built with `++` or with `map` on another `Map`, and `java.util.Arrays.asList(n, 2.5)` as a `java.util.List[Any]`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
 
 An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
 
@@ -71,6 +75,7 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 
 | Scala 2 | Scala 3 |
 |---|---|
+| `P(1, 2).copy(w = 2.5)` with `case class P[T](v: T, w: T)` gives `v` as `1.0` | `v` stays `1` |
 | the most general implicit of a contravariant type class is not preferred | the choice can differ |
 | a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
 
