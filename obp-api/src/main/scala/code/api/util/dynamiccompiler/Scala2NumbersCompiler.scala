@@ -574,6 +574,8 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   private def asSelected(tree: untpd.Apply, pt: Type, typed: tpd.Tree)(using Context): tpd.Tree = typed match {
     case tpd.Apply(function, args)
         if !ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) && passedOn(tree, pt).exists &&
+          // A call with an error in it is not typed again: every call around it would double the time.
+          !ctx.reporter.hasErrors && !args.exists(_.existsSubTree(_.tpe.isError)) &&
           args.exists(_.existsSubTree(_.getAttachment(Scala2NumbersTyper.Widened).isDefined)) =>
       val method = function match {
         case tpd.TypeApply(method, _) => method

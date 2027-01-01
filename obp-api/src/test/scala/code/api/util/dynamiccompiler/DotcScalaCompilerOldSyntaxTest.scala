@@ -735,6 +735,18 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")
   }
 
+  // Typing such a call again because of its numbers, although it has an error, doubles the time for every level.
+  "An error inside calls that are nested with `++`" should "be reported without twice the time for each level" in {
+    val entries = (0 until 12).foldRight("Map(\"z\" -> nothingHere)") { (level, inner) =>
+      s"""Map("k$level" -> MIX) ++ ($inner)"""
+    }
+    val code = withNumbers(s"val r: Map[String, Any] = $entries\nr.toString".replace("MIX", mixed))
+    val started = System.nanoTime()
+
+    DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("nothingHere")
+    (System.nanoTime() - started) / 1000000000L should be < 120L
+  }
+
   "Old code" should "be evaluated once" in {
     val property = "obp.test.old.syntax.evaluations"
     System.clearProperty(property)
