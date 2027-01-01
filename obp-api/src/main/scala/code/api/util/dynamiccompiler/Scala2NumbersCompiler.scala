@@ -12,7 +12,7 @@ import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
 import dotty.tools.dotc.core.Symbols.{Symbol, defn, requiredClass}
 import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, TermRef, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
-import dotty.tools.dotc.typer.ProtoTypes.wildApprox
+import dotty.tools.dotc.typer.ProtoTypes.{FunProto, wildApprox}
 import dotty.tools.dotc.typer.{ForceDegree, Inferencing, Typer}
 import dotty.tools.dotc.util.{Property, SimpleIdentitySet}
 
@@ -520,12 +520,37 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       expectedByScala2(original, pt)
     }
     val typed = asSelected(tree, pt, super.typedApply(tree, pt))
+    // Scala 2 said what the type parameters of an argument list are before it typed the next one.
+    if (!ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) && pt.isInstanceOf[FunProto]) solveList(typed)
     tree.fun match {
       // Where the types are written, as in `f[Any](n, 2.5)`, they stay.
       case _: untpd.TypeApply => withoutArrow(typed)
       case _ if ctx.isAfterTyper => typed
       case _ => withoutArrow(widenArguments(typed, pt))
     }
+  }
+
+  // Only these take a smaller number that is written in a later list, as `fold(2.5)` takes an `Int`.
+  private def isWideNumber(tp: Type)(using Context): Boolean = tp.existsPart { part =>
+    val symbol = part.classSymbol
+    symbol == defn.DoubleClass || symbol == defn.FloatClass || symbol == defn.LongClass
+  }
+
+  private def solveList(typed: tpd.Tree)(using Context): Unit = typed match {
+    case tpd.Apply(function, _) =>
+      function.tpe.widen match {
+        case method: MethodType =>
+          method.paramInfos.foreach { formal =>
+            formal.foreachPart {
+              case variable: TypeVar if !variable.isInstantiated &&
+                  isWideNumber(TypeComparer.fullBounds(variable.origin).lo) =>
+                variable.instantiate(fromBelow = true)
+              case _ =>
+            }
+          }
+        case _ =>
+      }
+    case _ =>
   }
 
   // Whether Scala 2 took one of the methods of an overloaded name into account for a call: it must take as many

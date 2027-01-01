@@ -735,6 +735,19 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")
   }
 
+  // Scala 2 said what a type parameter is after the argument list that names it, and so widened a number of a later one.
+  "A number in a later argument list" should "be widened to what the first list said, as on Scala 2" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code.replace("MIX", "(if (c) n else 2.5)")), expected)
+    val two = "def f[B](x: B)(y: B): List[B] = List(x, y)\n"
+    gives(two + "val r: List[Any] = f(MIX)(3)\nr.toString", "List(1.0, 3.0)")
+    gives("object O {\n  def f[B](x: B)(y: B): List[B] = List(x, y)\n  def f[B](x: B, y: B, z: B): List[B] = List(x)\n}\n" +
+      "val r: List[Any] = O.f(MIX)(3)\nr.toString", "List(1.0, 3.0)")
+    gives("val r: Any = Option(1).fold(2.5)(x => MIX)\nr.toString", "1.0")
+    gives("val r: Any = Option(0).fold(2.5)(x => n)\nr.toString", "1.0")
+    gives("val r: List[Any] = Option(1).fold(List(2.5))(x => List(MIX))\nr.toString", "List(1.0)")
+    gives(two + "val r: List[Any] = f(\"a\": Any)(MIX)\nr.toString", "List(a, 1)")
+  }
+
   // Typing such a call again because of its numbers, although it has an error, doubles the time for every level.
   "An error inside calls that are nested with `++`" should "be reported without twice the time for each level" in {
     val entries = (0 until 12).foldRight("Map(\"z\" -> nothingHere)") { (level, inner) =>

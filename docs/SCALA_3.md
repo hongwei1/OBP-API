@@ -81,8 +81,6 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 
 | Scala 2 | Scala 3 |
 |---|---|
-| `val r: List[Any] = f(if (c) n else 2.5)(3)` with `def f[B](x: B)(y: B)` gives `List(1.0, 3.0)`: the first argument list said what `B` is | `List(1.0, 3)` |
-| `val r: Any = Option(1).fold(2.5)(x => if (c) n else 2.5)` gives `1.0`, for the same reason | `1` |
 | a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
