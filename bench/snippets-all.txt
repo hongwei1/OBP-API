@@ -5550,3 +5550,116 @@ r.toString
 val n = 1
 val r: Map[String, Any] = Map("accounts" -> List(Map("id" -> "a", "balance" -> Map("amount" -> (if (n > 0) n else 2.5), "currency" -> "EUR"), "owners" -> List(Map("name" -> "x", "ids" -> List(Map("t" -> 1, "v" -> (if (n > 0) n else 2.5))))))), "total" -> n)
 r.toString
+### dl-lambda-6-unknown-name
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => nothingHere))))))))))))
+r.toString
+### dl-lambda-6-wrong-type
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => { val s: String = n; s }))))))))))))
+r.toString
+### dl-lambda-6-right
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => (if (n > 0) n else 2.5)))))))))))))
+r.toString
+### dl-lambda-9-unknown-name
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => g(List(1).map(x6 => g(List(1).map(x7 => g(List(1).map(x8 => nothingHere))))))))))))))))))
+r.toString
+### dl-lambda-9-wrong-type
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => g(List(1).map(x6 => g(List(1).map(x7 => g(List(1).map(x8 => { val s: String = n; s }))))))))))))))))))
+r.toString
+### dl-lambda-9-right
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => g(List(1).map(x6 => g(List(1).map(x7 => g(List(1).map(x8 => (if (n > 0) n else 2.5)))))))))))))))))))
+r.toString
+### dl-lambda-12-unknown-name
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => g(List(1).map(x6 => g(List(1).map(x7 => g(List(1).map(x8 => g(List(1).map(x9 => g(List(1).map(x10 => g(List(1).map(x11 => nothingHere))))))))))))))))))))))))
+r.toString
+### dl-lambda-12-wrong-type
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => g(List(1).map(x6 => g(List(1).map(x7 => g(List(1).map(x8 => g(List(1).map(x9 => g(List(1).map(x10 => g(List(1).map(x11 => { val s: String = n; s }))))))))))))))))))))))))
+r.toString
+### dl-lambda-12-right
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(List(1).map(x0 => g(List(1).map(x1 => g(List(1).map(x2 => g(List(1).map(x3 => g(List(1).map(x4 => g(List(1).map(x5 => g(List(1).map(x6 => g(List(1).map(x7 => g(List(1).map(x8 => g(List(1).map(x9 => g(List(1).map(x10 => g(List(1).map(x11 => (if (n > 0) n else 2.5)))))))))))))))))))))))))
+r.toString
+### dl-lambda-9-numeric
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List(1).map(x0 => l(List(1).map(x1 => l(List(1).map(x2 => l(List(1).map(x3 => l(List(1).map(x4 => l(List(1).map(x5 => l(List(1).map(x6 => l(List(1).map(x7 => l(List(1).map(x8 => (if (n > 0) n else 2.5)))))))))))))))))))
+r.toString
+### dl-lambda-9-numeric-missing
+val n = 1
+class Z[T]
+def l[T](a: List[T])(implicit m: Z[T]): T = a.head
+val r: Any = l(List(1).map(x0 => l(List(1).map(x1 => l(List(1).map(x2 => l(List(1).map(x3 => l(List(1).map(x4 => l(List(1).map(x5 => l(List(1).map(x6 => l(List(1).map(x7 => l(List(1).map(x8 => (if (n > 0) n else 2.5)))))))))))))))))))
+r.toString
+### dl-for-6-unknown-name
+val n = 1
+val r: List[Any] = for (a <- List(1)) yield for (a <- List(1)) yield for (a <- List(1)) yield for (a <- List(1)) yield for (a <- List(1)) yield for (a <- List(1)) yield nothingHere
+r.toString
+### dl-overload-then-any
+val n = 1
+def g[T](a: T): T = a
+object O { def o(x: Int, y: String) = "is"; def o(x: Any, y: Int) = x.toString }
+O.o(g((if (n > 0) n else 2.5)), 3)
+### dl-overload-list
+val n = 1
+def g[T](a: T): T = a
+object O { def o(x: List[String]) = "s"; def o(x: Option[Any]) = x.toString }
+O.o(Some(g((if (n > 0) n else 2.5))))
+### dl-overload-map
+val n = 1
+object O { def o(x: Map[String, Any]) = x.toString; def o(x: String) = x }
+O.o(Map("z" -> 3) + ("a" -> (if (n > 0) n else 2.5)))
+### dl-receiver-view
+val n = 1
+class W(x: String) { def put(a: Any) = x + a }
+implicit def w(x: String): W = new W(x)
+def g[T](a: T): T = a
+"q".put(g((if (n > 0) n else 2.5)))
+### dl-receiver-view-map
+val n = 1
+class W(x: String) { def put(a: List[Any]) = x + a }
+implicit def w(x: String): W = new W(x)
+"q".put(List(1).map(x => (if (n > 0) n else 2.5)))
+### dl-argument-view
+val n = 1
+class W(val x: Any)
+implicit def w(x: List[Any]): W = new W(x)
+val r: W = List(1).map(x => (if (n > 0) n else 2.5))
+r.x.toString
+### dl-beside-failing
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+def g[T](a: T): T = a
+val r: List[Any] = List(f((if (n > 0) n else 2.5)), g((if (n > 0) n else 2.5)), List(1).map(x => (if (n > 0) n else 2.5)))
+r.toString
+### dl-inside-failing
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+def g[T](a: T): T = a
+val r: Any = f({ val q: Any = g((if (n > 0) n else 2.5)); if (q == 1 && q.isInstanceOf[Int]) n else 2.5 })
+r.toString
+### dl-default-any
+val n = 1
+def g[T](a: T): T = a
+def h(x: Any = g((if (n > 0) n else 2.5))) = x.toString
+h()
+### dl-by-name-twice
+val n = 1
+def g[T](a: T): T = a
+def h(x: => Any) = x.toString + x
+h(g((if (n > 0) n else 2.5)))
