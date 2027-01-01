@@ -19,7 +19,7 @@ jobs:
           set -e
           lscpu | grep "Model name"
           cp -r bench /tmp/bench
-          for p in before:02a83953320998f9946fcc81a326d7845f8685be merged:8a1272daac7c1c90aadb23809491c0814276d3a0; do
+          for p in before:ee163479d1a8d8f2e170ffa9b0829b25044c0aff merged:2d7e694b6798ce791758f6bf2238f5d2a895e76c; do
             n=${p%%:*}; git worktree add -q --detach /tmp/$n ${p##*:}; cd /tmp/$n
             rm -rf obp-api/src/test/scala/* obp-commons/src/test/scala/*
             mkdir -p obp-api/src/test/scala/code/api/util
