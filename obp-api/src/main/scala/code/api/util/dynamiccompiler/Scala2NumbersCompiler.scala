@@ -27,6 +27,8 @@ private[dynamiccompiler] object Scala2NumbersTyper {
   private val Body = new Property.StickyKey[Type]
   // Marks a call that is typed once more, without passing on to its arguments what it is expected to give.
   private val Alone = new Property.StickyKey[Unit]
+  // What a call was typed with when what it is expected to give could not be passed on.
+  private val Failed = new Property.StickyKey[Set[String]]
 }
 
 /**
@@ -140,14 +142,46 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   override def typed(tree: untpd.Tree, pt: Type, locked: SimpleIdentitySet[TypeVar])(using Context): tpd.Tree =
     tree match {
       case call: untpd.Apply if !ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) && passedOn(call, pt).exists =>
-        tryEither(super.typed(call, pt, locked)) { (_, _) =>
-          forget(call)
-          call.putAttachment(Scala2NumbersTyper.Alone, ())
-          try super.typed(call, pt, locked)
-          finally { call.removeAttachment(Scala2NumbersTyper.Alone); () }
-        }
+        typedEitherWay(call, pt, locked)
       case _ => super.typed(tree, pt, locked)
     }
+
+  // A call around another one types it once for each of its own tries, so an error inside calls that are nested
+  // would take twice as long to report for every further level. A call that could be typed neither way is
+  // noted, and is typed once where it is typed with the same again. What makes it differ is in the note, as the
+  // error that it was may have come from around it, as the type of a parameter that an overloaded method gives.
+  private def typedEitherWay(call: untpd.Apply, pt: Type, locked: SimpleIdentitySet[TypeVar])(using Context): tpd.Tree = {
+    def alone(using Context): tpd.Tree = {
+      forget(call)
+      call.putAttachment(Scala2NumbersTyper.Alone, ())
+      try super.typed(call, pt, locked)
+      finally { call.removeAttachment(Scala2NumbersTyper.Alone); () }
+    }
+    val givenWith = typedWith(call, pt)
+    def failed = call.getAttachment(Scala2NumbersTyper.Failed).getOrElse(Set.empty)
+    def eitherWay: tpd.Tree = tryEither(super.typed(call, pt, locked)) { (_, _) =>
+      tryEither(alone) { (result, state) =>
+        val noted = failed + givenWith
+        call.removeAttachment(Scala2NumbersTyper.Failed)
+        call.putAttachment(Scala2NumbersTyper.Failed, noted)
+        state.commit()
+        result
+      }
+    }
+    if (failed(givenWith)) alone else eitherWay
+  }
+
+  // What the typing of a call depends on, as far as the call itself does not say it: what it is expected to
+  // give, what the compiler is doing, and the types of what is defined around it.
+  private def typedWith(call: untpd.Apply, pt: Type)(using Context): String = {
+    // Only what is typed already: a lambda around the call may still be in the middle of being typed.
+    val around = ctx.outersIterator.takeWhile(!_.owner.isClass).flatMap(_.scope.toList)
+      .filter(symbol => symbol.isTerm && symbol.isCompleted).map(symbol => (symbol.name.toString, symbol.info.show))
+      .toList.distinct
+    List(pt.show, call.getAttachment(Scala2NumbersTyper.Expected).map(_.show),
+      call.getAttachment(Scala2NumbersTyper.Outer).map((tp, list) => (tp.show, list)),
+      call.getAttachment(Scala2NumbersTyper.Body).map(_.show), ctx.mode, around).mkString(" ")
+  }
 
   // Removes what the first try has noted on the parts of a call.
   private def forget(call: untpd.Apply)(using Context): Unit = {

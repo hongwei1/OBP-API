@@ -4,6 +4,9 @@ import code.setup.PropsReset
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
+import scala.concurrent.duration._
+import scala.concurrent.{Await, ExecutionContext, Future}
+
 /**
  * Code that OBP stored before it moved to Scala 3 has to keep compiling, and code written for
  * Scala 3 has to compile as before.
@@ -503,6 +506,26 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
   it should "type calls that are nested deeply, each of them twice" in {
     givesAsOnScala2(withNumbers("def f[T](a: T)(implicit m: Numeric[T]): T = a\nval r: Any = " + "f(" * 14 +
       "(if (c) n else 2.5)" + ")" * 14 + "\nr.toString"), "1.0")
+  }
+
+  // Every call around another one is typed twice where the first try fails, and that must not add up: 30 calls
+  // that are nested would then be typed a thousand million times.
+  it should "report an error inside deeply nested calls without typing them over and over" in {
+    val nested = (0 until 30).map(i => s"g(List(1).map(x$i => ").mkString + "nothingHere" + "))" * 30
+    val code = "def g[T](a: T): T = a\nval r: Any = " + nested + "\nr.toString"
+    val compiled = Future(DotcScalaCompiler.compile(code))(ExecutionContext.global)
+    Await.result(compiled, 2.minutes).left.map(_.toString) should matchPattern {
+      case Left(message: String) if message.contains("nothingHere") =>
+    }
+  }
+
+  // A call that could not be typed once must be typed again where something around it differs, as the type of a
+  // parameter does that an overloaded method gives a lambda.
+  it should "type a call again where an overloaded method gives a lambda around it another parameter" in {
+    givesAsOnScala2(withNumbers("def f[T](a: T): T = a\n" +
+      "object O {\n  def m(g: String => Any): String = \"s\" + g(\"x\")\n" +
+      "  def m(g: Int => Any, d: Int): String = \"i\" + g(d)\n}\n" +
+      "O.m(x => f(if (x > 0) (if (c) n else 2.5) else 0), 1)"), "i1")
   }
 
   "A pattern that looks like a call" should "be typed as before where an Any is expected" in {
