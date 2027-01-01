@@ -248,8 +248,9 @@ def schema(args):
     print(f"OK|{len(wanted)} tables, {len(wanted_unique)} unique indexes and every NOT NULL column are in the upgraded database")
 
 
-# Columns that say which row is which. Nulling them only hides the row from both builds.
-KEYS = re.compile(r"(id|uuid|guid|permalink)_*$|^m?(bank|account)(_c)?$")
+# Columns that say which row is which. Nulling them only hides the row from both builds. An API product
+# attribute is only shown under the API product that its apiproductcode names.
+KEYS = re.compile(r"(id|uuid|guid|permalink)_*$|^m?(bank|account)(_c)?$|^apiproductcode$")
 # Tables that a caller needs to get in, and stored code and settings that the older build cannot run
 # with NULL in them. Of these only the descriptive columns are nulled.
 ACCESS = {"authuser", "resourceuser", "consumer", "token", "nonce", "mappedentitlement", "viewdefinition",
