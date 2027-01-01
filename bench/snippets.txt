@@ -3173,3 +3173,377 @@ val n = 1
 def g(a: Any) = "any" + a
 def g(a: Double) = "double" + a
 g((if (n > 0) n else 2.5))
+### adv-list-and-two
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](l: List[T], a: T, b: T): T = l.head
+s(f(List(n), n, 2.5))
+### adv-list-and-two-value
+val n = 1
+def f[T](l: List[T], a: T, b: T): T = l.head
+val r = f(List(n), n, 2.5)
+r.toString
+### adv-list-and-two-double
+val n = 1
+def f[T](l: List[T], a: T, b: T): T = l.head
+val r = f(List(3.5), n, 2.5)
+(r + 1).toString
+### adv-option-and-two
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](o: Option[T], a: T, b: T): T = o.getOrElse(a)
+s(f(Some(n), n, 2.5))
+### adv-option-none-and-two
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](o: Option[T], a: T, b: T): T = o.getOrElse(a)
+s(f(None, n, 2.5))
+### adv-map-and-two
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](m: Map[String, T], a: T, b: T): T = m("k")
+s(f(Map("k" -> n), n, 2.5))
+### adv-array-and-two
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](m: Array[T], a: T, b: T): T = m(0)
+s(f(Array(2.5), n, 2.5))
+### adv-fun-result
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T, g: (T, T) => T): T = g(a, b)
+s(f(n, 2.5, (x: Any, y: Any) => 7))
+### adv-fun-typed
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T, g: T => String) = g(a)
+f(n, 2.5, (x: Double) => s(x))
+### adv-fun-any
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T, g: T => String) = g(a)
+f(n, 2.5, (x: Any) => s(x))
+### adv-fun-thunk
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T, g: () => T): T = g()
+s(f(n, 2.5, () => n))
+### adv-fun-curried
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T)(g: (T, T) => T): T = g(a, b)
+s(f(n, 2.5)((x, y) => x))
+### adv-fun-curried-sum
+val n = 1
+def f[T](a: T, b: T)(g: (T, T) => T): T = g(a, b)
+f(n, 2.5)((x, y) => x + y).toString
+### adv-varargs-and-list
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](l: List[T], a: T*): T = l.head
+s(f(List(n), n, 2.5))
+### adv-result-used
+val n = 1
+def f[T](a: T, b: T): T = a
+(f(n, 2.5) + 1).toString
+### adv-result-int-div
+val n = 1
+def f[T](a: T, b: T): T = a
+(f(n, 2.5) / 2).toString
+### adv-result-two-long
+val n = 1
+def f[T](a: T, b: T): T = a
+(f(n, 2L) / 2).toString
+### adv-two-params
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[A, B](a: A, b: A, c: B, d: B) = s(a) + s(d)
+f(n, 2.5, 3L, n)
+### adv-nothing-arg
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: => T, c: T) = s(a)
+f(n, sys.error("x"), 2.5)
+### adv-null-arg
+val n = 1
+def f[T](a: T, b: T) = a.toString
+f(n, null)
+### adv-boxed-arg
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T) = s(a)
+f(java.lang.Integer.valueOf(1), 2.5)
+### adv-bigdecimal-arg
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T) = s(a)
+f(n, BigDecimal(2.5))
+### adv-option-args
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: Option[T], b: Option[T]) = s(a.get)
+f(Some(n), Some(2.5))
+### adv-upper-any
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T >: Int](a: T, b: T) = s(a)
+f(n, 2.5)
+### adv-upper-related
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[A, B >: A](a: A, b: B) = s(a) + s(b)
+f(n, 2.5)
+### adv-named
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T) = s(a) + s(b)
+f(a = n, b = 2.5)
+### adv-named-swapped
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T) = s(a) + s(b)
+f(b = 2.5, a = n)
+### adv-default
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T, c: String = "c") = s(a) + s(b) + c
+f(n, 2.5)
+### adv-default-first
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T, c: String = "c", d: Int = 1) = s(a) + s(b) + c + d
+f(n, 2.5, d = 4)
+### adv-partial
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T) = s(a) + s(b)
+val g = f(_: Int, 2.5)
+g(n)
+### adv-effects-once
+val n = 1
+var k = 0
+def next() = { k += 1; k }
+def f[T](a: T, b: T) = a.toString + b.toString
+f(next(), 2.5) + k
+### adv-effects-order
+val n = 1
+val b = new StringBuilder
+def i() = { b.append("i"); 1 }
+def d() = { b.append("d"); 2.5 }
+def f[T](a: T, c: T) = a.toString + c
+f(i(), d()) + b
+### adv-byname-times
+val n = 1
+var k = 0
+def next() = { k += 1; k }
+def f[T](a: => T, b: => T) = { a; a; b; k.toString }
+f(next(), 2.5)
+### adv-case-two
+val n = 1
+case class P[T](v: T, w: T)
+val p = P(n, 2.5)
+p.v.toString + p.w
+### adv-case-copy
+val n = 1
+case class P[T](v: T, w: T)
+val p = P(1, 2).copy(w = 2.5)
+p.v.toString + p.w
+### adv-case-copy-both
+val n = 1
+case class P[T](v: T, w: T)
+val p = P(1, 2).copy(v = n, w = 2.5)
+p.v.toString + p.w
+### adv-new-two
+val n = 1
+class P[T](val v: T, val w: T)
+val p = new P(n, 2.5)
+p.v.toString + p.w
+### adv-new-anonymous
+val n = 1
+class P[T](val v: T, val w: T)
+val p = new P(n, 2.5) { def x = v }
+p.v.toString + p.w
+### adv-extends
+val n = 1
+class P[T](val v: T, val w: T)
+class Q extends P(1, 2.5)
+val q = new Q
+q.v.toString + q.w
+### adv-extends-object
+val n = 1
+class P[T](val v: T, val w: T)
+object Q extends P(1, 2.5)
+Q.v.toString + Q.w
+### adv-case-pattern
+val n = 1
+case class P[T](v: T, w: T)
+P(n, 2.5) match { case P(a, b) => a.toString + b }
+### adv-case-equals
+val n = 1
+case class P[T](v: T, w: T)
+(P(n, 2.5) == P(1.0, 2.5)).toString
+### adv-method-in-object
+val n = 1
+object O { def f[T](a: T, b: T) = a.toString + b }
+O.f(n, 2.5)
+### adv-infix-generic
+val n = 1
+object O { def f[T](a: T, b: T) = a.toString + b }
+O f (n, 2.5)
+### adv-apply-generic
+val n = 1
+object O { def apply[T](a: T, b: T) = a.toString + b }
+O(n, 2.5)
+### adv-implicit-class
+val n = 1
+implicit class R(x: String) { def f[T](a: T, b: T) = x + a + b }
+"x".f(n, 2.5)
+### adv-nested-call
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+def f[T](a: T, b: T): T = a
+s(f(f(n, 2L), 2.5))
+### adv-overloaded-generic
+val n = 1
+def s(x: Any) = x.toString + ":" + x.getClass.getSimpleName
+object O { def f[T](a: T, b: T) = s(a); def f(a: String) = a }
+O.f(n, 2.5)
+### adv-aslist
+val n = 1
+java.util.Arrays.asList(n, 2.5).toString
+### adv-aslist-objects
+val n = 1
+java.util.Arrays.asList(n, "x").toString
+### adv-jmap-of
+val n = 1
+java.util.Map.of("a", n, "b", 2.5).get("a").toString
+### adv-jlist-of
+val n = 1
+java.util.List.of(n, 2.5).toString
+### adv-ordering-max
+val n = 1
+implicitly[Ordering[Double]].max(n, 2.5).toString
+### adv-fold-double
+val n = 1
+List(n, 2).fold(0.5)((x, y) => x).toString
+### adv-foldleft-double
+val n = 1
+List(n, 2).foldLeft(0.5)(_ + _).toString
+### adv-padto
+val n = 1
+List(n).padTo(3, 2.5).toString
+### adv-updated
+val n = 1
+List(n, 2).updated(0, 2.5).toString
+### adv-map-updated
+val n = 1
+Map("a" -> n).updated("b", 2.5).toString
+### adv-iterate
+val n = 1
+Iterator.iterate(n)(_ + 1).take(3).toList.toString
+### adv-fill
+val n = 1
+List.fill(2)(if (n > 0) n else 2.5).toString
+### adv-zip-sum
+val n = 1
+List(n).zip(List(2.5)).map { case (x, y) => x + y }.sum.toString
+### adv-mutable-map
+val n = 1
+val m = scala.collection.mutable.Map("a" -> n)
+m.getOrElse("b", 2.5).toString
+### adv-json-map
+val n = 1
+import org.json4s._
+import org.json4s.native.Serialization
+implicit val f: Formats = DefaultFormats
+val m: Map[String, Any] = Map("a" -> (if (n > 0) n else 2.5), "b" -> List(n, 2.5))
+Serialization.write(m)
+### adv-mutable-map-any
+val n = 1
+val m: scala.collection.mutable.Map[String, Any] = scala.collection.mutable.Map("a" -> (if (n > 0) n else 2.5))
+m.toString
+### adv-int-key-map
+val n = 1
+val m: Map[Any, String] = Map((if (n > 0) n else 2.5) -> "a")
+m.toString
+### adv-shadowed-list
+val n = 1
+def List(a: Any) = a.toString
+List((if (n > 0) n else 2.5))
+### adv-own-some
+val n = 1
+case class Some[T](v: T)
+val r: Some[Any] = Some((if (n > 0) n else 2.5))
+r.toString.dropWhile(_ != '(')
+### adv-any-then-cast
+val n = 1
+val r: Option[Any] = Some((if (n > 0) n else 2.5))
+r.get match { case i: Int => "int" + i; case d: Double => "double" + d }
+### adv-map-any-cast
+val n = 1
+val m: Map[String, Any] = Map("a" -> (if (n > 0) n else 2.5))
+m("a").asInstanceOf[Int].toString
+### adv-map-free-cast
+val n = 1
+val m = Map("a" -> (if (n > 0) n else 2.5))
+(m("a") + 1).toString
+### adv-any-if-strings
+val n = 1
+val m: Map[String, Any] = Map("a" -> (if (n > 0) n else "x"))
+m.toString
+### adv-any-deep
+val n = 1
+val m: Map[String, Any] = Map("a" -> (if (n > 0) { if (n > 1) 3L else n } else 2.5))
+m.toString
+### adv-any-option-deep
+val n = 1
+val r: Option[Option[Any]] = Some(Some((if (n > 0) n else 2.5)))
+r.toString
+### adv-any-either-left
+val n = 1
+val r: Either[Any, String] = Left((if (n > 0) n else 2.5))
+r.toString
+### adv-any-list-tuples
+val n = 1
+val r: List[(String, Any)] = List("a" -> (if (n > 0) n else 2.5), ("b", (if (n > 0) n else 2.5)))
+r.toString
+### adv-any-method-chain
+val n = 1
+val r: List[Any] = List((if (n > 0) n else 2.5)).filter(_ => true)
+r.toString
+### adv-any-set-pattern
+val n = 1
+val x: Any = Array(1, 2)
+x match { case Array(a, b) => a.toString + b; case _ => "no" }
+### adv-any-set-if
+val n = 1
+val r: Set[Any] = Set((if (n > 0) n else 2.5), n)
+r.toString
+### adv-any-set-empty
+val n = 1
+val r: Set[Any] = Set()
+r.toString
+### adv-any-array-one
+val n = 1
+val r: Array[Any] = Array(n)
+r(0).toString + r.getClass.getSimpleName
+### adv-any-array-new
+val n = 1
+val r: Array[Any] = new Array(2)
+r.length.toString
+### adv-any-set-spread
+val n = 1
+val r: Set[Any] = Set(List(n, 2): _*)
+r.toString
+### adv-any-throw
+val n = 1
+val m: Map[String, Any] = Map("a" -> (if (n > 0) n else throw new Exception("x")))
+m.toString
+### adv-any-unannotated-inside
+val n = 1
+val m: Map[String, Any] = Map("a" -> { val k = if (n > 0) n else 2.5; k })
+m.toString
+### adv-any-in-tuple-return
+val n = 1
+def f(): (Option[Any], Int) = (Some((if (n > 0) n else 2.5)), 1)
+f().toString
