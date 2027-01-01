@@ -1,76 +1,161 @@
-What Scala 2 gives for the exp-* snippets, and what ee163479d gives where it differs (run 53157980550).
+What Scala 2 gives for the exp-, adv- and res- snippets, and what 6aa8ffa68 gives where it differs (run 53166472566).
+same adv-any-array-new | check ok, value 2 
+same adv-any-array-one | check ok, value 1Object[] 
+same adv-any-deep | check ok, value Map(a -> 1) 
+same adv-any-either-left | check ok, value Left(1) 
+same adv-any-if-strings | check ok, value Map(a -> 1) 
+same adv-any-in-tuple-return | check ok, value (Some(1),1) 
+same adv-any-list-tuples | check ok, value List((a,1), (b,1)) 
+same adv-any-method-chain | check ok, value List(1.0) 
+same adv-any-option-deep | check ok, value Some(Some(1)) 
+same adv-any-set-empty | check ok, value Set() 
+same adv-any-set-if | check ok, value Set(1) 
+same adv-any-set-pattern | check ok, value 12 
+same adv-any-set-spread | check ok, value Set(1, 2) 
+same adv-any-then-cast | check ok, value int1 
+same adv-any-throw | check ok, value Map(a -> 1) 
+same adv-any-unannotated-inside | check ok, value Map(a -> 1.0) 
+same adv-apply-generic | check ok, value 1.02.5 
+same adv-array-and-two | check ok, value 2.5:Double 
+same adv-aslist | check ok, value [1.0, 2.5] 
+same adv-aslist-objects | check ok, value [1, x] 
+same adv-bigdecimal-arg | check ok, value 1:Integer 
+same adv-boxed-arg | check ok, value 1:Integer 
+same adv-byname-times | check ok, value 2 
+DIFF adv-case-copy | check ok, value 1.02.5 | now check ok, value 12.5
+same adv-case-copy-both | check ok, value 1.02.5 
+same adv-case-equals | check refuses, refused reflective compilation has failed: ':' expected but '(' found. identifier expected but '}' found. 
+same adv-case-pattern | check ok, value 1.02.5 
+same adv-case-two | check ok, value 1.02.5 
+same adv-default | check ok, value 1.0:Double2.5:Doublec 
+same adv-default-first | check ok, value 1.0:Double2.5:Doublec4 
+same adv-effects-once | check ok, value 1.02.51 
+same adv-effects-order | check ok, value 1.02.5id 
+same adv-extends | check ok, value 1.02.5 
+same adv-extends-object | check ok, value 1.02.5 
+same adv-fill | check ok, value List(1.0, 1.0) 
+same adv-fold-double | check ok, value 0.5 
+same adv-foldleft-double | check ok, value 3.5 
+same adv-fun-any | check ok, value 1.0:Double 
+same adv-fun-curried | check ok, value 1.0:Double 
+same adv-fun-curried-sum | check ok, value 3.5 
+same adv-fun-result | check ok, value 7:Integer 
+same adv-fun-thunk | check ok, value 1:Integer 
+DIFF adv-fun-typed | check ok, value 1.0:Double | now check refuses, refused _: Found: Double => String Required: Int | Double => String
+same adv-implicit-class | check ok, value x1.02.5 
+same adv-infix-generic | check ok, value 1.02.5 
+same adv-int-key-map | check ok, value Map(1.0 -> a) 
+same adv-iterate | check ok, value List(1, 2, 3) 
+same adv-jlist-of | check ok, value [1.0, 2.5] 
+same adv-jmap-of | check ok, value 1.0 
+DIFF adv-json-map | check ok, value {"a":1,"b":[1.0,2.5]} / check refuses, refused reflective compilation has failed: ambiguous implicit values: both value formats of type org.json4s.Formats and value f of type | now check ok, value {"a":1,"b":[1.0,2.5]}
+same adv-list-and-two | check ok, value 1:Integer 
+same adv-list-and-two-double | check ok, value 4.5 
+same adv-list-and-two-value | check ok, value 1 
+same adv-map-and-two | check ok, value 1:Integer 
+same adv-map-any-cast | check ok, value 1 
+same adv-map-free-cast | check ok, value 2.0 
+same adv-map-updated | check ok, value Map(a -> 1, b -> 2.5) 
+same adv-method-in-object | check ok, value 1.02.5 
+same adv-mutable-map | check ok, value 2.5 
+same adv-mutable-map-any | check ok, value HashMap(a -> 1) 
+same adv-named | check ok, value 1.0:Double2.5:Double 
+same adv-named-swapped | check ok, value 1.0:Double2.5:Double 
+same adv-nested-call | check ok, value 1.0:Double 
+same adv-new-anonymous | check ok, value 1.02.5 
+same adv-new-two | check ok, value 1.02.5 
+DIFF adv-nothing-arg | check refuses, refused reflective compilation has failed: object error is not a member of package sys | now check ok, value 1.0:Double
+same adv-null-arg | check ok, value 1 
+same adv-option-and-two | check ok, value 1:Integer 
+same adv-option-args | check ok, value 1:Integer 
+same adv-option-none-and-two | check ok, value 1.0:Double 
+same adv-ordering-max | check ok, value 2.5 
+same adv-overloaded-generic | check ok, value 1.0:Double 
+DIFF adv-own-some | check ok, value (1) / check refuses, refused reflective compilation has failed: constructor cannot be instantiated to expected type; found : Some[T] required: Option[Int] recursive value pat | now check ok, value (1) / check refuses, refused _: forward reference to Some (defined on line 135) extends over the definition of n (on line 134); _: forward referenc
+same adv-padto | check ok, value List(1, 2.5, 2.5) 
+same adv-partial | check ok, value 1.0:Double2.5:Double 
+same adv-result-int-div | check ok, value 0.5 
+same adv-result-two-long | check ok, value 0 
+same adv-result-used | check ok, value 2.0 
+same adv-shadowed-list | check ok, value 1 
+same adv-two-params | check ok, value 1.0:Double1:Long 
+same adv-updated | check ok, value List(2.5, 2) 
+same adv-upper-any | check ok, value 1:Integer 
+same adv-upper-related | check ok, value 1:Integer2.5:Double 
+same adv-varargs-and-list | check ok, value 1:Integer 
+same adv-zip-sum | check ok, value 3.5 
 same exp-array-vars-free | check ok, value 1.0,2.5 
-DIFF exp-array-vars-typed | check ok, value 1,2.5 | now check ok, value 1.0,2.5
+same exp-array-vars-typed | check ok, value 1,2.5 
 same exp-arrow-free | check ok, value (a,1.0) 
-DIFF exp-arrow-typed | check ok, value (a,1) | now check ok, value (a,1.0)
-DIFF exp-ascribed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-arrow-typed | check ok, value (a,1) 
+same exp-ascribed | check ok, value Map(a -> 1) 
 same exp-block-in-some-free | check ok, value Some(1.0) 
-DIFF exp-block-in-some-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-block-in-some-typed | check ok, value Some(1) 
 same exp-chain | check ok, value a1.0 
 same exp-chain-sum | check ok, value 1.0 
-DIFF exp-class-field | check ok, value Map(a -> 1)Some(1) | now check ok, value Map(a -> 1.0)Some(1.0)
+same exp-class-field | check ok, value Map(a -> 1)Some(1) 
 same exp-concat-free | check ok, value List(1, 2.5) 
 same exp-concat-typed | check ok, value List(1, 2.5) 
 same exp-cons-free | check ok, value List(1, 2.5) 
 same exp-cons-typed | check ok, value List(1, 2.5) 
 same exp-either-free | check ok, value Right(1.0) 
-DIFF exp-either-typed | check ok, value Right(1) | now check ok, value Right(1.0)
-DIFF exp-explicit-map | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-either-typed | check ok, value Right(1) 
+same exp-explicit-map | check ok, value Map(a -> 1) 
 same exp-explicit-some | check ok, value Some(1) 
-DIFF exp-future | check ok, value 1 / check refuses, refused reflective compilation has failed: ambiguous implicit values: both value executionContext in object AkkaHtt | now check ok, value 1.0
-DIFF exp-future-free | check ok, value 1.0 / check refuses, refused reflective compilation has failed: ambiguous implicit values: both value executionContext in object AkkaH | now check ok, value 1.0
-DIFF exp-gen-byname | check ok, value 1.0,2.5 | now check ok, value 1,2.5
+DIFF exp-future | check ok, value 1 / check refuses, refused reflective compilation has failed: ambiguous implicit values: both value executionContext in object AkkaHttpClient of type scala.concurrent.Executi | now check ok, value 1
+DIFF exp-future-free | check ok, value 1.0 / check refuses, refused reflective compilation has failed: ambiguous implicit values: both value executionContext in object AkkaHttpClient of type scala.concurrent.Execu | now check ok, value 1.0
+same exp-gen-byname | check ok, value 1.0,2.5 
 same exp-gen-if | check ok, value 1.0 
 DIFF exp-gen-if-result-any | check ok, value 1 | now check ok, value 1.0
-DIFF exp-gen-two | check ok, value 1.0,2.5 | now check ok, value 1,2.5
+same exp-gen-two | check ok, value 1.0,2.5 
 DIFF exp-gen-two-lists | check refuses, refused reflective compilation has failed: type mismatch; found : Double(2.5) required: Int | now check ok, value 1,2.5
-DIFF exp-gen-two-literals | check ok, value 1.0,2.5 | now check ok, value 1,2.5
+same exp-gen-two-literals | check ok, value 1.0,2.5 
 same exp-gen-two-long | check ok, value 1,2 
 same exp-gen-two-types | check ok, value 1,2.5 
-DIFF exp-gen-varargs-after-param | check ok, value x1.0,2.5 | now check ok, value x1,2.5
+same exp-gen-varargs-after-param | check ok, value x1.0,2.5 
 same exp-gen-varargs-any | check ok, value 1,2.5 
-DIFF exp-gen-varargs-bound | check ok, value 1.0,2.5 | now check ok, value 1,2.5
-DIFF exp-gen-varargs-char | check ok, value 1,97 | now check ok, value 1,a
+same exp-gen-varargs-bound | check ok, value 1.0,2.5 
+same exp-gen-varargs-char | check ok, value 1,97 
 same exp-gen-varargs-classtag | check ok, value Double 
 same exp-gen-varargs-context | check ok, value 3.5 
 same exp-gen-varargs-double | check ok, value 1.0,2.5 
 same exp-gen-varargs-empty | check ok, value e 
-DIFF exp-gen-varargs-if | check ok, value 1.0,1.0 | now check ok, value 1.0,1
-DIFF exp-gen-varargs-long | check ok, value 1.0,2.0,2.5 | now check ok, value 1,2,2.5
+same exp-gen-varargs-if | check ok, value 1.0,1.0 
+same exp-gen-varargs-long | check ok, value 1.0,2.0,2.5 
 same exp-gen-varargs-result-list | check ok, value List(1.0, 2.5) 
 same exp-gen-varargs-result-typed | check ok, value List(1.0, 2.5) 
 same exp-gen-varargs-same | check ok, value 1,1 
 same exp-gen-varargs-spread | check ok, value 1.0,2.5 
 same exp-gen-varargs-strings | check ok, value 1,x 
 same exp-generic-class-free | check ok, value 1.0 
-DIFF exp-generic-class-two-free | check ok, value (1.0,2.5) | now check ok, value (1,2.5)
-DIFF exp-generic-class-typed | check ok, value 1 | now check ok, value 1.0
+same exp-generic-class-two-free | check ok, value (1.0,2.5) 
+same exp-generic-class-typed | check ok, value 1 
 same exp-getorelse-free | check ok, value 1 
 same exp-getorelse-typed | check ok, value 1 
-DIFF exp-if-in-branches | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-if-in-branches | check ok, value Map(a -> 1) 
 same exp-list-free | check ok, value List(1.0, x) 
 same exp-list-of-map-free | check ok, value List(Map(a -> 1.0)) 
-DIFF exp-list-of-map-typed | check ok, value List(Map(a -> 1)) | now check ok, value List(Map(a -> 1.0))
+same exp-list-of-map-typed | check ok, value List(Map(a -> 1)) 
 same exp-list-of-some-free | check ok, value List(Some(1.0)) 
-DIFF exp-list-of-some-typed | check ok, value List(Some(1)) | now check ok, value List(Some(1.0))
+same exp-list-of-some-typed | check ok, value List(Some(1)) 
 same exp-list-one-free | check ok, value List(1.0) 
-DIFF exp-list-one-typed | check ok, value List(1) | now check ok, value List(1.0)
-DIFF exp-list-typed | check ok, value List(1, x) | now check ok, value List(1.0, x)
-DIFF exp-map-anyval | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-list-one-typed | check ok, value List(1) 
+same exp-list-typed | check ok, value List(1, x) 
+same exp-map-anyval | check ok, value Map(a -> 1) 
 same exp-map-double | check ok, value Map(a -> 1.0) 
 same exp-map-free | check ok, value Map(a -> 1.0) 
-DIFF exp-map-long-any | check ok, value java.lang.Integer | now check ok, value java.lang.Long
+same exp-map-long-any | check ok, value java.lang.Integer 
 same exp-map-of-list-free | check ok, value Map(a -> List(1.0, 2.5)) 
 same exp-map-of-list-typed | check ok, value Map(a -> List(1.0, 2.5)) 
 same exp-map-of-list-typed-inner-free | check ok, value Map(a -> List(1.0, 2.5)) 
 same exp-map-of-list-typed-inner-typed | check ok, value Map(a -> List(1.0, 2.5)) 
 same exp-map-tuple-free | check ok, value Map(a -> 1.0) 
-DIFF exp-map-tuple-typed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-map-tuple-typed | check ok, value Map(a -> 1) 
 same exp-map-two-free | check ok, value Map(a -> 1.0, b -> x) 
-DIFF exp-map-two-typed | check ok, value Map(a -> 1, b -> x) | now check ok, value Map(a -> 1.0, b -> x)
-DIFF exp-map-typed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-map-two-typed | check ok, value Map(a -> 1, b -> x) 
+same exp-map-typed | check ok, value Map(a -> 1) 
 same exp-match-in-map-free | check ok, value Map(a -> 1.0) 
-DIFF exp-match-in-map-typed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-match-in-map-typed | check ok, value Map(a -> 1) 
 same exp-nested-map-free | check ok, value Map(a -> Map(b -> 1.0)) 
 same exp-nested-map-typed | check ok, value Map(a -> Map(b -> 1.0)) 
 same exp-no-else-in-map-free | check ok, value Map(a -> 1) 
@@ -79,32 +164,162 @@ same exp-no-else-in-some-free | check ok, value Some(1)
 same exp-no-else-in-some-typed | check ok, value Some(1) 
 same exp-option-free | check ok, value Some(1.0) 
 same exp-option-map-free | check ok, value Some(Map(a -> 1.0)) 
-DIFF exp-option-map-typed | check ok, value Some(Map(a -> 1)) | now check ok, value Some(Map(a -> 1.0))
-DIFF exp-option-typed | check ok, value Some(1) | now check ok, value Some(1.0)
-DIFF exp-overload | check refuses, refused reflective compilation has failed: method g is defined twice; the conflicting method g was defined at line 14:5 / check refuses | now check refuses, refused DynCompiled_11371.scala:243: g is already defined as method g Note that overloaded methods must all be defined in the same group of toplevel defini
-DIFF exp-param-map | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
-DIFF exp-param-option | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-option-map-typed | check ok, value Some(Map(a -> 1)) 
+same exp-option-typed | check ok, value Some(1) 
+same exp-overload | check refuses, refused reflective compilation has failed: method g is defined twice; the conflicting method g was defined at line 14:5 / check refuses, refused reflective compilation has fai 
+same exp-param-map | check ok, value Map(a -> 1) 
+same exp-param-option | check ok, value Some(1) 
 same exp-plus-entry-free | check ok, value Map(z -> s, a -> 1.0) 
 DIFF exp-plus-entry-typed | check ok, value Map(z -> s, a -> 1) | now check ok, value Map(z -> s, a -> 1.0)
 same exp-result-free | check ok, value Map(a -> 1.0) 
-DIFF exp-result-map | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-result-map | check ok, value Map(a -> 1) 
 same exp-seq-vars-free | check ok, value List(1.0, 2.5) 
 same exp-seq-vars-typed | check ok, value List(1.0, 2.5) 
 same exp-set-vars-free | check ok, value Set(1.0, 2.5) 
-DIFF exp-set-vars-typed | check ok, value Set(1, 2.5) | now check ok, value Set(1.0, 2.5)
-DIFF exp-some-anyval | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-set-vars-typed | check ok, value Set(1, 2.5) 
+same exp-some-anyval | check ok, value Some(1) 
 same exp-some-double | check ok, value Some(1.0) 
 same exp-some-free | check ok, value Some(1.0) 
 same exp-some-int-any | check ok, value Some(1) 
-DIFF exp-some-literals | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-some-literals | check ok, value Some(1) 
 same exp-some-long | check ok, value Some(1) 
-DIFF exp-some-long-any | check ok, value Some(1)java.lang.Integer | now check ok, value Some(1)java.lang.Long
-DIFF exp-some-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-some-long-any | check ok, value Some(1)java.lang.Integer 
+same exp-some-typed | check ok, value Some(1) 
 same exp-try-in-some-free | check ok, value Some(1.0) 
-DIFF exp-try-in-some-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-try-in-some-typed | check ok, value Some(1) 
 same exp-tuple-free | check ok, value (a,1.0) 
-DIFF exp-tuple-typed | check ok, value (a,1) | now check ok, value (a,1.0)
+same exp-tuple-typed | check ok, value (a,1) 
 same exp-tuple3-free | check ok, value (1.0,1.0,1) 
-DIFF exp-tuple3-typed | check ok, value (1,1,1) | now check ok, value (1.0,1.0,1)
+same exp-tuple3-typed | check ok, value (1,1,1) 
 same exp-vector-vars-free | check ok, value Vector(1.0, 2.5) 
 same exp-vector-vars-typed | check ok, value Vector(1.0, 2.5) 
+same res-append-free | check ok, value List(3, 1.0) 
+same res-append-strings-free | check ok, value List(x, 1.0) 
+DIFF res-append-strings-typed | check ok, value List(x, 1) | now check ok, value List(x, 1.0)
+DIFF res-append-typed | check ok, value List(3, 1) | now check ok, value List(3, 1.0)
+same res-array-fill-free | check ok, value 1.0 
+DIFF res-array-fill-typed | check ok, value 1 | now check ok, value 1.0
+same res-bound-free | check ok, value 1.0 
+DIFF res-bound-typed | check ok, value 1 | now check ok, value 1.0
+same res-box-map-free | check ok, value Full(Map(a -> 1.0)) 
+same res-box-map-typed | check ok, value Full(Map(a -> 1)) 
+same res-class-free | check ok, value 1.0 
+same res-class-two-free | check ok, value 1.02.5 
+same res-class-two-inv-free | check ok, value 1.02.5 
+same res-class-two-inv-typed | check ok, value 12.5 
+same res-class-two-typed | check ok, value 1.02.5 
+same res-class-typed | check ok, value 1 
+same res-collect-free | check ok, value List(1.0) 
+DIFF res-collect-typed | check ok, value List(1) | now check ok, value List(1.0)
+DIFF res-con-classes | check ok, value a | now check ok, value b
+DIFF res-con-companion | check ok, value any | now check ok, value int
+DIFF res-con-def | check ok, value any | now check ok, value list-int
+same res-con-json | check ok, value JString(any) 
+DIFF res-con-low-priority | check refuses, refused reflective compilation has failed: ambiguous implicit values: both value a in trait Low of type Show[Any] and value i in object Hi of type Show[Int] match expected typ | now check ok, value int
+same res-con-low-priority-flipped | check ok, value any 
+same res-con-ordering | check ok, value List(1, 2) 
+same res-con-overload | check ok, refused reflective compilation has failed: double definition: def f(x: Show[Any]): String at line 10 and def f(x: Show[Int]): String at line 10 have same type after erasure: (x: /  
+same res-con-overload-fn | check ok, refused reflective compilation has failed: double definition: def f(x: Any => Int): String at line 14 and def f(x: String => Int): String at line 14 have same type after erasure: / 
+DIFF res-con-param | check ok, value anyany | now check ok, value intany
+DIFF res-con-three | check ok, value anyanyany | now check ok, value intanyvalany
+DIFF res-con-two | check ok, value any | now check ok, value int
+DIFF res-con-two-other-order | check ok, value any | now check ok, value int
+same res-context-bound-free | check ok, value Double 
+same res-context-bound-typed | check ok, value Double 
+same res-cov-two | check ok, value int 
+same res-curried-free | check ok, value 1.0 
+same res-curried-typed | check ok, value 1.0 
+same res-fbound-free | check ok, value 1.0 
+DIFF res-fbound-typed | check ok, value 1 | now check ok, value 1.0
+same res-fill-free | check ok, value List(1.0) 
+DIFF res-fill-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-flatmap-free | check ok, value List(1.0) 
+DIFF res-flatmap-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-fn-result-free | check ok, value 1.0 
+DIFF res-fn-result-typed | check ok, value 1 | now check ok, value 1.0
+same res-for-free | check ok, value List(1.0) 
+same res-for-two-free | check ok, value List(1.0) 
+DIFF res-for-two-typed | check ok, value List(1) | now check ok, value List(1.0)
+DIFF res-for-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-full-free | check ok, value Full(1.0) 
+DIFF res-full-typed | check ok, value Full(1) | now check ok, value Full(1.0)
+same res-future-map-free | check ok, value Map(a -> 1.0) 
+same res-future-map-typed | check ok, value Map(a -> 1) 
+same res-future-successful-free | check ok, value 1.0 
+DIFF res-future-successful-typed | check ok, value 1 | now check ok, value 1.0
+same res-future-tuple-free | check ok, value (1.0,1) 
+same res-future-tuple-typed | check ok, value (1,1) 
+same res-groupmap-free | check ok, value HashMap(1 -> List(1.0)) 
+DIFF res-groupmap-typed | check ok, value HashMap(1 -> List(1)) | now check ok, value HashMap(1 -> List(1.0))
+same res-id-free | check ok, value 1.0 
+same res-id-two-free | check ok, value 1.0 
+same res-id-two-typed | check ok, value 1.0 
+DIFF res-id-typed | check ok, value 1 | now check ok, value 1.0
+same res-implicit-param-free | check ok, value 1.0 
+DIFF res-implicit-param-typed | check ok, value 1 | now check ok, value 1.0
+same res-inv-two | check ok, value anyint 
+same res-iterator-free | check ok, value 1.0 
+same res-iterator-typed | check ok, value 1 
+same res-java-list-free | check ok, value [1.0, 2.5] 
+DIFF res-java-list-typed | check ok, value [1, 2.5] | now check ok, value [1.0, 2.5]
+same res-list-updated-free | check ok, value List(1.0) 
+DIFF res-list-updated-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-map-block-free | check ok, value List(1.0) 
+DIFF res-map-block-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-map-case-free | check ok, value List(1.0, 2.5) 
+same res-map-case-free-sum-free | check ok, value List(1.0, 2.5) 
+DIFF res-map-case-free-sum-typed | check ok, value List(1, 2.5) | now check ok, value List(1.0, 2.5)
+DIFF res-map-case-typed | check ok, value List(1, 2.5) | now check ok, value List(1.0, 2.5)
+same res-map-chain-free | check ok, value List(1.0) 
+same res-map-chain-typed | check ok, value List(1.0) 
+same res-map-free | check ok, value List(1.0) 
+same res-map-tomap-free | check ok, value Map(a -> 1.0) 
+same res-map-tomap-typed | check ok, value Map(a -> 1.0) 
+same res-map-tuple-free | check ok, value List((a,1.0)) 
+same res-map-tuple-typed | check ok, value List((a,1)) 
+same res-map-two-values-free | check ok, value Map(a -> 1, b -> 2.5) 
+same res-map-two-values-typed | check ok, value Map(a -> 1, b -> 2.5) 
+DIFF res-map-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-map-vars-free | check ok, value List(1.0) 
+DIFF res-map-vars-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-option-fold-free | check ok, value 1 
+same res-option-fold-typed | check ok, value 1 
+same res-option-getorelse-free | check ok, value 1.0 
+DIFF res-option-getorelse-typed | check ok, value 1 | now check ok, value 1.0
+same res-option-map-free | check ok, value Some(1.0) 
+DIFF res-option-map-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same res-option-orelse-free | check ok, value Some(1.0) 
+DIFF res-option-orelse-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same res-plus-free | check ok, value Map(z -> s, a -> 1.0) 
+same res-plus-int-free | check ok, value Map(z -> 3, a -> 1.0) 
+DIFF res-plus-int-typed | check ok, value Map(z -> 3, a -> 1) | now check ok, value Map(z -> 3, a -> 1.0)
+same res-plus-tuple-free | check ok, value Map(z -> 3, a -> 1.0) 
+DIFF res-plus-tuple-typed | check ok, value Map(z -> 3, a -> 1) | now check ok, value Map(z -> 3, a -> 1.0)
+DIFF res-plus-typed | check ok, value Map(z -> s, a -> 1) | now check ok, value Map(z -> s, a -> 1.0)
+same res-plusplus-free | check ok, value Map(z -> 3, a -> 1.0) 
+DIFF res-plusplus-typed | check ok, value Map(z -> 3, a -> 1) | now check ok, value Map(z -> 3, a -> 1.0)
+same res-prepend-free | check ok, value List(1.0, 3) 
+same res-prepend-nil-free | check ok, value List(1.0) 
+same res-prepend-nil-typed | check ok, value List(1.0) 
+same res-prepend-typed | check ok, value List(1.0, 3) 
+DIFF res-spread-and-two | check ok, refused reflective compilation has failed: Sequence argument type annotation `: _*` cannot be used here: such annotations are only allowed in arguments to *-parameters | now check ok, threw java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.Double (java.lang.Integer and java.lang.Double are i
+DIFF res-spread-and-two-text | check ok, refused reflective compilation has failed: Sequence argument type annotation `: _*` cannot be used here: such annotations are only allowed in arguments to *-parameters | now check ok, value 1.02.51
+same res-success-free | check ok, value Success(1.0) 
+DIFF res-success-typed | check ok, value Success(1) | now check ok, value Success(1.0)
+same res-tabulate-free | check ok, value List(1.0) 
+DIFF res-tabulate-typed | check ok, value List(1) | now check ok, value List(1.0)
+same res-try-free | check ok, value 1.0 
+same res-try-typed | check ok, value 1.0 
+same res-try-typed-free | check ok, value Success(1.0) 
+DIFF res-try-typed-typed | check ok, value Success(1) | now check ok, value Success(1.0)
+same res-updated-free | check ok, value Map(z -> 3, a -> 1.0) 
+DIFF res-updated-typed | check ok, value Map(z -> 3, a -> 1) | now check ok, value Map(z -> 3, a -> 1.0)
+same res-varargs-and-two-text | check ok, value 1.02.51.0 
+same res-wrap-free | check ok, value List(1.0) 
+same res-wrap-list-two-free | check ok, value List(1.0, 2.5) 
+same res-wrap-list-two-typed | check ok, value List(1.0, 2.5) 
+same res-wrap-set-free | check ok, value Set(1.0) 
+same res-wrap-set-two-free | check ok, value Set(1.0, 2.5) 
+same res-wrap-set-two-typed | check ok, value Set(1, 2.5) 
+DIFF res-wrap-set-typed | check ok, value Set(1) | now check ok, value Set(1.0)
+DIFF res-wrap-typed | check ok, value List(1) | now check ok, value List(1.0)
