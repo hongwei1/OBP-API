@@ -6,7 +6,6 @@ import dotty.tools.dotc.ast.tpd.TreeOps
 import dotty.tools.dotc.core.Constants.Constant
 import dotty.tools.dotc.core.TypeComparer
 import dotty.tools.dotc.core.Contexts.{Context, ctx, inContext}
-import dotty.tools.dotc.core.Flags
 import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
@@ -462,10 +461,21 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     val typed = super.typedApply(tree, pt)
     tree.fun match {
       // Where the types are written, as in `f[Any](n, 2.5)`, they stay.
-      case _: untpd.TypeApply => typed
+      case _: untpd.TypeApply => withoutArrow(typed)
       case _ if ctx.isAfterTyper => typed
-      case _ => widenArguments(typed, pt)
+      case _ => withoutArrow(widenArguments(typed, pt))
     }
+  }
+
+  // Makes the tuple of `a -> b` itself. The call that Scala 3 makes for it keeps the key in a local of its own,
+  // and a long body of entries for a `Map` then does not fit into a method, where it did on Scala 2.
+  private def withoutArrow(typed: tpd.Tree)(using Context): tpd.Tree = typed match {
+    case tpd.Apply(tpd.TypeApply(tpd.Select(tpd.Apply(tpd.TypeApply(conversion, List(left)), List(key)), name),
+          List(right)), List(value))
+        if name.toString == "->" && conversion.symbol.name.toString == "ArrowAssoc" &&
+          conversion.symbol.owner == defn.ScalaPredefModuleClass && !ctx.isAfterTyper =>
+      tpd.New(defn.TupleType(2).nn.appliedTo(left.tpe, right.tpe), List(key, value)).withSpan(typed.span)
+    case _ => typed
   }
 
   // Gives the arguments that share a type parameter of the method the largest of their number types, and the

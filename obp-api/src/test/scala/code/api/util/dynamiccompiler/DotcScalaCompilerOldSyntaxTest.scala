@@ -528,6 +528,17 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       "O.m(x => f(if (x > 0) (if (c) n else 2.5) else 0), 1)"), "i1")
   }
 
+  // Scala 3 keeps the key of `a -> b` in a local of its own, and such a method grew past what the JVM allows.
+  "A long body of `Map` entries that Scala 2 compiled" should "compile" in {
+    val maps = (0 until 600).map(i => "Map(\"id\" -> \"a" + i + "\", \"amount\" -> " + i + ", \"currency\" -> \"EUR\")")
+    givesAsOnScala2(withNumbers("val l: List[Map[String, Any]] = List(" + maps.mkString(",\n") + ")\nl.size"), 600)
+  }
+
+  it should "leave the order of key and value, and a `->` of the code itself, as they were" in {
+    givesAsOnScala2(withNumbers("case class R(s: Int) { def ->(o: Int) = s * 10 + o }\nvar log = \"\"\n" +
+      "val pair = { log += \"k\"; \"a\" } -> { log += \"v\"; n }\nlog + pair + (R(n) -> 2)"), "kv(a,1)12")
+  }
+
   "A pattern that looks like a call" should "be typed as before where an Any is expected" in {
     def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(code), expected)
     gives("val a: Array[Any] = Array(\"x\", \"y\")\na match { case Array(p, q) => p.toString + q\n case _ => \"no\" }", "xy")
