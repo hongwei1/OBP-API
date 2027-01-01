@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v6_0_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.api.util.APIUtil.OAuth._
 import code.api.util.ApiRole.{canCreateAbacRule, canExecuteAbacRule, canUpdateAbacRule}
@@ -84,7 +85,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
     val request = (v6_0_0_Request / "management" / "abac-rules").POST <@ (user1)
     val response = makePostRequest(request, write(createJson))
     response.code should equal(201)
-    (response.body \ "abac_rule_id").extract[String]
+    (response.body \ "abac_rule_id").extractAs[String]
   }
 
   // ==================== executeAbacRule Tests ====================
@@ -98,7 +99,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest(request, write(execJson))
       Then("We should get a 401")
       response.code should equal(401)
-      response.body.extract[ErrorMessage].message should equal(ErrorMessages.AuthenticatedUserIsRequired)
+      response.body.extractAs[ErrorMessage].message should equal(ErrorMessages.AuthenticatedUserIsRequired)
     }
 
     Scenario("Authenticated user without CanExecuteAbacRule role should be rejected", ApiEndpoint1, VersionOfApi) {
@@ -108,7 +109,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest(request, write(execJson))
       Then("We should get a 403")
       response.code should equal(403)
-      response.body.extract[ErrorMessage].message should equal(UserHasMissingRoles + canExecuteAbacRule)
+      response.body.extractAs[ErrorMessage].message should equal(UserHasMissingRoles + canExecuteAbacRule)
     }
 
     Scenario("Execute a non-existent rule should return error", ApiEndpoint1, VersionOfApi) {
@@ -132,7 +133,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get a 200 with result = true")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(true)
     }
 
@@ -191,7 +192,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get a 200 with result = false")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(false)
     }
 
@@ -216,7 +217,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get a 200 with result = true")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(true)
     }
 
@@ -231,7 +232,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get result = false (inactive rule fails)")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(false)
     }
 
@@ -240,7 +241,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, canExecuteAbacRule.toString)
       val request = (v6_0_0_Request / "management" / "abac-rules" / ruleId / "execute").POST <@ (user1)
       val execJson = ExecuteAbacRuleJsonV600(None, None, None, None, None, None, None, None, None)
-      makePostRequest(request, write(execJson)).body.extract[AbacRuleResultJsonV600].result should equal(true)
+      makePostRequest(request, write(execJson)).body.extractAs[AbacRuleResultJsonV600].result should equal(true)
 
       When("The rule's code is changed in the database without clearing this node's cache")
       code.abacrule.AbacRule.findById(ruleId).foreach(r =>
@@ -250,7 +251,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("The new code is the one that runs")
       response.code should equal(200)
-      response.body.extract[AbacRuleResultJsonV600].result should equal(false)
+      response.body.extractAs[AbacRuleResultJsonV600].result should equal(false)
     }
   }
 
@@ -265,7 +266,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest(request, write(execJson))
       Then("We should get a 401")
       response.code should equal(401)
-      response.body.extract[ErrorMessage].message should equal(ErrorMessages.AuthenticatedUserIsRequired)
+      response.body.extractAs[ErrorMessage].message should equal(ErrorMessages.AuthenticatedUserIsRequired)
     }
 
     Scenario("Authenticated user without CanExecuteAbacRule role should be rejected", ApiEndpoint2, VersionOfApi) {
@@ -275,7 +276,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest(request, write(execJson))
       Then("We should get a 403")
       response.code should equal(403)
-      response.body.extract[ErrorMessage].message should equal(UserHasMissingRoles + canExecuteAbacRule)
+      response.body.extractAs[ErrorMessage].message should equal(UserHasMissingRoles + canExecuteAbacRule)
     }
 
     Scenario("Execute policy with invalid policy name should return error", ApiEndpoint2, VersionOfApi) {
@@ -298,7 +299,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get a 200 with result = false (default deny when no rules)")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(false)
     }
 
@@ -313,7 +314,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get a 200 with result = true")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(true)
     }
 
@@ -328,7 +329,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get a 200 with result = false")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(false)
     }
 
@@ -345,7 +346,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
 
       Then("We should get a 200 with result = true (OR logic - at least one rule passes)")
       response.code should equal(200)
-      val result = response.body.extract[AbacRuleResultJsonV600]
+      val result = response.body.extractAs[AbacRuleResultJsonV600]
       result.result should equal(true)
     }
   }
@@ -406,8 +407,8 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest(request, write(validateJson))
       Then("We should get a 200 with valid=false and PermissivenessError type")
       response.code should equal(200)
-      (response.body \ "valid").extract[Boolean] should equal(false)
-      (response.body \ "details" \ "error_type").extract[String] should equal("PermissivenessError")
+      (response.body \ "valid").extractAs[Boolean] should equal(false)
+      (response.body \ "details" \ "error_type").extractAs[String] should equal("PermissivenessError")
     }
 
     Scenario("Validating a rule while a checker must approve rules never runs its code", ApiEndpoint3, VersionOfApi) {
@@ -419,7 +420,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest(request, write(validateJson))
       Then("The code is only type-checked: it is valid, and the statement in it did not run")
       response.code should equal(200)
-      withClue(write(response.body)) { (response.body \ "valid").extract[Boolean] should equal(true) }
+      withClue(write(response.body)) { (response.body \ "valid").extractAs[Boolean] should equal(true) }
       System.getProperty("abac.ran") should equal(null)
     }
   }
@@ -450,8 +451,8 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest(request, write(validateJson))
       Then("We should get a 200 with valid=false and PermissivenessError type")
       response.code should equal(200)
-      (response.body \ "valid").extract[Boolean] should equal(false)
-      (response.body \ "details" \ "error_type").extract[String] should equal("PermissivenessError")
+      (response.body \ "valid").extractAs[Boolean] should equal(false)
+      (response.body \ "details" \ "error_type").extractAs[String] should equal("PermissivenessError")
     }
 
     Scenario("Creating a selective attribute-checking rule should succeed", ApiEndpoint3, VersionOfApi) {
@@ -489,8 +490,8 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
         (v6_0_0_Request / "management" / "abac-rules" / "validate").POST <@ (user1),
         write(ValidateAbacRuleJsonV600(rule_code = ruleCode)))
       response.code should equal(200)
-      (response.body \ "valid").extract[Boolean] should equal(false)
-      obpCode((response.body \ "message").extract[String])
+      (response.body \ "valid").extractAs[Boolean] should equal(false)
+      obpCode((response.body \ "message").extractAs[String])
     }
 
     invalidRuleCodes.foreach { case (kind, ruleCode, expectedError) =>
@@ -503,7 +504,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
           write(CreateAbacRuleJsonV600(s"invalid-$kind", ruleCode, "Should be rejected", "account-access", is_active = true)))
         Then(s"We should get a 400 with $expectedCode")
         response.code should equal(400)
-        response.body.extract[ErrorMessage].message should startWith(expectedCode)
+        response.body.extractAs[ErrorMessage].message should startWith(expectedCode)
       }
 
       Scenario(s"Updating a rule with a $kind error", ApiEndpoint4, VersionOfApi) {
@@ -516,7 +517,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
           write(UpdateAbacRuleJsonV600(s"to-update-$kind", ruleCode, "Should be rejected", "account-access", is_active = true)))
         Then(s"We should get a 400 with $expectedCode")
         response.code should equal(400)
-        response.body.extract[ErrorMessage].message should startWith(expectedCode)
+        response.body.extractAs[ErrorMessage].message should startWith(expectedCode)
       }
     }
   }
@@ -537,21 +538,21 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val createResponse = makePostRequest((v6_0_0_Request / "management" / "abac-rules").POST <@ (user1), write(createJson))
       Then("We should get a 201 with rule_language cel")
       createResponse.code should equal(201)
-      (createResponse.body \ "rule_language").extract[String] should equal("cel")
-      val ruleId = (createResponse.body \ "abac_rule_id").extract[String]
+      (createResponse.body \ "rule_language").extractAs[String] should equal("cel")
+      val ruleId = (createResponse.body \ "abac_rule_id").extractAs[String]
 
       When("We execute it as user1")
       val execJson = ExecuteAbacRuleJsonV600(None, None, None, None, None, None, None, None, None)
       val executeResponse = makePostRequest((v6_0_0_Request / "management" / "abac-rules" / ruleId / "execute").POST <@ (user1), write(execJson))
       Then("It should allow access")
       executeResponse.code should equal(200)
-      executeResponse.body.extract[AbacRuleResultJsonV600].result should equal(true)
+      executeResponse.body.extractAs[AbacRuleResultJsonV600].result should equal(true)
 
       When("We execute it for user2")
       val asUser2 = execJson.copy(authenticated_user_id = Some(resourceUser2.userId))
       val user2Response = makePostRequest((v6_0_0_Request / "management" / "abac-rules" / ruleId / "execute").POST <@ (user1), write(asUser2))
       Then("It should deny access")
-      user2Response.body.extract[AbacRuleResultJsonV600].result should equal(false)
+      user2Response.body.extractAs[AbacRuleResultJsonV600].result should equal(false)
     }
 
     Scenario("A rule saved without rule_language is reported as Scala", ApiEndpoint3, VersionOfApi) {
@@ -559,7 +560,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, code.api.util.ApiRole.canGetAbacRule.toString)
       val response = makeGetRequest((v6_0_0_Request / "management" / "abac-rules" / ruleId).GET <@ (user1))
       response.code should equal(200)
-      (response.body \ "rule_language").extract[String] should equal("scala")
+      (response.body \ "rule_language").extractAs[String] should equal("scala")
     }
 
     Scenario("Updating a CEL rule without rule_language keeps it a CEL rule", ApiEndpoint4, VersionOfApi) {
@@ -569,7 +570,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
         write(UpdateAbacRuleJsonV600("cel-to-update", "account != null && account.balance < -100", "Updated", "account-access", is_active = true)))
       Then("We should get a 200 and the rule should still be CEL")
       response.code should equal(200)
-      (response.body \ "rule_language").extract[String] should equal("cel")
+      (response.body \ "rule_language").extractAs[String] should equal("cel")
     }
 
     Scenario("An unknown rule language is refused", ApiEndpoint3, VersionOfApi) {
@@ -578,7 +579,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest((v6_0_0_Request / "management" / "abac-rules").POST <@ (user1), write(createJson))
       Then("We should get a 400 with the invalid language error")
       response.code should equal(400)
-      response.body.extract[ErrorMessage].message should equal(ErrorMessages.InvalidAbacRuleLanguage)
+      response.body.extractAs[ErrorMessage].message should equal(ErrorMessages.InvalidAbacRuleLanguage)
     }
 
     // Each kind of invalid CEL rule code, with the error the validate endpoint must classify it as
@@ -595,14 +596,14 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
         val validateResponse = makePostRequest((v6_0_0_Request / "management" / "abac-rules" / "validate").POST <@ (user1),
           write(ValidateAbacRuleJsonV600(rule_code = ruleCode, rule_language = Some("cel"))))
         validateResponse.code should equal(200)
-        (validateResponse.body \ "valid").extract[Boolean] should equal(false)
-        obpCode((validateResponse.body \ "message").extract[String]) should equal(obpCode(expectedError))
+        (validateResponse.body \ "valid").extractAs[Boolean] should equal(false)
+        obpCode((validateResponse.body \ "message").extractAs[String]) should equal(obpCode(expectedError))
 
         val createResponse = makePostRequest((v6_0_0_Request / "management" / "abac-rules").POST <@ (user1),
           write(CreateAbacRuleJsonV600(s"invalid-cel-$kind", ruleCode, "Should be rejected", "account-access", is_active = true, rule_language = Some("cel"))))
         Then(s"We should get a 400 with ${obpCode(expectedError)}")
         createResponse.code should equal(400)
-        createResponse.body.extract[ErrorMessage].message should startWith(obpCode(expectedError))
+        createResponse.body.extractAs[ErrorMessage].message should startWith(obpCode(expectedError))
       }
     }
 
@@ -611,7 +612,7 @@ class AbacRuleTests extends V600ServerSetup with DefaultUsers {
       val response = makePostRequest((v6_0_0_Request / "management" / "abac-rules" / "validate").POST <@ (user1),
         write(ValidateAbacRuleJsonV600(rule_code = "account != null && account.balance < 0", rule_language = Some("cel"))))
       response.code should equal(200)
-      (response.body \ "valid").extract[Boolean] should equal(true)
+      (response.body \ "valid").extractAs[Boolean] should equal(true)
     }
   }
 }

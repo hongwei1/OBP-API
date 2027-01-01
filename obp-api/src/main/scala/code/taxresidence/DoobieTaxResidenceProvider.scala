@@ -79,8 +79,6 @@ object DoobieTaxResidenceProvider extends TaxResidenceProvider {
         Empty ?~! ErrorMessages.CustomerNotFoundByCustomerId
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
 

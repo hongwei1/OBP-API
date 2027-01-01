@@ -224,9 +224,11 @@ object MapperViews extends Views with MdcLoggable {
       Failure(failMsg) ~>
         APIFailure(s"One or more views not found", 404) //TODO: this should probably be a 400, but would break existing behaviour
       //TODO: APIFailures with http response codes belong at a higher level in the code
+    } else if (!allowPublicViews && viewDefinitions.exists(_._1.isPublic)) {
+      // checked before changing any view, so a refused request changes nothing
+      Failure(PublicViewsNotAllowedOnThisInstance)
     } else {
       viewDefinitions.foreach(v => {
-        if(v._1.isPublic && !allowPublicViews) return Failure(PublicViewsNotAllowedOnThisInstance)
         val viewDefinition = v._1
         val bankIdAccountIdViewId = v._2
         // This is idempotent 
@@ -247,9 +249,11 @@ object MapperViews extends Views with MdcLoggable {
       Failure(failMsg) ~>
         APIFailure(s"One or more views not found", 404) //TODO: this should probably be a 400, but would break existing behaviour
       //TODO: APIFailures with http response codes belong at a higher level in the code
+    } else if (!allowPublicViews && viewDefinitions.exists(_._1.isPublic)) {
+      // checked before changing any view, so a refused request changes nothing
+      Failure(PublicViewsNotAllowedOnThisInstance)
     } else {
       viewDefinitions.foreach(v => {
-        if(v._1.isPublic && !allowPublicViews) return Failure(PublicViewsNotAllowedOnThisInstance)
         // This is idempotent 
         revokeAccess(v._2, user)
       })
