@@ -5456,3 +5456,97 @@ implicit val i1: Z[AnyVal] = new Z[AnyVal]("AnyVal")
 def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
 val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
 r.toString
+### tm-maps-1-right
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List((if (n > 0) n else 2.5)))
+r.toString
+### tm-maps-1-unknown-name
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List(nothingHere))
+r.toString
+### tm-maps-3-right
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List(Map("k1" -> List(Map("k2" -> List((if (n > 0) n else 2.5)))))))
+r.toString
+### tm-maps-3-unknown-name
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List(Map("k1" -> List(Map("k2" -> List(nothingHere))))))
+r.toString
+### tm-maps-5-right
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List(Map("k1" -> List(Map("k2" -> List(Map("k3" -> List(Map("k4" -> List((if (n > 0) n else 2.5)))))))))))
+r.toString
+### tm-maps-5-unknown-name
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List(Map("k1" -> List(Map("k2" -> List(Map("k3" -> List(Map("k4" -> List(nothingHere))))))))))
+r.toString
+### tm-maps-7-right
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List(Map("k1" -> List(Map("k2" -> List(Map("k3" -> List(Map("k4" -> List(Map("k5" -> List(Map("k6" -> List((if (n > 0) n else 2.5)))))))))))))))
+r.toString
+### tm-maps-7-unknown-name
+val n = 1
+val r: Map[String, Any] = Map("k0" -> List(Map("k1" -> List(Map("k2" -> List(Map("k3" -> List(Map("k4" -> List(Map("k5" -> List(Map("k6" -> List(nothingHere))))))))))))))
+r.toString
+### tm-maps-7-free-unknown-name
+val n = 1
+val r = Map("k0" -> List(Map("k1" -> List(Map("k2" -> List(Map("k3" -> List(Map("k4" -> List(Map("k5" -> List(Map("k6" -> List(nothingHere))))))))))))))
+r.toString
+### tm-calls-4-unknown-name
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(g(g(g(nothingHere))))
+r.toString
+### tm-calls-4-wrong-type
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(g(g(g({ val s: String = n; s }))))
+r.toString
+### tm-calls-8-unknown-name
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(g(g(g(g(g(g(g(nothingHere))))))))
+r.toString
+### tm-calls-8-wrong-type
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(g(g(g(g(g(g(g({ val s: String = n; s }))))))))
+r.toString
+### tm-calls-12-unknown-name
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(g(g(g(g(g(g(g(g(g(g(g(nothingHere))))))))))))
+r.toString
+### tm-calls-12-wrong-type
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(g(g(g(g(g(g(g(g(g(g(g({ val s: String = n; s }))))))))))))
+r.toString
+### tm-lambdas-3-unknown-name
+val n = 1
+val r: List[Any] = List(1).map(x0 => List(1).map(x1 => List(1).map(x2 => nothingHere)))
+r.toString
+### tm-lambdas-3-right
+val n = 1
+val r: List[Any] = List(1).map(x0 => List(1).map(x1 => List(1).map(x2 => (if (n > 0) n else 2.5))))
+r.toString
+### tm-lambdas-6-unknown-name
+val n = 1
+val r: List[Any] = List(1).map(x0 => List(1).map(x1 => List(1).map(x2 => List(1).map(x3 => List(1).map(x4 => List(1).map(x5 => nothingHere))))))
+r.toString
+### tm-lambdas-6-right
+val n = 1
+val r: List[Any] = List(1).map(x0 => List(1).map(x1 => List(1).map(x2 => List(1).map(x3 => List(1).map(x4 => List(1).map(x5 => (if (n > 0) n else 2.5)))))))
+r.toString
+### tm-somes-10-unknown-name
+val n = 1
+val r: Option[Any] = Some(Some(Some(Some(Some(Some(Some(Some(Some(Some(nothingHere))))))))))
+r.toString
+### tm-realistic-response
+val n = 1
+val r: Map[String, Any] = Map("accounts" -> List(Map("id" -> "a", "balance" -> Map("amount" -> (if (n > 0) n else 2.5), "currency" -> "EUR"), "owners" -> List(Map("name" -> "x", "ids" -> List(Map("t" -> 1, "v" -> nothingHere)))))), "total" -> n)
+r.toString
+### tm-realistic-response-right
+val n = 1
+val r: Map[String, Any] = Map("accounts" -> List(Map("id" -> "a", "balance" -> Map("amount" -> (if (n > 0) n else 2.5), "currency" -> "EUR"), "owners" -> List(Map("name" -> "x", "ids" -> List(Map("t" -> 1, "v" -> (if (n > 0) n else 2.5))))))), "total" -> n)
+r.toString
