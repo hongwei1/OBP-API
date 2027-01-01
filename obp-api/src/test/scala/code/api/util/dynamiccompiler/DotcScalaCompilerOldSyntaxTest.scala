@@ -272,6 +272,34 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     givesAsOnScala2(withNumbers("List(n, \"x\").mkString + List(n, BigDecimal(2)).mkString"), "1x12")
   }
 
+  private def withGenerics(code: String) = withNumbers(
+    "def pair[T](a: T, b: T) = a.toString + \" \" + b\ndef first[T](a: T, b: T): T = a\n" +
+      "def both[T](a: T, b: T) = (a, b)\ndef all[T](a: T*) = a.mkString(\" \")\n" +
+      "def after[T](p: String, a: T*) = p + a.mkString(\" \")\nclass Box[T](val v: T)\n" +
+      "def box[T](a: T, b: T): Box[T] = new Box(a)\ncase class P[T](a: T, b: T)\n" + code)
+
+  "Numbers of different types that a method takes as one type" should "become the largest of the types" in {
+    def gives(code: String, expected: Any) = givesAsOnScala2(withGenerics(code), expected)
+    gives("pair(n, 2.5) + \"/\" + pair(1, 2.5) + \"/\" + pair(n, 'a') + \"/\" + pair(n, 2L)", "1.0 2.5/1.0 2.5/1 97/1 2")
+    gives("all(n, 2.5) + \"/\" + all(n, 2L, 2.5) + \"/\" + all(n, 'a') + \"/\" + after(\"x\", n, 2.5)",
+      "1.0 2.5/1.0 2.0 2.5/1 97/x1.0 2.5")
+    gives("def byName[T](a: => T, b: => T) = a.toString + \" \" + b\nbyName(n, 2.5)", "1.0 2.5")
+    gives("def upTo[T <: AnyVal](a: T*) = a.mkString(\" \")\nupTo(n, 2.5)", "1.0 2.5")
+    gives("all(if (c) n else 2.5, n)", "1.0 1.0")
+    gives("both(n, 2.5).toString + P(n, 2.5) + new P(n, 2.5) + box(n, 2.5).v", "(1.0,2.5)P(1.0,2.5)P(1.0,2.5)1.0")
+    gives("val x = both(n, 2.5)\n(x._1 * 2).toString + (first(n, 2.5) * 2)", "2.02.0")
+    gives("val x: Any = first(n, 2.5)\nval y: AnyVal = first(n, 2.5)\nx.toString + y + first(n, 2.5)", "1.01.01.0")
+  }
+
+  it should "stay as they are where the type is said, or where they have none in common" in {
+    def gives(code: String, expected: Any) = givesAsOnScala2(withGenerics(code), expected)
+    gives("pair[Any](n, 2.5) + \"/\" + all[Any](n, 2.5) + \"/\" + all(n, \"x\")", "1 2.5/1 2.5/1 x")
+    gives("val a: Box[Any] = box(n, 2.5)\nval b: Box[AnyVal] = box(n, 2.5)\nval p: P[Any] = P(n, 2.5)\n" +
+      "a.v.toString + b.v + p", "11P(1,2.5)")
+    gives("def two[A, B](a: A, b: B) = a.toString + \" \" + b\ntwo(n, 2.5)", "1 2.5")
+    gives("Option(n).getOrElse(2.5).toString + (n :: List(2.5)) + (n -> 2.5)", "1List(1, 2.5)(1,2.5)")
+  }
+
   // Scala 2 gave the value of the branch. Scala 3 types the branch as a Unit where there is no `else`.
   "An if without else that is used as a value" should "give the value of its branch" in {
     def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
