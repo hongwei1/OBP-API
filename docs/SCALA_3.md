@@ -55,7 +55,9 @@ Scala 3 joins a line that starts with an operator or a name in backticks and a s
 
 Where no type is expected, Scala 2 gave the numbers in the branches of an `if`, `match` or `try`, and in repeated arguments, the largest of their types: `if (c) n else 2.5` with `n: Int` is a `Double`, and `List(1, 'a')` a `List[Int]`. Scala 3 does this for Int literals only. Stored code is typed as Scala 2 typed it, also code that is written now, unless it uses Scala 3 layout. The same holds for arguments that a method takes as one type: with `def f[T](a: T, b: T)` or `def f[T](a: T*)`, `f(n, 2.5)` takes `T` as `Double`.
 
-This does not follow Scala 2 in rarer places where a type is expected from outside. In `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))`, or with a tuple type or an `Option[Any]`, the `n` becomes `1.0` where Scala 2 kept `1`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
+Where an `Any` or `AnyVal` is expected of a value, Scala 2 kept the `1`, and stored code does so too: `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))` has the value `1`. The same holds for a `List`, `Option`, `Either` or tuple of `Any`, for one inside another, and for the arguments of a `Set` or `Array` of `Any`.
+
+This does not follow Scala 2 where the expected type reaches the number through a method other than these, as in `val l: List[Any] = ids.map(id => if (c) n else 2.5)`, in `val m: Map[String, Any] = other + ("amount" -> (if (c) n else 2.5))`, or through one generic method of the code's own, `val r: Any = f(if (c) n else 2.5)`. There the `n` becomes `1.0` where Scala 2 kept `1`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
 
 An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
 

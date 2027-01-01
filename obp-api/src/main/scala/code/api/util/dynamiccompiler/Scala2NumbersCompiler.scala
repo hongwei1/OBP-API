@@ -4,16 +4,22 @@ import dotty.tools.dotc.{Compiler, Run}
 import dotty.tools.dotc.ast.{tpd, untpd}
 import dotty.tools.dotc.ast.tpd.TreeOps
 import dotty.tools.dotc.core.Constants.Constant
+import dotty.tools.dotc.core.TypeComparer
 import dotty.tools.dotc.core.Contexts.{Context, ctx, inContext}
+import dotty.tools.dotc.core.Mode
+import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
 import dotty.tools.dotc.core.Symbols.{Symbol, defn}
-import dotty.tools.dotc.core.Types.{MethodType, PolyType, ProtoType, Type, TypeParamRef}
+import dotty.tools.dotc.core.Types.{MethodType, PolyType, ProtoType, Type, TypeBounds, TypeParamRef, TypeVar}
 import dotty.tools.dotc.typer.Typer
-import dotty.tools.dotc.util.Property
+import dotty.tools.dotc.util.{Property, SimpleIdentitySet}
 
 private[dynamiccompiler] object Scala2NumbersTyper {
   // Marks an `if` that stands as a statement, whose value nothing reads.
   private val Statement = new Property.StickyKey[Unit]
+  // What Scala 2 expected of a value, where Scala 3 asks for a type variable: `Any` for an `if`, `match` or
+  // `try`, and the type of the whole for a call or a tuple inside another call.
+  private val Expected = new Property.StickyKey[Type]
 }
 
 /**
@@ -92,7 +98,143 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       else value.select(termName("to" + number.name.toString))
   }
 
-  override def typedApply(tree: untpd.Apply, pt: Type)(using Context): tpd.Tree = {
+  // Where an `Any` is expected of a whole `Map`, `List`, tuple or `Some`, Scala 2 passed it on to the values
+  // in it, and so did not widen their numbers. Scala 3 asks for a type variable there, which says nothing of it.
+  override def typedUnadapted(tree: untpd.Tree, pt: Type, locked: SimpleIdentitySet[TypeVar])(using Context): tpd.Tree = {
+    val expected = pt match {
+      case _: TypeVar if tree.getAttachment(Scala2NumbersTyper.Expected).exists(isAny) => defn.AnyType
+      case _ => pt
+    }
+    super.typedUnadapted(tree, expected, locked)
+  }
+
+  override def typedTuple(tree: untpd.Tuple, pt: Type)(using Context): tpd.Tree = {
+    if (!ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern))
+      tree.trees.lazyZip(expectedOf(tree, pt).argInfos).foreach((value, expected) => expect(value, expected))
+    super.typedTuple(tree, pt)
+  }
+
+  // What is known of an expected type. Where it is still a type variable, as for the inner call of
+  // `Some(Map(..))`, that is what the variable has to be a subtype of.
+  private def known(pt: Type)(using Context): Type = pt match {
+    case variable: TypeVar if !variable.isInstantiated => TypeComparer.fullBounds(variable.origin).hi.dealias
+    case _ => pt.dealias
+  }
+
+  private def expectedOf(tree: untpd.Tree, pt: Type)(using Context): Type = {
+    val expected = known(pt)
+    if (expected.argInfos.nonEmpty) expected
+    else tree.getAttachment(Scala2NumbersTyper.Expected).fold(expected)(_.dealias)
+  }
+
+  // `List[_]` expects of a value what `List[Any]` does.
+  private def valueType(tp: Type)(using Context): Type = tp match {
+    case bounds: TypeBounds => bounds.hi
+    case _ => tp
+  }
+
+  private def isAny(tp: Type)(using Context): Boolean =
+    valueType(tp).isRef(defn.AnyClass) || valueType(tp).isRef(defn.AnyValClass)
+
+  // Notes on a value what Scala 2 expected of it.
+  private def expect(value: untpd.Tree, expected: Type)(using Context): Unit = value match {
+    case _: untpd.If | _: untpd.Match | _: untpd.ParsedTry => if (isAny(expected)) note(value, defn.AnyType)
+    case _: untpd.Apply | _: untpd.Tuple =>
+      if (valueType(expected).dealias.argInfos.nonEmpty) note(value, valueType(expected))
+    case untpd.Parens(inner) => expect(inner, expected)
+    case untpd.Block(_, result) => expect(result, expected)
+    case _ =>
+  }
+
+  private def note(value: untpd.Tree, expected: Type)(using Context): Unit =
+    if (value.getAttachment(Scala2NumbersTyper.Expected).isEmpty)
+      value.putAttachment(Scala2NumbersTyper.Expected, expected)
+
+  // The keys and values of `Map(k -> v)`.
+  private def expectEntries(entries: List[untpd.Tree], key: Type, value: Type)(using Context): Unit =
+    entries.foreach {
+      case untpd.InfixOp(left, operator, right) if operator.name.toString == "->" =>
+        expect(left, key)
+        expect(right, value)
+      case untpd.Tuple(List(left, right)) =>
+        expect(left, key)
+        expect(right, value)
+      case _ =>
+    }
+
+  private val invariantCollections = Set("Set", "Array", "ListBuffer", "ArrayBuffer")
+  private val collections =
+    invariantCollections ++ Set("List", "Seq", "Vector", "Iterable", "Some", "Option")
+
+  private val libraryPackages = Set("scala", "collection", "mutable", "immutable")
+
+  private def isLibraryPackage(qualifier: untpd.Tree): Boolean = qualifier match {
+    case untpd.Ident(name) => libraryPackages(name.toString)
+    case untpd.Select(outer, name) => libraryPackages(name.toString) && isLibraryPackage(outer)
+    case _ => false
+  }
+
+  // The name of what is called, as in `Map(..)`, `collection.mutable.Set(..)` or `new Box(..)`.
+  private def calledName(fun: untpd.Tree): String = fun match {
+    case untpd.Ident(name) => name.toString
+    case untpd.Select(untpd.New(untpd.Ident(name)), nme.CONSTRUCTOR) => name.toString
+    case untpd.Select(qualifier, name) if isLibraryPackage(qualifier) => name.toString
+    case _ => ""
+  }
+
+  // Notes on the arguments of a call what Scala 2 expected of them, and returns the call to type.
+  private def expectedByScala2(tree: untpd.Apply, pt: Type)(using Context): untpd.Apply = tree.fun match {
+    case untpd.Select(_, name) if name.toString == "->" || name.toString == "$minus$greater" =>
+      expectedOf(tree, pt).argInfos match {
+        case List(_, value) => tree.args.foreach(expect(_, value))
+        case _ =>
+      }
+      tree
+    // `Map[String, Any](..)`: the types are written, but the values of `->` still do not see them.
+    case untpd.TypeApply(fun, List(key, value)) if calledName(fun) == "Map" =>
+      def written(tpt: untpd.Tree): Type = tpt match {
+        case untpd.Ident(typeName) if typeName.toString == "Any" || typeName.toString == "AnyVal" => defn.AnyType
+        case _ => defn.NothingType
+      }
+      expectEntries(tree.args, written(key), written(value))
+      tree
+    case fun =>
+      val name = calledName(fun)
+      val expected = expectedOf(tree, pt)
+      lazy val typeName = expected.typeSymbol.name.toString
+      expected.argInfos match {
+        case List(element) if name.nonEmpty && (collections(name) || name == typeName) =>
+          // For a `Set` or an `Array` the numbers written as arguments stay too. The expected type says what
+          // their `T` is, so the call is typed as if the code had written it. Not where it is `Set[_]`.
+          val says = element match {
+            case _: TypeBounds => false
+            case _ => isAny(element)
+          }
+          // A constructor takes no list of values, as `new Array(2)` shows.
+          val constructs = fun match {
+            case untpd.Select(_: untpd.New, _) => true
+            case _ => false
+          }
+          if (says && !constructs && invariantCollections(name) && name == typeName)
+            untpd.cpy.Apply(tree)(untpd.TypeApply(fun, List(untpd.TypedSplice(tpd.TypeTree(element))))
+              .withSpan(fun.span), tree.args)
+          else {
+            tree.args.foreach(expect(_, element))
+            tree
+          }
+        case List(key, value) if name == "Map" =>
+          expectEntries(tree.args, key, value)
+          tree
+        case List(left, right) if name == "Left" || name == "Right" =>
+          tree.args.foreach(expect(_, if (name == "Left") left else right))
+          tree
+        case _ => tree
+      }
+  }
+
+  override def typedApply(original: untpd.Apply, pt: Type)(using Context): tpd.Tree = {
+    // A pattern such as `case Array(a, b)` is typed here too, and is not a call.
+    val tree = if (ctx.isAfterTyper || ctx.mode.is(Mode.Pattern)) original else expectedByScala2(original, pt)
     val typed = super.typedApply(tree, pt)
     tree.fun match {
       // Where the types are written, as in `f[Any](n, 2.5)`, they stay.

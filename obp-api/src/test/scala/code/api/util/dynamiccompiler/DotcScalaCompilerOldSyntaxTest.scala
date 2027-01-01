@@ -300,6 +300,73 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("Option(n).getOrElse(2.5).toString + (n :: List(2.5)) + (n -> 2.5)", "1List(1, 2.5)(1,2.5)")
   }
 
+  // `v` is a value whose number Scala 2 widened only where it expected no type of it.
+  private def withV(code: String) = withNumbers(
+    "def v = if (c) n else 2.5\nclass Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code)
+
+  "A number in a value that an Any is expected of" should "stay as it is, as it did on Scala 2" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(
+      "class Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code.replace("MIX", "(if (c) n else 2.5)")), expected)
+    // Maps, whether the types are written with them or with the call.
+    gives("val m: Map[String, Any] = Map(\"a\" -> MIX, \"b\" -> n, \"c\" -> 2.5)\nm.toString", "Map(a -> 1, b -> 1, c -> 2.5)")
+    gives("val m: Map[String, AnyVal] = Map((\"a\", MIX))\nm.toString", "Map(a -> 1)")
+    gives("val m: Map[Any, Any] = Map(MIX -> MIX)\nm.toString", "Map(1.0 -> 1)")
+    gives("Map[String, Any](\"a\" -> MIX).toString", "Map(a -> 1)")
+    gives("def g(m: Map[String, Any]) = m.toString\ng(Map(\"a\" -> MIX))", "Map(a -> 1)")
+    gives("val m: Map[String, _] = Map(\"a\" -> MIX)\nm.toString", "Map(a -> 1)")
+    gives("val m: Map[String, Any] = Map(\"a\" -> (n match { case 1 => n case _ => 2.5 }), " +
+      "\"b\" -> (try n catch { case _: Exception => 2.5 }), \"c\" -> { val x = n; if (c) x else 2.5 })\nm.toString",
+      "Map(a -> 1, b -> 1, c -> 1)")
+    // Lists, options, eithers and tuples.
+    gives("val l: List[Any] = List(MIX, \"x\")\nl.toString", "List(1, x)")
+    gives("val r = (List(MIX): List[Any])\nr.toString", "List(1)")
+    gives("val v: Vector[Any] = Vector(MIX, n)\nv.toString", "Vector(1, 1)")
+    gives("val v: Iterable[Any] = List(MIX)\nval o: Option[Any] = Some(MIX)\nv.toString + o", "List(1)Some(1)")
+    gives("val e: Either[Any, Any] = Left(MIX)\nval r: Either[Any, Any] = Right(MIX)\ne.toString + r", "Left(1)Right(1)")
+    gives("val t: (String, Any) = (\"a\", MIX)\nval u: (String, Any) = \"a\" -> MIX\nt.toString + u", "(a,1)(a,1)")
+    gives("val b: Box[Any] = new Box(MIX)\nval p: P[Any] = P(MIX, 2.5)\nb.v.toString + p", "1P(1,2.5)")
+    // One inside another.
+    gives("val o: Option[Map[String, Any]] = Some(Map(\"a\" -> MIX))\nval l: List[List[Any]] = List(List(MIX))\n" +
+      "o.toString + l", "Some(Map(a -> 1))List(List(1))")
+    gives("val m: Map[String, List[Map[String, Any]]] = Map(\"a\" -> List(Map(\"b\" -> MIX)))\nm.toString",
+      "Map(a -> List(Map(b -> 1)))")
+    gives("val m: Map[String, (Int, List[Any])] = Map(\"a\" -> ((1, List(MIX))))\nm.toString", "Map(a -> (1,List(1)))")
+    gives("val m: Map[String, Map[String, Any]] = Map(\"a\" -> Map(\"b\" -> n, \"c\" -> 2.5))\nm.toString",
+      "Map(a -> Map(b -> 1, c -> 2.5))")
+    gives("def g(): Map[String, Option[Any]] = Map(\"a\" -> Some(n))\ng().toString", "Map(a -> Some(1))")
+  }
+
+  // Unlike `List` or `Seq`, these have one type for their values, and the expected type says which.
+  it should "stay as it is among the arguments of a Set, an Array or a buffer" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
+    gives("val s: Set[Any] = Set(n, 2.5)\nval a: Array[Any] = Array(n, 2.5)\ns.toString + a.mkString(\" \")", "Set(1, 2.5)1 2.5")
+    gives("val b: collection.mutable.ArrayBuffer[Any] = collection.mutable.ArrayBuffer(n, 2.5)\n" +
+      "val l: scala.collection.mutable.ListBuffer[AnyVal] = scala.collection.mutable.ListBuffer(n, 2.5)\n" +
+      "b.mkString(\" \") + l.mkString(\" \")", "1 2.51 2.5")
+    gives("val m: Map[String, Set[Any]] = Map(\"a\" -> Set(n, 2.5))\nval t: (Int, Set[Any]) = (1, Set(n, 2.5))\n" +
+      "m.toString + t", "Map(a -> Set(1, 2.5))(1,Set(1, 2.5))")
+  }
+
+  // Scala 2 did not pass the expected type into these, although an Any is written.
+  it should "become the largest of the types where Scala 2 did not pass the Any on" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withV(code), expected)
+    gives("val l: Seq[Any] = Seq(n, 2.5)\nval k: List[Any] = List(n, 2.5)\nl.toString + k", "List(1.0, 2.5)List(1.0, 2.5)")
+    gives("val m: Map[String, Any] = Map(\"a\" -> Map(\"b\" -> v))\nm.toString", "Map(a -> Map(b -> 1.0))")
+    gives("val m: Map[String, List[Any]] = Map(\"a\" -> List(n, 2.5))\nm.toString", "Map(a -> List(1.0, 2.5))")
+    gives("val m: Map[String, Any] = Map(\"a\" -> v) ++ Map(\"b\" -> n)\nm.toString", "Map(a -> 1.0, b -> 1)")
+    gives("val s: Set[_] = Set(n, 2.5)\nval a: Array[_] = Array(n, 2.5)\ns.toString + a.mkString(\" \")", "Set(1.0, 2.5)1.0 2.5")
+    gives("val d: Map[String, Double] = Map(\"a\" -> v)\nval b: Box[Double] = new Box(v)\nd.toString + b.v", "Map(a -> 1.0)1.0")
+    gives("val m = Map(\"a\" -> v)\nval o = Some(v)\nm.toString + o + List(v) + (1, v)", "Map(a -> 1.0)Some(1.0)List(1.0)(1,1.0)")
+    gives("def List(x: Double) = x.toString\nval r: Any = List(v)\nr.toString", "1.0")
+  }
+
+  "A pattern that looks like a call" should "be typed as before where an Any is expected" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(code), expected)
+    gives("val a: Array[Any] = Array(\"x\", \"y\")\na match { case Array(p, q) => p.toString + q\n case _ => \"no\" }", "xy")
+    gives("val a: Array[AnyVal] = Array(1, 2)\nval Array(p, q) = a\np.toString + q", "12")
+    gives("val o: Option[Any] = Some(\"x\")\no match { case Some(p) => p.toString\n case None => \"no\" }", "x")
+  }
+
   // Scala 2 gave the value of the branch. Scala 3 types the branch as a Unit where there is no `else`.
   "An if without else that is used as a value" should "give the value of its branch" in {
     def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
