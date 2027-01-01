@@ -2726,3 +2726,450 @@ r.toString
 ### arm-chain-option
 val n = 2
 Option(if (n == 1) 1 else if (n == 2) 2L).toString
+### exp-map-typed
+val n = 1
+val r: Map[String, Any] = Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### exp-map-free
+val n = 1
+val r = Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### exp-map-two-typed
+val n = 1
+val r: Map[String, Any] = Map("a" -> (if (n > 0) n else 2.5), "b" -> "x")
+r.toString
+### exp-map-two-free
+val n = 1
+val r = Map("a" -> (if (n > 0) n else 2.5), "b" -> "x")
+r.toString
+### exp-map-tuple-typed
+val n = 1
+val r: Map[String, Any] = Map(("a", (if (n > 0) n else 2.5)))
+r.toString
+### exp-map-tuple-free
+val n = 1
+val r = Map(("a", (if (n > 0) n else 2.5)))
+r.toString
+### exp-some-typed
+val n = 1
+val r: Option[Any] = Some((if (n > 0) n else 2.5))
+r.toString
+### exp-some-free
+val n = 1
+val r = Some((if (n > 0) n else 2.5))
+r.toString
+### exp-option-typed
+val n = 1
+val r: Option[Any] = Option((if (n > 0) n else 2.5))
+r.toString
+### exp-option-free
+val n = 1
+val r = Option((if (n > 0) n else 2.5))
+r.toString
+### exp-tuple-typed
+val n = 1
+val r: (String, Any) = ("a", (if (n > 0) n else 2.5))
+r.toString
+### exp-tuple-free
+val n = 1
+val r = ("a", (if (n > 0) n else 2.5))
+r.toString
+### exp-tuple3-typed
+val n = 1
+val r: (Any, Any, Int) = ((if (n > 0) n else 2.5), (if (n > 0) n else 2.5), 1)
+r.toString
+### exp-tuple3-free
+val n = 1
+val r = ((if (n > 0) n else 2.5), (if (n > 0) n else 2.5), 1)
+r.toString
+### exp-arrow-typed
+val n = 1
+val r: (String, Any) = "a" -> (if (n > 0) n else 2.5)
+r.toString
+### exp-arrow-free
+val n = 1
+val r = "a" -> (if (n > 0) n else 2.5)
+r.toString
+### exp-list-typed
+val n = 1
+val r: List[Any] = List((if (n > 0) n else 2.5), "x")
+r.toString
+### exp-list-free
+val n = 1
+val r = List((if (n > 0) n else 2.5), "x")
+r.toString
+### exp-list-one-typed
+val n = 1
+val r: List[Any] = List((if (n > 0) n else 2.5))
+r.toString
+### exp-list-one-free
+val n = 1
+val r = List((if (n > 0) n else 2.5))
+r.toString
+### exp-seq-vars-typed
+val n = 1
+val r: Seq[Any] = Seq(n, 2.5)
+r.toString
+### exp-seq-vars-free
+val n = 1
+val r = Seq(n, 2.5)
+r.toString
+### exp-set-vars-typed
+val n = 1
+val r: Set[Any] = Set(n, 2.5)
+r.toString
+### exp-set-vars-free
+val n = 1
+val r = Set(n, 2.5)
+r.toString
+### exp-vector-vars-typed
+val n = 1
+val r: Vector[Any] = Vector(n, 2.5)
+r.toString
+### exp-vector-vars-free
+val n = 1
+val r = Vector(n, 2.5)
+r.toString
+### exp-array-vars-typed
+val n = 1
+val r: Array[Any] = Array(n, 2.5)
+r.mkString(",")
+### exp-array-vars-free
+val n = 1
+val r = Array(n, 2.5)
+r.mkString(",")
+### exp-either-typed
+val n = 1
+val r: Either[String, Any] = Right((if (n > 0) n else 2.5))
+r.toString
+### exp-either-free
+val n = 1
+val r = Right((if (n > 0) n else 2.5))
+r.toString
+### exp-nested-map-typed
+val n = 1
+val r: Map[String, Any] = Map("a" -> Map("b" -> (if (n > 0) n else 2.5)))
+r.toString
+### exp-nested-map-free
+val n = 1
+val r = Map("a" -> Map("b" -> (if (n > 0) n else 2.5)))
+r.toString
+### exp-map-of-list-typed
+val n = 1
+val r: Map[String, Any] = Map("a" -> List(n, 2.5))
+r.toString
+### exp-map-of-list-free
+val n = 1
+val r = Map("a" -> List(n, 2.5))
+r.toString
+### exp-map-of-list-typed-inner-typed
+val n = 1
+val r: Map[String, List[Any]] = Map("a" -> List(n, 2.5))
+r.toString
+### exp-map-of-list-typed-inner-free
+val n = 1
+val r = Map("a" -> List(n, 2.5))
+r.toString
+### exp-list-of-some-typed
+val n = 1
+val r: List[Option[Any]] = List(Some((if (n > 0) n else 2.5)))
+r.toString
+### exp-list-of-some-free
+val n = 1
+val r = List(Some((if (n > 0) n else 2.5)))
+r.toString
+### exp-list-of-map-typed
+val n = 1
+val r: List[Map[String, Any]] = List(Map("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### exp-list-of-map-free
+val n = 1
+val r = List(Map("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### exp-option-map-typed
+val n = 1
+val r: Option[Map[String, Any]] = Some(Map("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### exp-option-map-free
+val n = 1
+val r = Some(Map("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### exp-match-in-map-typed
+val n = 1
+val r: Map[String, Any] = Map("a" -> (n match { case 1 => n; case _ => 2.5 }))
+r.toString
+### exp-match-in-map-free
+val n = 1
+val r = Map("a" -> (n match { case 1 => n; case _ => 2.5 }))
+r.toString
+### exp-try-in-some-typed
+val n = 1
+val r: Option[Any] = Some(try n catch { case _: Exception => 2.5 })
+r.toString
+### exp-try-in-some-free
+val n = 1
+val r = Some(try n catch { case _: Exception => 2.5 })
+r.toString
+### exp-block-in-some-typed
+val n = 1
+val r: Option[Any] = Some({ val k = n; if (k > 0) k else 2.5 })
+r.toString
+### exp-block-in-some-free
+val n = 1
+val r = Some({ val k = n; if (k > 0) k else 2.5 })
+r.toString
+### exp-concat-typed
+val n = 1
+val r: List[Any] = List(n) ++ List(2.5)
+r.toString
+### exp-concat-free
+val n = 1
+val r = List(n) ++ List(2.5)
+r.toString
+### exp-cons-typed
+val n = 1
+val r: List[Any] = n :: List(2.5)
+r.toString
+### exp-cons-free
+val n = 1
+val r = n :: List(2.5)
+r.toString
+### exp-plus-entry-typed
+val n = 1
+val r: Map[String, Any] = Map("z" -> "s") + ("a" -> (if (n > 0) n else 2.5))
+r.toString
+### exp-plus-entry-free
+val n = 1
+val r = Map("z" -> "s") + ("a" -> (if (n > 0) n else 2.5))
+r.toString
+### exp-getorelse-typed
+val n = 1
+val r: Any = Some(n).getOrElse(2.5)
+r.toString
+### exp-getorelse-free
+val n = 1
+val r = Some(n).getOrElse(2.5)
+r.toString
+### exp-no-else-in-some-typed
+val n = 1
+val r: Option[Any] = Some(if (n > 0) n)
+r.toString
+### exp-no-else-in-some-free
+val n = 1
+val r = Some(if (n > 0) n)
+r.toString
+### exp-no-else-in-map-typed
+val n = 1
+val r: Map[String, Any] = Map("a" -> (if (n > 0) n))
+r.toString
+### exp-no-else-in-map-free
+val n = 1
+val r = Map("a" -> (if (n > 0) n))
+r.toString
+### exp-map-double
+val n = 1
+val r: Map[String, Double] = Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### exp-map-anyval
+val n = 1
+val r: Map[String, AnyVal] = Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### exp-some-double
+val n = 1
+val r: Option[Double] = Some((if (n > 0) n else 2.5))
+r.toString
+### exp-some-anyval
+val n = 1
+val r: Option[AnyVal] = Some((if (n > 0) n else 2.5))
+r.toString
+### exp-some-long
+val n = 1
+val r: Option[Long] = Some(if (n > 0) n else 2L)
+r.toString
+### exp-some-int-any
+val n = 1
+val r: Option[Any] = Some(if (n > 0) 1 else 2)
+r.toString
+### exp-some-literals
+val n = 1
+val r: Option[Any] = Some(if (n > 0) 1 else 2.5)
+r.toString
+### exp-some-long-any
+val n = 1
+val r: Option[Any] = Some(if (n > 0) n else 2L)
+r.toString + r.get.getClass.getName
+### exp-map-long-any
+val n = 1
+val r: Map[String, Any] = Map("a" -> (if (n > 0) n else 2L))
+r("a").getClass.getName
+### exp-param-map
+val n = 1
+def f(m: Map[String, Any]) = m.toString
+f(Map("a" -> (if (n > 0) n else 2.5)))
+### exp-param-option
+val n = 1
+def f(m: Option[Any]) = m.toString
+f(Some((if (n > 0) n else 2.5)))
+### exp-result-map
+val n = 1
+def f(): Map[String, Any] = Map("a" -> (if (n > 0) n else 2.5))
+f().toString
+### exp-result-free
+val n = 1
+def f() = Map("a" -> (if (n > 0) n else 2.5))
+f().toString
+### exp-if-in-branches
+val n = 1
+val r: Map[String, Any] = if (n > 0) Map("a" -> (if (n > 0) n else 2.5)) else Map.empty
+r.toString
+### exp-class-field
+val n = 1
+case class P(m: Map[String, Any], o: Option[Any])
+val p = P(Map("a" -> (if (n > 0) n else 2.5)), Some((if (n > 0) n else 2.5)))
+p.m.toString + p.o.toString
+### exp-generic-class-typed
+val n = 1
+case class B[T](v: T)
+val r: B[Any] = B((if (n > 0) n else 2.5))
+r.v.toString
+### exp-generic-class-free
+val n = 1
+case class B[T](v: T)
+val r = B((if (n > 0) n else 2.5))
+r.v.toString
+### exp-generic-class-two-free
+val n = 1
+case class B[T](v: T, w: T)
+val r = B(n, 2.5)
+r.toString.dropWhile(_ != '(')
+### exp-explicit-map
+val n = 1
+val r = Map[String, Any]("a" -> (if (n > 0) n else 2.5))
+r.toString
+### exp-explicit-some
+val n = 1
+val r = Some[Any]((if (n > 0) n else 2.5))
+r.toString
+### exp-ascribed
+val n = 1
+val r = (Map("a" -> (if (n > 0) n else 2.5)): Map[String, Any])
+r.toString
+### exp-chain
+val n = 1
+Map("a" -> (if (n > 0) n else 2.5)).map { case (k, v) => k + v }.mkString
+### exp-chain-sum
+val n = 1
+Map("a" -> (if (n > 0) n else 2.5)).values.sum.toString
+### exp-future
+val n = 1
+import scala.concurrent._
+import scala.concurrent.duration._
+import scala.concurrent.ExecutionContext.Implicits.global
+val f: Future[Any] = Future((if (n > 0) n else 2.5))
+Await.result(f, 5.seconds).toString
+### exp-future-free
+val n = 1
+import scala.concurrent._
+import scala.concurrent.duration._
+import scala.concurrent.ExecutionContext.Implicits.global
+val f = Future((if (n > 0) n else 2.5))
+Await.result(f, 5.seconds).toString
+### exp-gen-varargs-long
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f(n, 2L, 2.5)
+### exp-gen-varargs-if
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f((if (n > 0) n else 2.5), n)
+### exp-gen-varargs-strings
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f(n, "x")
+### exp-gen-varargs-same
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f(n, n)
+### exp-gen-varargs-any
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f[Any](n, 2.5)
+### exp-gen-varargs-double
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f[Double](n, 2.5)
+### exp-gen-varargs-spread
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f(List(n, 2.5): _*)
+### exp-gen-varargs-empty
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f() + "e"
+### exp-gen-varargs-char
+val n = 1
+def f[T](a: T*) = a.map(_.toString).mkString(",")
+f(n, 'a')
+### exp-gen-varargs-bound
+val n = 1
+def f[T <: AnyVal](a: T*) = a.mkString(",")
+f(n, 2.5)
+### exp-gen-varargs-context
+val n = 1
+def f[T: Numeric](a: T*) = a.sum.toString
+f(n, 2.5)
+### exp-gen-varargs-classtag
+val n = 1
+def f[T](a: T*)(implicit t: scala.reflect.ClassTag[T]) = t.toString
+f(n, 2.5)
+### exp-gen-varargs-after-param
+val n = 1
+def f[T](s: String, a: T*) = s + a.mkString(",")
+f("x", n, 2.5)
+### exp-gen-varargs-result-list
+val n = 1
+def f[T](a: T*): List[T] = a.toList
+f(n, 2.5).toString
+### exp-gen-varargs-result-typed
+val n = 1
+def f[T](a: T*): List[T] = a.toList
+val r: List[Any] = f(n, 2.5)
+r.toString
+### exp-gen-two
+val n = 1
+def f[T](a: T, b: T) = a.toString + "," + b.toString
+f(n, 2.5)
+### exp-gen-two-long
+val n = 1
+def f[T](a: T, b: T) = a.toString + "," + b.toString
+f(n, 2L)
+### exp-gen-two-literals
+val n = 1
+def f[T](a: T, b: T) = a.toString + "," + b.toString
+f(1, 2.5)
+### exp-gen-two-types
+val n = 1
+def f[A, B](a: A, b: B) = a.toString + "," + b.toString
+f(n, 2.5)
+### exp-gen-two-lists
+val n = 1
+def f[T](a: T)(b: T) = a.toString + "," + b.toString
+f(n)(2.5)
+### exp-gen-byname
+val n = 1
+def f[T](a: => T, b: => T) = a.toString + "," + b.toString
+f(n, 2.5)
+### exp-gen-if
+val n = 1
+def f[T](a: T) = a.toString
+f((if (n > 0) n else 2.5))
+### exp-gen-if-result-any
+val n = 1
+def f[T](a: T): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### exp-overload
+val n = 1
+def g(a: Any) = "any" + a
+def g(a: Double) = "double" + a
+g((if (n > 0) n else 2.5))
