@@ -81,7 +81,6 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 
 | Scala 2 | Scala 3 |
 |---|---|
-| `P(1, 2).copy(w = 2.5)` with `case class P[T](v: T, w: T)` gives `v` as `1.0` | `v` stays `1` |
 | a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.

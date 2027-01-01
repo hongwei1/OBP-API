@@ -13,7 +13,7 @@ import dotty.tools.dotc.core.Names.termName
 import dotty.tools.dotc.core.Symbols.{Symbol, defn, requiredClass}
 import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, TermRef, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
 import dotty.tools.dotc.typer.ProtoTypes.wildApprox
-import dotty.tools.dotc.typer.Typer
+import dotty.tools.dotc.typer.{ForceDegree, Inferencing, Typer}
 import dotty.tools.dotc.util.{Property, SimpleIdentitySet}
 
 private[dynamiccompiler] object Scala2NumbersTyper {
@@ -595,6 +595,37 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     case _ => typed
   }
 
+  // Scala 2 knew what the type parameters of the object are before it looked up `copy` on it: in
+  // `P(1, 2).copy(w = 2.5)` the `P(1, 2)` is a `P[Int]`.
+  override def typedSelect(tree: untpd.Select, pt: Type)(using Context): tpd.Tree = {
+    def makes(qualifier: untpd.Tree): Boolean = qualifier match {
+      case _: untpd.Apply => true
+      case untpd.Parens(inner) => makes(inner)
+      case _ => false
+    }
+    if (ctx.isAfterTyper || ctx.mode.is(Mode.Pattern) || tree.name.toString != "copy" || !makes(tree.qualifier))
+      super.typedSelect(tree, pt)
+    else {
+      val qualifier = typedExpr(tree.qualifier)
+      Inferencing.isFullyDefined(qualifier.tpe.widen, ForceDegree.all)
+      super.typedSelect(untpd.cpy.Select(tree)(untpd.TypedSplice(qualifier), tree.name), pt)
+    }
+  }
+
+  private def isKept(value: tpd.Tree)(using Context): Boolean = value match {
+    case tpd.TypeApply(tpd.Select(_, name), _) => name.toString.startsWith("copy$default$")
+    case _ => false
+  }
+
+  // The value that `copy` keeps, with the type that it has in the object that is copied.
+  private def asKept(value: tpd.Tree)(using Context): tpd.Tree = value match {
+    case tpd.TypeApply(getter @ tpd.Select(copied, name), targs) if name.toString.startsWith("copy$default$") =>
+      val types = copied.tpe.widen.argInfos
+      if (types.length == targs.length) tpd.TypeApply(getter, types.map(tpd.TypeTree(_))).withSpan(value.span)
+      else value
+    case _ => value
+  }
+
   // Makes the tuple of `a -> b` itself. The call that Scala 3 makes for it keeps the key in a local of its own,
   // and a long body of entries for a `Map` then does not fit into a method, where it did on Scala 2.
   private def withoutArrow(typed: tpd.Tree)(using Context): tpd.Tree = typed match {
@@ -616,6 +647,10 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   // Gives the arguments that share a type parameter of the method the largest of their number types, and the
   // type parameter that type.
   private def widenArguments(typed: tpd.Tree, pt: Type)(using Context): tpd.Tree = typed match {
+    // Where the object that is copied is not a `val`, `copy` is a block that keeps it in one first.
+    case tpd.Block(stats, call @ tpd.Apply(_, args)) if args.exists(isKept) =>
+      val widened = widenArguments(call, pt)
+      if (widened eq call) typed else tpd.Block(stats, widened).withSpan(typed.span)
     case apply @ tpd.Apply(tpd.TypeApply(_, _), args) if takesDefault(args) => apply
     case apply @ tpd.Apply(tpd.TypeApply(fun, targs), args) =>
       fun.tpe.widen match {
@@ -635,7 +670,7 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
               case value => List(value)
             }
             val numbers: Map[Int, Symbol] = takenAs.flatten.distinct.flatMap { parameter =>
-              val values = args.lazyZip(method.paramInfos).lazyZip(takenAs).toList.flatMap {
+              val values = args.map(asKept).lazyZip(method.paramInfos).lazyZip(takenAs).toList.flatMap {
                 case (arg, formal, Some(`parameter`)) => valuesOf(arg, formal)
                 case _ => Nil
               }
@@ -654,7 +689,7 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
                       val literal = tpd.SeqLiteral(elements, tpd.TypeTree(number.typeRef)).withSpan(sequence.span)
                       tpd.Typed(literal, tpd.TypeTree(defn.RepeatedParamType.appliedTo(number.typeRef))).withSpan(arg.span)
                     case _ if formal.isRepeatedParam => arg
-                    case value => toNumber(value, number)
+                    case value => toNumber(asKept(value), number)
                   }
                 }
               }

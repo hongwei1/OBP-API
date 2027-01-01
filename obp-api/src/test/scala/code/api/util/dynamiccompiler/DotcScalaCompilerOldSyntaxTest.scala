@@ -603,6 +603,19 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("List(1.0, 2.5)", "def f[T](v: T, w: T) = List(v, w)\nval r = f(w = 2.5, v = 1)\nr.toString")
   }
 
+  "A number that `copy` keeps" should "get the type that it had on Scala 2" in {
+    val p = "case class P[T](v: T, w: T)\n"
+    gives("P(1.0,2.5)", p + "val r = P(1, 2).copy(w = 2.5)\nr.toString")
+    gives("P(1.0,2.5)", p + "val r = new P(1, 2).copy(w = 2.5)\nr.toString")
+    gives("P(1.0,2.5)", p + "def make = P(1, 2)\nval r = make.copy(w = 2.5)\nr.toString")
+    gives("P(2.5,2.0)", p + "val r = P(1, 2).copy(v = 2.5)\nr.toString")
+    gives("P(3.0,2.5)", p + "val r = P(1, 2).copy(w = 2.5).copy(v = 3)\nr.toString")
+    gives("P(1.5,3.0)", p + "val r = P(1.5, 2).copy(w = 3)\nr.toString")
+    gives("P(1,s)", p + "val r = P(1, 2).copy(w = \"s\")\nr.toString")
+    gives("P(1,2.5)", p + "val r: P[Any] = P(1, 2).copy(w = 2.5)\nr.toString")
+    gives("Q(1,2,2.5)", "case class Q[A, B](a: A, b: A, c: B)\nval r = Q(1, 2, 3).copy(c = 2.5)\nr.toString")
+  }
+
   "A number that the expected type bounds from outside" should "stay as it is" in {
     gives("Some((1,2))", "val r: Option[(Any, Int)] = Option(1).flatMap(x => Option(2).map(y => (MIX, y)))\nr.toString")
     gives("Some((1,2))", "val r: Option[(Any, Int)] = for (x <- Option(1); y <- Option(2)) yield (MIX, y)\nr.toString")
