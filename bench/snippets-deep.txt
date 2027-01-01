@@ -1,0 +1,182 @@
+### dp-plus-2
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> (if (n > 0) n else 2.5))))
+r.size.toString
+### dp-map-2
+val n = 1
+val r: Map[String, Any] = Map("k0" -> 1).map(p0 => p0._1 -> Map("k1" -> 1).map(p1 => p1._1 -> (if (n > 0) n else 2.5)))
+r.toString.length.toString
+### dp-numeric-2
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f((if (n > 0) n else 2.5)))
+r.toString
+### dp-list-numeric-2
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = List(List(f((if (n > 0) n else 2.5))))
+r.toString
+### dp-case-2
+val n = 1
+val r: Any = List(1).map { case x0 => List(1).map { case x1 => (if (n > 0) n else 2.5) } }
+r.toString
+### dp-plus-2-unknown
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> nothingHere)))
+r.size.toString
+### dp-plus-3
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> (if (n > 0) n else 2.5)))))
+r.size.toString
+### dp-map-3
+val n = 1
+val r: Map[String, Any] = Map("k0" -> 1).map(p0 => p0._1 -> Map("k1" -> 1).map(p1 => p1._1 -> Map("k2" -> 1).map(p2 => p2._1 -> (if (n > 0) n else 2.5))))
+r.toString.length.toString
+### dp-numeric-3
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f((if (n > 0) n else 2.5))))
+r.toString
+### dp-list-numeric-3
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = List(List(List(f((if (n > 0) n else 2.5)))))
+r.toString
+### dp-case-3
+val n = 1
+val r: Any = List(1).map { case x0 => List(1).map { case x1 => List(1).map { case x2 => (if (n > 0) n else 2.5) } } }
+r.toString
+### dp-plus-3-unknown
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> nothingHere))))
+r.size.toString
+### dp-plus-4
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> (if (n > 0) n else 2.5))))))
+r.size.toString
+### dp-map-4
+val n = 1
+val r: Map[String, Any] = Map("k0" -> 1).map(p0 => p0._1 -> Map("k1" -> 1).map(p1 => p1._1 -> Map("k2" -> 1).map(p2 => p2._1 -> Map("k3" -> 1).map(p3 => p3._1 -> (if (n > 0) n else 2.5)))))
+r.toString.length.toString
+### dp-numeric-4
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f(f((if (n > 0) n else 2.5)))))
+r.toString
+### dp-list-numeric-4
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = List(List(List(List(f((if (n > 0) n else 2.5))))))
+r.toString
+### dp-case-4
+val n = 1
+val r: Any = List(1).map { case x0 => List(1).map { case x1 => List(1).map { case x2 => List(1).map { case x3 => (if (n > 0) n else 2.5) } } } }
+r.toString
+### dp-plus-4-unknown
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> nothingHere)))))
+r.size.toString
+### dp-plus-5
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> (if (n > 0) n else 2.5)))))))
+r.size.toString
+### dp-map-5
+val n = 1
+val r: Map[String, Any] = Map("k0" -> 1).map(p0 => p0._1 -> Map("k1" -> 1).map(p1 => p1._1 -> Map("k2" -> 1).map(p2 => p2._1 -> Map("k3" -> 1).map(p3 => p3._1 -> Map("k4" -> 1).map(p4 => p4._1 -> (if (n > 0) n else 2.5))))))
+r.toString.length.toString
+### dp-numeric-5
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f(f(f((if (n > 0) n else 2.5))))))
+r.toString
+### dp-list-numeric-5
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = List(List(List(List(List(f((if (n > 0) n else 2.5)))))))
+r.toString
+### dp-case-5
+val n = 1
+val r: Any = List(1).map { case x0 => List(1).map { case x1 => List(1).map { case x2 => List(1).map { case x3 => List(1).map { case x4 => (if (n > 0) n else 2.5) } } } } }
+r.toString
+### dp-plus-5-unknown
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> nothingHere))))))
+r.size.toString
+### dp-plus-6
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("k5" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> (if (n > 0) n else 2.5))))))))
+r.size.toString
+### dp-map-6
+val n = 1
+val r: Map[String, Any] = Map("k0" -> 1).map(p0 => p0._1 -> Map("k1" -> 1).map(p1 => p1._1 -> Map("k2" -> 1).map(p2 => p2._1 -> Map("k3" -> 1).map(p3 => p3._1 -> Map("k4" -> 1).map(p4 => p4._1 -> Map("k5" -> 1).map(p5 => p5._1 -> (if (n > 0) n else 2.5)))))))
+r.toString.length.toString
+### dp-numeric-6
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f(f(f(f((if (n > 0) n else 2.5)))))))
+r.toString
+### dp-list-numeric-6
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = List(List(List(List(List(List(f((if (n > 0) n else 2.5))))))))
+r.toString
+### dp-case-6
+val n = 1
+val r: Any = List(1).map { case x0 => List(1).map { case x1 => List(1).map { case x2 => List(1).map { case x3 => List(1).map { case x4 => List(1).map { case x5 => (if (n > 0) n else 2.5) } } } } } }
+r.toString
+### dp-plus-6-unknown
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("k5" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> nothingHere)))))))
+r.size.toString
+### dp-plus-7
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("k5" -> (if (n > 0) n else 2.5)) ++ (Map("k6" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> (if (n > 0) n else 2.5)))))))))
+r.size.toString
+### dp-map-7
+val n = 1
+val r: Map[String, Any] = Map("k0" -> 1).map(p0 => p0._1 -> Map("k1" -> 1).map(p1 => p1._1 -> Map("k2" -> 1).map(p2 => p2._1 -> Map("k3" -> 1).map(p3 => p3._1 -> Map("k4" -> 1).map(p4 => p4._1 -> Map("k5" -> 1).map(p5 => p5._1 -> Map("k6" -> 1).map(p6 => p6._1 -> (if (n > 0) n else 2.5))))))))
+r.toString.length.toString
+### dp-numeric-7
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f(f(f(f(f((if (n > 0) n else 2.5))))))))
+r.toString
+### dp-list-numeric-7
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = List(List(List(List(List(List(List(f((if (n > 0) n else 2.5)))))))))
+r.toString
+### dp-case-7
+val n = 1
+val r: Any = List(1).map { case x0 => List(1).map { case x1 => List(1).map { case x2 => List(1).map { case x3 => List(1).map { case x4 => List(1).map { case x5 => List(1).map { case x6 => (if (n > 0) n else 2.5) } } } } } } }
+r.toString
+### dp-plus-7-unknown
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("k5" -> (if (n > 0) n else 2.5)) ++ (Map("k6" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> nothingHere))))))))
+r.size.toString
+### dp-plus-8
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("k5" -> (if (n > 0) n else 2.5)) ++ (Map("k6" -> (if (n > 0) n else 2.5)) ++ (Map("k7" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> (if (n > 0) n else 2.5))))))))))
+r.size.toString
+### dp-map-8
+val n = 1
+val r: Map[String, Any] = Map("k0" -> 1).map(p0 => p0._1 -> Map("k1" -> 1).map(p1 => p1._1 -> Map("k2" -> 1).map(p2 => p2._1 -> Map("k3" -> 1).map(p3 => p3._1 -> Map("k4" -> 1).map(p4 => p4._1 -> Map("k5" -> 1).map(p5 => p5._1 -> Map("k6" -> 1).map(p6 => p6._1 -> Map("k7" -> 1).map(p7 => p7._1 -> (if (n > 0) n else 2.5)))))))))
+r.toString.length.toString
+### dp-numeric-8
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f(f(f(f(f(f((if (n > 0) n else 2.5)))))))))
+r.toString
+### dp-list-numeric-8
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = List(List(List(List(List(List(List(List(f((if (n > 0) n else 2.5))))))))))
+r.toString
+### dp-case-8
+val n = 1
+val r: Any = List(1).map { case x0 => List(1).map { case x1 => List(1).map { case x2 => List(1).map { case x3 => List(1).map { case x4 => List(1).map { case x5 => List(1).map { case x6 => List(1).map { case x7 => (if (n > 0) n else 2.5) } } } } } } } }
+r.toString
+### dp-plus-8-unknown
+val n = 1
+val r: Map[String, Any] = Map("k0" -> (if (n > 0) n else 2.5)) ++ (Map("k1" -> (if (n > 0) n else 2.5)) ++ (Map("k2" -> (if (n > 0) n else 2.5)) ++ (Map("k3" -> (if (n > 0) n else 2.5)) ++ (Map("k4" -> (if (n > 0) n else 2.5)) ++ (Map("k5" -> (if (n > 0) n else 2.5)) ++ (Map("k6" -> (if (n > 0) n else 2.5)) ++ (Map("k7" -> (if (n > 0) n else 2.5)) ++ (Map("z" -> nothingHere)))))))))
+r.size.toString
