@@ -4132,3 +4132,587 @@ import org.json4s._
 import org.json4s.native.JsonMethods._
 implicit val w: Writer[Any] = new Writer[Any] { def write(a: Any): JValue = JString("any") }
 implicitly[Writer[Int]].write(1).toString
+### nx-numeric-map
+val n = 1
+def tot[T](l: List[T])(implicit m: Numeric[T]): T = l.sum
+val r: Any = tot(List(1, 2).map(x => x + 1))
+r.toString
+### nx-numeric-map-free
+val n = 1
+def tot[T](l: List[T])(implicit m: Numeric[T]): T = l.sum
+val r = tot(List(1, 2).map(x => x + 1))
+r.toString
+### nx-numeric-list
+val n = 1
+def tot[T](l: List[T])(implicit m: Numeric[T]): T = l.sum
+val r: Any = tot(List(1, 2))
+r.toString
+### nx-numeric-mix
+val n = 1
+def tot[T](l: List[T])(implicit m: Numeric[T]): T = l.sum
+val r: Any = tot(List(1).map(x => (if (n > 0) n else 2.5)))
+r.toString
+### nx-ordering-map
+val n = 1
+def top[T](l: List[T])(implicit o: Ordering[T]): T = l.max
+val r: Any = top(List(1, 2).map(x => x + 1))
+r.toString
+### nx-ordering-option
+val n = 1
+def top[T](l: List[T])(implicit o: Ordering[T]): Option[T] = l.headOption
+val r: Option[Any] = top(List(1, 2).map(x => x + 1))
+r.toString
+### nx-ordering-set
+val n = 1
+def top[T](l: Set[T])(implicit o: Ordering[T]): T = l.max
+val r: Any = top(Set(1, 2))
+r.toString
+### nx-ordering-set-map
+val n = 1
+def top[T](l: Set[T])(implicit o: Ordering[T]): T = l.max
+val r: Any = top(Set(1, 2).map(x => x + 1))
+r.toString
+### nx-ordering-array
+val n = 1
+def top[T](l: Array[T])(implicit o: Ordering[T]): T = l.max
+val r: Any = top(Array(1, 2))
+r.toString
+### nx-ordering-treeset
+val n = 1
+import scala.collection.immutable.TreeSet
+val r: Iterable[Any] = TreeSet(3, 1).map(x => 10 - x)
+r.toString
+### nx-ordering-treemap
+val n = 1
+import scala.collection.immutable.TreeMap
+val r: Iterable[(Any, Any)] = TreeMap(3 -> "a", 1 -> "b").map { case (k, v) => (10 - k) -> v }
+r.toString
+### nx-tag-lambda
+val n = 1
+def tag[B](g: Int => B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g(1), c.toString)
+val r: (Any, String) = tag(x => x + 1)
+r.toString
+### nx-tag-lambda-free
+val n = 1
+def tag[B](g: Int => B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g(1), c.toString)
+val r = tag(x => x + 1)
+r.toString
+### nx-tag-mix
+val n = 1
+def tag[B](g: Int => B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g(1), c.toString)
+val r: (Any, String) = tag(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-tag-value
+val n = 1
+def tag[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = tag((if (n > 0) n else 2.5))
+r.toString
+### nx-tag-value-plain
+val n = 1
+def tag[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = tag(n)
+r.toString
+### nx-tag-array
+val n = 1
+def arr[B](g: Int => B)(implicit c: scala.reflect.ClassTag[B]): List[B] = { val x = new Array[B](1); x(0) = g(1); println(x); (x.getClass.getSimpleName.asInstanceOf[Any] :: Nil).asInstanceOf[List[B]] }
+val r: List[Any] = arr(x => x + 1)
+r.toString
+### nx-implicit-type
+val n = 1
+trait N[T] { def s: String }
+implicit val i: N[Int] = new N[Int] { def s = "int" }
+implicit val o: N[Any] = new N[Any] { def s = "any" }
+def f[T](g: Int => T)(implicit x: N[T]): (T, String) = (g(1), x.s)
+val r: (Any, String) = f(x => x + 1)
+r.toString
+### nx-implicit-type-value
+val n = 1
+trait N[T] { def s: String }
+implicit val i: N[Int] = new N[Int] { def s = "int" }
+implicit val o: N[Any] = new N[Any] { def s = "any" }
+def f[T](g: T)(implicit x: N[T]): (T, String) = (g, x.s)
+val r: (Any, String) = f(n)
+r.toString
+### nx-implicit-type-list
+val n = 1
+trait N[T] { def s: String }
+implicit val i: N[Int] = new N[Int] { def s = "int" }
+implicit val o: N[Any] = new N[Any] { def s = "any" }
+def f[T](g: List[T])(implicit x: N[T]): (T, String) = (g.head, x.s)
+val r: (Any, String) = f(List(1).map(x => x + 1))
+r.toString
+### nx-inv-set
+val n = 1
+def f[T](s: Set[T]): T = s.head
+val r: Any = f(Set((if (n > 0) n else 2.5)))
+r.toString
+### nx-inv-array
+val n = 1
+def f[T](s: Array[T]): T = s(0)
+val r: Any = f(Array((if (n > 0) n else 2.5)))
+r.toString
+### nx-inv-set-and-value
+val n = 1
+def f[T](s: Set[T], a: T): T = a
+val r: Any = f(Set(n), (if (n > 0) n else 2.5))
+r.toString
+### nx-inv-empty-and-value
+val n = 1
+def f[T](s: Set[T], a: T): T = a
+val r: Any = f(Set(), (if (n > 0) n else 2.5))
+r.toString
+### nx-inv-fn-both
+val n = 1
+def f[T](a: T, g: T => T): T = g(a)
+val r: Any = f((if (n > 0) n else 2.5), x => x)
+r.toString
+### nx-inv-fn-in
+val n = 1
+def f[T](a: T, g: T => String): T = a
+val r: Any = f((if (n > 0) n else 2.5), (x: Any) => "")
+r.toString
+### nx-inv-fn-in-list
+val n = 1
+def f[T](a: T, g: T => String): List[T] = List(a)
+val r: List[Any] = f((if (n > 0) n else 2.5), x => x.toString)
+r.toString
+### nx-inv-mutable
+val n = 1
+import scala.collection.mutable.ListBuffer
+def f[T](s: ListBuffer[T]): List[T] = s.toList
+val r: List[Any] = f(ListBuffer((if (n > 0) n else 2.5)))
+r.toString
+### nx-inv-result
+val n = 1
+def f[T](a: T): Array[T] = null
+val r: Array[Any] = f((if (n > 0) n else 2.5))
+String.valueOf(r)
+### nx-two-uses
+val n = 1
+def f[T](a: T, b: List[T]): T = a
+val r: Any = f((if (n > 0) n else 2.5), List(2.5))
+r.toString
+### nx-two-uses-int
+val n = 1
+def f[T](a: T, b: List[T]): T = a
+val r: Any = f((if (n > 0) n else 2.5), List(3))
+r.toString
+### nx-two-mix
+val n = 1
+def f[T](a: T, b: T): T = a
+val r: Any = f((if (n > 0) n else 2.5), n)
+r.toString
+### nx-bound-low
+val n = 1
+def f[T >: Int](a: T): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### nx-bound-number
+val n = 1
+def f[T <: java.lang.Number](a: T): T = a
+val r: Any = f(java.lang.Integer.valueOf(1))
+r.toString
+### nx-lib-identity
+val n = 1
+val r: Any = identity((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-option
+val n = 1
+val r: Option[Any] = Option((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-tryo
+val n = 1
+val r: net.liftweb.common.Box[Any] = net.liftweb.util.Helpers.tryo((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-full-map
+val n = 1
+val r: net.liftweb.common.Box[Any] = net.liftweb.common.Full(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-box-or
+val n = 1
+val r: net.liftweb.common.Box[Any] = net.liftweb.common.Empty.or(net.liftweb.common.Full((if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-box-openor
+val n = 1
+val r: Any = net.liftweb.common.Empty.openOr((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-either-map
+val n = 1
+val r: Either[String, Any] = Right(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-either-typed-map
+val n = 1
+val r: Either[String, Any] = (Right(1): Either[String, Int]).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-either-fold
+val n = 1
+val r: Any = (Right(1): Either[String, Int]).fold(x => 3, x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-try-map
+val n = 1
+val r: scala.util.Try[Any] = scala.util.Try(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-try-recover
+val n = 1
+val r: scala.util.Try[Any] = scala.util.Try(sys.error("x"): Int).recover { case _ => (if (n > 0) n else 2.5) }
+r.toString
+### nx-lib-try-getorelse
+val n = 1
+val r: Any = scala.util.Try("x".toInt).getOrElse((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-map-getorelse
+val n = 1
+val r: Any = Map("a" -> 1).getOrElse("b", (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-map-apply-or
+val n = 1
+val r: Any = Map("a" -> 1).applyOrElse("b", (x: String) => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-zip
+val n = 1
+val r: List[(Any, Any)] = List(1).zip(List((if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-appended
+val n = 1
+val r: List[Any] = List(3).appended((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-prepended
+val n = 1
+val r: List[Any] = List(3).prepended((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-prefix
+val n = 1
+val r: List[Any] = (if (n > 0) n else 2.5) +: List(3)
+r.toString
+### nx-lib-prefix-dot
+val n = 1
+val r: List[Any] = List(3).::((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-concat
+val n = 1
+val r: List[Any] = List(3) ++ List((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-concat-colon
+val n = 1
+val r: List[Any] = List((if (n > 0) n else 2.5)) ::: List(3)
+r.toString
+### nx-lib-flatmap-some
+val n = 1
+val r: List[Any] = List(1).flatMap(x => Some((if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-flatmap-if
+val n = 1
+val r: List[Any] = List(1).flatMap(x => if (x > 0) Some(x) else Some(2.5))
+r.toString
+### nx-lib-for-guard
+val n = 1
+val r: List[Any] = for (x <- List(1) if x > 0; y = x) yield (if (n > 0) n else 2.5)
+r.toString
+### nx-lib-for-option
+val n = 1
+val r: Option[Any] = for (x <- Option(1); y <- Option(2)) yield (if (n > 0) n else 2.5)
+r.toString
+### nx-lib-for-tuple
+val n = 1
+val r: Option[(Any, Int)] = for (x <- Option(1); y <- Option(2)) yield ((if (n > 0) n else 2.5), y)
+r.toString
+### nx-lib-for-map
+val n = 1
+val r: Option[Map[String, Any]] = for (x <- Option(1)) yield Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-collectfirst
+val n = 1
+val r: Option[Any] = List(1).collectFirst { case x => (if (n > 0) n else 2.5) }
+r.toString
+### nx-lib-foldleft
+val n = 1
+val r: Any = List(1).foldLeft[Any](0)((a, x) => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-foldleft-map
+val n = 1
+val r: Map[String, Any] = List(1).foldLeft(Map[String, Any]())((m, x) => m + ("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-foldright
+val n = 1
+val r: List[Any] = List(1).foldRight(List[Any]())((x, l) => (if (n > 0) n else 2.5) :: l)
+r.toString
+### nx-lib-reduce
+val n = 1
+val r: Any = List(1, 2).reduce((x, y) => if (n > 0) y else x)
+r.toString
+### nx-lib-scanleft
+val n = 1
+val r: List[Any] = List(1, 2).scanLeft(0)((x, y) => x + y)
+r.toString
+### nx-lib-groupby
+val n = 1
+val r: Map[Any, Any] = List(1).groupBy(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-map-map
+val n = 1
+val r: Map[String, Any] = Map("a" -> 1).map { case (k, v) => k -> (if (n > 0) n else 2.5) }
+r.toString
+### nx-lib-map-mapvalues
+val n = 1
+val r: Map[String, Any] = Map("a" -> 1).map { case (k, v) => (k, v.toString) }
+r.toString
+### nx-lib-map-to-list
+val n = 1
+val r: Iterable[Any] = Map("a" -> 1).map { case (k, v) => (if (n > 0) n else 2.5) }
+r.toString
+### nx-lib-map-transform
+val n = 1
+val r: Map[String, Any] = Map("a" -> 1).transform((k, v) => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-seq-of-maps
+val n = 1
+val r: List[Map[String, Any]] = List(1).map(x => Map("id" -> x, "a" -> (if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-map-of-maps
+val n = 1
+val r: Map[String, Any] = Map("o" -> Map("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-map-of-mapped
+val n = 1
+val r: Map[String, Any] = Map("o" -> List(1).map(x => (if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-map-of-some
+val n = 1
+val r: Map[String, Any] = Map("o" -> Some((if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-map-of-if-int
+val n = 1
+val r: Map[String, Any] = Map("o" -> List(1).map(x => (if (n > 0) n else 2.5)).head)
+r.toString
+### nx-lib-future
+val n = 1
+val r: scala.concurrent.Future[Any] = scala.concurrent.Future((if (n > 0) n else 2.5))(scala.concurrent.ExecutionContext.global)
+scala.concurrent.Await.result(r, scala.concurrent.duration.Duration(9, "s")).toString
+### nx-lib-future-mapped
+val n = 1
+val r: scala.concurrent.Future[Any] = scala.concurrent.Future.successful(1).map(x => (if (n > 0) n else 2.5))(scala.concurrent.ExecutionContext.global)
+scala.concurrent.Await.result(r, scala.concurrent.duration.Duration(9, "s")).toString
+### nx-lib-future-pair
+val n = 1
+val r: scala.concurrent.Future[(Any, Option[Int])] = scala.concurrent.Future.successful(1).map(x => ((if (n > 0) n else 2.5), None))(scala.concurrent.ExecutionContext.global)
+scala.concurrent.Await.result(r, scala.concurrent.duration.Duration(9, "s")).toString
+### nx-lib-iterator-map
+val n = 1
+val r: Iterator[Any] = Iterator(1).map(x => (if (n > 0) n else 2.5))
+r.toList.toString
+### nx-lib-view
+val n = 1
+val r: Iterable[Any] = List(1).view.map(x => (if (n > 0) n else 2.5))
+r.toList.toString
+### nx-lib-array-map
+val n = 1
+val r: Array[Any] = Array(1).map(x => (if (n > 0) n else 2.5))
+r.mkString + r.getClass.getSimpleName
+### nx-lib-array-toseq
+val n = 1
+val r: Seq[Any] = Array(1).map(x => x + 1).toSeq
+r.toString
+### nx-lib-vector-map
+val n = 1
+val r: Vector[Any] = Vector(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-set-map
+val n = 1
+val r: Set[Any] = Set(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-seq-map
+val n = 1
+val r: Seq[Any] = Seq(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-list-as-seq
+val n = 1
+val r: Seq[Any] = List(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-underscore
+val n = 1
+val r: List[Any] = List(1, 2).map(_ + 1)
+r.toString
+### nx-lib-method-ref
+val n = 1
+def g(x: Int) = x + 1
+val r: List[Any] = List(1, 2).map(g)
+r.toString
+### nx-lib-jlist
+val n = 1
+val r: java.util.List[Any] = java.util.Collections.singletonList((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-nested-call
+val n = 1
+def f[T](a: T): T = a
+def g[T](a: T): T = a
+val r: Any = f(g((if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-nested-list
+val n = 1
+val r: Option[List[Any]] = Option(List(1).map(x => (if (n > 0) n else 2.5)))
+r.toString
+### nx-lib-named
+val n = 1
+def f[T](a: T, b: Int): T = a
+val r: Any = f(b = 1, a = (if (n > 0) n else 2.5))
+r.toString
+### nx-lib-default
+val n = 1
+def f[T](a: T, b: Int = 1): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-byname
+val n = 1
+def f[T](a: => T): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-varargs
+val n = 1
+def f[T](a: T*): T = a.head
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### nx-lib-varargs-list
+val n = 1
+def f[T](a: T*): List[T] = a.toList
+val r: List[Any] = f((if (n > 0) n else 2.5), 2)
+r.toString
+### nx-lib-in-if
+val n = 1
+def f[T](a: T): T = a
+val r: Any = if (n > 0) f((if (n > 0) n else 2.5)) else 3
+r.toString
+### nx-lib-in-match
+val n = 1
+def f[T](a: T): T = a
+val r: Any = n match { case 1 => f((if (n > 0) n else 2.5)); case _ => 3 }
+r.toString
+### nx-def-result
+val n = 1
+def f[T](a: T): T = a
+def g(): Any = f((if (n > 0) n else 2.5))
+g().toString
+### nx-arg-any
+val n = 1
+def f[T](a: T): T = a
+def g(x: Any) = x.toString
+g(f((if (n > 0) n else 2.5)))
+### nx-arg-any-map
+val n = 1
+def g(x: List[Any]) = x.toString
+g(List(1).map(x => (if (n > 0) n else 2.5)))
+### nx-arg-named-map
+val n = 1
+def g(m: Map[String, Any]) = m.toString
+g(m = Map("z" -> 3) + ("a" -> (if (n > 0) n else 2.5)))
+### nx-case-class-field
+val n = 1
+case class R(v: Any, l: List[Any])
+def f[T](a: T): T = a
+R(f((if (n > 0) n else 2.5)), List(1).map(x => (if (n > 0) n else 2.5))).productIterator.toList.toString
+### nx-println-any
+val n = 1
+def f[T](a: T): T = a
+String.valueOf(f((if (n > 0) n else 2.5)): Any)
+### nx-equals-any
+val n = 1
+def f[T](a: T): T = a
+(f((if (n > 0) n else 2.5)) == 1).toString
+### nx-interpolate
+val n = 1
+def f[T](a: T): T = a
+s"${f((if (n > 0) n else 2.5))}"
+### nx-lambda-val
+val n = 1
+val g: Int => Any = x => (if (n > 0) n else 2.5)
+g(1).toString
+### nx-lambda-untyped
+val n = 1
+val g = (x: Int) => (if (n > 0) n else 2.5)
+g(1).toString
+### nx-view-vals
+val n = 1
+class W(val s: String)
+implicit val a: Any => W = (x: Any) => new W("any")
+implicit val b: Int => W = (x: Int) => new W("int")
+val w: W = n
+w.s
+### nx-view-defs
+val n = 1
+class W(val s: String)
+implicit def a(x: Any): W = new W("any")
+implicit def b(x: Int): W = new W("int")
+val w: W = n
+w.s
+### nx-view-member
+val n = 1
+class W(val s: String)
+class V(val s: String)
+implicit def a(x: Any): W = new W("any")
+implicit def b(x: Int): V = new V("int")
+n.s
+### nx-view-param
+val n = 1
+implicit val a: Any => String = (x: Any) => "any"
+implicit val b: Int => String = (x: Int) => "int"
+def f[T](t: T)(implicit g: T => String) = g(t)
+f(n)
+### nx-view-param-lib
+val n = 1
+implicit val b: Int => String = (x: Int) => "int"
+def f[T](t: T)(implicit g: T => String) = g(t)
+f(n)
+### nx-overload-generic
+val n = 1
+object O { def f(x: Any) = "any"; def f(x: Int) = "int"; def f[T](x: List[T]) = "list" }
+O.f(1) + O.f("x") + O.f(List(1))
+### nx-overload-fn
+val n = 1
+object O { def f(x: Int => Int) = "one"; def f(x: (Int, Int) => Int) = "two" }
+O.f((x: Int) => x) + O.f((x: Int, y: Int) => x)
+### nx-overload-contra
+val n = 1
+trait C[-T]; class D extends C[Any]; class F extends D; object O { def f(x: C[Int]) = "c"; def f(x: D) = "d" }
+O.f(new F) + O.f(new C[Any] {})
+### nx-overload-println
+val n = 1
+val s = new StringBuilder; s.append(1).append('c').append("x").append(2.5)
+s.toString
+### nx-con-writer
+val n = 1
+import org.json4s._
+implicit val w: Writer[Any] = new Writer[Any] { def write(a: Any): JValue = JString("any") }
+implicit val i: Writer[Int] = new Writer[Int] { def write(a: Int): JValue = JString("int") }
+implicitly[Writer[Int]].write(1).toString
+### nx-con-ordering-lib
+val n = 1
+List("b", "a").sorted.toString + List(2.5, 1.5).sorted + List((2, "a"), (1, "b")).sorted + List(Option(2), None).sorted
+### nx-con-equiv
+val n = 1
+implicitly[Equiv[Int]].equiv(1, 1).toString
+### nx-con-conforms
+val n = 1
+implicitly[Int <:< Any].apply(1).toString + List(Some(1)).flatten
+### nx-con-subclass
+val n = 1
+trait Show[-T] { def s: String }; class Base extends Show[Any] { def s = "base" }; class Sub extends Base { override def s = "sub" }
+implicit val a: Base = new Base
+implicit val b: Sub = new Sub
+implicitly[Show[Int]].s
+### nx-con-two-params
+val n = 1
+trait C[-A, +B] { def s: String }
+implicit val a: C[Any, Int] = new C[Any, Int] { def s = "any-int" }
+implicit val b: C[Int, Any] = new C[Int, Any] { def s = "int-any" }
+implicitly[C[Int, Any]].s
+### nx-con-nested
+val n = 1
+trait Show[-T] { def s: String }
+implicit val a: Show[List[Any]] = new Show[List[Any]] { def s = "any" }
+implicit val b: Show[List[Int]] = new Show[List[Int]] { def s = "int" }
+implicitly[Show[List[Int]]].s
+### nx-con-generic-any
+val n = 1
+trait Show[-T] { def s: String }
+implicit def g[T]: Show[T] = new Show[T] { def s = "generic" }
+implicit val i: Show[Int] = new Show[Int] { def s = "int" }
+implicitly[Show[Int]].s
