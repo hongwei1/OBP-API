@@ -539,6 +539,75 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       "val pair = { log += \"k\"; \"a\" } -> { log += \"v\"; n }\nlog + pair + (R(n) -> 2)"), "kv(a,1)12")
   }
 
+  private val mixed = "(if (c) n else 2.5)"
+
+  private def gives(expected: String, code: String) = givesAsOnScala2(withNumbers(code.replace("MIX", mixed)), expected)
+
+  "A number in a `case` lambda that an `Any` is expected of" should "stay as it is" in {
+    gives("List(1, 2.5)", "val r: List[Any] = List(1, 2).map { case 1 => n; case _ => 2.5 }\nr.toString")
+    gives("List(1.0, 2.5)", "val r = List(1, 2).map { case 1 => n; case _ => 2.5 }\nr.toString")
+  }
+
+  "A number in a Java list" should "stay as it is where the type of the list says `Any`" in {
+    gives("[1]", "val r: java.util.List[Any] = java.util.Collections.singletonList(MIX)\nr.toString")
+    gives("[1, 2.5]", "val r: java.util.List[Any] = java.util.Arrays.asList(n, 2.5)\nr.toString")
+    gives("[1.0, 2.5]", "val r = java.util.Arrays.asList(n, 2.5)\nr.toString")
+  }
+
+  "A number given to an overloaded method" should "stay as it is where Scala 2 passed an `Any` on to it" in {
+    gives("Map(z -> 3, a -> 1)", "val r: Map[String, Any] = Map(\"z\" -> 3) ++ Map(\"a\" -> MIX)\nr.toString")
+    gives("Map(z -> 3, a -> 1)", "val r: Map[String, Any] = Map(\"z\" -> 3).concat(Map(\"a\" -> MIX))\nr.toString")
+    gives("Map(a -> 1)", "val r: Map[String, Any] = Map(\"a\" -> 1).map { case (k, v) => k -> MIX }\nr.toString")
+    gives("TreeMap(z -> 1)", "val r: scala.collection.immutable.SortedMap[String, Any] = " +
+      "scala.collection.immutable.SortedMap(\"z\" -> 0).map(p => p._1 -> MIX)\nr.toString")
+    gives("Full(1)", "val r: net.liftweb.common.Box[Any] = net.liftweb.util.Helpers.tryo(MIX)\nr.toString")
+    gives("List(1)", "object O {\n  def f[B](x: List[B]): List[B] = x\n  def f[B](x: Set[B]): Set[B] = x\n}\n" +
+      "val r: List[Any] = O.f(List(MIX))\nr.toString")
+  }
+
+  // Scala 2 did not pass the expected type on in these, so the number became a Double there too.
+  it should "become the larger type where Scala 2 made it one" in {
+    gives("List(1.0)", "val r: Iterable[Any] = Map(\"a\" -> 1).map(p => MIX)\nr.toString")
+    gives("List((k,1), 1.0)", "val r: Iterable[Any] = Map(\"k\" -> 1) ++ List(MIX)\nr.toString")
+    gives("Vector(1.0)", "val r: Seq[Any] = \"a\".flatMap(ch => List(MIX))\nr.toString")
+    gives("Set(0, 1.0)", "val r: Set[Any] = Set[Any](0) ++ List(MIX)\nr.toString")
+    gives("Full(1.0)", "val r: Any = net.liftweb.util.Helpers.tryo(MIX)\nr.toString")
+  }
+
+  // Scala 2 passed the expected type on where only one of the methods of an overloaded name was left: one that
+  // takes as many arguments, and gives what can be what the call is expected to give.
+  "A number given to a method that one of several is left of" should "stay as it is" in {
+    gives("List(1)", "object O {\n  def f(g: Int => Int): String = \"i\"\n  def f[B](g: Int => B): List[B] = " +
+      "List(g(1))\n}\nval r: List[Any] = O.f(x => MIX)\nr.toString")
+    gives("List(1)", "object O {\n  def f[B](g: Int => B): List[B] = List(g(1))\n  def f[B](g: (Int, Int) => B): " +
+      "List[B] = List(g(1, 2))\n}\nval r: List[Any] = O.f((x: Int) => MIX)\nr.toString")
+    gives("List(1)", "object O {\n  def f[B](x: B): List[B] = List(x)\n  def f[B](x: B, y: B): List[B] = " +
+      "List(x, y)\n}\nval r: List[Any] = O.f(MIX)\nr.toString")
+    gives("a=1", "val r: java.util.Map.Entry[String, Any] = java.util.Map.entry(\"a\", MIX)\nr.toString")
+  }
+
+  "A number given to a method that several are left of" should "become the larger type, as on Scala 2" in {
+    gives("[1.0]", "val r: java.util.List[Any] = java.util.List.of(MIX)\nr.toString")
+    gives("[1.0, s]", "val r: java.util.List[Any] = java.util.List.of(MIX, \"s\")\nr.toString")
+    gives("List(1.0)", "object O {\n  def f[B](x: List[B]): List[B] = x\n  def f[B](x: Option[B]): List[B] = " +
+      "x.toList\n}\nval r: List[Any] = O.f(List(MIX))\nr.toString")
+    gives("List(1.0)", "object O {\n  def f[B](x: B): List[B] = List(x)\n  def f[B](x: B*): List[B] = x.toList\n}\n" +
+      "val r: List[Any] = O.f(MIX)\nr.toString")
+    gives("ArraySeq(1.0)", "val r: IndexedSeq[Any] = \"a\".map(ch => MIX)\nr.toString")
+  }
+
+  "A number that the expected type bounds from outside" should "stay as it is" in {
+    gives("Some((1,2))", "val r: Option[(Any, Int)] = Option(1).flatMap(x => Option(2).map(y => (MIX, y)))\nr.toString")
+    gives("Some((1,2))", "val r: Option[(Any, Int)] = for (x <- Option(1); y <- Option(2)) yield (MIX, y)\nr.toString")
+  }
+
+  "A call that has to be typed once more by itself" should "leave what the calls beside it are expected to give" in {
+    gives("List(2.0, 1)", "def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)\ndef g[T](a: T): T = a\n" +
+      "val r: List[Any] = List(f(MIX), g(MIX))\nr.toString")
+    gives("5.5", "def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)\n" +
+      "val r: Any = l(List((1, 2), (3, 4)).map { case (x, y) if x > 1 => y; case (x, _) => x + 0.5 })\nr.toString")
+  }
+
   "A pattern that looks like a call" should "be typed as before where an Any is expected" in {
     def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(code), expected)
     gives("val a: Array[Any] = Array(\"x\", \"y\")\na match { case Array(p, q) => p.toString + q\n case _ => \"no\" }", "xy")

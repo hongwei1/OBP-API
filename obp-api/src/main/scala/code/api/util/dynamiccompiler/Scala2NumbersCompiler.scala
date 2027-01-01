@@ -9,8 +9,8 @@ import dotty.tools.dotc.core.Contexts.{Context, ctx, inContext}
 import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
-import dotty.tools.dotc.core.Symbols.{Symbol, defn}
-import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
+import dotty.tools.dotc.core.Symbols.{Symbol, defn, requiredClass}
+import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, TermRef, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
 import dotty.tools.dotc.typer.ProtoTypes.wildApprox
 import dotty.tools.dotc.typer.Typer
 import dotty.tools.dotc.util.{Property, SimpleIdentitySet}
@@ -29,6 +29,14 @@ private[dynamiccompiler] object Scala2NumbersTyper {
   private val Alone = new Property.StickyKey[Unit]
   // What a call was typed with when what it is expected to give could not be passed on.
   private val Failed = new Property.StickyKey[Set[String]]
+  // Marks a value that is given as it is where numbers of different types stand beside it, and its typed form.
+  private val Kept = new Property.StickyKey[Unit]
+  // Marks a number that has been given a larger type.
+  private val Widened = new Property.StickyKey[Unit]
+  // Marks a typed call that got what it is expected to give, with what it was typed from and against.
+  private val Call = new Property.StickyKey[(untpd.Apply, Type)]
+  // Marks a call while `typed` types it, which is not so for an argument.
+  private val Typing = new Property.StickyKey[Unit]
 }
 
 /**
@@ -104,7 +112,11 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     case _ =>
       val tpe = value.tpe.widen
       if (tpe.classSymbol == number || tpe.isRef(defn.NothingClass)) value
-      else value.select(termName("to" + number.name.toString))
+      else {
+        val converted = value.select(termName("to" + number.name.toString))
+        converted.putAttachment(Scala2NumbersTyper.Widened, ())
+        converted
+      }
   }
 
   // Where an `Any` is expected of a whole `Map`, `List`, tuple or `Some`, Scala 2 passed it on to the values
@@ -118,7 +130,20 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
           else asScala2Expected(pt, outer, list)
         })
     }
+    // The cases of a lambda are not given one number type, and neither are the arguments of a type parameter that
+    // the expected type has said what it is, as `java.util.List[Any]` does.
+    tree.removeAttachment(Scala2NumbersTyper.Kept)
+    if ((expected ne pt) && isAny(expected) &&
+        (tree.getAttachment(Scala2NumbersTyper.Body).isDefined || isFixed(pt, tree)))
+      tree.putAttachment(Scala2NumbersTyper.Kept, ())
     val typed = super.typedUnadapted(tree, expected, locked)
+    // Noted for `adapt`, which may have to type an argument of this kind once more.
+    tree match {
+      case call: untpd.Apply if !ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) &&
+          call.getAttachment(Scala2NumbersTyper.Typing).isEmpty && passedOn(call, pt).exists =>
+        typed.putAttachment(Scala2NumbersTyper.Call, (call, pt))
+      case _ =>
+    }
     // On Scala 2 the type of an `if`, a `match` or a `try` is what it is expected to be. Scala 3 takes it from the
     // branches, and would make a type parameter an `AnyVal` where Scala 2 had an `Any`.
     // What the value is expected to be: an `Any` or an `AnyVal`.
@@ -139,12 +164,26 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   // Where the call cannot be typed with what it is expected to give, Scala 2 typed it once more without: in
   // `val r: Any = f(if (c) n else 2.5)` there is no `Numeric[Any]` for `def f[T](a: T)(implicit m: Numeric[T])`,
   // so `T` is a `Double`.
-  override def typed(tree: untpd.Tree, pt: Type, locked: SimpleIdentitySet[TypeVar])(using Context): tpd.Tree =
-    tree match {
-      case call: untpd.Apply if !ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) && passedOn(call, pt).exists =>
-        typedEitherWay(call, pt, locked)
+  override def typed(tree: untpd.Tree, pt: Type, locked: SimpleIdentitySet[TypeVar])(using Context): tpd.Tree = {
+    val result = tree match {
+      case call: untpd.Apply if !ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) =>
+        val typing = call.getAttachment(Scala2NumbersTyper.Typing).isDefined
+        call.putAttachment(Scala2NumbersTyper.Typing, ())
+        try
+          if (passedOn(call, pt).exists) typedEitherWay(call, pt, locked) else super.typed(call, pt, locked)
+        finally if (!typing) { call.removeAttachment(Scala2NumbersTyper.Typing); () }
       case _ => super.typed(tree, pt, locked)
     }
+    if (tree.getAttachment(Scala2NumbersTyper.Kept).isDefined) result.putAttachment(Scala2NumbersTyper.Kept, ())
+    result
+  }
+
+  // Whether the type variable stands for a type parameter that the expected type of the call fixes.
+  private def isFixed(pt: Type, tree: untpd.Tree)(using Context): Boolean = (pt, tree.getAttachment(
+      Scala2NumbersTyper.Outer)) match {
+    case (variable: TypeVar, Some((outer, list))) => fromResult(variable, outer, list).exists((_, variance) => variance == 0)
+    case _ => false
+  }
 
   // A call around another one types it once for each of its own tries, so an error inside calls that are nested
   // would take twice as long to report for every further level. A call that could be typed neither way is
@@ -171,6 +210,22 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     if (notes.exists(_.contains(typedWith(call, pt)))) alone else eitherWay
   }
 
+  // An argument is not typed by `typed`: it is typed first and adapted to its type afterwards, which is where an
+  // implicit that is missing shows. Such a call is typed once more by itself, as Scala 2 did, and the arguments
+  // beside it keep what they are expected to give.
+  override def adapt(tree: tpd.Tree, pt: Type, locked: SimpleIdentitySet[TypeVar])(
+      using Context): tpd.Tree =
+    tree.removeAttachment(Scala2NumbersTyper.Call) match {
+      case Some((call, typedFor)) =>
+        tryEither(super.adapt(tree, pt, locked)) { (_, _) =>
+          forget(call)
+          call.putAttachment(Scala2NumbersTyper.Alone, ())
+          try super.adapt(super.typedUnadapted(call, typedFor, locked), pt, locked)
+          finally { call.removeAttachment(Scala2NumbersTyper.Alone); () }
+        }
+      case None => super.adapt(tree, pt, locked)
+    }
+
   // What the typing of a call depends on, as far as the call itself does not say it: what it is expected to
   // give, what the compiler is doing, and the types of what is defined around it.
   private def typedWith(call: untpd.Apply, pt: Type)(using Context): String = {
@@ -190,6 +245,7 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
         tree.removeAttachment(Scala2NumbersTyper.Expected)
         tree.removeAttachment(Scala2NumbersTyper.Outer)
         tree.removeAttachment(Scala2NumbersTyper.Body)
+        tree.removeAttachment(Scala2NumbersTyper.Kept)
         traverseChildren(tree)
       }
     }
@@ -217,7 +273,8 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   // expected to be an `Any`. Scala 3 leaves a type variable there. It is replaced where Scala 2 had an `Any`.
   private def asScala2Expected(pt: Type, outer: Type, list: Int)(using Context): Type = pt match {
     case variable: TypeVar if !variable.isInstantiated =>
-      fromResult(variable, outer, list).filter(involvesAny).map(valueType).getOrElse(variable)
+      fromResult(variable, outer, list).map((expected, _) => expected).filter(involvesAny).map(valueType)
+        .getOrElse(variable)
     case applied @ AppliedType(constructor, args) if !defn.isFunctionType(applied) =>
       val replaced = args.map(asScala2Expected(_, outer, list))
       if (replaced.lazyZip(args).forall(_ eq _)) applied else constructor.appliedTo(replaced)
@@ -261,10 +318,13 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   // The type that the expected type of a call gives the type parameter of a type variable. Scala 2 passed an
   // `Any` on only where the parameter is covariant in the values that the call takes, or where the expected type
   // fixes it, as `Set[Any]` does: with `def f[T](s: Set[T]): T` an expected `Any` says nothing of `T`.
-  private def fromResult(variable: TypeVar, outer: Type, list: Int)(using Context): Option[Type] = {
+  private def fromResult(variable: TypeVar, outer: Type, list: Int)(using Context): Option[(Type, Int)] = {
     val parameter = variable.origin
     // Not where an earlier argument has said what it may be, as `Array[Double]` does for `T`.
-    if (!isAny(TypeComparer.fullBounds(parameter).hi)) None
+    // The type parameters of Java have `Object` as their bound.
+    val bound = TypeComparer.fullBounds(parameter).hi
+    // Or where the expected type of the call is what bounds it, as in `Option[(Any, Int)]`.
+    if (!isAny(bound) && !bound.isFromJavaObject && !involvesAny(bound)) None
     else parameter.binder match {
       case method: PolyType =>
         // The type, and how the type parameter varies in the result: 1, 0 or -1.
@@ -281,7 +341,7 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
         }
         matched(method.resultType.finalResultType, outer, 1).collect {
           case (expected, variance) if variance == 0 || variance > 0 && (!valueType(expected).isRef(defn.AnyClass) ||
-            isCovariantIn(takenBy(method.resultType, list), method, parameter.paramNum)) => expected
+            isCovariantIn(takenBy(method.resultType, list), method, parameter.paramNum)) => (expected, variance)
         }
       case _ => None
     }
@@ -458,13 +518,80 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       noteOuter(original, pt)
       expectedByScala2(original, pt)
     }
-    val typed = super.typedApply(tree, pt)
+    val typed = asSelected(tree, pt, super.typedApply(tree, pt))
     tree.fun match {
       // Where the types are written, as in `f[Any](n, 2.5)`, they stay.
       case _: untpd.TypeApply => withoutArrow(typed)
       case _ if ctx.isAfterTyper => typed
       case _ => withoutArrow(widenArguments(typed, pt))
     }
+  }
+
+  // Whether Scala 2 took one of the methods of an overloaded name into account for a call: it must take as many
+  // arguments, a function where one is written, and give what can be what the call is expected to give. Where
+  // only one method was left, Scala 2 typed the arguments with the types of its parameters.
+  private def takesByScala2(info: Type, method: Symbol, call: untpd.Apply, pt: Type)(using Context): Boolean =
+    info.stripPoly match {
+      case first: MethodType =>
+        val parameters = first.paramInfos
+        val repeated = parameters.lastOption.exists(_.isRepeatedParam)
+        val arguments = call.args.length
+        val counts = arguments == parameters.length || repeated && arguments >= parameters.length - 1 ||
+          arguments < parameters.length && method.hasDefaultParams
+        // A function that is written takes as many values as the parameter it is given for.
+        def shaped = call.args.lazyZip(parameters).forall { (argument, parameter) =>
+          val values = argument match {
+            case untpd.Function(values, _) => Some(values.length)
+            case untpd.Match(untpd.EmptyTree, _) => Some(1)
+            case _ => None
+          }
+          values.forall { count =>
+            val wanted = parameter.widenExpr.dealias
+            wanted.isInstanceOf[TypeParamRef] || wanted.isRef(defn.AnyClass) ||
+              defn.isFunctionType(wanted) && wanted.argInfos.length == count + 1 ||
+              count == 1 && wanted.derivesFrom(defn.PartialFunctionClass)
+          }
+        }
+        counts && shaped && gives(first.resultType, pt)
+      case _ => false
+    }
+
+  private def gives(result: Type, pt: Type)(using Context): Boolean = result match {
+    case implicitList: MethodType if implicitList.isImplicitMethod => gives(implicitList.resultType, pt)
+    // A method that has a further argument list does not give a value yet.
+    case _: MethodType => false
+    case _: TypeParamRef => true
+    case _ =>
+      val wanted = pt.classSymbol
+      !wanted.exists || result.derivesFrom(wanted) ||
+        inContext(ctx.fresh.setExploreTyperState())(viewExists(wildApprox(result), wildApprox(pt)))
+  }
+
+  // The arguments of an overloaded method are typed before one of the methods is chosen, and so without what the
+  // call is expected to give. Where that gave a number a larger type, the call is typed again with the method
+  // that was chosen, as Scala 2 typed the arguments of it.
+  private def asSelected(tree: untpd.Apply, pt: Type, typed: tpd.Tree)(using Context): tpd.Tree = typed match {
+    case tpd.Apply(function, args)
+        if !ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) && passedOn(tree, pt).exists &&
+          args.exists(_.existsSubTree(_.getAttachment(Scala2NumbersTyper.Widened).isDefined)) =>
+      val method = function match {
+        case tpd.TypeApply(method, _) => method
+        case method => method
+      }
+      val passedByScala2 = method.tpe match {
+        case ref: TermRef =>
+          val alternatives = ref.prefix.member(ref.name).alternatives
+          alternatives.lengthCompare(1) > 0 &&
+            alternatives.count(alternative => takesByScala2(alternative.info, alternative.symbol, tree, passedOn(tree, pt))) == 1
+        case _ => false
+      }
+      if (!passedByScala2) typed
+      else {
+        val again = untpd.cpy.Apply(tree)(untpd.TypedSplice(method), tree.args)
+        noteOuter(again, pt)
+        tryEither(super.typedApply(again, pt))((_, _) => typed)
+      }
+    case _ => typed
   }
 
   // Makes the tuple of `a -> b` itself. The call that Scala 3 makes for it keeps the key in a local of its own,
@@ -574,11 +701,17 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     }
   }
 
-  override def harmonize(trees: List[tpd.Tree])(using Context): List[tpd.Tree] =
-    largestNumber(trees) match {
+  override def harmonize(trees: List[tpd.Tree])(using Context): List[tpd.Tree] = {
+    def kept(tree: tpd.Tree): Boolean = tree.getAttachment(Scala2NumbersTyper.Kept).isDefined || (tree match {
+      case caseDef: tpd.CaseDef @unchecked => kept(caseDef.body)
+      case _ => false
+    })
+    if (trees.exists(kept)) trees
+    else largestNumber(trees) match {
       case Some(number) if !ctx.isAfterTyper => trees.map(toNumber(_, number))
       case _ => super.harmonize(trees)
     }
+  }
 }
 
 /** A compiler that types with `Scala2NumbersTyper`. */
