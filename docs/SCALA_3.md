@@ -65,6 +65,8 @@ This still differs in a few places, where the `n` becomes `1.0` although Scala 2
 
 An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
 
+Where two implicits of a contravariant type class fit, such as `Show[Any]` and `Show[Int]` for a `trait Show[-T]`, Scala 2 took the one with the more specific type, here `Show[Any]`, and Scala 3 takes the other. Stored code gets the one that Scala 2 chose.
+
 A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
 
 Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`) is compiled once more with the case classes and type aliases moved out of the method, because Scala 3 writes no generic signature for a class in a method and json4s needs one. This is done for a case class that has nothing but its parameters and uses nothing of the method.
@@ -76,7 +78,6 @@ Some code compiles and gives another result than it did on Scala 2. No setting c
 | Scala 2 | Scala 3 |
 |---|---|
 | `P(1, 2).copy(w = 2.5)` with `case class P[T](v: T, w: T)` gives `v` as `1.0` | `v` stays `1` |
-| the most general implicit of a contravariant type class is not preferred | the choice can differ |
 | a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.

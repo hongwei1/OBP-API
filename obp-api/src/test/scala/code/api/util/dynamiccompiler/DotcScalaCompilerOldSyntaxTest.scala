@@ -425,6 +425,25 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("\"sum \" + List(1, 2).foldRight(0)(_ + _)", "sum 3")
   }
 
+  // Of two implicits for a contravariant type class Scala 2 took the one with the more specific type.
+  "An implicit of a contravariant type class" should "be the one that Scala 2 chose" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(
+      "trait Show[-T] { def show: String }\n" +
+        "implicit val any: Show[Any] = new Show[Any] { def show = \"any\" }\n" +
+        "implicit val int: Show[Int] = new Show[Int] { def show = \"int\" }\n" + code), expected)
+    gives("implicitly[Show[Int]].show", "any")
+    gives("def f(implicit s: Show[Int]) = s.show\nf", "any")
+    gives("implicit val list: Show[List[Int]] = new Show[List[Int]] { def show = \"list-int\" }\n" +
+      "implicitly[Show[List[Int]]].show", "any")
+  }
+
+  it should "be chosen as before where the type class is covariant or invariant" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(code), expected)
+    gives("class Show[+T](val show: String)\nimplicit val any: Show[Any] = new Show[Any](\"any\")\n" +
+      "implicit val int: Show[Int] = new Show[Int](\"int\")\nimplicitly[Show[Any]].show", "int")
+    gives("List(2, 1).sorted.mkString + List(2, 1).sorted(Ordering.Int.reverse).mkString", "1221")
+  }
+
   "A pattern that looks like a call" should "be typed as before where an Any is expected" in {
     def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(code), expected)
     gives("val a: Array[Any] = Array(\"x\", \"y\")\na match { case Array(p, q) => p.toString + q\n case _ => \"no\" }", "xy")

@@ -422,7 +422,9 @@ private[dynamiccompiler] class Scala2NumbersCompiler extends Compiler {
     reset()
     new Run(this, ctx) {
       override def rootContext(using Context): Context =
-        super.rootContext.fresh.setTyper(new Scala2NumbersTyper(0))
+        // Of two implicits for a contravariant type class, such as `Show[Any]` and `Show[Int]`, Scala 2 took the
+        // one with the more specific type, which is `Show[Any]`, and Scala 3 takes the other.
+        super.rootContext.fresh.setTyper(new Scala2NumbersTyper(0)).addMode(Mode.OldOverloadingResolution)
     }
   }
 }
