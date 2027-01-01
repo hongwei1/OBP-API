@@ -12,7 +12,7 @@ import dotty.tools.dotc.report
 class NumberScan extends StandardPlugin {
   val name = "numberscan"
   val description = "numbers of different types side by side"
-  override def init(options: List[String]): List[PluginPhase] = List(new ScanPhase)
+  override def init(options: List[String]): List[PluginPhase] = List(new ScanPhase, new UnitScanPhase)
 }
 
 class ScanPhase extends PluginPhase {
