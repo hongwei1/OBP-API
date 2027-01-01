@@ -28,6 +28,7 @@ package code.users
 
 import code.api.util.{DBUtil, DoobieUtil}
 import code.util.Helper.MdcLoggable
+import code.util.NullSafeSql._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
