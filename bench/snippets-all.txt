@@ -3547,3 +3547,588 @@ m.toString
 val n = 1
 def f(): (Option[Any], Int) = (Some((if (n > 0) n else 2.5)), 1)
 f().toString
+### res-spread-and-two
+val n = 1
+def f[T](a: T, b: T, c: T*): T = c.head
+val r = f(n, 2.5, List(n): _*)
+r.toString
+### res-spread-and-two-text
+val n = 1
+def f[T](a: T, b: T, c: T*) = a.toString + b + c.mkString
+f(n, 2.5, List(n): _*)
+### res-varargs-and-two-text
+val n = 1
+def f[T](a: T, b: T, c: T*) = a.toString + b + c.mkString
+f(n, 2.5, n)
+### res-id-typed
+val n = 1
+def f[T](a: T): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### res-id-free
+val n = 1
+def f[T](a: T): T = a
+val r = f((if (n > 0) n else 2.5))
+r.toString
+### res-id-two-typed
+val n = 1
+def f[T](a: T, b: T): T = a
+val r: Any = f(n, 2.5)
+r.toString
+### res-id-two-free
+val n = 1
+def f[T](a: T, b: T): T = a
+val r = f(n, 2.5)
+r.toString
+### res-wrap-typed
+val n = 1
+def f[T](a: T): List[T] = List(a)
+val r: List[Any] = f((if (n > 0) n else 2.5))
+r.toString
+### res-wrap-free
+val n = 1
+def f[T](a: T): List[T] = List(a)
+val r = f((if (n > 0) n else 2.5))
+r.toString
+### res-wrap-set-typed
+val n = 1
+def f[T](a: T): Set[T] = Set(a)
+val r: Set[Any] = f((if (n > 0) n else 2.5))
+r.toString
+### res-wrap-set-free
+val n = 1
+def f[T](a: T): Set[T] = Set(a)
+val r = f((if (n > 0) n else 2.5))
+r.toString
+### res-wrap-set-two-typed
+val n = 1
+def f[T](a: T, b: T): Set[T] = Set(a, b)
+val r: Set[Any] = f(n, 2.5)
+r.toString
+### res-wrap-set-two-free
+val n = 1
+def f[T](a: T, b: T): Set[T] = Set(a, b)
+val r = f(n, 2.5)
+r.toString
+### res-wrap-list-two-typed
+val n = 1
+def f[T](a: T, b: T): List[T] = List(a, b)
+val r: List[Any] = f(n, 2.5)
+r.toString
+### res-wrap-list-two-free
+val n = 1
+def f[T](a: T, b: T): List[T] = List(a, b)
+val r = f(n, 2.5)
+r.toString
+### res-fn-result-typed
+val n = 1
+def f[T](a: T): Int => T = (x: Int) => a
+val r: Int => Any = f((if (n > 0) n else 2.5))
+r(1).toString
+### res-fn-result-free
+val n = 1
+def f[T](a: T): Int => T = (x: Int) => a
+val r = f((if (n > 0) n else 2.5))
+r(1).toString
+### res-class-typed
+val n = 1
+case class B[+T](v: T)
+val r: B[Any] = B((if (n > 0) n else 2.5))
+r.v.toString
+### res-class-free
+val n = 1
+case class B[+T](v: T)
+val r = B((if (n > 0) n else 2.5))
+r.v.toString
+### res-class-two-typed
+val n = 1
+case class B[+T](v: T, w: T)
+val r: B[Any] = B(n, 2.5)
+r.v.toString + r.w
+### res-class-two-free
+val n = 1
+case class B[+T](v: T, w: T)
+val r = B(n, 2.5)
+r.v.toString + r.w
+### res-class-two-inv-typed
+val n = 1
+case class B[T](v: T, w: T)
+val r: B[Any] = B(n, 2.5)
+r.v.toString + r.w
+### res-class-two-inv-free
+val n = 1
+case class B[T](v: T, w: T)
+val r = B(n, 2.5)
+r.v.toString + r.w
+### res-plus-typed
+val n = 1
+val r: Map[String, Any] = Map("z" -> "s") + ("a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-plus-free
+val n = 1
+val r = Map("z" -> "s") + ("a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-plus-int-typed
+val n = 1
+val r: Map[String, Any] = Map("z" -> 3) + ("a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-plus-int-free
+val n = 1
+val r = Map("z" -> 3) + ("a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-plus-tuple-typed
+val n = 1
+val r: Map[String, Any] = Map("z" -> 3) + (("a", (if (n > 0) n else 2.5)))
+r.toString
+### res-plus-tuple-free
+val n = 1
+val r = Map("z" -> 3) + (("a", (if (n > 0) n else 2.5)))
+r.toString
+### res-plusplus-typed
+val n = 1
+val r: Map[String, Any] = Map("z" -> 3) ++ Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-plusplus-free
+val n = 1
+val r = Map("z" -> 3) ++ Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-updated-typed
+val n = 1
+val r: Map[String, Any] = Map("z" -> 3).updated("a", (if (n > 0) n else 2.5))
+r.toString
+### res-updated-free
+val n = 1
+val r = Map("z" -> 3).updated("a", (if (n > 0) n else 2.5))
+r.toString
+### res-list-updated-typed
+val n = 1
+val r: List[Any] = List(3).updated(0, (if (n > 0) n else 2.5))
+r.toString
+### res-list-updated-free
+val n = 1
+val r = List(3).updated(0, (if (n > 0) n else 2.5))
+r.toString
+### res-append-typed
+val n = 1
+val r: List[Any] = List(3) :+ (if (n > 0) n else 2.5)
+r.toString
+### res-append-free
+val n = 1
+val r = List(3) :+ (if (n > 0) n else 2.5)
+r.toString
+### res-prepend-typed
+val n = 1
+val r: List[Any] = (if (n > 0) n else 2.5) :: List(3)
+r.toString
+### res-prepend-free
+val n = 1
+val r = (if (n > 0) n else 2.5) :: List(3)
+r.toString
+### res-prepend-nil-typed
+val n = 1
+val r: List[Any] = (if (n > 0) n else 2.5) :: Nil
+r.toString
+### res-prepend-nil-free
+val n = 1
+val r = (if (n > 0) n else 2.5) :: Nil
+r.toString
+### res-append-strings-typed
+val n = 1
+val r: List[Any] = List("x") :+ (if (n > 0) n else 2.5)
+r.toString
+### res-append-strings-free
+val n = 1
+val r = List("x") :+ (if (n > 0) n else 2.5)
+r.toString
+### res-map-typed
+val n = 1
+val r: List[Any] = List(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### res-map-free
+val n = 1
+val r = List(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### res-map-vars-typed
+val n = 1
+val r: List[Any] = List(1).map(x => if (x > 0) x else 2.5)
+r.toString
+### res-map-vars-free
+val n = 1
+val r = List(1).map(x => if (x > 0) x else 2.5)
+r.toString
+### res-map-block-typed
+val n = 1
+val r: List[Any] = List(1).map { x => val k = x; if (k > 0) k else 2.5 }
+r.toString
+### res-map-block-free
+val n = 1
+val r = List(1).map { x => val k = x; if (k > 0) k else 2.5 }
+r.toString
+### res-map-case-typed
+val n = 1
+val r: List[Any] = List(1, 2).map { case 1 => n; case _ => 2.5 }
+r.toString
+### res-map-case-free
+val n = 1
+val r = List(1, 2).map { case 1 => n; case _ => 2.5 }
+r.toString
+### res-map-case-free-sum-typed
+val n = 1
+val r: List[Any] = List(1, 2).map { case 1 => 1; case _ => 2.5 }
+r.toString
+### res-map-case-free-sum-free
+val n = 1
+val r = List(1, 2).map { case 1 => 1; case _ => 2.5 }
+r.toString
+### res-map-tuple-typed
+val n = 1
+val r: List[(String, Any)] = List(1).map(x => "a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-map-tuple-free
+val n = 1
+val r = List(1).map(x => "a" -> (if (n > 0) n else 2.5))
+r.toString
+### res-map-tomap-typed
+val n = 1
+val r: Map[String, Any] = List(1).map(x => "a" -> (if (n > 0) n else 2.5)).toMap
+r.toString
+### res-map-tomap-free
+val n = 1
+val r = List(1).map(x => "a" -> (if (n > 0) n else 2.5)).toMap
+r.toString
+### res-map-chain-typed
+val n = 1
+val r: List[Any] = List(1).map(x => (if (n > 0) n else 2.5)).filter(_ => true)
+r.toString
+### res-map-chain-free
+val n = 1
+val r = List(1).map(x => (if (n > 0) n else 2.5)).filter(_ => true)
+r.toString
+### res-flatmap-typed
+val n = 1
+val r: List[Any] = List(1).flatMap(x => List((if (n > 0) n else 2.5)))
+r.toString
+### res-flatmap-free
+val n = 1
+val r = List(1).flatMap(x => List((if (n > 0) n else 2.5)))
+r.toString
+### res-for-typed
+val n = 1
+val r: List[Any] = for (x <- List(1)) yield (if (n > 0) n else 2.5)
+r.toString
+### res-for-free
+val n = 1
+val r = for (x <- List(1)) yield (if (n > 0) n else 2.5)
+r.toString
+### res-for-two-typed
+val n = 1
+val r: List[Any] = for (x <- List(1); y <- List(2)) yield if (y > 1) x else 2.5
+r.toString
+### res-for-two-free
+val n = 1
+val r = for (x <- List(1); y <- List(2)) yield if (y > 1) x else 2.5
+r.toString
+### res-collect-typed
+val n = 1
+val r: List[Any] = List(1).collect { case x if x > 0 => (if (n > 0) n else 2.5) }
+r.toString
+### res-collect-free
+val n = 1
+val r = List(1).collect { case x if x > 0 => (if (n > 0) n else 2.5) }
+r.toString
+### res-option-map-typed
+val n = 1
+val r: Option[Any] = Some(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### res-option-map-free
+val n = 1
+val r = Some(1).map(x => (if (n > 0) n else 2.5))
+r.toString
+### res-option-fold-typed
+val n = 1
+val r: Any = Option(1).fold[Any]("x")(x => if (x > 0) x else 2.5)
+r.toString
+### res-option-fold-free
+val n = 1
+val r = Option(1).fold[Any]("x")(x => if (x > 0) x else 2.5)
+r.toString
+### res-option-getorelse-typed
+val n = 1
+val r: Any = None.getOrElse((if (n > 0) n else 2.5))
+r.toString
+### res-option-getorelse-free
+val n = 1
+val r = None.getOrElse((if (n > 0) n else 2.5))
+r.toString
+### res-option-orelse-typed
+val n = 1
+val r: Option[Any] = None.orElse(Some((if (n > 0) n else 2.5)))
+r.toString
+### res-option-orelse-free
+val n = 1
+val r = None.orElse(Some((if (n > 0) n else 2.5)))
+r.toString
+### res-fill-typed
+val n = 1
+val r: List[Any] = List.fill(1)((if (n > 0) n else 2.5))
+r.toString
+### res-fill-free
+val n = 1
+val r = List.fill(1)((if (n > 0) n else 2.5))
+r.toString
+### res-array-fill-typed
+val n = 1
+val r: Array[Any] = Array.fill(1)((if (n > 0) n else 2.5))
+r.mkString
+### res-array-fill-free
+val n = 1
+val r = Array.fill(1)((if (n > 0) n else 2.5))
+r.mkString
+### res-tabulate-typed
+val n = 1
+val r: List[Any] = List.tabulate(1)(i => if (i == 0) n else 2.5)
+r.toString
+### res-tabulate-free
+val n = 1
+val r = List.tabulate(1)(i => if (i == 0) n else 2.5)
+r.toString
+### res-try-typed
+val n = 1
+val r: Any = scala.util.Try((if (n > 0) n else 2.5)).get
+r.toString
+### res-try-free
+val n = 1
+val r = scala.util.Try((if (n > 0) n else 2.5)).get
+r.toString
+### res-try-typed-typed
+val n = 1
+val r: scala.util.Try[Any] = scala.util.Try((if (n > 0) n else 2.5))
+r.toString
+### res-try-typed-free
+val n = 1
+val r = scala.util.Try((if (n > 0) n else 2.5))
+r.toString
+### res-success-typed
+val n = 1
+val r: scala.util.Try[Any] = scala.util.Success((if (n > 0) n else 2.5))
+r.toString
+### res-success-free
+val n = 1
+val r = scala.util.Success((if (n > 0) n else 2.5))
+r.toString
+### res-future-successful-typed
+val n = 1
+val r: scala.concurrent.Future[Any] = scala.concurrent.Future.successful((if (n > 0) n else 2.5))
+r.value.get.get.toString
+### res-future-successful-free
+val n = 1
+val r = scala.concurrent.Future.successful((if (n > 0) n else 2.5))
+r.value.get.get.toString
+### res-future-map-typed
+val n = 1
+val r: scala.concurrent.Future[Map[String, Any]] = scala.concurrent.Future.successful(Map("a" -> (if (n > 0) n else 2.5)))
+r.value.get.get.toString
+### res-future-map-free
+val n = 1
+val r = scala.concurrent.Future.successful(Map("a" -> (if (n > 0) n else 2.5)))
+r.value.get.get.toString
+### res-future-tuple-typed
+val n = 1
+val r: scala.concurrent.Future[(Any, Int)] = scala.concurrent.Future.successful(((if (n > 0) n else 2.5), 1))
+r.value.get.get.toString
+### res-future-tuple-free
+val n = 1
+val r = scala.concurrent.Future.successful(((if (n > 0) n else 2.5), 1))
+r.value.get.get.toString
+### res-full-typed
+val n = 1
+val r: net.liftweb.common.Box[Any] = net.liftweb.common.Full((if (n > 0) n else 2.5))
+r.toString
+### res-full-free
+val n = 1
+val r = net.liftweb.common.Full((if (n > 0) n else 2.5))
+r.toString
+### res-box-map-typed
+val n = 1
+val r: net.liftweb.common.Box[Map[String, Any]] = net.liftweb.common.Full(Map("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### res-box-map-free
+val n = 1
+val r = net.liftweb.common.Full(Map("a" -> (if (n > 0) n else 2.5)))
+r.toString
+### res-iterator-typed
+val n = 1
+val r: Iterator[Any] = Iterator((if (n > 0) n else 2.5))
+r.next().toString
+### res-iterator-free
+val n = 1
+val r = Iterator((if (n > 0) n else 2.5))
+r.next().toString
+### res-java-list-typed
+val n = 1
+val r: java.util.List[Any] = java.util.Arrays.asList(n, 2.5)
+r.toString
+### res-java-list-free
+val n = 1
+val r = java.util.Arrays.asList(n, 2.5)
+r.toString
+### res-bound-typed
+val n = 1
+def f[T <: AnyVal](a: T): T = a
+val r: AnyVal = f((if (n > 0) n else 2.5))
+r.toString
+### res-bound-free
+val n = 1
+def f[T <: AnyVal](a: T): T = a
+val r = f((if (n > 0) n else 2.5))
+r.toString
+### res-fbound-typed
+val n = 1
+def f[T, U](a: T, b: U): T = a
+val r: Any = f((if (n > 0) n else 2.5), "x")
+r.toString
+### res-fbound-free
+val n = 1
+def f[T, U](a: T, b: U): T = a
+val r = f((if (n > 0) n else 2.5), "x")
+r.toString
+### res-curried-typed
+val n = 1
+def f[T](a: T)(b: Int): T = a
+val r: Any = f((if (n > 0) n else 2.5))(1)
+r.toString
+### res-curried-free
+val n = 1
+def f[T](a: T)(b: Int): T = a
+val r = f((if (n > 0) n else 2.5))(1)
+r.toString
+### res-implicit-param-typed
+val n = 1
+implicit val z: String = "z"
+def f[T](a: T)(implicit b: String): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### res-implicit-param-free
+val n = 1
+implicit val z: String = "z"
+def f[T](a: T)(implicit b: String): T = a
+val r = f((if (n > 0) n else 2.5))
+r.toString
+### res-context-bound-typed
+val n = 1
+def f[T: scala.reflect.ClassTag](a: T): String = implicitly[scala.reflect.ClassTag[T]].toString
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### res-context-bound-free
+val n = 1
+def f[T: scala.reflect.ClassTag](a: T): String = implicitly[scala.reflect.ClassTag[T]].toString
+val r = f((if (n > 0) n else 2.5))
+r.toString
+### res-map-two-values-typed
+val n = 1
+val r: Map[String, Any] = Map("a" -> n, "b" -> 2.5)
+r.toString
+### res-map-two-values-free
+val n = 1
+val r = Map("a" -> n, "b" -> 2.5)
+r.toString
+### res-groupmap-typed
+val n = 1
+val r: Map[Int, List[Any]] = List(1).groupBy(x => x).map { case (k, v) => k -> v.map(x => (if (n > 0) n else 2.5)) }
+r.toString
+### res-groupmap-free
+val n = 1
+val r = List(1).groupBy(x => x).map { case (k, v) => k -> v.map(x => (if (n > 0) n else 2.5)) }
+r.toString
+### res-con-two
+val n = 1
+trait Show[-T] { def s: String }
+implicit val a: Show[Any] = new Show[Any] { def s = "any" }
+implicit val i: Show[Int] = new Show[Int] { def s = "int" }
+implicitly[Show[Int]].s
+### res-con-two-other-order
+val n = 1
+trait Show[-T] { def s: String }
+implicit val i: Show[Int] = new Show[Int] { def s = "int" }
+implicit val a: Show[Any] = new Show[Any] { def s = "any" }
+implicitly[Show[Int]].s
+### res-con-param
+val n = 1
+trait Show[-T] { def s: String }
+implicit val a: Show[Any] = new Show[Any] { def s = "any" }
+implicit val i: Show[Int] = new Show[Int] { def s = "int" }
+def f[T](t: T)(implicit x: Show[T]) = x.s
+f(1) + f("x")
+### res-con-three
+val n = 1
+trait Show[-T] { def s: String }
+implicit val a: Show[Any] = new Show[Any] { def s = "any" }
+implicit val v: Show[AnyVal] = new Show[AnyVal] { def s = "anyval" }
+implicit val i: Show[Int] = new Show[Int] { def s = "int" }
+implicitly[Show[Int]].s + implicitly[Show[Double]].s + implicitly[Show[String]].s
+### res-con-classes
+val n = 1
+class A; class B extends A
+trait Show[-T] { def s: String }
+implicit val x: Show[A] = new Show[A] { def s = "a" }
+implicit val y: Show[B] = new Show[B] { def s = "b" }
+implicitly[Show[B]].s
+### res-con-companion
+val n = 1
+trait Show[-T] { def s: String }
+object Show { implicit val a: Show[Any] = new Show[Any] { def s = "any" }; implicit val i: Show[Int] = new Show[Int] { def s = "int" } }
+implicitly[Show[Int]].s
+### res-con-low-priority
+val n = 1
+trait Show[-T] { def s: String }
+trait Low { implicit val a: Show[Any] = new Show[Any] { def s = "any" } }
+object Hi extends Low { implicit val i: Show[Int] = new Show[Int] { def s = "int" } }
+import Hi._
+implicitly[Show[Int]].s
+### res-con-low-priority-flipped
+val n = 1
+trait Show[-T] { def s: String }
+trait Low { implicit val i: Show[Int] = new Show[Int] { def s = "int" } }
+object Hi extends Low { implicit val a: Show[Any] = new Show[Any] { def s = "any" } }
+import Hi._
+implicitly[Show[Int]].s
+### res-con-def
+val n = 1
+trait Show[-T] { def s: String }
+implicit def l[T](implicit x: Show[T]): Show[List[T]] = new Show[List[T]] { def s = "list-" + x.s }
+implicit val a: Show[Any] = new Show[Any] { def s = "any" }
+implicit val i: Show[Int] = new Show[Int] { def s = "int" }
+implicitly[Show[List[Int]]].s
+### res-con-ordering
+val n = 1
+class A(val k: Int); class B(k: Int) extends A(k)
+implicit val o: Ordering[A] = Ordering.by((x: A) => x.k)
+List(new B(2), new B(1)).sorted(o).map(_.k).toString
+### res-con-overload
+val n = 1
+trait Show[-T] { def s: String }
+def f(x: Show[Any]) = "any"
+object O { def f(x: Show[Any]) = "any"; def f(x: Show[Int]) = "int" }
+O.f(new Show[Any] { def s = "" })
+### res-con-overload-fn
+val n = 1
+object O { def f(x: Any => Int) = "any"; def f(x: String => Int) = "string" }
+O.f((x: Any) => 1)
+### res-cov-two
+val n = 1
+trait P[+T] { def s: String }
+implicit val a: P[Any] = new P[Any] { def s = "any" }
+implicit val i: P[Int] = new P[Int] { def s = "int" }
+implicitly[P[Any]].s
+### res-inv-two
+val n = 1
+trait P[T] { def s: String }
+implicit val a: P[Any] = new P[Any] { def s = "any" }
+implicit val i: P[Int] = new P[Int] { def s = "int" }
+implicitly[P[Any]].s + implicitly[P[Int]].s
+### res-con-json
+val n = 1
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val w: Writer[Any] = new Writer[Any] { def write(a: Any): JValue = JString("any") }
+implicitly[Writer[Int]].write(1).toString
