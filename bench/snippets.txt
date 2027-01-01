@@ -4716,3 +4716,249 @@ trait Show[-T] { def s: String }
 implicit def g[T]: Show[T] = new Show[T] { def s = "generic" }
 implicit val i: Show[Int] = new Show[Int] { def s = "int" }
 implicitly[Show[Int]].s
+### rt-numeric
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### rt-numeric-int
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(if (n > 0) n else 3)
+r.toString
+### rt-numeric-long
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(if (n > 0) n else 3L)
+r.toString
+### rt-numeric-bound
+val n = 1
+def f[T: Numeric](a: T): T = implicitly[Numeric[T]].plus(a, a)
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### rt-numeric-option
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): Option[T] = Some(a)
+val r: Option[Any] = f((if (n > 0) n else 2.5))
+r.toString
+### rt-numeric-in-map
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Map[String, Any] = Map("a" -> f((if (n > 0) n else 2.5)), "b" -> (if (n > 0) n else 2.5))
+r.toString
+### rt-numeric-beside
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+def g[T](a: T): T = a
+val r: List[Any] = List(f((if (n > 0) n else 2.5)), g((if (n > 0) n else 2.5)))
+r.toString
+### rt-numeric-inner-keeps
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+def g[T](a: T): List[T] = List(a)
+val r: Any = l(g((if (n > 0) n else 2.5)))
+r.toString
+### rt-numeric-around
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+def g[T](a: T): T = a
+val r: Any = g(f((if (n > 0) n else 2.5)))
+r.toString
+### rt-numeric-inside
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+def g[T](a: T): T = a
+val r: Any = f(g((if (n > 0) n else 2.5)))
+r.toString
+### rt-numeric-strings
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(if (n > 0) n else "x")
+r.toString
+### rt-numeric-missing
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f("x")
+r.toString
+### rt-ordering
+val n = 1
+def f[T](a: T, b: T)(implicit o: Ordering[T]): T = o.max(a, b)
+val r: Any = f((if (n > 0) n else 2.5), n)
+r.toString
+### rt-ordering-list
+val n = 1
+def f[T](a: List[T])(implicit o: Ordering[T]): List[T] = a.sorted
+val r: List[Any] = f(List((if (n > 0) n else 2.5), 0.5))
+r.toString
+### rt-lib-sum
+val n = 1
+val r: Any = List((if (n > 0) n else 2.5), n).sum
+r.toString
+### rt-lib-sorted
+val n = 1
+val r: List[Any] = List((if (n > 0) n else 2.5), n).sorted
+r.toString
+### rt-lib-max
+val n = 1
+val r: Any = List(1, 2).map(x => if (x > 1) x else 2.5).max
+r.toString
+### rt-lib-sortby
+val n = 1
+val r: List[Any] = List(2, 1).sortBy(x => if (x > 1) x else 2.5)
+r.toString
+### rt-lib-tomap
+val n = 1
+val r: Map[String, Any] = List("a" -> (if (n > 0) n else 2.5)).toMap
+r.toString
+### rt-lib-unzip
+val n = 1
+val r: (List[Any], List[Any]) = List(1).map(x => ((if (n > 0) n else 2.5), x)).unzip
+r.toString
+### rt-lib-flatten
+val n = 1
+val r: List[Any] = List(List((if (n > 0) n else 2.5))).flatten
+r.toString
+### rt-lib-sequence
+val n = 1
+import scala.concurrent._; import scala.concurrent.duration._
+val r: Future[List[Any]] = Future.sequence(List(Future.successful((if (n > 0) n else 2.5))))(implicitly, ExecutionContext.global)
+Await.result(r, 9.seconds).toString
+### rt-lambda-block
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+var k = 0
+val r: Any = l(List(1, 2).map { x => case class Q(v: Int); val q = Q(x); k += 1; if (q.v > 1) q.v else 2.5 })
+r.toString + k
+### rt-lambda-class
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List(1, 2).map { x => class Q { def v = x }; object O { val w = 1 }; if (x > 1) (new Q).v else O.w + 0.5 })
+r.toString
+### rt-lambda-def
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List(1, 2).map { x => def h(y: Int): Int = if (y > 3) y else h(y + 1); if (x > 1) h(x) else 2.5 })
+r.toString
+### rt-lambda-pattern
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List((1, 2), (3, 4)).map { case (x, y) if x > 1 => y; case (x, _) => x + 0.5 })
+r.toString
+### rt-lambda-case-if
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List(1, 2).collect { case x if x > 0 => if (x > 1) x else 2.5 })
+r.toString
+### rt-anonymous
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f({ val o = new Object { override def toString = "x" }; if (o.toString == "x") n else 2.5 })
+r.toString
+### rt-run-once
+val n = 1
+var k = 0
+def next() = { k += 1; k }
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(if (next() > 0) n else 2.5)
+r.toString + k
+### rt-string-interpolation
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(if (s"${n}".length > 0) n else 2.5)
+r.toString
+### rt-for
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(for (x <- List(1, 2); y <- List(x)) yield if (y > 1) y else 2.5)
+r.toString
+### rt-error-unknown
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(if (n > 0) nothingHere else 2.5)
+r.toString
+### rt-error-inside
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List(1).map { x => val s: String = x; if (x > 0) x else 2.5 })
+r.toString
+### rt-error-own-implicit
+val n = 1
+class Z[T]
+def f[T](a: T)(implicit z: Z[T]): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### rt-error-not-found-msg
+val n = 1
+import scala.annotation.implicitNotFound
+@implicitNotFound("no z for ${T}") class Z[T]
+def f[T](a: T)(implicit z: Z[T]): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### rt-error-ambiguous
+val n = 1
+class Z[T]
+implicit val a: Z[Double] = new Z[Double]
+implicit val b: Z[Double] = new Z[Double]
+def f[T](a: T)(implicit z: Z[T]): T = a
+val r: Any = f((if (n > 0) n else 2.5))
+r.toString
+### rt-own-implicit-any
+val n = 1
+class Z[T](val s: String)
+implicit val a: Z[Any] = new Z[Any]("any")
+implicit val b: Z[Double] = new Z[Double]("double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### rt-own-implicit-double
+val n = 1
+class Z[T](val s: String)
+implicit val b: Z[Double] = new Z[Double]("double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### rt-own-implicit-anyval
+val n = 1
+class Z[T](val s: String)
+implicit val a: Z[AnyVal] = new Z[AnyVal]("anyval")
+implicit val b: Z[Double] = new Z[Double]("double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### rt-own-implicit-default
+val n = 1
+class Z[T](val s: String)
+def f[T](a: T)(implicit z: Z[T] = new Z[T]("none")): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### rt-nest-6
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f(f(f(f((if (n > 0) n else 2.5)))))))
+r.toString
+### rt-nest-14
+val n = 1
+def f[T](a: T)(implicit m: Numeric[T]): T = m.plus(a, a)
+val r: Any = f(f(f(f(f(f(f(f(f(f(f(f(f(f((if (n > 0) n else 2.5)))))))))))))))
+r.toString
+### rt-nest-list-10
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List(l(List(l(List(l(List(l(List(l(List(l(List(l(List(l(List(l(List((if (n > 0) n else 2.5)))))))))))))))))))))
+r.toString
+### rt-nest-lambda-8
+val n = 1
+def l[T](a: List[T])(implicit m: Numeric[T]): T = a.sum(m)
+val r: Any = l(List(1).map(x0 => l(List(1).map(x1 => l(List(1).map(x2 => l(List(1).map(x3 => l(List(1).map(x4 => l(List(1).map(x5 => l(List(1).map(x6 => l(List(1).map(x7 => if (x7 > 0) x7 else 2.5))))))))))))))))
+r.toString
+### rt-nest-plain-14
+val n = 1
+def g[T](a: T): T = a
+val r: Any = g(g(g(g(g(g(g(g(g(g(g(g(g(g((if (n > 0) n else 2.5)))))))))))))))
+r.toString
+### rt-nest-missing-12
+val n = 1
+class Z[T]
+def f[T](a: T)(implicit z: Z[T]): T = a
+val r: Any = f(f(f(f(f(f(f(f(f(f(f(f((if (n > 0) n else 2.5)))))))))))))
+r.toString
