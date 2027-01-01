@@ -19,7 +19,7 @@ jobs:
           set -e
           lscpu | grep "Model name"
           cp -r bench /tmp/bench
-          for p in numbers:d5948c9a2d9187571fe8c2d845ad97a1fe619c3e before:74175e0231f94246a5ea594e14f2bc6beec33e3e chain:02a83953320998f9946fcc81a326d7845f8685be; do
+          for p in before:02a83953320998f9946fcc81a326d7845f8685be merged:8a1272daac7c1c90aadb23809491c0814276d3a0; do
             n=${p%%:*}; git worktree add -q --detach /tmp/$n ${p##*:}; cd /tmp/$n
             rm -rf obp-api/src/test/scala/* obp-commons/src/test/scala/*
             mkdir -p obp-api/src/test/scala/code/api/util
@@ -31,7 +31,7 @@ jobs:
       - name: Measure in turn on two processors
         env: {MODE: fixed, SUGGEST: '-', RENEW: 0}
         run: |
-          for round in 1 2; do for n in before numbers chain; do
+          for round in 1 2; do for n in before merged; do
             cd /tmp/$n
             MAVEN_OPTS="-Xmx1G" timeout 900 taskset -c 0,1 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.CompileThroughputTest -DfailIfNoTests=false > run.log 2>&1 || true
             grep -E "^BENCH.*(good|refused|old) |isolation" run.log | sed "s/^BENCH/BENCH $n round $round/" | cut -c1-230
