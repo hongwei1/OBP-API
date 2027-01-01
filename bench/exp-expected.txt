@@ -1,0 +1,110 @@
+What Scala 2 gives for the exp-* snippets, and what ee163479d gives where it differs (run 53157980550).
+same exp-array-vars-free | check ok, value 1.0,2.5 
+DIFF exp-array-vars-typed | check ok, value 1,2.5 | now check ok, value 1.0,2.5
+same exp-arrow-free | check ok, value (a,1.0) 
+DIFF exp-arrow-typed | check ok, value (a,1) | now check ok, value (a,1.0)
+DIFF exp-ascribed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-block-in-some-free | check ok, value Some(1.0) 
+DIFF exp-block-in-some-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-chain | check ok, value a1.0 
+same exp-chain-sum | check ok, value 1.0 
+DIFF exp-class-field | check ok, value Map(a -> 1)Some(1) | now check ok, value Map(a -> 1.0)Some(1.0)
+same exp-concat-free | check ok, value List(1, 2.5) 
+same exp-concat-typed | check ok, value List(1, 2.5) 
+same exp-cons-free | check ok, value List(1, 2.5) 
+same exp-cons-typed | check ok, value List(1, 2.5) 
+same exp-either-free | check ok, value Right(1.0) 
+DIFF exp-either-typed | check ok, value Right(1) | now check ok, value Right(1.0)
+DIFF exp-explicit-map | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-explicit-some | check ok, value Some(1) 
+DIFF exp-future | check ok, value 1 / check refuses, refused reflective compilation has failed: ambiguous implicit values: both value executionContext in object AkkaHtt | now check ok, value 1.0
+DIFF exp-future-free | check ok, value 1.0 / check refuses, refused reflective compilation has failed: ambiguous implicit values: both value executionContext in object AkkaH | now check ok, value 1.0
+DIFF exp-gen-byname | check ok, value 1.0,2.5 | now check ok, value 1,2.5
+same exp-gen-if | check ok, value 1.0 
+DIFF exp-gen-if-result-any | check ok, value 1 | now check ok, value 1.0
+DIFF exp-gen-two | check ok, value 1.0,2.5 | now check ok, value 1,2.5
+DIFF exp-gen-two-lists | check refuses, refused reflective compilation has failed: type mismatch; found : Double(2.5) required: Int | now check ok, value 1,2.5
+DIFF exp-gen-two-literals | check ok, value 1.0,2.5 | now check ok, value 1,2.5
+same exp-gen-two-long | check ok, value 1,2 
+same exp-gen-two-types | check ok, value 1,2.5 
+DIFF exp-gen-varargs-after-param | check ok, value x1.0,2.5 | now check ok, value x1,2.5
+same exp-gen-varargs-any | check ok, value 1,2.5 
+DIFF exp-gen-varargs-bound | check ok, value 1.0,2.5 | now check ok, value 1,2.5
+DIFF exp-gen-varargs-char | check ok, value 1,97 | now check ok, value 1,a
+same exp-gen-varargs-classtag | check ok, value Double 
+same exp-gen-varargs-context | check ok, value 3.5 
+same exp-gen-varargs-double | check ok, value 1.0,2.5 
+same exp-gen-varargs-empty | check ok, value e 
+DIFF exp-gen-varargs-if | check ok, value 1.0,1.0 | now check ok, value 1.0,1
+DIFF exp-gen-varargs-long | check ok, value 1.0,2.0,2.5 | now check ok, value 1,2,2.5
+same exp-gen-varargs-result-list | check ok, value List(1.0, 2.5) 
+same exp-gen-varargs-result-typed | check ok, value List(1.0, 2.5) 
+same exp-gen-varargs-same | check ok, value 1,1 
+same exp-gen-varargs-spread | check ok, value 1.0,2.5 
+same exp-gen-varargs-strings | check ok, value 1,x 
+same exp-generic-class-free | check ok, value 1.0 
+DIFF exp-generic-class-two-free | check ok, value (1.0,2.5) | now check ok, value (1,2.5)
+DIFF exp-generic-class-typed | check ok, value 1 | now check ok, value 1.0
+same exp-getorelse-free | check ok, value 1 
+same exp-getorelse-typed | check ok, value 1 
+DIFF exp-if-in-branches | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-list-free | check ok, value List(1.0, x) 
+same exp-list-of-map-free | check ok, value List(Map(a -> 1.0)) 
+DIFF exp-list-of-map-typed | check ok, value List(Map(a -> 1)) | now check ok, value List(Map(a -> 1.0))
+same exp-list-of-some-free | check ok, value List(Some(1.0)) 
+DIFF exp-list-of-some-typed | check ok, value List(Some(1)) | now check ok, value List(Some(1.0))
+same exp-list-one-free | check ok, value List(1.0) 
+DIFF exp-list-one-typed | check ok, value List(1) | now check ok, value List(1.0)
+DIFF exp-list-typed | check ok, value List(1, x) | now check ok, value List(1.0, x)
+DIFF exp-map-anyval | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-map-double | check ok, value Map(a -> 1.0) 
+same exp-map-free | check ok, value Map(a -> 1.0) 
+DIFF exp-map-long-any | check ok, value java.lang.Integer | now check ok, value java.lang.Long
+same exp-map-of-list-free | check ok, value Map(a -> List(1.0, 2.5)) 
+same exp-map-of-list-typed | check ok, value Map(a -> List(1.0, 2.5)) 
+same exp-map-of-list-typed-inner-free | check ok, value Map(a -> List(1.0, 2.5)) 
+same exp-map-of-list-typed-inner-typed | check ok, value Map(a -> List(1.0, 2.5)) 
+same exp-map-tuple-free | check ok, value Map(a -> 1.0) 
+DIFF exp-map-tuple-typed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-map-two-free | check ok, value Map(a -> 1.0, b -> x) 
+DIFF exp-map-two-typed | check ok, value Map(a -> 1, b -> x) | now check ok, value Map(a -> 1.0, b -> x)
+DIFF exp-map-typed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-match-in-map-free | check ok, value Map(a -> 1.0) 
+DIFF exp-match-in-map-typed | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-nested-map-free | check ok, value Map(a -> Map(b -> 1.0)) 
+same exp-nested-map-typed | check ok, value Map(a -> Map(b -> 1.0)) 
+same exp-no-else-in-map-free | check ok, value Map(a -> 1) 
+same exp-no-else-in-map-typed | check ok, value Map(a -> 1) 
+same exp-no-else-in-some-free | check ok, value Some(1) 
+same exp-no-else-in-some-typed | check ok, value Some(1) 
+same exp-option-free | check ok, value Some(1.0) 
+same exp-option-map-free | check ok, value Some(Map(a -> 1.0)) 
+DIFF exp-option-map-typed | check ok, value Some(Map(a -> 1)) | now check ok, value Some(Map(a -> 1.0))
+DIFF exp-option-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+DIFF exp-overload | check refuses, refused reflective compilation has failed: method g is defined twice; the conflicting method g was defined at line 14:5 / check refuses | now check refuses, refused DynCompiled_11371.scala:243: g is already defined as method g Note that overloaded methods must all be defined in the same group of toplevel defini
+DIFF exp-param-map | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+DIFF exp-param-option | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-plus-entry-free | check ok, value Map(z -> s, a -> 1.0) 
+DIFF exp-plus-entry-typed | check ok, value Map(z -> s, a -> 1) | now check ok, value Map(z -> s, a -> 1.0)
+same exp-result-free | check ok, value Map(a -> 1.0) 
+DIFF exp-result-map | check ok, value Map(a -> 1) | now check ok, value Map(a -> 1.0)
+same exp-seq-vars-free | check ok, value List(1.0, 2.5) 
+same exp-seq-vars-typed | check ok, value List(1.0, 2.5) 
+same exp-set-vars-free | check ok, value Set(1.0, 2.5) 
+DIFF exp-set-vars-typed | check ok, value Set(1, 2.5) | now check ok, value Set(1.0, 2.5)
+DIFF exp-some-anyval | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-some-double | check ok, value Some(1.0) 
+same exp-some-free | check ok, value Some(1.0) 
+same exp-some-int-any | check ok, value Some(1) 
+DIFF exp-some-literals | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-some-long | check ok, value Some(1) 
+DIFF exp-some-long-any | check ok, value Some(1)java.lang.Integer | now check ok, value Some(1)java.lang.Long
+DIFF exp-some-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-try-in-some-free | check ok, value Some(1.0) 
+DIFF exp-try-in-some-typed | check ok, value Some(1) | now check ok, value Some(1.0)
+same exp-tuple-free | check ok, value (a,1.0) 
+DIFF exp-tuple-typed | check ok, value (a,1) | now check ok, value (a,1.0)
+same exp-tuple3-free | check ok, value (1.0,1.0,1) 
+DIFF exp-tuple3-typed | check ok, value (1,1,1) | now check ok, value (1.0,1.0,1)
+same exp-vector-vars-free | check ok, value Vector(1.0, 2.5) 
+same exp-vector-vars-typed | check ok, value Vector(1.0, 2.5) 
