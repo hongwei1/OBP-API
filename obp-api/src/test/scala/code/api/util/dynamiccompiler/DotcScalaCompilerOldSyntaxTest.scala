@@ -300,6 +300,27 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("Option(n).getOrElse(2.5).toString + (n :: List(2.5)) + (n -> 2.5)", "1List(1, 2.5)(1,2.5)")
   }
 
+  // Scala 2 did not widen where another argument had already said what the type parameter holds, and doing so
+  // anyway reads an Integer as a Double.
+  "Numbers that share a type parameter with another argument" should "stay where that argument holds the old type" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
+    gives("def g[T](l: List[T], a: T, b: T): T = l.head\nval r = g(List(n), n, 2.5)\nr.toString", "1")
+    gives("def g[T](l: => List[T], a: T, b: T): T = l.head\nval r = g(List(n), n, 2.5)\nr.toString", "1")
+    gives("def g[T](l: List[T], a: T*): T = l.head\nval r = g(List(n), n, 2.5)\nr.toString", "1")
+    gives("def g[T](a: T, b: T, h: () => T) = a.toString + \" \" + b + \" \" + h()\ng(n, 2.5, () => n)", "1 2.5 1")
+    gives("def g[T](o: Option[T], a: T, b: T) = o.get.toString + a + b\ng(Some(n), n, 2.5)", "112.5")
+    gives("class C[T](val l: List[T], val a: T, val b: T)\nval x = new C(List(n), n, 2.5)\n" +
+      "x.l.head.toString + x.a + x.b", "112.5")
+    gives("case class C[T](l: List[T], a: T, b: T)\nC(List(n), n, 2.5).toString", "C(List(1),1,2.5)")
+  }
+
+  it should "become the largest of the types where that argument still fits" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
+    gives("def g[T](a: T, b: T, h: T => String) = h(a) + h(b)\ng(n, 2.5, (x: Any) => x.toString)", "1.02.5")
+    gives("def g[T](l: List[T], a: T, b: T) = a.toString + \" \" + b\ng(Nil, n, 2.5)", "1.0 2.5")
+    gives("def g[T](l: List[T], a: T, b: T) = l.head.toString + a + b\ng(List(2.5), n, 2.5)", "2.51.02.5")
+  }
+
   // `v` is a value whose number Scala 2 widened only where it expected no type of it.
   private def withV(code: String) = withNumbers(
     "def v = if (c) n else 2.5\nclass Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code)

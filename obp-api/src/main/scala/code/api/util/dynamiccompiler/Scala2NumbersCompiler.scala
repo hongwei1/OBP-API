@@ -299,15 +299,39 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
                 case method => tpd.Apply(method.appliedToTypeTrees(newTargs), newArgs)
               }).withSpan(apply.span)
               // Not where the expected type has already said what the type parameter is, as `Box[Any]` does.
-              val fits = pt.isInstanceOf[ProtoType] ||
+              def fits = pt.isInstanceOf[ProtoType] ||
                 inContext(ctx.fresh.setExploreTyperState())(widened.tpe.widen <:< pt)
-              if (fits) widened else apply
+              if (stillHolds(poly, method, numbers.keySet, args, newTargs.map(_.tpe)) && fits) widened else apply
             }
           case _ => apply
         }
         case _ => apply
       }
     case _ => typed
+  }
+
+  // Whether what was not widened still fits with the new type arguments: the arguments of a parameter that only
+  // mentions a widened type parameter, as `l: List[T]` or `h: () => T`, and the bounds of every type parameter.
+  private def stillHolds(poly: PolyType, method: MethodType, widened: Set[Int], args: List[tpd.Tree],
+      types: List[Type])(using Context): Boolean = {
+    def mentionsWidened(formal: Type): Boolean = formal.existsPart {
+      case ref: TypeParamRef => (ref.binder eq poly) && widened(ref.paramNum)
+      case _ => false
+    }
+    def isTypeParameter(formal: Type): Boolean = formal match {
+      case ref: TypeParamRef => ref.binder eq poly
+      case _ => false
+    }
+    inContext(ctx.fresh.setExploreTyperState()) {
+      val argumentsFit = args.lazyZip(method.paramInfos).forall { (arg, formal) =>
+        val taken = if (formal.isRepeatedParam) formal.argInfos.head else formal.widenExpr
+        // The values of a parameter that is a widened type parameter itself have been converted.
+        if (isTypeParameter(taken) || !mentionsWidened(formal)) true
+        else arg.tpe.widenTermRefExpr <:< formal.substParams(poly, types).widenExpr
+      }
+      argumentsFit && poly.paramInfos.lazyZip(types).forall((bounds, tpe) =>
+        bounds.substParams(poly, types).asInstanceOf[TypeBounds].contains(tpe))
+    }
   }
 
   override def harmonize(trees: List[tpd.Tree])(using Context): List[tpd.Tree] =
