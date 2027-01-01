@@ -1253,6 +1253,8 @@ def flows(args):
     token = login(base, state, owner["username"], owner["password"])
     answers, account = {}, f"/obp/v4.0.0/banks/{BANK}/accounts/{owner['account']}"
     amount = lambda value: {"currency": owner["currency"], "amount": value}
+    # A consent's passcode is only sent to an address that is held for the user.
+    address = call(base, "GET", "/obp/v6.0.0/users/current", token=token)[1]["email"]
 
     def step(name, method, path, body=None, by=None, headers=None):
         """Sends a request, records its answer and returns the body, or {} if it was refused.
@@ -1309,12 +1311,12 @@ def flows(args):
         made = {f"payments of {value}": {kind: pay(when, kind, value) for kind in payments if kind != "HOLD"} for value in ("2000", "1900")}
         view = {"bank_id": BANK, "account_id": owner["account"], "view_id": "owner"}
         consent_body = {"everything": False, "views": [view], "entitlements": [], "time_to_live": 3600}
-        for method, extra in (("IMPLICIT", {}), ("EMAIL", {"email": "rehearsal@example.com"})):
+        for method, extra in (("IMPLICIT", {}), ("EMAIL", {"email": address})):
             made[f"consent {method}"] = step(f"{when}: {method} consent", "POST", f"/obp/v5.1.0/my/consents/{method}", {**consent_body, **extra})
             made[f"old consent {method}"] = step(f"{when}: {method} consent, v3.1.0", "POST", f"/obp/v3.1.0/banks/{BANK}/my/consents/{method}", {**consent_body, **extra})
         made["consent request"] = step(f"{when}: consent request", "POST", "/obp/v5.0.0/consumer/consent-requests", {
             "everything": False, "account_access": [{"account_routing": {"scheme": "IBAN", "address": iban}, "view_id": "owner"}],
-            "email": "rehearsal@example.com", "time_to_live": 3600})
+            "email": address, "time_to_live": 3600})
         until = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 30 * 86400))
         routed = lambda address: {"bank_routing": {"scheme": "OBP", "address": BANK}, "account_routing": {"scheme": "IBAN", "address": address},
                                   "branch_routing": {"scheme": "", "address": ""}}
@@ -1322,7 +1324,7 @@ def flows(args):
                  "max_yearly_amount": "12000.11", "max_number_of_yearly_transactions": 100, "max_total_amount": "10000.12", "max_number_of_transactions": 100}
         made["vrp request"] = step(f"{when}: VRP consent request", "POST", "/obp/v5.1.0/consumer/vrp-consent-requests", {
             "from_account": routed(iban), "to_account": {**routed(other), "counterparty_name": f"{when} payee", "limit": limit},
-            "email": "rehearsal@example.com", "time_to_live": 3600})
+            "email": address, "time_to_live": 3600})
         for version, path, risk in (("v3.1", "/open-banking/v3.1", ""), ("v4.0.1", "/open-banking/v4.0.1/aisp", {})):
             made[f"uk {version}"] = step(f"{when}: UK {version} consent", "POST", f"{path}/account-access-consents", {
                 "Data": {"Permissions": ["ReadAccountsBasic", "ReadBalances", "ReadTransactionsBasic", "ReadTransactionsDebits"],
