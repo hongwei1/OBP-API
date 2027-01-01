@@ -7,6 +7,7 @@ import dotty.tools.dotc.core.Constants.Constant
 import dotty.tools.dotc.core.TypeComparer
 import dotty.tools.dotc.core.Contexts.{Context, ctx, inContext}
 import dotty.tools.dotc.core.Mode
+import dotty.tools.dotc.core.NameKinds
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
 import dotty.tools.dotc.core.Symbols.{Symbol, defn, requiredClass}
@@ -605,9 +606,17 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     case _ => typed
   }
 
+  // Scala 2 did not give the numbers of a call one type where the call takes a default value: in `f(w = 2.5)`
+  // with `def f[T](v: T = 1, w: T = 2)` the `v` stays `1`. Its `copy` is the exception.
+  private def takesDefault(values: List[tpd.Tree])(using Context): Boolean = values.exists { value =>
+    value.symbol.exists && value.symbol.name.is(NameKinds.DefaultGetterName) &&
+      !value.symbol.name.toString.startsWith("copy$default$")
+  }
+
   // Gives the arguments that share a type parameter of the method the largest of their number types, and the
   // type parameter that type.
   private def widenArguments(typed: tpd.Tree, pt: Type)(using Context): tpd.Tree = typed match {
+    case apply @ tpd.Apply(tpd.TypeApply(_, _), args) if takesDefault(args) => apply
     case apply @ tpd.Apply(tpd.TypeApply(fun, targs), args) =>
       fun.tpe.widen match {
         case poly: PolyType => poly.resultType match {

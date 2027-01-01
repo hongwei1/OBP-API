@@ -596,6 +596,13 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("ArraySeq(1.0)", "val r: IndexedSeq[Any] = \"a\".map(ch => MIX)\nr.toString")
   }
 
+  "A number in a call that takes a default value" should "stay as it is, as on Scala 2" in {
+    gives("List(1, 2.5)", "def f[T](v: T = 1, w: T = 2) = List(v, w)\nval r = f(w = 2.5)\nr.toString")
+    gives("List(2.5, 2)", "def f[T](v: T, w: T = 2) = List(v, w)\nval r = f(2.5)\nr.toString")
+    gives("Q(2.5,0)", "case class Q[T](v: T, w: T = 0)\nval r = Q(2.5)\nr.toString")
+    gives("List(1.0, 2.5)", "def f[T](v: T, w: T) = List(v, w)\nval r = f(w = 2.5, v = 1)\nr.toString")
+  }
+
   "A number that the expected type bounds from outside" should "stay as it is" in {
     gives("Some((1,2))", "val r: Option[(Any, Int)] = Option(1).flatMap(x => Option(2).map(y => (MIX, y)))\nr.toString")
     gives("Some((1,2))", "val r: Option[(Any, Int)] = for (x <- Option(1); y <- Option(2)) yield (MIX, y)\nr.toString")
