@@ -6,6 +6,7 @@ import dotty.tools.dotc.ast.tpd.TreeOps
 import dotty.tools.dotc.core.Constants.Constant
 import dotty.tools.dotc.core.TypeComparer
 import dotty.tools.dotc.core.Contexts.{Context, ctx, inContext}
+import dotty.tools.dotc.core.Flags
 import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
@@ -157,18 +158,18 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       try super.typed(call, pt, locked)
       finally { call.removeAttachment(Scala2NumbersTyper.Alone); () }
     }
-    val givenWith = typedWith(call, pt)
-    def failed = call.getAttachment(Scala2NumbersTyper.Failed).getOrElse(Set.empty)
+    // Taking the note costs with everything that is defined around the call, so it is taken only where it is needed.
+    def notes = call.getAttachment(Scala2NumbersTyper.Failed)
     def eitherWay: tpd.Tree = tryEither(super.typed(call, pt, locked)) { (_, _) =>
       tryEither(alone) { (result, state) =>
-        val noted = failed + givenWith
+        val noted = notes.getOrElse(Set.empty) + typedWith(call, pt)
         call.removeAttachment(Scala2NumbersTyper.Failed)
         call.putAttachment(Scala2NumbersTyper.Failed, noted)
         state.commit()
         result
       }
     }
-    if (failed(givenWith)) alone else eitherWay
+    if (notes.exists(_.contains(typedWith(call, pt)))) alone else eitherWay
   }
 
   // What the typing of a call depends on, as far as the call itself does not say it: what it is expected to
