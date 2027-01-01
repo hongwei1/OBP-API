@@ -75,7 +75,7 @@ A warning in the log, "Stored code compiled only in Scala 2 compatibility mode",
 
 Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`) is compiled once more with the case classes and type aliases moved out of the method, because Scala 3 writes no generic signature for a class in a method and json4s needs one. This is done for a case class that has nothing but its parameters and uses nothing of the method.
 
-Code that uses an early initializer (`new { val a = 1 } with T`) has to be rewritten: make `a` a parameter of the trait, or a `lazy val`.
+An early initializer (`new { val a = 1 } with T`) is compiled with its values in a class of their own, which is constructed before the traits, so a trait reads them as it did on Scala 2. It has to be rewritten where a parent is a class, where a value overrides one that a trait sets, or where a value uses a parameter of the class that is defined: make `a` a parameter of the trait, or a `lazy val`.
 
 Some code compiles and gives another result than it did on Scala 2. No setting changes that back, so check code that does any of this:
 

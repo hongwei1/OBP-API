@@ -63,6 +63,100 @@ private[dynamiccompiler] object ScalaSourceText {
     None
   }
 
+  private def after(code: String, pattern: Regex, from: Int): Option[Int] =
+    pattern.findPrefixMatchOf(code.substring(from)).map(found => from + found.end)
+
+  private def nextVisible(code: String, from: Int): Int = code.indexWhere(c => !c.isWhitespace, from)
+
+  // The position after a type name and the brackets that follow it on the same line.
+  private def afterType(code: String, from: Int): Option[Int] = after(code, TypeName, from).map { end =>
+    var position = end
+    var more = true
+    while (more) {
+      val open = code.indexWhere(c => c != ' ' && c != '\t', position)
+      val closed = if (open >= 0 && "([".contains(code.charAt(open))) closing(code, open) else None
+      closed.foreach(position = _)
+      more = closed.isDefined
+    }
+    position
+  }
+
+  // The position after the brace that closes the one at `from`.
+  private def closingBrace(code: String, from: Int): Option[Int] = {
+    var depth = 0
+    var index = from
+    while (index < code.length) {
+      code.charAt(index) match {
+        case '{' => depth += 1
+        case '}' => depth -= 1; if (depth == 0) return Some(index + 1)
+        case _ =>
+      }
+      index += 1
+    }
+    None
+  }
+
+  private val EarlyStart: Regex = "(?<![\\w.$`])(new|extends)\\s*\\{".r
+  private val Definition: Regex = ("(?<![\\w.$`])(?:(?:final|sealed|abstract|private|protected|implicit|lazy|case)\\s+)*" +
+    "(?:class|object|trait)(?![\\w$`])").r
+  private val ValueOfVal: Regex =
+    "(?<![\\w.$`])(?:lazy[ \\t]+)?(?:val|var)[ \\t]+[\\w$]+[ \\t]*=[ \\t]*$".r
+  private val This: Regex = "(?<![\\w.$`])this(?![\\w$`])".r
+
+  // The position after the types that follow `with`, and after the body where there is one.
+  private def endOfParents(code: String, from: Int): Option[Int] = afterType(code, from).flatMap { end =>
+    after(code, With, end) match {
+      case Some(next) => endOfParents(code, next)
+      case None =>
+        val brace = nextVisible(code, end)
+        if (brace >= 0 && code.charAt(brace) == '{' && code.substring(end, brace).count(_ == '\n') <= 1)
+          closingBrace(code, brace)
+        else Some(end)
+    }
+  }
+
+  // The first early initializer written as a class of its own, named `name`, if it can be written that way.
+  private def liftEarlyInitializer(source: String, name: String): Option[String] = {
+    val code = blanked(source)
+    EarlyStart.findAllMatchIn(code).flatMap { found =>
+      val open = found.end - 1
+      for {
+        close <- closingBrace(code, open)
+        parents <- after(code, With, close)
+        // `this` in an early initializer is the object around it, which it would not be in a class.
+        if This.findFirstIn(code.substring(open, close)).isEmpty
+        lifted <- if (found.group(1) == "new") endOfParents(code, parents).map { end =>
+          val definition = "class " + name + " " + source.substring(open, close) + "; "
+          val made = "new " + name + source.substring(close, end)
+          // Where it is the value of a `val`, the class goes in front of that, so that the type of the
+          // `val` still has the members that no parent declares.
+          ValueOfVal.findFirstMatchIn(code.substring(0, found.start)) match {
+            case Some(value) =>
+              source.substring(0, value.start) + definition + source.substring(value.start, found.start) + made +
+                source.substring(end)
+            case None => source.substring(0, found.start) + "{ " + definition + made + " }" + source.substring(end)
+          }
+        } else Definition.findAllMatchIn(code.substring(0, found.start)).toList.lastOption.map { definition =>
+          source.substring(0, definition.start) + "class " + name + " " + source.substring(open, close) + "; " +
+            source.substring(definition.start, found.start) + "extends " + name + source.substring(close)
+        }
+      } yield lifted
+    }.nextOption()
+  }
+
+  /**
+   * Writes `new { val a = 1 } with T` as `{ class E { val a = 1 }; new E with T }`, and the same after
+   * `extends`. The class is constructed before the traits, so its values are set when a trait reads them,
+   * as Scala 2 set them. Where a parent is a class, or the values use the parameters of the class that is
+   * defined, the result does not compile.
+   */
+  @scala.annotation.tailrec
+  private def liftEarlyInitializers(source: String, count: Int = 1): String =
+    liftEarlyInitializer(source, "obpEarly" + count) match {
+      case Some(lifted) => liftEarlyInitializers(lifted, count + 1)
+      case None => source
+    }
+
   private val Extraction: Regex = "\\b(extract|extractOpt|extractOrElse)\\b|\\bread\\s*\\[".r
   // Words after which a statement cannot end, so that the next line belongs to it.
   private val OpenWords: Set[String] = ("abstract case catch class def do else extends final finally for forSome if " +
@@ -262,30 +356,12 @@ private[dynamiccompiler] object ScalaSourceText {
   private def makeSelectable(source: String): String = {
     val code = blanked(source)
 
-    def after(pattern: Regex, from: Int): Option[Int] =
-      pattern.findPrefixMatchOf(code.substring(from)).map(found => from + found.end)
-
-    def nextVisible(from: Int): Int = code.indexWhere(c => !c.isWhitespace, from)
-
-    // The position after a type name and the brackets that follow it on the same line.
-    def afterType(from: Int): Option[Int] = after(TypeName, from).map { end =>
-      var position = end
-      var more = true
-      while (more) {
-        val open = code.indexWhere(c => c != ' ' && c != '\t', position)
-        val closed = if (open >= 0 && "([".contains(code.charAt(open))) closing(code, open) else None
-        closed.foreach(position = _)
-        more = closed.isDefined
-      }
-      position
-    }
-
     // Where the types end and where the body opens. Scala 2 took a body that opens on the next line too.
-    def bodyAfterTypes(from: Int): Option[(Int, Int)] = afterType(from).flatMap { end =>
-      after(With, end) match {
+    def bodyAfterTypes(from: Int): Option[(Int, Int)] = afterType(code, from).flatMap { end =>
+      after(code, With, end) match {
         case Some(next) => bodyAfterTypes(next)
         case None =>
-          val brace = nextVisible(end)
+          val brace = nextVisible(code, end)
           if (brace >= 0 && code.charAt(brace) == '{' && code.substring(end, brace).count(_ == '\n') <= 1) Some(end -> brace)
           else None
       }
@@ -304,14 +380,12 @@ private[dynamiccompiler] object ScalaSourceText {
   }
 
   /**
-   * Rewrites what Scala 2 accepted and no Scala 3 setting does, keeping every line where it is:
-   * `then` and `export` used as names, a member added to an anonymous class, and the simple form of
-   * an existential type. An early initializer is left alone, because no rewrite keeps the order in
-   * which its values are set.
+   * Rewrites what Scala 2 accepted and no Scala 3 setting does, keeping the order of what it does:
+   * an early initializer, `then` and `export` used as names, a member added to an anonymous class, and the
+   * simple form of an existential type.
    */
   def rewriteRemovedSyntax(source: String): String =
-    if (hasEarlyInitializer(source)) source
-    else mapCode(makeSelectable(source)) { code =>
+    mapCode(makeSelectable(liftEarlyInitializers(source))) { code =>
       val named = InlineName.replaceAllIn(NewKeywordName.replaceAllIn(code, "`$1`"), "$1`inline`")
       val members = AnonymousClass.replaceAllIn(named, "new scala.reflect.Selectable$1{")
       Existential.replaceAllIn(members, "$1[?]")

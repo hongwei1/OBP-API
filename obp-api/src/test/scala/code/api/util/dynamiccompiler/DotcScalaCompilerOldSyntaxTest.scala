@@ -714,8 +714,22 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     }
   }
 
-  "Code with an early initializer" should "be refused with a message that says to rewrite it" in {
-    val code = "trait T { val a: Int; val b = a + 1 }; val t = new { val a = 1 } with T; t.b == 2"
+  // Stored code stands inside a method, which is where each of these is compiled.
+  "Code with an early initializer" should "set its values before a trait reads them, as on Scala 2" in {
+    def gives(code: String, expected: Any) =
+      givesAsOnScala2(inMethodBody("trait T { val a: Int; val b = a + 1 }\n" + code), expected)
+    gives("val x = new { val a = 5 } with T\nx.b", 6)
+    gives("val x = new { val a = 5; val e = 9 } with T\nx.e", 9)
+    gives("val k = 7\nval x = new {\n  val a = k * 2\n} with T\nx.b", 15)
+    gives("def f(k: Int) = (new { val a = k } with T).b\nf(2)", 3)
+    gives("object O extends { val a = 5 } with T\nO.b", 6)
+    givesAsOnScala2(inMethodBody("val log = new StringBuilder\n" +
+      "trait U { val a: String; log.append(\"U:\" + a + \" \") }\n" +
+      "val x = new { val a = { log.append(\"early \"); \"v\" } } with U { log.append(\"body\") }\nlog.toString"), "early U:v body")
+  }
+
+  "Code with an early initializer that no class can stand in for" should "be refused with a message that says to rewrite it" in {
+    val code = "trait T { val a: Int = 1; val b = a + 1 }; val t = new { override val a = 5 } with T; t.b == 6"
 
     DotcScalaCompiler.check(code).map(_.message).mkString should include("early initializer")
     DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")
