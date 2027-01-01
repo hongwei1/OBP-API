@@ -4962,3 +4962,497 @@ class Z[T]
 def f[T](a: T)(implicit z: Z[T]): T = a
 val r: Any = f(f(f(f(f(f(f(f(f(f(f(f((if (n > 0) n else 2.5)))))))))))))
 r.toString
+### ift-if-mix-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) n else 2.5)
+r.toString
+### ift-if-mix-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(if (n > 0) n else 2.5)
+r.toString
+### ift-if-int-string-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) n else "x")
+r.toString
+### ift-if-int-string-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(if (n > 0) n else "x")
+r.toString
+### ift-if-strings-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) "x" else "y")
+r.toString
+### ift-if-strings-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(if (n > 0) "x" else "y")
+r.toString
+### ift-if-ints-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) n else 2)
+r.toString
+### ift-if-ints-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(if (n > 0) n else 2)
+r.toString
+### ift-if-null-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) "x" else null)
+r.toString
+### ift-if-null-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(if (n > 0) "x" else null)
+r.toString
+### ift-if-somes-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) Some(n) else None)
+r.toString
+### ift-if-somes-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(if (n > 0) Some(n) else None)
+r.toString
+### ift-if-unit-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) n else ())
+r.toString
+### ift-if-unit-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(if (n > 0) n else ())
+r.toString
+### ift-match-mix-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => n; case _ => 2.5 })
+r.toString
+### ift-match-mix-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(n match { case 1 => n; case _ => 2.5 })
+r.toString
+### ift-match-int-string-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => n; case _ => "x" })
+r.toString
+### ift-match-int-string-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(n match { case 1 => n; case _ => "x" })
+r.toString
+### ift-match-strings-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => "x"; case _ => "y" })
+r.toString
+### ift-match-strings-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(n match { case 1 => "x"; case _ => "y" })
+r.toString
+### ift-match-ints-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => n; case _ => 2 })
+r.toString
+### ift-match-ints-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(n match { case 1 => n; case _ => 2 })
+r.toString
+### ift-match-null-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => "x"; case _ => null })
+r.toString
+### ift-match-null-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(n match { case 1 => "x"; case _ => null })
+r.toString
+### ift-match-somes-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => Some(n); case _ => None })
+r.toString
+### ift-match-somes-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(n match { case 1 => Some(n); case _ => None })
+r.toString
+### ift-match-unit-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => n; case _ => () })
+r.toString
+### ift-match-unit-free
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r = t(n match { case 1 => n; case _ => () })
+r.toString
+### ift-try-mix-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(try { if (n > 0) throw new Exception; 2.5 } catch { case _: Exception => n })
+r.toString
+### ift-try-int-string-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(try { if (n > 0) throw new Exception; "x" } catch { case _: Exception => n })
+r.toString
+### ift-try-strings-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(try { if (n > 0) throw new Exception; "y" } catch { case _: Exception => "x" })
+r.toString
+### ift-try-ints-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(try { if (n > 0) throw new Exception; 2 } catch { case _: Exception => n })
+r.toString
+### ift-try-null-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(try { if (n > 0) throw new Exception; null } catch { case _: Exception => "x" })
+r.toString
+### ift-try-somes-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(try { if (n > 0) throw new Exception; None } catch { case _: Exception => Some(n) })
+r.toString
+### ift-try-unit-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(try { if (n > 0) throw new Exception; () } catch { case _: Exception => n })
+r.toString
+### ift-mix-anyval
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (AnyVal, String) = t((if (n > 0) n else 2.5))
+r.toString
+### ift-strings-anyref
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (AnyRef, String) = t(if (n > 0) "x" else List(1))
+r.toString
+### ift-strings-charseq
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (CharSequence, String) = t(if (n > 0) "x" else new StringBuilder("y"))
+r.toString
+### ift-somes-option
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Option[Int], String) = t(if (n > 0) Some(n) else None)
+r.toString
+### ift-somes-option-any
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Option[Any], String) = t(if (n > 0) Some((if (n > 0) n else 2.5)) else None)
+r.toString
+### ift-nested
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) { if (n > 1) 3L else n } else 2.5)
+r.toString
+### ift-nested-match
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(n match { case 1 => if (n > 0) n else 2.5; case _ => "x" })
+r.toString
+### ift-block
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t({ val k = n; if (k > 0) k else 2.5 })
+r.toString
+### ift-no-else
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) n)
+r.toString
+### ift-no-else-false
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 1) n)
+r.toString
+### ift-throw-branch
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (Any, String) = t(if (n > 0) n else throw new Exception("x"))
+r.toString
+### ift-list-elems
+val n = 1
+def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): (B, String) = (g, c.toString)
+val r: (List[Any], String) = t(List((if (n > 0) n else 2.5), 3))
+r.toString
+### ift-to-long
+val n = 1
+val r: Long = if (n > 0) n else 2L
+r.toString
+### ift-to-double
+val n = 1
+val r: Double = if (n > 0) n else 2.5f
+r.toString
+### ift-to-double-match
+val n = 1
+val r: Double = n match { case 1 => n; case _ => 2.5 }
+r.toString
+### ift-to-double-try
+val n = 1
+val r: Double = try n catch { case _: Exception => 2.5 }
+r.toString
+### ift-to-byte
+val n = 1
+val r: Byte = if (n > 0) 1 else 2
+r.toString
+### ift-to-char
+val n = 1
+val r: Char = if (n > 0) 97 else 98
+r.toString
+### ift-to-bigdecimal
+val n = 1
+val r: BigDecimal = if (n > 0) n else 2.5
+r.toString
+### ift-to-jinteger
+val n = 1
+val r: java.lang.Integer = if (n > 0) n else 2
+r.toString + r.getClass.getName
+### ift-to-object
+val n = 1
+val r: Object = if (n > 0) "x" else List(1)
+r.toString
+### ift-to-unit
+val n = 1
+val r: Unit = if (n > 0) n else 2.5
+r.toString
+### ift-implicit-view
+val n = 1
+class W(val s: String)
+implicit def w(x: Int): W = new W("w" + x)
+val r: W = if (n > 0) n else 2
+r.s
+### ift-implicit-view-two
+val n = 1
+class W(val s: String)
+implicit def w(x: Int): W = new W("i" + x)
+implicit def v(x: String): W = new W("s" + x)
+val r: W = if (n > 1) n else "y"
+r.s
+### ift-implicit-view-match
+val n = 1
+class W(val s: String)
+implicit def w(x: Int): W = new W("w" + x)
+val r: W = n match { case 1 => n; case _ => 2 }
+r.s
+### ift-lambda
+val n = 1
+val r: Int => Any = if (n > 0) x => x + 1 else x => 2.5
+r(1).toString
+### ift-lambda-match
+val n = 1
+val r: Int => Any = n match { case 1 => x => x; case _ => x => 2.5 }
+r(1).toString
+### ift-partial
+val n = 1
+val r: PartialFunction[Int, Any] = if (n > 0) { case 1 => n } else { case _ => 2.5 }
+r(1).toString
+### ift-seq-nil
+val n = 1
+val r: Seq[Any] = if (n > 0) Nil else List(n)
+r.toString
+### ift-map-empty
+val n = 1
+val r: Map[String, Any] = if (n > 1) Map() else Map("a" -> (if (n > 0) n else 2.5))
+r.toString
+### ift-map-free-any
+val n = 1
+val m: Map[String, Any] = if (n > 0) Map("a" -> (if (n > 0) n else 2.5), "b" -> Some((if (n > 0) n else 2.5))) else Map.empty
+m.toString
+### ift-jvalue
+val n = 1
+import org.json4s._
+val r: JValue = if (n > 0) JInt(1) else JString("x")
+r.toString
+### ift-generic-body
+val n = 1
+def f[T](a: T, b: T): T = if (n > 0) a else b
+f(n, 2.5).toString + f("a", "b")
+### ift-generic-body-list
+val n = 1
+def f[T](a: T): List[T] = if (n > 0) List(a) else Nil
+val r: List[Any] = f((if (n > 0) n else 2.5))
+r.toString
+### ift-wildcard
+val n = 1
+val r: Option[_] = if (n > 0) Some(n) else None
+r.toString
+### ift-class-wild
+val n = 1
+val r: Class[_] = if (n > 0) classOf[String] else classOf[Int]
+r.getSimpleName
+### ift-structural
+val n = 1
+import scala.language.reflectiveCalls
+val r: { def length(): Int } = if (n > 0) "abc" else new { def length() = 4 }
+r.length().toString
+### ift-member-type
+val n = 1
+trait A { type X; def x: X }; class I extends A { type X = Int; def x = 5 }
+val i = new I
+val r: i.X = if (n > 0) i.x else 6
+r.toString
+### ift-singleton
+val n = 1
+val s = "q"
+val r: s.type = if (n > 0) s else s
+r
+### ift-overload-any
+val n = 1
+object O { def o(x: Any) = "any"; def o(x: Int) = "int"; def o(x: Double) = "double" }
+O.o((if (n > 0) n else 2.5)) + O.o(if (n > 0) n else 2) + O.o(if (n > 0) n else "x")
+### ift-plain-any-arg
+val n = 1
+def g(x: Any) = x.toString + x.getClass.getSimpleName
+g((if (n > 0) n else 2.5)) + g(n match { case 1 => n; case _ => 2.5 }) + g(try n catch { case _: Exception => 2.5 })
+### ift-plain-anyval-arg
+val n = 1
+def g(x: AnyVal) = x.toString
+g((if (n > 0) n else 2.5)) + g(n match { case 1 => n; case _ => 2.5 })
+### ift-select-after
+val n = 1
+(if (n > 0) n else 2.5).toString + (if (n > 0) n else 2).toString + (n match { case 1 => n; case _ => 2L }).toString
+### ift-equals-after
+val n = 1
+val r: Any = (if (n > 0) n else 2.5)
+(r == 1).toString + (r == 1.0) + r.isInstanceOf[Int]
+### ift-match-on-if
+val n = 1
+((if (n > 0) n else 2.5): Any) match { case i: Int => "int"; case d: Double => "double" }
+### ift-match-on-free-if
+val n = 1
+(if (n > 0) n else 2.5) match { case 1.0 => "one"; case _ => "other" }
+### ift-finally
+val n = 1
+var k = 0
+val r: Any = try { if (n > 0) n else 2.5 } finally { k = 1 }
+r.toString + k
+### ift-try-nested
+val n = 1
+val r: Any = try { try n catch { case _: Exception => 2.5 } } catch { case _: Exception => "x" }
+r.toString
+### ift-inst-any
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Any] = new Z[Any]("Any")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-av-any
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Any] = new Z[Any]("Any")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-anyval
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[AnyVal] = new Z[AnyVal]("AnyVal")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-av-anyval
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[AnyVal] = new Z[AnyVal]("AnyVal")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-double
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Double] = new Z[Double]("Double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-av-double
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Double] = new Z[Double]("Double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-int
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Int] = new Z[Int]("Int")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-av-int
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Int] = new Z[Int]("Int")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-any-double
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Any] = new Z[Any]("Any")
+implicit val i1: Z[Double] = new Z[Double]("Double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-av-any-double
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Any] = new Z[Any]("Any")
+implicit val i1: Z[Double] = new Z[Double]("Double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-anyval-double
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[AnyVal] = new Z[AnyVal]("AnyVal")
+implicit val i1: Z[Double] = new Z[Double]("Double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-av-anyval-double
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[AnyVal] = new Z[AnyVal]("AnyVal")
+implicit val i1: Z[Double] = new Z[Double]("Double")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-any-anyval
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Any] = new Z[Any]("Any")
+implicit val i1: Z[AnyVal] = new Z[AnyVal]("AnyVal")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (Any, String) = f((if (n > 0) n else 2.5))
+r.toString
+### ift-inst-av-any-anyval
+val n = 1
+class Z[T](val s: String)
+implicit val i0: Z[Any] = new Z[Any]("Any")
+implicit val i1: Z[AnyVal] = new Z[AnyVal]("AnyVal")
+def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)
+val r: (AnyVal, String) = f((if (n > 0) n else 2.5))
+r.toString
