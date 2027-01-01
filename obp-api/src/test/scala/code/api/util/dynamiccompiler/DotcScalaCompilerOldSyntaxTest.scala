@@ -321,6 +321,17 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("def g[T](l: List[T], a: T, b: T) = l.head.toString + a + b\ng(List(2.5), n, 2.5)", "2.51.02.5")
   }
 
+  // Scala 2 refused these calls, so no stored code has them. They compiled before numbers were widened, and the
+  // list that is spread into them is not converted.
+  "A list that is spread into a repeated parameter" should "not be read as a list of the larger type" in {
+    def compiles(code: String, expected: String) =
+      DotcScalaCompiler.compile(withNumbers(code)) shouldBe Right(expected)
+    compiles("def g[T](a: T, b: T, c: T*): T = c.head\nval r = g(n, 2.5, List(n): _*)\nr.toString", "1")
+    compiles("def g[T](a: T, c: T*) = a.toString + c.mkString\nval xs = List(n)\ng(2.5, xs: _*)", "2.51")
+    compiles("def g[T](a: T, b: T, c: T*) = a.toString + \" \" + b + c.mkString\ng(n, 2.5, List(2.5): _*)",
+      "1.0 2.52.5")
+  }
+
   // `v` is a value whose number Scala 2 widened only where it expected no type of it.
   private def withV(code: String) = withNumbers(
     "def v = if (c) n else 2.5\nclass Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code)

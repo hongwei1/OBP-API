@@ -318,6 +318,10 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       case ref: TypeParamRef => (ref.binder eq poly) && widened(ref.paramNum)
       case _ => false
     }
+    def isListOfValues(arg: tpd.Tree): Boolean = arg match {
+      case tpd.Typed(_: tpd.SeqLiteral, _) => true
+      case _ => false
+    }
     def isTypeParameter(formal: Type): Boolean = formal match {
       case ref: TypeParamRef => ref.binder eq poly
       case _ => false
@@ -325,8 +329,10 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     inContext(ctx.fresh.setExploreTyperState()) {
       val argumentsFit = args.lazyZip(method.paramInfos).forall { (arg, formal) =>
         val taken = if (formal.isRepeatedParam) formal.argInfos.head else formal.widenExpr
-        // The values of a parameter that is a widened type parameter itself have been converted.
-        if (isTypeParameter(taken) || !mentionsWidened(formal)) true
+        // The values of a parameter that is a widened type parameter itself have been converted, but not those of
+        // a list that is spread into it, as `xs: _*`.
+        val converted = isTypeParameter(taken) && (!formal.isRepeatedParam || isListOfValues(arg))
+        if (converted || !mentionsWidened(formal)) true
         else arg.tpe.widenTermRefExpr <:< formal.substParams(poly, types).widenExpr
       }
       argumentsFit && poly.paramInfos.lazyZip(types).forall((bounds, tpe) =>
