@@ -30,6 +30,7 @@ jobs:
           mkdir -p obp-api/src/test/scala/code/bankconnectors
           cp /tmp/bench/ConnectorMessagesTest.scala obp-api/src/test/scala/code/bankconnectors/
           cp obp-api/src/main/resources/props/test.default.props.template obp-api/src/main/resources/props/test.default.props
+          printf '\nhikari.maximumPoolSize=20\n' >> obp-api/src/main/resources/props/test.default.props
           export MESSAGES_OUT=/tmp/messages-${{ matrix.name }}.txt
           MAVEN_OPTS="-Xmx3G -Xss2m" mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.bankconnectors.ConnectorMessagesTest -DfailIfNoTests=false > run.log 2>&1 || true
           grep -aE "^COUNT|^DOCS|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-600 | head -60

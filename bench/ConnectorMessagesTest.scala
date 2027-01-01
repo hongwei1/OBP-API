@@ -13,6 +13,8 @@ import scala.util.Try
 /** Writes every connector message, and reads many answers of an adapter, so that two builds can be compared. */
 class ConnectorMessagesTest extends AnyFlatSpec {
 
+  new bootstrap.liftweb.Boot().boot
+
   private val out = new PrintWriter(new File(sys.env("MESSAGES_OUT")), "UTF-8")
   private def line(text: String): Unit = out.println(text.replace("\n", "\\n").replace("\r", "\\r"))
 
