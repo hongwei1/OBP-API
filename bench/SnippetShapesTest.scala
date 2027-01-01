@@ -9,6 +9,7 @@ class SnippetShapesTest extends AnyFlatSpec {
     val text = try source.mkString finally source.close()
     text.split("(?m)^### ").toList.filter(_.trim.nonEmpty).foreach { part =>
       val (name, rest) = part.span(_ != '\n')
+      val started = System.nanoTime
       val code = rest.drop(1).stripSuffix("\n").replace("<CR>", "\r")
       def outcomeOf(source: String)(run: Any => Any): String = {
         val checked = try { if (DynamicUtil.checkScalaCode(source).isEmpty) "check ok" else "check refuses" } catch { case e: Throwable => "check threw " + e.getClass.getName }
@@ -35,6 +36,7 @@ class SnippetShapesTest extends AnyFlatSpec {
       List("connector" -> connector, "internal" -> internal, "abac" -> abac, "endpoint" -> endpoint).foreach { case (place, outcome) =>
         println(s"SHAPE $place/$name | $outcome")
       }
+      println(s"TIME $name ${(System.nanoTime - started) / 1000000}")
     }
   }
 }
