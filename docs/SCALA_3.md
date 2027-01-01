@@ -57,11 +57,15 @@ Where no type is expected, Scala 2 gave the numbers in the branches of an `if`, 
 
 Where an `Any` or `AnyVal` is expected of a value, Scala 2 kept the `1`, and stored code does so too: `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))` has the value `1`. The same holds for a `List`, `Option`, `Either` or tuple of `Any`, for one inside another, and for the arguments of a `Set` or `Array` of `Any`.
 
-Scala 2 also took the type parameters of a call from what its result is expected to be, and stored code does so too. The `n` stays `1` in `val l: List[Any] = ids.map(id => if (c) n else 2.5)`, in `val m: Map[String, Any] = other + ("amount" -> (if (c) n else 2.5))`, and in `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T): T`. As on Scala 2, it becomes `1.0` where the argument is typed on its own, as in `x :: xs`, or in the first argument list of a method with two.
+Scala 2 also took the type parameters of a call from what its result is expected to be, and stored code does so too. Both do so where the type parameter is covariant in the values that the call takes, as in `f[T](a: T)` or `f[T](a: List[T])`, and not for `f[T](s: Set[T])`. The `n` stays `1` in `val l: List[Any] = ids.map(id => if (c) n else 2.5)`, in `val m: Map[String, Any] = other + ("amount" -> (if (c) n else 2.5))`, and in `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T): T`. As on Scala 2, it becomes `1.0` where the argument is typed on its own, as in `x :: xs`, or in the first argument list of a method with two.
+
+An `if`, `match` or `try` that an `Any` or an `AnyVal` is expected of has that type, as on Scala 2, and not the type that its branches have in common.
+
+Where the call cannot be typed that way, Scala 2 typed it again without the expected type, and so does stored code: there is no `Numeric[Any]` for `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T)(implicit m: Numeric[T])`, so the `n` becomes `1.0`.
 
 The numbers stay as they are where another argument has already said what the type parameter holds, as `List(n)` does in `f(List(n), n, 2.5)` with `def f[T](a: List[T], b: T, c: T)`.
 
-This still differs in a few places, where the `n` becomes `1.0` although Scala 2 kept `1`: a value of a `Map[_, Any]` built with `++` or with `map` on another `Map`, and `java.util.Arrays.asList(n, 2.5)` as a `java.util.List[Any]`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
+This still differs in a few places, where the `n` becomes `1.0` although Scala 2 kept `1`: with `++`, `map` or a `case` lambda that builds a new `Map` or `List` of `Any`, in a tuple that a `for` yields, in `tryo`, and in Java methods such as `Arrays.asList` and `Collections.singletonList`. Write the type that is meant, such as `n: Any` or `n.toDouble`. With no type expected of them, branches of unrelated types give a `ClassTag` of `Object` where Scala 2 gave `Any` or `AnyVal`.
 
 An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
 

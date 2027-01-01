@@ -10,7 +10,8 @@ import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
 import dotty.tools.dotc.core.Symbols.{Symbol, defn}
-import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, Type, TypeBounds, TypeParamRef, TypeVar}
+import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
+import dotty.tools.dotc.typer.ProtoTypes.wildApprox
 import dotty.tools.dotc.typer.Typer
 import dotty.tools.dotc.util.{Property, SimpleIdentitySet}
 
@@ -21,7 +22,11 @@ private[dynamiccompiler] object Scala2NumbersTyper {
   // `try`, and the type of the whole for a call or a tuple inside another call.
   private val Expected = new Property.StickyKey[Type]
   // What the call that an argument is part of is expected to give.
-  private val Outer = new Property.StickyKey[Type]
+  private val Outer = new Property.StickyKey[(Type, Int)]
+  // What the body of a lambda is expected to give, which is not what the lambda is declared to give.
+  private val Body = new Property.StickyKey[Type]
+  // Marks a call that is typed once more, without passing on to its arguments what it is expected to give.
+  private val Alone = new Property.StickyKey[Unit]
 }
 
 /**
@@ -105,10 +110,67 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   override def typedUnadapted(tree: untpd.Tree, pt: Type, locked: SimpleIdentitySet[TypeVar])(using Context): tpd.Tree = {
     val expected = pt match {
       case _: TypeVar if tree.getAttachment(Scala2NumbersTyper.Expected).exists(isAny) => defn.AnyType
-      case _ => tree.getAttachment(Scala2NumbersTyper.Outer).fold(pt)(asScala2Expected(pt, _))
+      case _ => tree.getAttachment(Scala2NumbersTyper.Body).getOrElse(
+        tree.getAttachment(Scala2NumbersTyper.Outer).fold(pt) { (outer, list) =>
+          if (isLambda(tree)) { noteBody(tree, pt, outer, list); pt }
+          else asScala2Expected(pt, outer, list)
+        })
     }
-    super.typedUnadapted(tree, expected, locked)
+    val typed = super.typedUnadapted(tree, expected, locked)
+    // On Scala 2 the type of an `if`, a `match` or a `try` is what it is expected to be. Scala 3 takes it from the
+    // branches, and would make a type parameter an `AnyVal` where Scala 2 had an `Any`.
+    // What the value is expected to be: an `Any` or an `AnyVal`.
+    def wanted = tree.getAttachment(Scala2NumbersTyper.Expected).getOrElse(valueType(expected))
+    def fits(target: Type) = isAny(target) && inContext(ctx.fresh.setExploreTyperState())(target <:< pt)
+    if ((expected eq pt) || !choosesAValue(tree) || !fits(wanted)) typed
+    else tpd.Typed(typed, tpd.TypeTree(wanted)).withSpan(typed.span)
   }
+
+  private def choosesAValue(tree: untpd.Tree): Boolean = tree match {
+    case _: untpd.If | _: untpd.ParsedTry | _: untpd.Try => true
+    case untpd.Match(selector, _) => !selector.isEmpty
+    case untpd.Parens(inner) => choosesAValue(inner)
+    case untpd.Block(_, result) => choosesAValue(result)
+    case _ => false
+  }
+
+  // Where the call cannot be typed with what it is expected to give, Scala 2 typed it once more without: in
+  // `val r: Any = f(if (c) n else 2.5)` there is no `Numeric[Any]` for `def f[T](a: T)(implicit m: Numeric[T])`,
+  // so `T` is a `Double`.
+  override def typed(tree: untpd.Tree, pt: Type, locked: SimpleIdentitySet[TypeVar])(using Context): tpd.Tree =
+    tree match {
+      case call: untpd.Apply if !ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) && passedOn(call, pt).exists =>
+        tryEither(super.typed(call, pt, locked)) { (_, _) =>
+          forget(call)
+          call.putAttachment(Scala2NumbersTyper.Alone, ())
+          try super.typed(call, pt, locked)
+          finally { call.removeAttachment(Scala2NumbersTyper.Alone); () }
+        }
+      case _ => super.typed(tree, pt, locked)
+    }
+
+  // Removes what the first try has noted on the parts of a call.
+  private def forget(call: untpd.Apply)(using Context): Unit = {
+    val parts = new untpd.UntypedTreeTraverser {
+      def traverse(tree: untpd.Tree)(using Context): Unit = {
+        tree.removeAttachment(Scala2NumbersTyper.Expected)
+        tree.removeAttachment(Scala2NumbersTyper.Outer)
+        tree.removeAttachment(Scala2NumbersTyper.Body)
+        traverseChildren(tree)
+      }
+    }
+    parts.traverse(call.fun)
+    call.args.foreach(parts.traverse)
+  }
+
+  // What a call is expected to give, where that is passed on to its arguments, and otherwise no type.
+  private def passedOn(call: untpd.Apply, pt: Type)(using Context): Type =
+    if (pt.isInstanceOf[ProtoType] || isRightAssociative(call) ||
+      call.getAttachment(Scala2NumbersTyper.Alone).isDefined) NoType
+    else {
+      val expected = expectedOf(call, pt)
+      if (expected.exists && involvesAny(expected)) expected else NoType
+    }
 
   override def typedTuple(tree: untpd.Tuple, pt: Type)(using Context): tpd.Tree = {
     if (!ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern))
@@ -119,47 +181,103 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   // Scala 2 typed the arguments of a method against the types that its result type gives the type parameters
   // when matched with the expected type: with `def f[T](a: T): List[T]` and a `List[Any]` expected, `a` is
   // expected to be an `Any`. Scala 3 leaves a type variable there. It is replaced where Scala 2 had an `Any`.
-  private def asScala2Expected(pt: Type, outer: Type)(using Context): Type = pt match {
+  private def asScala2Expected(pt: Type, outer: Type, list: Int)(using Context): Type = pt match {
     case variable: TypeVar if !variable.isInstantiated =>
-      fromResult(variable, outer).filter(involvesAny).map(valueType).getOrElse(variable)
-    case applied @ AppliedType(constructor, args) =>
-      // Of a function type only the result is replaced, as the parameter types of a lambda are read from it, and
-      // not where a parameter has the same type variable, as `(A, B) => B` does.
-      val isFunction = defn.isFunctionType(applied) || applied.derivesFrom(defn.PartialFunctionClass)
-      def isAlsoTaken(result: Type) = args.init.exists(_.existsPart(_ eq result))
-      val replaced = args.zipWithIndex.map { case (arg, i) =>
-        if (isFunction && (i < args.size - 1 || isAlsoTaken(arg))) arg else asScala2Expected(arg, outer)
-      }
+      fromResult(variable, outer, list).filter(involvesAny).map(valueType).getOrElse(variable)
+    case applied @ AppliedType(constructor, args) if !defn.isFunctionType(applied) =>
+      val replaced = args.map(asScala2Expected(_, outer, list))
       if (replaced.lazyZip(args).forall(_ eq _)) applied else constructor.appliedTo(replaced)
     case _ => pt
+  }
+
+  private def isLambda(tree: untpd.Tree): Boolean = tree match {
+    case _: untpd.Function => true
+    case untpd.Match(selector, _) => selector.isEmpty
+    case untpd.Parens(inner) => isLambda(inner)
+    case untpd.Block(Nil, result) => isLambda(result)
+    case _ => false
+  }
+
+  // A lambda that is declared to give an `Any` would make that the type parameter, and `Numeric[Any]` would be
+  // looked for. Scala 2 typed its body against the expected type and took the type of the lambda from the body.
+  private def noteBody(lambda: untpd.Tree, pt: Type, outer: Type, list: Int)(using Context): Unit = {
+    val result = pt match {
+      case applied @ AppliedType(_, args)
+          if defn.isFunctionType(applied) || applied.derivesFrom(defn.PartialFunctionClass) => args.lastOption
+      case _ => None
+    }
+    result.foreach { wanted =>
+      val expected = asScala2Expected(wanted, outer, list)
+      if (!(expected eq wanted))
+        bodies(lambda).foreach(_.putAttachment(Scala2NumbersTyper.Body, wildApprox(expected)))
+    }
+  }
+
+  private def bodies(lambda: untpd.Tree): List[untpd.Tree] = lambda match {
+    case untpd.Function(_, body) => List(body)
+    case untpd.Match(_, cases) => cases.map(_.body)
+    case untpd.Parens(inner) => bodies(inner)
+    case untpd.Block(Nil, inner) => bodies(inner)
+    case _ => Nil
   }
 
   private def involvesAny(tp: Type)(using Context): Boolean =
     isAny(tp) || valueType(tp).dealias.argInfos.exists(involvesAny)
 
-  // The type that the expected type of a call gives the type parameter of a type variable.
-  private def fromResult(variable: TypeVar, outer: Type)(using Context): Option[Type] = {
+  // The type that the expected type of a call gives the type parameter of a type variable. Scala 2 passed an
+  // `Any` on only where the parameter is covariant in the values that the call takes, or where the expected type
+  // fixes it, as `Set[Any]` does: with `def f[T](s: Set[T]): T` an expected `Any` says nothing of `T`.
+  private def fromResult(variable: TypeVar, outer: Type, list: Int)(using Context): Option[Type] = {
     val parameter = variable.origin
     // Not where an earlier argument has said what it may be, as `Array[Double]` does for `T`.
     if (!isAny(TypeComparer.fullBounds(parameter).hi)) None
     else parameter.binder match {
       case method: PolyType =>
-        def matched(result: Type, expected: Type): Option[Type] = result match {
-          case ref: TypeParamRef if (ref.binder eq method) && ref.paramNum == parameter.paramNum => Some(expected)
+        // The type, and how the type parameter varies in the result: 1, 0 or -1.
+        def matched(result: Type, expected: Type, variance: Int): Option[(Type, Int)] = result match {
+          case ref: TypeParamRef if (ref.binder eq method) && ref.paramNum == parameter.paramNum =>
+            Some((expected, variance))
           case _ =>
             val wanted = valueType(expected).dealias
             val symbol = wanted.typeSymbol
             if (wanted.argInfos.isEmpty || !symbol.isClass) None
-            else result.baseType(symbol).argInfos.lazyZip(wanted.argInfos).toList.view.flatMap(matched(_, _)).headOption
+            else result.baseType(symbol).argInfos.lazyZip(wanted.argInfos).lazyZip(symbol.typeParams)
+              .toList.view.flatMap((part, other, declared) =>
+                matched(part, other, variance * declared.paramVarianceSign)).headOption
         }
-        matched(method.resultType.finalResultType, outer)
+        matched(method.resultType.finalResultType, outer, 1).collect {
+          case (expected, variance) if variance == 0 || variance > 0 && (!valueType(expected).isRef(defn.AnyClass) ||
+            isCovariantIn(takenBy(method.resultType, list), method, parameter.paramNum)) => expected
+        }
       case _ => None
     }
   }
 
+  // The parameters of the argument list that is typed, counting from the first.
+  private def takenBy(tp: Type, list: Int)(using Context): List[Type] = tp match {
+    case method: MethodType => if (list == 0) method.paramInfos else takenBy(method.resType, list - 1)
+    case _ => Nil
+  }
+
+  private def isCovariantIn(formals: List[Type], method: PolyType, number: Int)(using Context): Boolean = {
+    val covariant = new TypeAccumulator[Boolean] {
+      def apply(all: Boolean, tp: Type): Boolean = tp match {
+        case ref: TypeParamRef if (ref.binder eq method) && ref.paramNum == number => all && variance > 0
+        case _ => foldOver(all, tp)
+      }
+    }
+    formals.forall(covariant(true, _))
+  }
+
   // Notes on the arguments of a call what the call is expected to give, where that says anything of an `Any`.
   private def noteOuter(tree: untpd.Apply, pt: Type)(using Context): Unit = {
-    val outer = if (pt.isInstanceOf[ProtoType] || isRightAssociative(tree)) NoType else expectedOf(tree, pt)
+    val outer = passedOn(tree, pt)
+    // Which argument list of the method these are.
+    def listsBefore(fun: untpd.Tree): Int = fun match {
+      case untpd.Apply(inner, _) => 1 + listsBefore(inner)
+      case untpd.TypeApply(inner, _) => listsBefore(inner)
+      case _ => 0
+    }
     tree.args.foreach { arg =>
       val value = arg match {
         case untpd.NamedArg(_, named) => named
@@ -167,7 +285,9 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       }
       // The same call may be typed again with another expected type.
       value.removeAttachment(Scala2NumbersTyper.Outer)
-      if (outer.exists && involvesAny(outer)) value.putAttachment(Scala2NumbersTyper.Outer, outer)
+      if (isLambda(value)) bodies(value).foreach(_.removeAttachment(Scala2NumbersTyper.Body))
+      if (outer.exists)
+        value.putAttachment(Scala2NumbersTyper.Outer, (outer, listsBefore(tree.fun)))
     }
   }
 
@@ -203,7 +323,8 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
 
   // Notes on a value what Scala 2 expected of it.
   private def expect(value: untpd.Tree, expected: Type)(using Context): Unit = value match {
-    case _: untpd.If | _: untpd.Match | _: untpd.ParsedTry => if (isAny(expected)) note(value, defn.AnyType)
+    case _: untpd.If | _: untpd.Match | _: untpd.ParsedTry =>
+      if (isAny(expected)) note(value, valueType(expected))
     case _: untpd.Apply | _: untpd.Tuple =>
       if (valueType(expected).dealias.argInfos.nonEmpty) note(value, valueType(expected))
     case untpd.Parens(inner) => expect(inner, expected)

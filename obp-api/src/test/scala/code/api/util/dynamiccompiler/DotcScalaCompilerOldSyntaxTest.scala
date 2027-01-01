@@ -444,6 +444,67 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("List(2, 1).sorted.mkString + List(2, 1).sorted(Ordering.Int.reverse).mkString", "1221")
   }
 
+  // The Any that a result is expected to be must not become the type that an implicit is looked for, as it would
+  // where a lambda were declared to give it, or where the type parameter were not covariant in what is taken.
+  it should "not make an Any the type that an implicit is looked for" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(
+      "class Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code.replace("MIX", "(if (c) n else 2.5)")), expected)
+    gives("def tot[T](l: List[T])(implicit m: Numeric[T]): T = l.sum\nval r: Any = tot(List(1, 2).map(x => x + 1))\n" +
+      "val s: Any = tot(for (x <- List(1, 2)) yield x + 1)\nr.toString + s", "55")
+    gives("def tot[T](l: List[T])(implicit m: Numeric[T]): T = l.sum\ndef inc(x: Int) = x + 1\n" +
+      "val r: Any = tot(List(1, 2).map(inc))\nval s: Any = tot(List(1, 2).collect { case x => x + 1 })\n" +
+      "r.toString + s", "55")
+    gives("def top[T](s: Set[T])(implicit o: Ordering[T]): T = s.max\nval r: Any = top(Set(1, 2))\nr.toString", "2")
+    gives("trait N[T] { def n: String }\nimplicit val i: N[Int] = new N[Int] { def n = \"int\" }\n" +
+      "implicit val a: N[Any] = new N[Any] { def n = \"any\" }\n" +
+      "def u[T](l: List[T])(implicit s: N[T]): (T, String) = (l.head, s.n)\n" +
+      "val r: (Any, String) = u(List(1).map(x => x))\nr.toString", "(1,int)")
+    gives("def f[T](s: Set[T], a: T): T = a\ndef g[T](a: T, h: T => String): T = a\nval r: Any = f(Set(1), 2)\n" +
+      "val s: Any = g(1, (x: Int) => x.toString)\nr.toString + s", "21")
+  }
+
+  it should "become the largest of the types where the type parameter is not covariant in what is taken" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(
+      "class Box[T](val v: T)\ncase class P[T](a: T, b: T)\n" + code.replace("MIX", "(if (c) n else 2.5)")), expected)
+    gives("def f[T](s: Set[T]): T = s.head\nval r: Any = f(Set(MIX))\nr.toString", "1.0")
+    gives("def f[T](b: Box[T]): T = b.v\nval r: Any = f(new Box(MIX))\nr.toString", "1.0")
+    gives("def f[T](a: T): T => String = _ => a.toString\nval r: Any => String = f(MIX)\nr(0)", "1.0")
+  }
+
+  // An `if`, a `match` or a `try` is on Scala 2 of the type that it is expected to be, not of what its branches give.
+  it should "take an Any that is expected of an if as the type of the if" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code.replace("MIX", "(if (c) n else 2.5)")), expected)
+    gives("trait Z[T] { def n: String }\nimplicit val a: Z[Any] = new Z[Any] { def n = \"any\" }\n" +
+      "implicit val d: Z[Double] = new Z[Double] { def n = \"double\" }\n" +
+      "def f[T](x: T)(implicit z: Z[T]): (T, String) = (x, z.n)\nval r: (Any, String) = f(MIX)\nr.toString", "(1,any)")
+    gives("def f[T](a: T)(implicit c: scala.reflect.ClassTag[T]): (T, String) = (a, c.toString)\n" +
+      "val r: (Any, String) = f(MIX)\nr.toString", "(1,Any)")
+    gives("def f[T](l: List[T])(implicit c: scala.reflect.ClassTag[T]): (T, String) = (l.head, c.toString)\n" +
+      "val r: (Any, String) = f(List(1).map(x => n match { case 1 => n case _ => 2.5 }))\nr.toString", "(1,Any)")
+    gives("val r: Map[String, AnyVal] = Map(\"a\" -> MIX)\nr.toString", "Map(a -> 1)")
+    gives("def f[T](a: T): T = a\nval r: AnyVal = f(MIX)\nr.toString", "1")
+    gives("class Z[T](val s: String)\nimplicit val z: Z[AnyVal] = new Z[AnyVal](\"AnyVal\")\n" +
+      "def f[T](a: T)(implicit z: Z[T]): (T, String) = (a, z.s)\nval r: (AnyVal, String) = f(MIX)\nr.toString",
+      "(1,AnyVal)")
+    val tag = "def f[T](a: T)(implicit c: scala.reflect.ClassTag[T]): (T, String) = (a, c.toString)\n"
+    gives(tag + "val r: (Any, String) = f(try n catch { case _: Exception => 2.5 })\nr.toString", "(1,Any)")
+    gives(tag + "val r: (Any, String) = f(if (c) \"x\" else \"y\")\nr.toString", "(x,Any)")
+  }
+
+  // The second typing of a call must not define anything twice, or run it twice. Scala 2 itself fails to compile
+  // statements in such an argument, so there is no value of Scala 2 to compare with here.
+  it should "define and run once what an argument holds where a call is typed again" in {
+    val code = withNumbers("def f[T](a: T)(implicit m: Numeric[T]): T = a\nvar k = 0\n" +
+      "val r: Any = f({ case class Q(v: Int); class K; object O { def z = 1 }; def d = 2; k += Q(1).v + O.z + d\n" +
+      "  if (c) n else 2.5 })\nr.toString + k")
+    DotcScalaCompiler.compile(code) shouldBe Right("1.04")
+  }
+
+  it should "type calls that are nested deeply, each of them twice" in {
+    givesAsOnScala2(withNumbers("def f[T](a: T)(implicit m: Numeric[T]): T = a\nval r: Any = " + "f(" * 14 +
+      "(if (c) n else 2.5)" + ")" * 14 + "\nr.toString"), "1.0")
+  }
+
   "A pattern that looks like a call" should "be typed as before where an Any is expected" in {
     def gives(code: String, expected: String) = givesAsOnScala2(inMethodBody(code), expected)
     gives("val a: Array[Any] = Array(\"x\", \"y\")\na match { case Array(p, q) => p.toString + q\n case _ => \"no\" }", "xy")
