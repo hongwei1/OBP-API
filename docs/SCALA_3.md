@@ -55,7 +55,7 @@ Scala 3 joins a line that starts with an operator or a name in backticks and a s
 
 Where no type is expected, Scala 2 gave the numbers in the branches of an `if`, `match` or `try`, and in repeated arguments, the largest of their types: `if (c) n else 2.5` with `n: Int` is a `Double`, and `List(1, 'a')` a `List[Int]`. Scala 3 does this for Int literals only. Stored code is typed as Scala 2 typed it, also code that is written now, unless it uses Scala 3 layout.
 
-This does not follow Scala 2 in two rarer places where a type is expected from outside. In `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))`, or with a tuple type, the `n` becomes `1.0` where Scala 2 kept `1`. In a call of a method such as `def f[T](a: T*)`, `f(n, 2.5)` keeps the `1` where Scala 2 gave `1.0`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
+This does not follow Scala 2 in two rarer places where a type is expected from outside. In `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))`, or with a tuple type or an `Option[Any]`, the `n` becomes `1.0` where Scala 2 kept `1`. In a call of a method such as `def f[T](a: T*)`, `f(n, 2.5)` keeps the `1` where Scala 2 gave `1.0`. Write the type that is meant, such as `n: Any` or `n.toDouble`.
 
 An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
 
