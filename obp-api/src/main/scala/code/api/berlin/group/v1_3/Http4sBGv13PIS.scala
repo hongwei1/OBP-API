@@ -109,7 +109,8 @@ object Http4sBGv13PIS extends MdcLoggable {
     s"${InvalidTransactionRequestType.replaceAll("TRANSACTION_REQUEST_TYPE", "PAYMENT_SERVICE in the URL.")}: '${paymentService}'.It should be `payments` or `periodic-payments` for now, will support `bulk-payments` soon"
   }
 
-  private val PlainDecimalAmount = """^-?\d{1,14}(\.\d{1,3})?$""".r
+  // one rule for an amount, shared with the confirmation of funds endpoint
+  private[v1_3] val PlainDecimalAmount = """^-?\d{1,14}(\.\d{1,3})?$""".r
 
   private def checkPaymentProductError(paymentProduct: String) =
     s"${InvalidTransactionRequestType.replaceAll("TRANSACTION_REQUEST_TYPE", "PAYMENT_PRODUCT in the URL.")}: '${paymentProduct}'.It should be `sepa-credit-transfers`for now, will support (instant-sepa-credit-transfers, target-2-payments, cross-border-credit-transfers) soon."
@@ -481,7 +482,9 @@ object Http4sBGv13PIS extends MdcLoggable {
   private def tppRedirectLinks(payment: TransactionRequest, callContext: Option[CallContext]): Future[List[(String, String)]] =
     NewStyle.function.getTransactionRequestAttributes(BankId(payment.from.bank_id), payment.id, callContext).map { case (attributes, _) =>
       List(RequestHeader.`TPP-Redirect-URI` -> "tppRedirect", RequestHeader.`TPP-Nok-Redirect-URI` -> "tppNokRedirect").flatMap {
-        case (name, link) => attributes.find(_.name == name).map(attribute => link -> attribute.value)
+        // an address that breaks the redirect URL rules is left out
+        case (name, link) => attributes.find(_.name == name).map(_.value)
+          .filter(code.api.util.RedirectUrlValidation.problemWith(_).isEmpty).map(link -> _)
       }
     }
 
@@ -580,16 +583,14 @@ object Http4sBGv13PIS extends MdcLoggable {
         code.api.util.BerlinGroupError.foundOrFail(found._1, callContext,
           s"$BankAccountNotFoundByIban Current IBAN is ${sepaCreditTransfersBerlinGroupV13.debtorAccount.iban}", 403)
       }
-      (createdTransactionRequest, _) <- transactionRequestType match {
-        case TransactionRequestTypes.SEPA_CREDIT_TRANSFERS =>
-          NewStyle.function.createTransactionRequestBGV1(
-            initiator = u,
-            paymentServiceType,
-            transactionRequestType,
-            transactionRequestBody = sepaCreditTransfersBerlinGroupV13,
-            callContext
-          )
-      }
+      // a SEPA credit transfer: checked above
+      (createdTransactionRequest, _) <- NewStyle.function.createTransactionRequestBGV1(
+        initiator = u,
+        paymentServiceType,
+        transactionRequestType,
+        transactionRequestBody = sepaCreditTransfersBerlinGroupV13,
+        callContext
+      )
       _ <- if (u.exists(user => Consent.isConsumersOwnUser(user, callContext.flatMap(_.consumer.toOption))))
         recordTppRedirects(createdTransactionRequest.id, callContext)
       else Future.successful(())
@@ -636,33 +637,32 @@ object Http4sBGv13PIS extends MdcLoggable {
           (_, _) <- NewStyle.function.getToBankAccountByIban(toAccountIban, callContext)
           currentStatus = transactionRequest.status.toUpperCase()
           mappedStatus  = mapTransactionStatus(currentStatus)
-          (canBeCancelled, _, startSca) <- transactionRequestTypes match {
-            case TransactionRequestTypes.SEPA_CREDIT_TRANSFERS =>
-              currentStatus match {
-                case TransactionStatus.RCVD.code | "INITIATED" =>
-                  NewStyle.function.saveTransactionRequestStatusImpl(transactionRequest.id, CANCELLED.toString, callContext) map { _ =>
-                    (true, callContext, Some(false))
-                  }
-                case TransactionStatus.ACCP.code | "COMPLETED" | TransactionStatus.PDNG.code | "PENDING" =>
-                  NewStyle.function.cancelPaymentV400(TransactionId(transactionRequest.transaction_ids), callContext) flatMap { x =>
-                    x._1 match {
-                      case CancelPayment(true, Some(startSca)) if startSca =>
-                        NewStyle.function.saveTransactionRequestStatusImpl(transactionRequest.id, CANCELLATION_PENDING.toString, callContext) map { _ =>
-                          (true, x._2, Some(startSca))
-                        }
-                      case CancelPayment(true, Some(startSca)) if !startSca =>
-                        NewStyle.function.saveTransactionRequestStatusImpl(transactionRequest.id, CANCELLED.toString, callContext) map { _ =>
-                          (true, x._2, Some(startSca))
-                        }
-                      case CancelPayment(false, _) =>
-                        Future.successful((false, x._2, Some(false)))
-                    }
-                  }
-                case TransactionStatus.CANC.code | "CANCELLED" =>
-                  Future.successful((true, callContext, Some(false)))
-                case _ =>
-                  Future.successful((false, callContext, Some(false)))
+          // a SEPA credit transfer: checked above
+          (canBeCancelled, _, startSca) <- currentStatus match {
+            case TransactionStatus.RCVD.code | "INITIATED" =>
+              NewStyle.function.saveTransactionRequestStatusImpl(transactionRequest.id, CANCELLED.toString, callContext) map { _ =>
+                (true, callContext, Some(false))
               }
+            case TransactionStatus.ACCP.code | "COMPLETED" | TransactionStatus.PDNG.code | "PENDING" =>
+              NewStyle.function.cancelPaymentV400(TransactionId(transactionRequest.transaction_ids), callContext) flatMap { x =>
+                x._1 match {
+                  // a bank that does not say whether to authorise is taken to want it
+                  case CancelPayment(true, startSca) if startSca.getOrElse(true) =>
+                    NewStyle.function.saveTransactionRequestStatusImpl(transactionRequest.id, CANCELLATION_PENDING.toString, callContext) map { _ =>
+                      (true, x._2, Some(true))
+                    }
+                  case CancelPayment(true, _) => // the bank said the cancellation needs no authorisation
+                    NewStyle.function.saveTransactionRequestStatusImpl(transactionRequest.id, CANCELLED.toString, callContext) map { _ =>
+                      (true, x._2, Some(false))
+                    }
+                  case CancelPayment(false, _) =>
+                    Future.successful((false, x._2, Some(false)))
+                }
+              }
+            case TransactionStatus.CANC.code | "CANCELLED" =>
+              Future.successful((true, callContext, Some(false)))
+            case _ =>
+              Future.successful((false, callContext, Some(false)))
           }
           _ <- Helper.booleanToFuture(
             failMsg = s"$TransactionRequestCannotBeCancelled Payment status: $mappedStatus. Only payments in RCVD, ACCP, PDNG, or CANC status can be cancelled.",

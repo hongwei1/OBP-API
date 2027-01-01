@@ -36,7 +36,7 @@ import code.model.Consumer
 import code.util.Helper.MdcLoggable
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import com.openbankproject.commons.model.{RegulatedEntityTrait, User}
-import net.liftweb.common.{Box, Failure, Full}
+import net.liftweb.common.{Box, EmptyBox, Failure, Full}
 import net.liftweb.util.Helpers
 
 import java.nio.charset.StandardCharsets
@@ -425,7 +425,7 @@ object BerlinGroupSigning extends MdcLoggable {
       // Header present but unusable: leave the caller's result untouched rather than throwing.
       // Consumer creation is a side effect of a signed request, not the thing being authorised —
       // verifySignedRequest is what rejects a bad certificate.
-      case unusable if unusable.isEmpty =>
+      case unusable: EmptyBox =>
         logger.debug(s"getOrCreateConsumer: unusable TPP-Signature-Certificate: $unusable")
         Future(forwardResult)
       // Dynamic consumer creation/update, when TPP-Signature-Certificate holds a real certificate
@@ -465,6 +465,27 @@ object BerlinGroupSigning extends MdcLoggable {
           val names = multiple.map(e => s"'${e.entityName}' (Code: ${e.entityCode})").mkString(", ")
           (ObpApiFailure(s"${ErrorMessages.RegulatedEntityAmbiguityByCertificate}: multiple TPPs found: $names", 401, forwardResult._2), forwardResult._2)
       }
+    }
+  }
+
+  // With regulated_entities.check_status on, a call of an entity that is not active is refused
+  def refuseEntityThatIsNotActive(requestHeaders: List[HTTPParam], forwardResult: (Box[User], Option[CallContext])): OBPReturnType[Box[User]] = {
+    if (!code.regulatedentities.RegulatedEntityStatus.checkStatusEnabled) {
+      Future(forwardResult)
+    } else getCertificateFromTppSignatureCertificate(requestHeaders) match {
+      case Full(certificate) =>
+        for {
+          entities <- getRegulatedEntityByCertificate(certificate, forwardResult._2)
+        } yield {
+          entities.flatMap(code.regulatedentities.RegulatedEntityStatus.refusal(_)).headOption match {
+            case Some(message) =>
+              (ObpApiFailure(message, 403, forwardResult._2), forwardResult._2)
+            case None =>
+              forwardResult
+          }
+        }
+      case _ =>
+        Future(forwardResult)
     }
   }
 

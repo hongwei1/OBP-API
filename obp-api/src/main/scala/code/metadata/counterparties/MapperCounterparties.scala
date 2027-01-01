@@ -281,7 +281,7 @@ object MapperCounterparties extends Counterparties with MdcLoggable {
     }
   }
 
- override def checkCounterpartyExists(
+  override def checkCounterpartyExists(
                                name: String,
                                thisBankId: String,
                                thisAccountId: String,

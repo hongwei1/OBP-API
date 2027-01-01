@@ -207,6 +207,7 @@ object ErrorMessages {
   val FilterIsDeletedFormatError = s"OBP-10036: is_deleted parameter can only take two values: TRUE or FALSE!"
   val AggregateMetricsDateRangeTooLong = "OBP-10069: The date range is too long for aggregate metrics. Set from_date and to_date closer together. "
   val InvalidPolicyStatisticsMonths = "OBP-10071: Invalid months. Give from_month and to_month as YYYY-MM. from_month must not be after to_month, and the two may be at most 24 months apart."
+  val InvalidUserCountDates = "OBP-10072: Invalid dates. Give from_date and to_date as YYYY-MM-DD. from_date must not be after to_date, and the range may be at most 366 days."
   val TransactionListTooLong = "OBP-10070:The account has more transactions in this date range than one response can hold. Set dateFrom and dateTo closer together."
 
   val InvalidApiVersionString = "OBP-00027: Invalid API Version string. We could not find the version specified."
@@ -582,6 +583,8 @@ object ErrorMessages {
   val BankAccountNotFoundByAccountId = "OBP-30076: Bank Account not found. Please specify a valid value for ACCOUNT_ID."
 
   val TransactionRequestAttributeNotFound = "OBP-30078: Transaction Request Attribute not found. Please specify a valid value for TRANSACTION_REQUEST_ATTRIBUTE_ID."
+  // the names are listed in ReservedTransactionRequestAttributeNames
+  val TransactionRequestAttributeNameReserved = "OBP-30357: This Transaction Request Attribute name is kept for OBP itself. Names starting with open_corridor_, and the names TPP-Redirect-URI and TPP-Nok-Redirect-URI, cannot be set or changed here. Please use another name."
 
   val ApiCollectionNotFound = "OBP-30079: ApiCollection not found."
   val CreateApiCollectionError = "OBP-30080: Could not create ApiCollection."
@@ -1055,6 +1058,7 @@ object ErrorMessages {
   val SigningBasketConsentsNotSupported = "OBP-35058: Consents in a signing basket are not supported yet. Name payments only. "
   val ChallengeAnswerersTooFew = "OBP-35060: Fewer users may answer the challenge than the account's REQUIRED_CHALLENGE_ANSWERS asks for. Grant a view with can_answer_transaction_request_challenge to more users, or lower REQUIRED_CHALLENGE_ANSWERS."
   val ChallengeRecipientNotFound = "OBP-35059: There is no e-mail address or phone number to send the challenge to. Link a Customer with an e-mail address or phone number to the user, or have the user confirm their own e-mail address."
+  val ChallengeRecipientNotHeldForUser = "OBP-35074: The e-mail address or phone number in the request is not one held for the user. Send the user's own e-mail address or validated mobile phone number, or one of a Customer linked to the user. "
   val ConsentMyResourcesInvalid = "OBP-35042: The Consent's my_resources block is invalid. "
   val ConsentMyResourcesMissing = "OBP-35043: The Consent does not cover this personal resource. A consent user may use a personal (my) endpoint only if the Consent lists the resource in my_resources with the needed action. "
   val ConsentAccountAccessCannotBeGranted = "OBP-35041: The Consent's account access cannot be granted. The Consent has not been authorised; please retry the authorisation. "
