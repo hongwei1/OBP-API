@@ -103,21 +103,30 @@ class ConnectorMessagesTest extends AnyFlatSpec {
 
   private val seen = scala.collection.mutable.Map[String, Int]()
 
+  // Each object and each field is changed in the first two places where it stands, and every place is searched.
+  private def first2(key: String): Boolean = { seen(key) = seen.getOrElse(key, 0) + 1; seen(key) <= 2 }
+
   private def changes(value: JValue, path: String): List[(String, JValue)] = value match {
     case JObject(fields) =>
-      val names = fields.map(_._1).mkString(",")
-      val here = s"$path/extra field" -> (JObject(fields :+ JField("anUnknownField", JObject(List(JField("a", JArray(List(JInt(1), JNull)))))))) ::
-        (s"$path/twice" -> (JObject(fields ++ fields.take(1)))) :: (s"$path/other order" -> (JObject(fields.reverse))) :: Nil
+      // the fields of the message itself are the same in every message, so what data holds is part of the key
+      val names = fields.map(_._1).mkString(",") + (if (path.isEmpty) fields.find(_._1 == "data").map(f => shape(f._2)).getOrElse("") else "")
+      val here: List[(String, JValue)] = if (!first2(names)) Nil else List(
+        s"$path/extra field" -> JObject(fields :+ JField("anUnknownField", JObject(List(JField("a", JArray(List(JInt(1), JNull))))))),
+        s"$path/twice" -> JObject(fields ++ fields.take(1)), s"$path/other order" -> JObject(fields.reverse))
       here ::: fields.zipWithIndex.flatMap { case ((name, child), index) =>
-        val key = names + "." + name
-        seen(key) = seen.getOrElse(key, 0) + 1
-        val own = if (seen(key) > 2) Nil else wrong(child).map { case (what, changed) =>
-          s"$path.$name/$what" -> (JObject(changed.fold(fields.patch(index, Nil, 1))(c => fields.updated(index, JField(name, c)))): JValue)
+        def replaced(c: JValue): JValue = JObject(fields.updated(index, JField(name, c)))
+        val own = if (!first2(names + "." + name)) Nil else wrong(child).map { case (what, changed) =>
+          s"$path.$name/$what" -> changed.fold(JObject(fields.patch(index, Nil, 1)): JValue)(replaced)
         }
-        own ::: (if (seen(key) > 2) Nil else changes(child, s"$path.$name").map { case (what, c) => what -> (JObject(fields.updated(index, JField(name, c))): JValue) })
+        own ::: changes(child, s"$path.$name").map { case (what, c) => what -> replaced(c) }
       }
     case JArray(first :: rest) => changes(first, path + "[0]").map { case (what, c) => what -> (JArray(c :: rest): JValue) }
     case _ => Nil
+  }
+  private def shape(value: JValue): String = value match {
+    case JObject(fields) => fields.map(_._1).mkString("{", ",", "}")
+    case JArray(first :: _) => "[" + shape(first) + "]"
+    case other => other.getClass.getSimpleName
   }
 
   "Messages" should "be written and read" in {
