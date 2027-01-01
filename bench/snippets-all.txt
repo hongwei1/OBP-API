@@ -26295,3 +26295,652 @@ val v197: Any = List(f((if (n > 0) n else 2.5)), (if (n > 0) n else 2.5))
 val v198: Any = List(f((if (n > 0) n else 2.5)), (if (n > 0) n else 2.5))
 val v199: Any = List(f((if (n > 0) n else 2.5)), (if (n > 0) n else 2.5))
 v199.toString
+### dv-str-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(n, 2.5)
+### dv-str-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(n, big)
+### dv-str-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(c, n)
+### dv-str-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(if (n > 0) n else 2.5, n)
+### dv-str-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(b = n, a = 2.5)
+### dv-first-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x", a: T, b: T): String = List[Any](a, b, s).mkString("|")
+f(a = n, b = 2.5)
+### dv-first-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x", a: T, b: T): String = List[Any](a, b, s).mkString("|")
+f("y", n, 2.5)
+### dv-first-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x", a: T, b: T): String = List[Any](a, b, s).mkString("|")
+f(b = 2.5, a = n)
+### dv-mid-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, s: Int = 7, b: T): String = List[Any](a, b, s).mkString("|")
+f(a = n, b = 2.5)
+### dv-mid-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, s: Int = 7, b: T): String = List[Any](a, b, s).mkString("|")
+f(n, 8, 2.5)
+### dv-two-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, 2.5)
+### dv-two-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, 2.5, n)
+### dv-two-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, 2.5, k = n)
+### dv-two-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, big, u = 2.5)
+### dv-own-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-own-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, n)
+### dv-own-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(2.5, n, n)
+### dv-own-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, d = n)
+### dv-own-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, big)
+### dv-owndbl-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-owndbl-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, n)
+### dv-owndbl-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(2.5, n, n)
+### dv-owndbl-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, d = n)
+### dv-owndbl-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, big)
+### dv-ownlist-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: List[T] = Nil): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-ownlist-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: List[T] = Nil): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, List(n))
+### dv-ownlist-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: List[T] = Nil): String = List[Any](a, b, d).mkString("|")
+f(n, n, List(2.5))
+### dv-opt-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: Option[T] = None): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-opt-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: Option[T] = None): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, Some(n))
+### dv-opt-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: Option[T] = None): String = List[Any](a, b, d).mkString("|")
+f(n, n, Some(2.5))
+### dv-rest-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f()(n, 2.5)
+### dv-rest-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f("y")(n, 2.5)
+### dv-rest-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f()(n, big)
+### dv-rest-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f()(c, n)
+### dv-num-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T: Numeric](a: T, b: T, s: String = "x"): String = implicitly[Numeric[T]].plus(a, b).toString + s
+f(1, 2.5)
+### dv-num-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T: Numeric](a: T, b: T, s: String = "x"): String = implicitly[Numeric[T]].plus(a, b).toString + s
+f(1, 2L)
+### dv-num-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T: Numeric](a: T, b: T, s: String = "x"): String = implicitly[Numeric[T]].plus(a, b).toString + s
+f(1, 2.5, "y")
+### dv-fun-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(n, 2.5)
+### dv-fun-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(n, big)
+### dv-fun-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(c, n)
+### dv-fun-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(if (n > 0) n else 2.5, n)
+### dv-fun-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(b = n, a = 2.5)
+### dv-class
+class Box[T](val a: T, val b: T, val s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+val b = new Box(n, 2.5)
+List[Any](b.a, b.b, b.s).mkString("|")
+### dv-case
+case class Box[T](a: T, b: T, s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+Box(n, 2.5).toString
+### dv-case-new
+case class Box[T](a: T, b: T, s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+new Box(n, 2.5).toString
+### dv-case-two-lists
+case class Box[T](a: T, b: T)(val s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+val b = Box(n, 2.5)()
+b.toString + b.s
+### dv-list-arg
+def f(xs: List[Any], s: String = "x") = xs.mkString("|") + s
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(List(n, 2.5))
+### dv-map-arg
+def f(xs: Map[String, Any], s: String = "x") = xs.toList.mkString("|") + s
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(Map("a" -> n, "b" -> 2.5))
+### dv-if-arg
+def f(x: Any, s: String = "x") = x.toString + s
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(if (n > 0) n else 2.5)
+### dv-nested
+def f[T](a: T, b: T, s: String = "x"): List[T] = List(a, b)
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(f(n, 2.5).head, n).mkString("|") + f(List(n, 2.5), Nil).toString
+### dv-infix
+class K { def f[T](a: T, b: T, s: String = "x") = List[Any](a, b).mkString("|") }
+val n = 1
+val big = 3000000000L
+val c = 'a'
+val k = new K
+k f (n, 2.5)
+### dv-recursive
+def f[T](a: T, b: T, left: Int = 2): String = if (left == 0) List[Any](a, b).mkString("|") else f(b, a, left - 1)
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(n, 2.5)
+### dv-default-uses-arg
+def f[T](a: T, b: T)(d: T = a) = List[Any](a, b, d).mkString("|")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(n, 2.5)()
+### dv-overloaded
+class K { def f[T](a: T, b: T, s: String = "x") = List[Any](a, b).mkString("|"); def f(a: String) = a }
+val n = 1
+val big = 3000000000L
+val c = 'a'
+new K().f(n, 2.5) + new K().f("q")
+### dv-copy-0
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(b = n)).toString
+### dv-copy-1
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(a = if (n > 0) n else 2.5)).toString
+### dv-copy-2
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(k = n)).toString
+### dv-copy-3
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(o = Some(n))).toString
+### dv-copy-4
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(o = Option(if (n > 0) n else 2.5))).toString
+### dv-copy-5
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(a = List(n, 2.5), b = Map("x" -> n, "y" -> 2.5))).toString
+### dv-copy-6
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy().copy(a = n, k = 2)).toString
+### dv-copy-7
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(List(P(n), P(2.5)).map(_.copy(k = n))).toString
+### dv-copyg-0
+case class G[T](a: T, b: T)
+val n = 1
+(G(n, 2.5).copy(a = n)).toString
+### dv-copyg-1
+case class G[T](a: T, b: T)
+val n = 1
+(G(n, n).copy(a = 2.5)).toString
+### dv-copyg-2
+case class G[T](a: T, b: T)
+val n = 1
+(G(n, n).copy(a = 2.5, b = n)).toString
+### dv-copyg-3
+case class G[T](a: T, b: T)
+val n = 1
+(G[Any](n, 2.5).copy(a = n)).toString
+### dv-copyg-4
+case class G[T](a: T, b: T)
+val n = 1
+(G(List(n), Nil).copy(b = List(2.5))).toString
+### dv-early-1
+trait A { val x: Int; val y = x + 1 }
+class B extends { val x = 5 } with A
+(new B).y.toString
+### dv-early-2
+trait A { val x: Double; val y = x * 2 }
+val a = new { val x: Double = 5 } with A
+a.y.toString
+### dv-early-3
+trait A { def name: String; val g = "hi " + name }
+object O extends { val name = "ann" } with A
+O.g
+### dv-early-4
+trait A { val x: Any; val y = x.toString }
+val n = 1
+val a = new { val x: Any = if (n > 0) n else 2.5 } with A
+a.y
+### dv-early-5
+trait A { val p: String; val q: Int; val r = p + q }
+class B(s: String) extends { val p = s; val q = s.length } with A { def t = r }
+new B("abc").t
+### dv-curried-0
+val n = 1
+def f[T](a: T)(b: T) = List[Any](a, b).mkString("|")
+f(n)(2.5)
+### dv-curried-1
+val n = 1
+def f[T](a: T)(b: T) = List[Any](a, b).mkString("|")
+f(2.5)(n)
+### dv-curried-2
+val n = 1
+def f[T](a: T, b: T)(g: T => String) = g(a) + g(b)
+f(n, 2.5)(_.toString)
+### dv-curried-3
+val n = 1
+def f[T, U](a: T)(b: T, u: U)(v: U) = List[Any](a, b, u, v).mkString("|")
+f(n)(2.5, n)(2.5)
+### dv-curried-4
+val n = 1
+List(n, 2.5).foldLeft("")((s, x) => s + x)
+### dv-curried-5
+val n = 1
+List(1, 2).foldLeft(0)(_ + _).toString
+### dv-curried-6
+val n = 1
+List(1, 2).foldLeft(0.0)(_ + _).toString
+### dv-curried-7
+val n = 1
+List(1, 2).foldRight(List.empty[Any])((x, l) => (if (x > 1) x else 2.5) :: l).toString
+### dv-curried-8
+val n = 1
+Option(n).fold[Any](2.5)(x => x).toString
+### dv-curried-9
+val n = 1
+Option.empty[Int].fold[Any](n)(x => x).toString
+### dv-curried-10
+val n = 1
+Option(n).fold(2.5)(x => x).toString
+### dv-curried-11
+val n = 1
+List.fill(2)(if (n > 0) n else 2.5).toString
+### dv-curried-12
+val n = 1
+List.tabulate(3)(i => if (i > 1) i else 2.5).toString
+### dv-curried-13
+val n = 1
+Vector.iterate(1.5, 3)(_ + n).toString
+### mg-vend-connector
+val f = () => { val p: code.bankconnectors.Connector = code.bankconnectors.Connector.connector.vend; p }
+"compiled"
+### mg-vend-views
+val f = () => { val p: code.views.Views = code.views.Views.views.vend; p }
+"compiled"
+### mg-vend-users
+val f = () => { val p: code.users.Users = code.users.Users.users.vend; p }
+"compiled"
+### mg-vend-entitlement
+val f = () => { val p: code.entitlement.EntitlementProvider = code.entitlement.Entitlement.entitlement.vend; p }
+"compiled"
+### mg-vend-consentProvider
+val f = () => { val p: Any = code.consent.Consents.consentProvider.vend; p }
+"compiled"
+### mg-vend-counterparties
+val f = () => { val p: Any = code.metadata.counterparties.Counterparties.counterparties.vend; p }
+"compiled"
+### mg-vend-consumers
+val f = () => { val p: Any = code.consumer.Consumers.consumers.vend; p }
+"compiled"
+### mg-vend-customerProvider
+val f = () => { val p: Any = code.customer.CustomerX.customerProvider.vend; p }
+"compiled"
+### mg-vend-userCustomerLink
+val f = () => { val p: Any = code.usercustomerlinks.UserCustomerLink.userCustomerLink.vend; p }
+"compiled"
+### mg-vend-scope
+val f = () => { val p: Any = code.scope.Scope.scope.vend; p }
+"compiled"
+### mg-vend-transactionRequestProvider
+val f = () => { val p: Any = code.transactionrequests.TransactionRequests.transactionRequestProvider.vend; p }
+"compiled"
+### mg-vend-accountHolders
+val f = () => { val p: Any = code.accountholders.AccountHolders.accountHolders.vend; p }
+"compiled"
+### mg-vend-apiMetrics
+val f = () => { val p: Any = code.metrics.APIMetrics.apiMetrics.vend; p }
+"compiled"
+### mg-vend-accountAttributeProvider
+val f = () => { val p: Any = code.accountattribute.AccountAttributeX.accountAttributeProvider.vend; p }
+"compiled"
+### mg-vend-tags
+val f = () => { val p: Any = code.metadata.tags.Tags.tags.vend; p }
+"compiled"
+### mg-vend-tokens
+val f = () => { val p: Any = code.token.Tokens.tokens.vend; p }
+"compiled"
+### mg-vend-UserLocksProvider
+val f = () => { val p: Any = code.userlocks.UserLocksProvider.vend; p }
+"compiled"
+### mg-vend-userAuthContextProvider
+val f = () => { val p: Any = code.context.UserAuthContextProvider.userAuthContextProvider.vend; p }
+"compiled"
+### mg-vend-default
+val f = () => code.views.Views.views.default.set(code.views.MapperViews)
+"compiled"
+### mg-vend-dowith
+val f = () => code.views.Views.views.doWith(code.views.MapperViews) { 42 }
+"compiled"
+### mg-vend-func
+val get = () => code.users.Users.users.vend.getUserByUserId("x")
+"compiled"
+### mg-vend-import
+import code.users.Users
+val get = () => Users.users.vend.getUserByProviderId("a", "b").map(_.name)
+"compiled"
+### mg-vend-connector-call
+import code.bankconnectors.Connector
+import com.openbankproject.commons.model._
+val get = () => Connector.connector.vend.getBankLegacy(BankId("x"), None).map(_._1.fullName)
+"compiled"
+### mg-newstyle
+import code.api.util.NewStyle
+import com.openbankproject.commons.model._
+import com.openbankproject.commons.ExecutionContext.Implicits.global
+val get = () => NewStyle.function.getBank(BankId("x"), None).map(_._1.fullName)
+"compiled"
+### mg-unbox
+import code.api.util.APIUtil
+import net.liftweb.common._
+APIUtil.unboxFullOrFail(Full(5), None, "no").toString
+### mg-unbox-none
+import code.api.util.APIUtil
+import net.liftweb.common._
+try { APIUtil.unboxFullOrFail(Empty: Box[Int], None, "no such thing", 404).toString } catch { case e: Exception => "threw" }
+### mg-fullbox
+import code.api.util.APIUtil._
+import net.liftweb.common._
+fullBoxOrException(Full(5)).toString
+### mg-tryons
+import code.api.util.NewStyle
+val f = () => NewStyle.function.tryons("m", 400, None) { 5 }
+"compiled"
+### mg-extract
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val f: Formats = code.api.util.CustomJsonFormats.formats
+(parse("""{"a":[1,2]}""") \ "a").extract[List[Int]].toString
+### mg-extract-alias
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+(json.parse("""{"a":"x"}""") \ "a").extract[String]
+### mg-extractopt
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+(json.parse("""{"a":"x"}""") \ "b").extractOpt[String].toString
+### mg-extractorelse
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+(json.parse("""{"a":"x"}""") \ "b").extractOrElse[String]("none")
+### mg-extract-map
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+json.parse("""{"a":"x","b":"y"}""").extract[Map[String, String]].toList.sorted.toString
+### mg-extract-commons
+import com.openbankproject.commons.util.json
+import com.openbankproject.commons.model._
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+json.parse("""{"currency":"EUR","amount":"1.5"}""").extract[AmountOfMoney].toString
+### mg-extract-manifest
+import com.openbankproject.commons.util.json
+def read[T: Manifest](s: String): T = { implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats; json.parse(s).extract[T] }
+read[List[Int]]("[1,2]").toString + read[String]("\"x\"")
+### mg-inbound-json
+import com.openbankproject.commons.util.json
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.nullTolerateFormats
+json.parse("""{"inboundAdapterCallContext":{"correlationId":"c","sessionId":"s"},"status":{"errorCode":"","backendMessages":[]},"data":{"bankId":{"value":"b"},"shortName":"sh","fullName":"fu","logoUrl":"l","websiteUrl":"w","bankRoutingScheme":"rs","bankRoutingAddress":"ra"}}""").extract[InBoundGetBank].data.fullName
+### mg-outbound-json
+import com.openbankproject.commons.util.json
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.nullTolerateFormats
+json.compactRender(json.Extraction.decompose(OutBoundGetBank(OutboundAdapterCallContext(correlationId = "c"), BankId("b"))))
+### mg-outbound-write
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+org.json4s.native.Serialization.write(OutBoundGetBank(OutboundAdapterCallContext(correlationId = "c"), BankId("b")))(code.api.util.CustomJsonFormats.nullTolerateFormats)
+### mg-commons-copy
+import com.openbankproject.commons.model._
+BankCommons(BankId("b"), "s", "f", "l", "w", "rs", "ra", "sw", "nr").copy(fullName = "z").toString
+### mg-commons-pattern
+import com.openbankproject.commons.model._
+AmountOfMoney("EUR", "1") match { case AmountOfMoney(c, x) => c + x }
+### mg-commons-tupled
+import com.openbankproject.commons.model._
+(AmountOfMoney.tupled)(("EUR", "1")).toString
+### mg-commons-eta
+import com.openbankproject.commons.model._
+List("a", "b").map(BankId).toString
+### mg-commons-companion-fn
+import com.openbankproject.commons.model._
+val f: (String, String) => AmountOfMoney = AmountOfMoney
+f("EUR", "1").toString
+### mg-commons-curried
+import com.openbankproject.commons.model._
+(AmountOfMoney.curried)("EUR")("1").toString
+### mg-commons-apply-eta
+import com.openbankproject.commons.model._
+val f = AmountOfMoney.apply _
+f("EUR", "1").toString
+### mg-inbound-build
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+InBoundGetBank(InboundAdapterCallContext("c"), Status("", Nil), BankCommons(BankId("b"), "s", "f", "l", "w", "rs", "ra", "sw", "nr")).data.shortName
+### mg-inbound-eta
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+val make = InBoundGetBank.tupled
+make((InboundAdapterCallContext("c"), Status("", Nil), null)).status.errorCode + "x"
+### mg-caching
+import code.api.cache.Caching
+import scala.concurrent.duration._
+val f = () => Caching.memoizeSyncWithImMemory[String](Some("k"))(1.second)("v")
+"compiled"
+### mg-caching-future
+import code.api.cache.Caching
+import scala.concurrent.duration._
+import scala.concurrent.Future
+val f = () => Caching.memoizeWithProvider[String](Some("k"))(1.second)(Future.successful("v"))
+"compiled"
+### mg-proc
+import code.bankconnectors.storedprocedure.StoredProcedureUtils
+import com.openbankproject.commons.dto._
+val f = (o: OutBoundGetBank) => StoredProcedureUtils.callProcedure[InBoundGetBank]("p", o).map(_.data.fullName)
+"compiled"
+### mg-rabbit
+import code.bankconnectors.rabbitmq.RabbitMQUtils
+import com.openbankproject.commons.dto._
+val f = (o: OutBoundGetBank) => RabbitMQUtils.sendRequestUndGetResponseFromRabbitMQ[InBoundGetBank]("p", o, None)
+"compiled"
+### mg-proc-generic
+import code.bankconnectors.storedprocedure.StoredProcedureUtils
+import com.openbankproject.commons.dto._
+def call[T: Manifest](o: OutBoundGetBank) = StoredProcedureUtils.callProcedure[T]("p", o)
+"compiled"
+### mg-enum
+import com.openbankproject.commons.model.enums._
+AttributeType.withName("STRING").toString + AttributeType.values.size
+### mg-reflect
+com.openbankproject.commons.util.ReflectUtils.getConstructorArgs(com.openbankproject.commons.model.AmountOfMoney("EUR", "1")).toString

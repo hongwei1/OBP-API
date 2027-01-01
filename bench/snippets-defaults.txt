@@ -1,0 +1,446 @@
+### dv-str-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(n, 2.5)
+### dv-str-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(n, big)
+### dv-str-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(c, n)
+### dv-str-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(if (n > 0) n else 2.5, n)
+### dv-str-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, s: String = "x"): String = List[Any](a, b, s).mkString("|")
+f(b = n, a = 2.5)
+### dv-first-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x", a: T, b: T): String = List[Any](a, b, s).mkString("|")
+f(a = n, b = 2.5)
+### dv-first-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x", a: T, b: T): String = List[Any](a, b, s).mkString("|")
+f("y", n, 2.5)
+### dv-first-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x", a: T, b: T): String = List[Any](a, b, s).mkString("|")
+f(b = 2.5, a = n)
+### dv-mid-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, s: Int = 7, b: T): String = List[Any](a, b, s).mkString("|")
+f(a = n, b = 2.5)
+### dv-mid-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, s: Int = 7, b: T): String = List[Any](a, b, s).mkString("|")
+f(n, 8, 2.5)
+### dv-two-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, 2.5)
+### dv-two-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, 2.5, n)
+### dv-two-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, 2.5, k = n)
+### dv-two-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T, U](a: T, b: T, u: U = "u", k: Long = 5): String = List[Any](a, b, u, k).mkString("|")
+f(n, big, u = 2.5)
+### dv-own-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-own-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, n)
+### dv-own-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(2.5, n, n)
+### dv-own-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, d = n)
+### dv-own-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9): String = List[Any](a, b, d).mkString("|")
+f(n, big)
+### dv-owndbl-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-owndbl-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, n)
+### dv-owndbl-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(2.5, n, n)
+### dv-owndbl-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, d = n)
+### dv-owndbl-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: T = 9.5): String = List[Any](a, b, d).mkString("|")
+f(n, big)
+### dv-ownlist-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: List[T] = Nil): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-ownlist-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: List[T] = Nil): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, List(n))
+### dv-ownlist-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: List[T] = Nil): String = List[Any](a, b, d).mkString("|")
+f(n, n, List(2.5))
+### dv-opt-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: Option[T] = None): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5)
+### dv-opt-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: Option[T] = None): String = List[Any](a, b, d).mkString("|")
+f(n, 2.5, Some(n))
+### dv-opt-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, d: Option[T] = None): String = List[Any](a, b, d).mkString("|")
+f(n, n, Some(2.5))
+### dv-rest-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f()(n, 2.5)
+### dv-rest-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f("y")(n, 2.5)
+### dv-rest-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f()(n, big)
+### dv-rest-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](s: String = "x")(xs: T*): String = (s :: xs.toList).mkString("|")
+f()(c, n)
+### dv-num-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T: Numeric](a: T, b: T, s: String = "x"): String = implicitly[Numeric[T]].plus(a, b).toString + s
+f(1, 2.5)
+### dv-num-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T: Numeric](a: T, b: T, s: String = "x"): String = implicitly[Numeric[T]].plus(a, b).toString + s
+f(1, 2L)
+### dv-num-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T: Numeric](a: T, b: T, s: String = "x"): String = implicitly[Numeric[T]].plus(a, b).toString + s
+f(1, 2.5, "y")
+### dv-fun-0
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(n, 2.5)
+### dv-fun-1
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(n, big)
+### dv-fun-2
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(c, n)
+### dv-fun-3
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(if (n > 0) n else 2.5, n)
+### dv-fun-4
+val n = 1
+val big = 3000000000L
+val c = 'a'
+def f[T](a: T, b: T, g: Any => String = _.toString): String = g(a) + "|" + g(b)
+f(b = n, a = 2.5)
+### dv-class
+class Box[T](val a: T, val b: T, val s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+val b = new Box(n, 2.5)
+List[Any](b.a, b.b, b.s).mkString("|")
+### dv-case
+case class Box[T](a: T, b: T, s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+Box(n, 2.5).toString
+### dv-case-new
+case class Box[T](a: T, b: T, s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+new Box(n, 2.5).toString
+### dv-case-two-lists
+case class Box[T](a: T, b: T)(val s: String = "x")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+val b = Box(n, 2.5)()
+b.toString + b.s
+### dv-list-arg
+def f(xs: List[Any], s: String = "x") = xs.mkString("|") + s
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(List(n, 2.5))
+### dv-map-arg
+def f(xs: Map[String, Any], s: String = "x") = xs.toList.mkString("|") + s
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(Map("a" -> n, "b" -> 2.5))
+### dv-if-arg
+def f(x: Any, s: String = "x") = x.toString + s
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(if (n > 0) n else 2.5)
+### dv-nested
+def f[T](a: T, b: T, s: String = "x"): List[T] = List(a, b)
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(f(n, 2.5).head, n).mkString("|") + f(List(n, 2.5), Nil).toString
+### dv-infix
+class K { def f[T](a: T, b: T, s: String = "x") = List[Any](a, b).mkString("|") }
+val n = 1
+val big = 3000000000L
+val c = 'a'
+val k = new K
+k f (n, 2.5)
+### dv-recursive
+def f[T](a: T, b: T, left: Int = 2): String = if (left == 0) List[Any](a, b).mkString("|") else f(b, a, left - 1)
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(n, 2.5)
+### dv-default-uses-arg
+def f[T](a: T, b: T)(d: T = a) = List[Any](a, b, d).mkString("|")
+val n = 1
+val big = 3000000000L
+val c = 'a'
+f(n, 2.5)()
+### dv-overloaded
+class K { def f[T](a: T, b: T, s: String = "x") = List[Any](a, b).mkString("|"); def f(a: String) = a }
+val n = 1
+val big = 3000000000L
+val c = 'a'
+new K().f(n, 2.5) + new K().f("q")
+### dv-copy-0
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(b = n)).toString
+### dv-copy-1
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(a = if (n > 0) n else 2.5)).toString
+### dv-copy-2
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(k = n)).toString
+### dv-copy-3
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(o = Some(n))).toString
+### dv-copy-4
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(o = Option(if (n > 0) n else 2.5))).toString
+### dv-copy-5
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy(a = List(n, 2.5), b = Map("x" -> n, "y" -> 2.5))).toString
+### dv-copy-6
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(P(n).copy().copy(a = n, k = 2)).toString
+### dv-copy-7
+case class P(a: Any, b: Any = 2.5, k: Double = 1, o: Option[Any] = None)
+val n = 1
+(List(P(n), P(2.5)).map(_.copy(k = n))).toString
+### dv-copyg-0
+case class G[T](a: T, b: T)
+val n = 1
+(G(n, 2.5).copy(a = n)).toString
+### dv-copyg-1
+case class G[T](a: T, b: T)
+val n = 1
+(G(n, n).copy(a = 2.5)).toString
+### dv-copyg-2
+case class G[T](a: T, b: T)
+val n = 1
+(G(n, n).copy(a = 2.5, b = n)).toString
+### dv-copyg-3
+case class G[T](a: T, b: T)
+val n = 1
+(G[Any](n, 2.5).copy(a = n)).toString
+### dv-copyg-4
+case class G[T](a: T, b: T)
+val n = 1
+(G(List(n), Nil).copy(b = List(2.5))).toString
+### dv-early-1
+trait A { val x: Int; val y = x + 1 }
+class B extends { val x = 5 } with A
+(new B).y.toString
+### dv-early-2
+trait A { val x: Double; val y = x * 2 }
+val a = new { val x: Double = 5 } with A
+a.y.toString
+### dv-early-3
+trait A { def name: String; val g = "hi " + name }
+object O extends { val name = "ann" } with A
+O.g
+### dv-early-4
+trait A { val x: Any; val y = x.toString }
+val n = 1
+val a = new { val x: Any = if (n > 0) n else 2.5 } with A
+a.y
+### dv-early-5
+trait A { val p: String; val q: Int; val r = p + q }
+class B(s: String) extends { val p = s; val q = s.length } with A { def t = r }
+new B("abc").t
+### dv-curried-0
+val n = 1
+def f[T](a: T)(b: T) = List[Any](a, b).mkString("|")
+f(n)(2.5)
+### dv-curried-1
+val n = 1
+def f[T](a: T)(b: T) = List[Any](a, b).mkString("|")
+f(2.5)(n)
+### dv-curried-2
+val n = 1
+def f[T](a: T, b: T)(g: T => String) = g(a) + g(b)
+f(n, 2.5)(_.toString)
+### dv-curried-3
+val n = 1
+def f[T, U](a: T)(b: T, u: U)(v: U) = List[Any](a, b, u, v).mkString("|")
+f(n)(2.5, n)(2.5)
+### dv-curried-4
+val n = 1
+List(n, 2.5).foldLeft("")((s, x) => s + x)
+### dv-curried-5
+val n = 1
+List(1, 2).foldLeft(0)(_ + _).toString
+### dv-curried-6
+val n = 1
+List(1, 2).foldLeft(0.0)(_ + _).toString
+### dv-curried-7
+val n = 1
+List(1, 2).foldRight(List.empty[Any])((x, l) => (if (x > 1) x else 2.5) :: l).toString
+### dv-curried-8
+val n = 1
+Option(n).fold[Any](2.5)(x => x).toString
+### dv-curried-9
+val n = 1
+Option.empty[Int].fold[Any](n)(x => x).toString
+### dv-curried-10
+val n = 1
+Option(n).fold(2.5)(x => x).toString
+### dv-curried-11
+val n = 1
+List.fill(2)(if (n > 0) n else 2.5).toString
+### dv-curried-12
+val n = 1
+List.tabulate(3)(i => if (i > 1) i else 2.5).toString
+### dv-curried-13
+val n = 1
+Vector.iterate(1.5, 3)(_ + n).toString

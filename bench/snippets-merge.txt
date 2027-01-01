@@ -1,0 +1,203 @@
+### mg-vend-connector
+val f = () => { val p: code.bankconnectors.Connector = code.bankconnectors.Connector.connector.vend; p }
+"compiled"
+### mg-vend-views
+val f = () => { val p: code.views.Views = code.views.Views.views.vend; p }
+"compiled"
+### mg-vend-users
+val f = () => { val p: code.users.Users = code.users.Users.users.vend; p }
+"compiled"
+### mg-vend-entitlement
+val f = () => { val p: code.entitlement.EntitlementProvider = code.entitlement.Entitlement.entitlement.vend; p }
+"compiled"
+### mg-vend-consentProvider
+val f = () => { val p: Any = code.consent.Consents.consentProvider.vend; p }
+"compiled"
+### mg-vend-counterparties
+val f = () => { val p: Any = code.metadata.counterparties.Counterparties.counterparties.vend; p }
+"compiled"
+### mg-vend-consumers
+val f = () => { val p: Any = code.consumer.Consumers.consumers.vend; p }
+"compiled"
+### mg-vend-customerProvider
+val f = () => { val p: Any = code.customer.CustomerX.customerProvider.vend; p }
+"compiled"
+### mg-vend-userCustomerLink
+val f = () => { val p: Any = code.usercustomerlinks.UserCustomerLink.userCustomerLink.vend; p }
+"compiled"
+### mg-vend-scope
+val f = () => { val p: Any = code.scope.Scope.scope.vend; p }
+"compiled"
+### mg-vend-transactionRequestProvider
+val f = () => { val p: Any = code.transactionrequests.TransactionRequests.transactionRequestProvider.vend; p }
+"compiled"
+### mg-vend-accountHolders
+val f = () => { val p: Any = code.accountholders.AccountHolders.accountHolders.vend; p }
+"compiled"
+### mg-vend-apiMetrics
+val f = () => { val p: Any = code.metrics.APIMetrics.apiMetrics.vend; p }
+"compiled"
+### mg-vend-accountAttributeProvider
+val f = () => { val p: Any = code.accountattribute.AccountAttributeX.accountAttributeProvider.vend; p }
+"compiled"
+### mg-vend-tags
+val f = () => { val p: Any = code.metadata.tags.Tags.tags.vend; p }
+"compiled"
+### mg-vend-tokens
+val f = () => { val p: Any = code.token.Tokens.tokens.vend; p }
+"compiled"
+### mg-vend-UserLocksProvider
+val f = () => { val p: Any = code.userlocks.UserLocksProvider.vend; p }
+"compiled"
+### mg-vend-userAuthContextProvider
+val f = () => { val p: Any = code.context.UserAuthContextProvider.userAuthContextProvider.vend; p }
+"compiled"
+### mg-vend-default
+val f = () => code.views.Views.views.default.set(code.views.MapperViews)
+"compiled"
+### mg-vend-dowith
+val f = () => code.views.Views.views.doWith(code.views.MapperViews) { 42 }
+"compiled"
+### mg-vend-func
+val get = () => code.users.Users.users.vend.getUserByUserId("x")
+"compiled"
+### mg-vend-import
+import code.users.Users
+val get = () => Users.users.vend.getUserByProviderId("a", "b").map(_.name)
+"compiled"
+### mg-vend-connector-call
+import code.bankconnectors.Connector
+import com.openbankproject.commons.model._
+val get = () => Connector.connector.vend.getBankLegacy(BankId("x"), None).map(_._1.fullName)
+"compiled"
+### mg-newstyle
+import code.api.util.NewStyle
+import com.openbankproject.commons.model._
+import com.openbankproject.commons.ExecutionContext.Implicits.global
+val get = () => NewStyle.function.getBank(BankId("x"), None).map(_._1.fullName)
+"compiled"
+### mg-unbox
+import code.api.util.APIUtil
+import net.liftweb.common._
+APIUtil.unboxFullOrFail(Full(5), None, "no").toString
+### mg-unbox-none
+import code.api.util.APIUtil
+import net.liftweb.common._
+try { APIUtil.unboxFullOrFail(Empty: Box[Int], None, "no such thing", 404).toString } catch { case e: Exception => "threw" }
+### mg-fullbox
+import code.api.util.APIUtil._
+import net.liftweb.common._
+fullBoxOrException(Full(5)).toString
+### mg-tryons
+import code.api.util.NewStyle
+val f = () => NewStyle.function.tryons("m", 400, None) { 5 }
+"compiled"
+### mg-extract
+import org.json4s._
+import org.json4s.native.JsonMethods._
+implicit val f: Formats = code.api.util.CustomJsonFormats.formats
+(parse("""{"a":[1,2]}""") \ "a").extract[List[Int]].toString
+### mg-extract-alias
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+(json.parse("""{"a":"x"}""") \ "a").extract[String]
+### mg-extractopt
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+(json.parse("""{"a":"x"}""") \ "b").extractOpt[String].toString
+### mg-extractorelse
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+(json.parse("""{"a":"x"}""") \ "b").extractOrElse[String]("none")
+### mg-extract-map
+import com.openbankproject.commons.util.json
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+json.parse("""{"a":"x","b":"y"}""").extract[Map[String, String]].toList.sorted.toString
+### mg-extract-commons
+import com.openbankproject.commons.util.json
+import com.openbankproject.commons.model._
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats
+json.parse("""{"currency":"EUR","amount":"1.5"}""").extract[AmountOfMoney].toString
+### mg-extract-manifest
+import com.openbankproject.commons.util.json
+def read[T: Manifest](s: String): T = { implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.formats; json.parse(s).extract[T] }
+read[List[Int]]("[1,2]").toString + read[String]("\"x\"")
+### mg-inbound-json
+import com.openbankproject.commons.util.json
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.nullTolerateFormats
+json.parse("""{"inboundAdapterCallContext":{"correlationId":"c","sessionId":"s"},"status":{"errorCode":"","backendMessages":[]},"data":{"bankId":{"value":"b"},"shortName":"sh","fullName":"fu","logoUrl":"l","websiteUrl":"w","bankRoutingScheme":"rs","bankRoutingAddress":"ra"}}""").extract[InBoundGetBank].data.fullName
+### mg-outbound-json
+import com.openbankproject.commons.util.json
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+implicit val f: org.json4s.Formats = code.api.util.CustomJsonFormats.nullTolerateFormats
+json.compactRender(json.Extraction.decompose(OutBoundGetBank(OutboundAdapterCallContext(correlationId = "c"), BankId("b"))))
+### mg-outbound-write
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+org.json4s.native.Serialization.write(OutBoundGetBank(OutboundAdapterCallContext(correlationId = "c"), BankId("b")))(code.api.util.CustomJsonFormats.nullTolerateFormats)
+### mg-commons-copy
+import com.openbankproject.commons.model._
+BankCommons(BankId("b"), "s", "f", "l", "w", "rs", "ra", "sw", "nr").copy(fullName = "z").toString
+### mg-commons-pattern
+import com.openbankproject.commons.model._
+AmountOfMoney("EUR", "1") match { case AmountOfMoney(c, x) => c + x }
+### mg-commons-tupled
+import com.openbankproject.commons.model._
+(AmountOfMoney.tupled)(("EUR", "1")).toString
+### mg-commons-eta
+import com.openbankproject.commons.model._
+List("a", "b").map(BankId).toString
+### mg-commons-companion-fn
+import com.openbankproject.commons.model._
+val f: (String, String) => AmountOfMoney = AmountOfMoney
+f("EUR", "1").toString
+### mg-commons-curried
+import com.openbankproject.commons.model._
+(AmountOfMoney.curried)("EUR")("1").toString
+### mg-commons-apply-eta
+import com.openbankproject.commons.model._
+val f = AmountOfMoney.apply _
+f("EUR", "1").toString
+### mg-inbound-build
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+InBoundGetBank(InboundAdapterCallContext("c"), Status("", Nil), BankCommons(BankId("b"), "s", "f", "l", "w", "rs", "ra", "sw", "nr")).data.shortName
+### mg-inbound-eta
+import com.openbankproject.commons.dto._
+import com.openbankproject.commons.model._
+val make = InBoundGetBank.tupled
+make((InboundAdapterCallContext("c"), Status("", Nil), null)).status.errorCode + "x"
+### mg-caching
+import code.api.cache.Caching
+import scala.concurrent.duration._
+val f = () => Caching.memoizeSyncWithImMemory[String](Some("k"))(1.second)("v")
+"compiled"
+### mg-caching-future
+import code.api.cache.Caching
+import scala.concurrent.duration._
+import scala.concurrent.Future
+val f = () => Caching.memoizeWithProvider[String](Some("k"))(1.second)(Future.successful("v"))
+"compiled"
+### mg-proc
+import code.bankconnectors.storedprocedure.StoredProcedureUtils
+import com.openbankproject.commons.dto._
+val f = (o: OutBoundGetBank) => StoredProcedureUtils.callProcedure[InBoundGetBank]("p", o).map(_.data.fullName)
+"compiled"
+### mg-rabbit
+import code.bankconnectors.rabbitmq.RabbitMQUtils
+import com.openbankproject.commons.dto._
+val f = (o: OutBoundGetBank) => RabbitMQUtils.sendRequestUndGetResponseFromRabbitMQ[InBoundGetBank]("p", o, None)
+"compiled"
+### mg-proc-generic
+import code.bankconnectors.storedprocedure.StoredProcedureUtils
+import com.openbankproject.commons.dto._
+def call[T: Manifest](o: OutBoundGetBank) = StoredProcedureUtils.callProcedure[T]("p", o)
+"compiled"
+### mg-enum
+import com.openbankproject.commons.model.enums._
+AttributeType.withName("STRING").toString + AttributeType.values.size
+### mg-reflect
+com.openbankproject.commons.util.ReflectUtils.getConstructorArgs(com.openbankproject.commons.model.AmountOfMoney("EUR", "1")).toString
