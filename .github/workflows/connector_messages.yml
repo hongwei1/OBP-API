@@ -15,7 +15,7 @@ jobs:
         include:
           - {name: scala2, ref: 5cf322eee41e5f5231e42101dc103079830a66f5}
           - {name: fixed, ref: 63de8598036ca17dd14d8eec89e5913f24373ae2}
-          - {name: pr3021, ref: be1bf4e76a6324c8a65ae8336b9ada348e39e195}
+          - {name: merged, ref: d12dd88e8fda7e02045d021e6ee0a29ea76a5250}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -32,8 +32,10 @@ jobs:
           cp obp-api/src/main/resources/props/test.default.props.template obp-api/src/main/resources/props/test.default.props
           printf '\nhikari.maximumPoolSize=20\n' >> obp-api/src/main/resources/props/test.default.props
           export MESSAGES_OUT=/tmp/messages-${{ matrix.name }}.txt
-          MAVEN_OPTS="-Xmx3G -Xss2m" mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.bankconnectors.ConnectorMessagesTest -DfailIfNoTests=false > run.log 2>&1 || true
-          grep -aE "^COUNT|^DOCS|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-600 | head -60
+          (for i in $(seq 1 30); do sleep 60; echo "STACKS minute $i, $(wc -l < $MESSAGES_OUT 2>/dev/null) lines"; for p in $(jps -l | grep -iE "scalatest|surefire" | cut -d' ' -f1); do jstack $p | grep -A45 -E '"(ScalaTest|main)' | head -60; done; done) > /tmp/stacks.log 2>&1 &
+          MAVEN_OPTS="-Xmx3G -Xss2m" timeout 1100 mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.bankconnectors.ConnectorMessagesTest -DfailIfNoTests=false > run.log 2>&1 || true
+          grep -aE "^COUNT|^DOCS|^SLOW|^AT |\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-600 | head -400
+          grep -A45 -E "^STACKS minute (6|10|14)" /tmp/stacks.log | cut -c1-200 || true
           grep -q "Tests: succeeded 1, failed 0" run.log || { tail -80 run.log | cut -c1-300; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()

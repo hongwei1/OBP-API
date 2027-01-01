@@ -16,7 +16,7 @@ class ConnectorMessagesTest extends AnyFlatSpec {
   new bootstrap.liftweb.Boot().boot
 
   private val out = new PrintWriter(new File(sys.env("MESSAGES_OUT")), "UTF-8")
-  private def line(text: String): Unit = out.println(text.replace("\n", "\\n").replace("\r", "\\r"))
+  private def line(text: String): Unit = { out.println(text.replace("\n", "\\n").replace("\r", "\\r")); out.flush() }
 
   private def dump(value: Any): String = value match {
     case null => "null"
@@ -140,15 +140,21 @@ class ConnectorMessagesTest extends AnyFlatSpec {
       }
     }
     var reads = 0
+    val begun = System.nanoTime
     inBounds.foreach { message =>
       val clazz = message.getClass
+      println(s"AT ${(System.nanoTime - begun) / 1000000} ms, $reads read, ${clazz.getSimpleName}")
       val json = json4sWrite(message)
       line(s"BASE\t${clazz.getSimpleName}\texample\t$json")
       val parsed = JsonMethods.parse(json)
       (("/example" -> parsed) :: ("/null" -> (JNull: JValue)) :: ("/list" -> (JArray(List(parsed)): JValue)) :: changes(parsed, "")).foreach { case (what, answer) =>
         reads += 1
         val text = JsonMethods.compact(JsonMethods.render(answer))
-        line(s"IN\t${clazz.getSimpleName}\t$what\t${read(clazz, text)}")
+        val started = System.nanoTime
+        val result = read(clazz, text)
+        val millis = (System.nanoTime - started) / 1000000
+        if (millis > 500) println(s"SLOW $millis ms ${clazz.getSimpleName} $what")
+        line(s"IN\t${clazz.getSimpleName}\t$what\t$result")
       }
     }
     out.close()
