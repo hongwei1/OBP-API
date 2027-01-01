@@ -601,6 +601,10 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("List(2.5, 2)", "def f[T](v: T, w: T = 2) = List(v, w)\nval r = f(2.5)\nr.toString")
     gives("Q(2.5,0)", "case class Q[T](v: T, w: T = 0)\nval r = Q(2.5)\nr.toString")
     gives("List(1.0, 2.5)", "def f[T](v: T, w: T) = List(v, w)\nval r = f(w = 2.5, v = 1)\nr.toString")
+    // A default value of another type does not keep the numbers that were written apart.
+    gives("List(1.0, 2.5, c)", "def f[T](a: T, b: T, c: String = \"c\") = List[Any](a, b, c)\nval r = f(n, 2.5)\nr.toString")
+    gives("List(1.0, 2.5, List())", "def f[T](a: T, b: T, c: List[T] = Nil) = List[Any](a, b, c)\nval r = f(n, 2.5)\nr.toString")
+    gives("List(1.0, 2.5, 7)", "def f[A, B](a: A, b: A, c: B = 7) = List[Any](a, b, c)\nval r = f(n, 2.5)\nr.toString")
   }
 
   "A number that `copy` keeps" should "get the type that it had on Scala 2" in {

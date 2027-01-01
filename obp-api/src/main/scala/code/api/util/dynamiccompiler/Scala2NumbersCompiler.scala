@@ -664,12 +664,10 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     case _ => typed
   }
 
-  // Scala 2 did not give the numbers of a call one type where the call takes a default value: in `f(w = 2.5)`
-  // with `def f[T](v: T = 1, w: T = 2)` the `v` stays `1`. Its `copy` is the exception.
-  private def takesDefault(values: List[tpd.Tree])(using Context): Boolean = values.exists { value =>
+  // The value that a call takes from a default, which is not one that was written. Those of `copy` are.
+  private def isDefaultValue(value: tpd.Tree)(using Context): Boolean =
     value.symbol.exists && value.symbol.name.is(NameKinds.DefaultGetterName) &&
       !value.symbol.name.toString.startsWith("copy$default$")
-  }
 
   // Gives the arguments that share a type parameter of the method the largest of their number types, and the
   // type parameter that type.
@@ -678,7 +676,6 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     case tpd.Block(stats, call @ tpd.Apply(_, args)) if args.exists(isKept) =>
       val widened = widenArguments(call, pt)
       if (widened eq call) typed else tpd.Block(stats, widened).withSpan(typed.span)
-    case apply @ tpd.Apply(tpd.TypeApply(_, _), args) if takesDefault(args) => apply
     case apply @ tpd.Apply(tpd.TypeApply(fun, targs), args) =>
       fun.tpe.widen match {
         case poly: PolyType => poly.resultType match {
@@ -696,7 +693,12 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
               case _ if formal.isRepeatedParam => Nil
               case value => List(value)
             }
-            val numbers: Map[Int, Symbol] = takenAs.flatten.distinct.flatMap { parameter =>
+            // Scala 2 did not convert the numbers of a type parameter that a default value is taken as, as the
+            // `v` in `f(w = 2.5)` with `def f[T](v: T = 1, w: T = 2)`.
+            val fromDefault = args.lazyZip(takenAs).toList.collect {
+              case (arg, Some(parameter)) if isDefaultValue(arg) => parameter
+            }.toSet
+            val numbers: Map[Int, Symbol] = takenAs.flatten.distinct.filterNot(fromDefault).flatMap { parameter =>
               val values = args.map(asKept).lazyZip(method.paramInfos).lazyZip(takenAs).toList.flatMap {
                 case (arg, formal, Some(`parameter`)) => valuesOf(arg, formal)
                 case _ => Nil
