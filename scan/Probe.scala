@@ -14,7 +14,7 @@ object Probe2 {
   val v4 = Map[String, Any]("a" -> (if (n > 0) 1))
   val v5 = List(1).map(i => if (i > 0) i)
   val v6 = n match { case 1 => if (n > 0) "a"; case _ => () }
-  def no1(): Unit = if (n > 0) b.add(1)
+  def no1(): Unit = if (n > 0) b.addOne(1)
   def no2(): Int = { if (n > 0) b += 1; 3 }
   def no3(): Unit = { no1(); if (n > 0) b += 1 else if (n > 1) b += 2 }
   val no4 = if (n > 0) println("a")
