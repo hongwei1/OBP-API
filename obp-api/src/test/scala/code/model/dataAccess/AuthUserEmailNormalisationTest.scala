@@ -1,6 +1,8 @@
 package code.model.dataAccess
 
+import code.api.util.DoobieUtil
 import code.setup.ServerSetup
+import doobie.implicits._
 
 /**
  * An email stored on authuser is lowercased and trimmed, as Mapper stored it.
@@ -77,6 +79,20 @@ class AuthUserEmailNormalisationTest extends ServerSetup {
       withClue("an update writes through the same column and must normalise the same way: ") {
         reloaded.map(_.email).toList should equal(List("ann.new@example.com"))
       }
+    }
+
+    Scenario("update normalises the address of a row that was stored before") {
+      val created = AuthUser.insert(AuthUser(
+        firstName = "Cat", lastName = "Catterton", email = "cat@example.com", username = "cat-normalise-stored",
+        provider = "http://127.0.0.1:8080", user = newResourceUserKey("cat-normalise-stored"), validated = true))
+      DoobieUtil.runUpdate(sql"UPDATE authuser SET email = ${"Cat@Example.COM"} WHERE id = ${created.id}".update.run)
+      def stored = AuthUser.findByUsernameAndProvider("cat-normalise-stored", "http://127.0.0.1:8080")
+        .openOrThrowException("the row that was just inserted")
+      stored.email should equal("Cat@Example.COM")
+
+      AuthUser.update(stored, stored.copy(email = "cat@example.com"))
+
+      stored.email should equal("cat@example.com")
     }
   }
 }

@@ -455,17 +455,18 @@ import net.liftweb.util.Helpers._
   /** Writes what differs between `row` and `before`, the row as it was read. */
   def update(before: AuthUser, row: AuthUser): AuthUser = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    ChangedColumns.assignments(before, row, fr"updatedat = $now")(columns).foreach { set =>
+    val normalised = row.copy(email = normalisedEmail(row))
+    ChangedColumns.assignments(before, normalised, fr"updatedat = $now")(columns).foreach { set =>
       DoobieUtil.runUpdate((fr"UPDATE authuser SET" ++ set ++ fr"WHERE id = ${before.id}").update.run)
     }
-    row.copy(email = normalisedEmail(row), updatedAt = new java.util.Date(now.getTime))
+    normalised.copy(updatedAt = new java.util.Date(now.getTime))
   }
 
   private def columns(row: AuthUser): List[ChangedColumns.Column] = {
     import ChangedColumns.column
     List(
       column("firstname", opt(row.firstName)), column("lastname", opt(row.lastName)),
-      column("email", opt(normalisedEmail(row))), column("username", opt(row.username)),
+      column("email", opt(row.email)), column("username", opt(row.username)),
       column("password_pw", opt(row.passwordPw)), column("password_slt", opt(row.passwordSlt)),
       column("provider", opt(row.provider)), column("uniqueid", opt(row.uniqueId)),
       column("superuser", row.superUser), column("validated", row.validated),
