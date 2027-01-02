@@ -12,8 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         # 5cf322eee was run before: 0 of 40 changes undone on H2 and on Postgres.
-        ref: [006825f4eab08975425f8a7565aff5df5375f236]
-        database: [postgres]
+        ref: [b360e6a56f53fe4136509956868f65f88743cc0d]
+        database: [h2, postgres]
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ matrix.ref }}'}
