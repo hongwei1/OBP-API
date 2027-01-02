@@ -81,7 +81,9 @@ A `trait` with an early block is different: Scala 2 set its values with the trai
 
 It has to be rewritten, by making `a` a parameter of the trait or a `lazy val`, where a parent is a class or a value is overridden, and the early block has a `var` whose type is not written and does not start with a literal, or a pattern other than one of plain names such as `val (a, b) = ...`.
 
-A class or object declared in a method has the name that Scala 2 gave it, such as `P$1`, or `W$1$V$1$` for an object in a method of a local object: after compiling, `Scala2ClassNames` changes the names in the class files. Two cases differ. A case class that is moved out of its method (see above) has the simple name `P$1` but a binary name without the number. And when one class body declares classes or objects of the same name both in a `val` or statement and in a `def` or member object, their numbers can be in another order.
+A class or object declared in a method has the name that Scala 2 gave it, such as `P$1`, or `W$1$V$1$` for an object in a method of a local object: after compiling, `Scala2ClassNames` changes the names in the class files. The numbers follow the order in which the classes are written. Two cases differ. A case class that is moved out of its method (see above) has the simple name `P$1` but a binary name without the number. And a type that stands at the top of the code, outside every method, is compiled as a member of the object around the code, so it is `Foo` where Scala 2 had `Foo$1`, and another class `Foo` in a method counts from 1.
+
+A type at the top of the code can use the values and methods beside it, as it could on Scala 2, which compiled the code as one block. Such code is compiled with the type left where it is, after the other steps have refused it.
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 

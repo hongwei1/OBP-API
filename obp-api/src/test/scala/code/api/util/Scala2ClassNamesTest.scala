@@ -183,4 +183,94 @@ class Scala2ClassNamesTest extends AnyFlatSpec with Matchers {
 
     compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(anonymousOnScala2)
   }
+
+  // The same name in a `val` or statement and in a `def` or member object: Scala 2 numbered them as they are written.
+  private val mixed =
+    """
+      |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + (if (x.getClass.getName.endsWith("$")) "$" else "")
+      |class A {
+      |  def f = { class P; n(new P) }
+      |  val x = { class P; n(new P) }
+      |  def g = { class P; n(new P) }
+      |  val y = { class P; n(new P) }
+      |  object m { def h = { class P; n(new P) } }
+      |  val z = { class P; n(new P) }
+      |  def a1 = n(new Runnable { def run() = () })
+      |  val a2 = n(new Runnable { def run() = () })
+      |  def a3 = n(new Runnable { def run() = () })
+      |}
+      |class B {
+      |  def f: String = {
+      |    class R {
+      |      val inner = { class R; n(new R) }
+      |      def later = { class R; n(new R) }
+      |    }
+      |    val r = new R
+      |    n(r) + " " + r.inner + " " + r.later
+      |  }
+      |  def d(v: Any = { class Q; new Q }) = n(v)
+      |  lazy val l = { class Q; n(new Q) }
+      |  val lambdas = List(1).map { _ => class Q; n(new Q) }
+      |  def m(v: Int) = v match { case 1 => class Q; n(new Q); case _ => class Q; n(new Q) }
+      |  val s = { class Q; n(new Q) }
+      |}
+      |val a = new A
+      |val b = new B
+      |List(a.f, a.x, a.g, a.y, a.m.h, a.z, a.a1, a.a2, a.a3, b.f, b.d(), b.l, b.lambdas.head, b.m(1), b.m(2), b.s).mkString(" ;; ")
+      |""".stripMargin
+
+  private val mixedOnScala2 = List(
+      "A$1$P$1",
+      "A$1$P$2",
+      "A$1$P$3",
+      "A$1$P$4",
+      "A$1$m$P$5",
+      "A$1$P$6",
+      "A$1$$anon$1",
+      "A$1$$anon$2",
+      "A$1$$anon$3",
+      "B$1$R$1 B$1$R$1$R$2 B$1$R$1$R$3",
+      "B$1$Q$1",
+      "B$1$Q$2",
+      "B$1$Q$3",
+      "B$1$Q$4",
+      "B$1$Q$5",
+      "B$1$Q$6")
+
+  it should "number classes of one name in the order in which they are written" in {
+    val compiled = DynamicUtil.compileScalaCode[Any]("val result = {\n" + mixed + "}\nresult\n")
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(mixedOnScala2)
+  }
+
+  // Type definitions are compiled before the other statements, and an object takes two numbers.
+  private val withTypes =
+    """
+      |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + (if (x.getClass.getName.endsWith("$")) "$" else "")
+      |val a = { class P; n(new P) }
+      |class Foo { def f = { class P; n(new P) }; val g = n(new Runnable { def run() = () }) }
+      |val b = { class P; n(new P) }
+      |val r = n(new Runnable { def run() = () })
+      |object Bar { def f = { class P; n(new P) } }
+      |val foo = new Foo
+      |def d = { object O; n(O) }
+      |val e = { object O; n(O) }
+      |def f2 = { class O; n(new O) }
+      |val g2 = { object O; n(O) }
+      |List(a, b, r, d, e, f2, g2).mkString(" ;; ")
+      |""".stripMargin
+
+  private val withTypesOnScala2 = List("P$1", "P$3", "$anon$2", "O$1$", "O$3$", "O$5", "O$6$")
+
+  it should "count the classes in type definitions where they are written" in {
+    val compiled = DynamicUtil.compileScalaCode[Any]("val result = {\n" + withTypes + "}\nresult\n")
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(withTypesOnScala2)
+  }
+
+  it should "count the classes in type definitions at the top of the code where they are written" in {
+    val compiled = DynamicUtil.compileScalaCode[Any](withTypes)
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(withTypesOnScala2)
+  }
 }

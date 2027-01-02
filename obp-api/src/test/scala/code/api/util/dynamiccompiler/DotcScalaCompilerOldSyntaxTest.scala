@@ -102,7 +102,21 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       (code.api.util.DynamicUtil.importStatements + "\ncase class Box(n: Int)\nBox(2).n == 2")
   )
 
-  (scala2 ++ scala3 ++ typesOnOneLine ++ typesAndImports ++ emptyLines ++ structuralTypes).foreach { case (name, code) =>
+  // Scala 2 compiled the code as one block, so a type at the top of it saw the values and methods beside it.
+  private val typesThatUseTheCode = List(
+    "a class that uses a method beside it" ->
+      "def twice(x: Int) = x * 2\nclass Calc(n: Int) { def run = twice(n) }\nnew Calc(3).run == 6",
+    "a case class that uses a value beside it" ->
+      "val base = 40\ncase class Sum(n: Int) { def total = base + n }\nSum(2).total == 42",
+    "an object that changes a variable beside it" ->
+      "var n = 1\nobject Count { def up(): Int = { n += 1; n } }\nCount.up()\nCount.up() == 3 && n == 3",
+    "a trait that uses a method written after it" ->
+      "trait T { def f = g(1) }\ndef g(x: Int) = x + 1\n(new T {}).f == 2",
+    "a class that uses a value and a syntax that was removed" ->
+      "val base = 1\nclass Add { def run(x: Int) = { var i = x; do { i += base } while (i < 5); i } }\nnew Add().run(0) == 5"
+  )
+
+  (scala2 ++ scala3 ++ typesOnOneLine ++ typesAndImports ++ typesThatUseTheCode ++ emptyLines ++ structuralTypes).foreach { case (name, code) =>
     s"Code with $name" should "compile, validate and give its result" in {
       DotcScalaCompiler.check(code) shouldBe Nil
       DotcScalaCompiler.compile(code) shouldBe Right(true)
@@ -111,6 +125,14 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
 
   "A refused type on the line of another statement" should "be reported on that line" in {
     DotcScalaCompiler.check("val a = 1\ncase class Half(n: Missing); a").map(_.line) shouldBe List(2)
+  }
+
+  "A name that does not exist" should "still be reported next to a type that uses the code" in {
+    val code = "def twice(x: Int) = x * 2\nclass Calc { def run = twice(1) }\nmissing(1)"
+
+    val reported = DotcScalaCompiler.check(code)
+    reported.map(_.line) should contain(3)
+    DotcScalaCompiler.compile(code).left.map(_.message).swap.getOrElse("") should include("missing")
   }
 
   "An expression with empty lines before its end" should "be refused by the check as by the compiler" in {
@@ -146,6 +168,18 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
         |org.json4s.JInt(2).extract[Int] + Sum().n""".stripMargin)
 
     DotcScalaCompiler.compile(code) shouldBe Right(42)
+  }
+
+  it should "be extracted into a case class next to a type that uses the code" in {
+    val code =
+      """implicit val formats: org.json4s.Formats = org.json4s.DefaultFormats
+        |def twice(x: Int) = x * 2
+        |case class P(id: Int, names: List[String])
+        |class Calc(p: P) { def run = twice(p.id) + p.names.mkString }
+        |new Calc(org.json4s.native.JsonMethods.parse("{\"id\":3,\"names\":[\"a\",\"b\"]}").extract[P]).run""".stripMargin
+
+    DotcScalaCompiler.check(code) shouldBe Nil
+    DotcScalaCompiler.compile(code) shouldBe Right("6ab")
   }
 
   // The ABAC and endpoint templates of Scala 2 did not import `DynamicUtil.importStatements`, so stored

@@ -10,6 +10,7 @@ import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.NameKinds
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
+import dotty.tools.dotc.core.Phases.Phase
 import dotty.tools.dotc.core.Symbols.{Symbol, defn, requiredClass}
 import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, TermRef, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
 import dotty.tools.dotc.typer.ProtoTypes.{FunProto, wildApprox}
@@ -834,8 +835,37 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   }
 }
 
+/**
+ * Writes where each class stands in the source, for `Scala2ClassNames`: Scala 2 numbered the classes of one
+ * name in the order in which they are written, and the class files do not say what that order is.
+ */
+private[dynamiccompiler] class ClassPositions extends Phase {
+  override def phaseName: String = "obpClassPositions"
+
+  protected def run(using Context): Unit = {
+    val found = scala.collection.mutable.ListBuffer.empty[String]
+    val traverser = new tpd.TreeTraverser {
+      override def traverse(tree: tpd.Tree)(using Context): Unit = {
+        tree match {
+          case definition: tpd.TypeDef if definition.symbol.isClass =>
+            found += definition.symbol.fullName.mangledString.replace('.', '/') + " " + definition.span.start
+          case _ =>
+        }
+        traverseChildren(tree)
+      }
+    }
+    traverser.traverse(ctx.compilationUnit.tpdTree)
+    val output = new java.io.PrintWriter(
+      ctx.settings.outputDir.value.fileNamed(Scala2ClassNames.PositionsFile).output, false, java.nio.charset.StandardCharsets.UTF_8)
+    try found.foreach(output.println) finally output.close()
+  }
+}
+
 /** A compiler that types with `Scala2NumbersTyper`. */
 private[dynamiccompiler] class Scala2NumbersCompiler extends Compiler {
+
+  // Before the class files are written: the classes have their final names then, and their places still.
+  override def backendPhases: List[List[Phase]] = List(new ClassPositions) :: super.backendPhases
 
   override def newRun(using Context): Run = {
     reset()

@@ -24,6 +24,9 @@ import scala.jdk.OptionConverters._
  */
 private[dynamiccompiler] object Scala2ClassNames {
 
+  /** The file in which `ClassPositions` writes, for each class, its internal name and where it starts. */
+  val PositionsFile = "obp-class-positions"
+
   /**
    * A class declared in a method, and the class whose code declares it: its name, the last part of it, and
    * what that part says, which an anonymous class keeps as it is.
@@ -46,7 +49,13 @@ private[dynamiccompiler] object Scala2ClassNames {
     val locals = classes.flatMap(localClass(_, declaredIn))
     if (locals.isEmpty && moved.isEmpty) files
     else {
-      val (names, simpleNames) = scala2Names(locals)
+      val positions = files.get(PositionsFile).fold(Map.empty[String, Int]) { written =>
+        new String(written, java.nio.charset.StandardCharsets.UTF_8).linesIterator.map { line =>
+          val Array(name, start) = line.split(' ')
+          name -> start.toInt
+        }.toMap
+      }
+      val (names, simpleNames) = scala2Names(locals, positions)
       // All at once, the longest first: the name of a class is also the start of the names of the classes
       // in it, and a new name can be the old one of another class.
       val old = Pattern.compile(names.keys.toList.sortBy(-_.length).map(Pattern.quote).mkString("|"))
@@ -66,7 +75,8 @@ private[dynamiccompiler] object Scala2ClassNames {
   }
 
   /** The Scala 2 name of every class, and the simple names that Scala 2 recorded under the new names. */
-  private def scala2Names(locals: List[LocalClass]): (Map[String, String], Map[String, String]) = {
+  private def scala2Names(locals: List[LocalClass],
+                          positions: Map[String, Int]): (Map[String, String], Map[String, String]) = {
     val byName = locals.map(local => local.name -> local).toMap
 
     // The local class that a class is, or is a member of.
@@ -78,12 +88,19 @@ private[dynamiccompiler] object Scala2ClassNames {
       local.enclosing.flatMap(localAround).filterNot(outer => seen(outer.name))
         .fold(List.empty[LocalClass])(outer => outer :: around(outer, seen + outer.name))
 
+    // Scala 3 numbers the classes of a `val` or statement before those of a `def` or member object, Scala 2
+    // numbered all of one name as they are written. So the numbers are given out again in that order.
+    val inWrittenOrder: Map[String, Int] = locals.groupBy(local => local.numbered.fold("$anon")(_.simpleName))
+      .values.filter(_.forall(local => positions.contains(local.name)))
+      .flatMap(renumbered(_, positions)).toMap
+
     // The numbers that Scala 3 had given out and Scala 2 had not yet: the second number of an object
     // itself, and of every object of the same name that it is declared in.
-    def segment(local: LocalClass): String = local.numbered.fold(local.segment) { numbered =>
+    def segment(local: LocalClass): String = local.numbered.fold(
+      inWrittenOrder.get(local.name).fold(local.segment)(number => "$anon$" + number)) { numbered =>
       val open = (local :: around(local, Set(local.name))).count(_.numbered.exists(other =>
         other.isObject && other.simpleName == numbered.simpleName))
-      numbered.segment(numbered.number - open)
+      numbered.segment(inWrittenOrder.getOrElse(local.name, numbered.number) - open)
     }
 
     def renamed(name: String, seen: Set[String]): String = localAround(name) match {
@@ -109,10 +126,31 @@ private[dynamiccompiler] object Scala2ClassNames {
 
   private val Anonymous = Pattern.compile(".*\\$(\\$anon\\$\\d+)")
 
+  private def numberOf(local: LocalClass): Int =
+    local.numbered.fold(local.segment.substring(local.segment.lastIndexOf('$') + 1).toInt)(_.number)
+
+  /**
+   * The numbers that Scala 3 would have given the classes of one name in the order in which they are written.
+   * An object takes two, and shows the second.
+   */
+  private def renumbered(same: List[LocalClass], positions: Map[String, Int]): List[(String, Int)] = {
+    def width(local: LocalClass): Int = if (local.numbered.exists(_.isObject)) 2 else 1
+    val taken = same.flatMap(local => (numberOf(local) - width(local) + 1) to numberOf(local)).distinct.sorted
+    // Where the numbers are not given out like this, they stay as they are.
+    if (taken.size != same.map(width).sum) Nil
+    else {
+      val ordered = same.sortBy(local => (positions(local.name), numberOf(local)))
+      val ends = ordered.scanLeft(0)(_ + width(_)).tail
+      ordered.zip(ends).map((local, end) => local.name -> taken(end - 1))
+    }
+  }
+
   // The name that Scala 3 gives a method that it moves out of the class that declares it.
   private val MovedOut = Pattern.compile("(.*?)\\$\\$_\\$.*")
   // A method of a local `def` or of a function literal.
   private val Lifted = Pattern.compile(".*\\$\\d+")
+  // The method that gives a default argument of a method: it is not moved, though its name ends in a number.
+  private val DefaultArgument = Pattern.compile(".*\\$default\\$\\d+")
 
   /**
    * The class whose code declares a class. Scala 3 moves the method of a local `def` or of a function literal
@@ -134,7 +172,7 @@ private[dynamiccompiler] object Scala2ClassNames {
     def declaringClass(method: Method, seen: Set[Method]): String = {
       val moved = MovedOut.matcher(method.name)
       if (moved.matches()) byFlatName.getOrElse(moved.group(1), method.owner)
-      else if (!Lifted.matcher(method.name).matches()) method.owner
+      else if (!Lifted.matcher(method.name).matches() || DefaultArgument.matcher(method.name).matches()) method.owner
       else outermost(callers.getOrElse(method, Nil), seen + method).getOrElse(method.owner)
     }
 

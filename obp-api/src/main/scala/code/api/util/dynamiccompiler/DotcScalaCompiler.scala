@@ -92,7 +92,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * `DynamicUtil.importStatements`, unless `builtIn` is false.
    */
   private case class Dialect(sourceVersion: String, imports: List[String] = Nil, indentation: Boolean = true,
-                             builtIn: Boolean = true, scala2Numbers: Boolean = false) {
+                             builtIn: Boolean = true, scala2Numbers: Boolean = false, hoist: Boolean = true) {
     def options: List[String] = s"-source:$sourceVersion" :: (if (indentation) Nil else List("-no-indent"))
   }
 
@@ -116,7 +116,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   private def settings(dialect: Dialect): List[String] =
     List("-classpath", runtimeClasspath, "-deprecation", "-feature", NoImportSuggestions) ++ dialect.options
 
-  private case class Attempts(groups: List[List[(String, Dialect)]], reported: (String, Dialect))
+  /**
+   * @param inPlace the same tries with the type definitions left where the code has them, for code in which
+   *                one of them uses a `def` or `val` that stands beside it
+   */
+  private case class Attempts(groups: List[List[(String, Dialect)]], inPlace: List[List[(String, Dialect)]],
+                              reported: (String, Dialect))
 
   /**
    * What to try, in order. The first one that compiles decides the meaning of the code, and each group is
@@ -151,7 +156,10 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // tried without the layout too when nothing accepts it with it.
     val all = if (scala3Layout) groups(layout = true) ++ groups(layout = false) else groups(layout = false)
     val reported = if (scala3Layout) Scala3 else Scala3Braces.copy(scala2Numbers = true)
-    Attempts(all, code -> reported)
+    val inPlace =
+      if (hoistTypeDefinitions(code)._1.isEmpty) Nil
+      else all.map(_.map { case (text, dialect) => text -> dialect.copy(hoist = false) })
+    Attempts(all, inPlace, code -> reported)
   }
 
   // Scala 2 let `==` and `!=` compare values of any two types. Scala 3 refuses some pairs, such as a
@@ -163,6 +171,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   // asks for an import, which is added where Scala 3 reads the code as Scala 2 did. The call goes through
   // `scala.reflect.Selectable`, which the allowlist refuses, as it refused Java reflection.
   private val refusedStructuralCall = "Required: Selectable | Dynamic"
+  private val NotFound = "Not found:"
   private val StructuralCalls = "import scala.reflect.Selectable.reflectiveSelectable"
 
   /** The dialect with what allows what Scala 2 allowed and `messages` refuse, if there is such a thing. */
@@ -236,16 +245,17 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    */
   def check(code: String): List[DynamicCompileDiagnostic] = {
     // The same tries as `compile`, so that both accept the same code.
-    val Attempts(groups, (source, dialect)) = attempts(code)
-    val all = groups.flatten
+    val Attempts(groups, inPlace, (source, dialect)) = attempts(code)
     val checkOnce = keeping(checkWith)(_.nonEmpty)
     def messages(source: String, dialect: Dialect): Either[String, Unit] = {
       val found = checkOnce(source, dialect)
       if (found.isEmpty) Right(()) else Left(found.map(_.message).mkString("; "))
     }
-    def accepted = all.exists { case (source, other) => checkOnce(source, other).isEmpty } ||
-      all.exists { case (source, other) => withAllowances(source, other, messages).isDefined }
-    if (accepted) Nil
+    def accepts(all: List[(String, Dialect)]) =
+      all.exists { case (source, other) => checkOnce(source, other).isEmpty } ||
+        all.exists { case (source, other) => withAllowances(source, other, messages).isDefined }
+    def notFound = groups.flatten.exists { case (source, other) => checkOnce(source, other).exists(_.message.contains(NotFound)) }
+    if (accepts(groups.flatten) || (notFound && accepts(inPlace.flatten))) Nil
     else checkOnce(source, dialect).map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
   }
 
@@ -293,7 +303,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   }
 
   private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] = {
-    val Attempts(groups, reported) = attempts(code)
+    val Attempts(groups, inPlace, reported) = attempts(code)
     val (first, dialect) = groups.head.head
     val compileOnce = keeping(compileToClasses)(_.left.exists(_.cause.isEmpty))
     compileOnce(first, dialect) match {
@@ -305,8 +315,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
         def allowed(group: List[(String, Dialect)]) = group.iterator.flatMap { case (source, other) =>
           withAllowances(source, other, (text, dialect) => compileOnce(text, dialect).left.map(_.message))
         }.nextOption()
+        def notFound = groups.flatten.exists { case (source, other) =>
+          compileOnce(source, other).left.exists(_.message.contains(NotFound))
+        }
         // An iterator, so that a later try is compiled only when the ones before it refuse.
-        groups.iterator.flatMap(group => asWritten(group).orElse(allowed(group))).nextOption() match {
+        (groups.iterator ++ (if (notFound) inPlace else Nil).iterator)
+          .flatMap(group => asWritten(group).orElse(allowed(group))).nextOption() match {
           case Some((source, other, classes)) =>
             if (source != code || other.imports.nonEmpty || Scala2Compatible.exists(_.sourceVersion == other.sourceVersion))
               logger.warn(s"Stored code compiled only in Scala 2 compatibility mode; please rewrite it for Scala 3. " +
@@ -323,8 +337,9 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
 
   // Code that compiles can still fail when it runs: see `ScalaSourceText.liftCaseClasses`.
   private def withExtractableClasses(code: String, dialect: Dialect, classes: CompiledClasses): CompiledClasses = {
-    val (moved, sources) = ScalaSourceText.liftCaseClasses(code)
-    sources.iterator.flatMap(lifted => compileToClasses(lifted, dialect).toOption).nextOption()
+    // Where the type definitions are left in place, all of the code is one block.
+    val (moved, sources) = ScalaSourceText.liftCaseClasses(if (dialect.hoist) code else s"locally {\n$code\n}")
+    sources.iterator.flatMap(lifted => compileToClasses(lifted, dialect.copy(hoist = true)).toOption).nextOption()
       .fold(classes)(lifted => lifted.copy(moved = moved.map(name => s"${lifted.wrapperName.replace('.', '/')}$$$name")))
   }
 
@@ -381,8 +396,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     val imports =
       if (dialect.builtIn) DynamicUtil.importStatements
       else "import org.json4s.{jvalue2extractable, jvalue2monadic, jvalue2readerSyntax}"
-    val (hoisted, kept) = hoistTypeDefinitions(code)
-    val (_, builtIn) = hoistTypeDefinitions(imports)
+    val (hoisted, kept) = if (dialect.hoist) parts(code) else (Nil, List(code))
+    val (_, builtIn) = parts(imports)
     // A type of the code stands in the wrapper object, outside `result`. The imports that the code starts
     // with have to be outside that object: the type can then use them, and it hides an imported name, as
     // it did in Scala 2. Code that defines no type keeps every import in `result`.
@@ -422,7 +437,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       if (errors.nonEmpty) {
         Left(DynamicCompileFailure(formatErrors(errors).replace(s"$packageName.", ""), None))
       } else {
-        Right(CompiledClasses(s"$packageName.$wrapperName", readFiles(outDir)))
+        Right(CompiledClasses(s"$packageName.$wrapperName", if (dialect.hoist) asWritten(readFiles(outDir), code, source, wrapperName) else readFiles(outDir)))
       }
     } catch {
       case NonFatal(e) => Left(DynamicCompileFailure(e.getMessage, Some(e)))
@@ -430,6 +445,38 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       if (workDir != null) deleteRecursively(workDir)
     }
   }
+
+  // The texts of `hoistTypeDefinitions`, without where they stand.
+  private def parts(code: String): (List[String], List[String]) = {
+    val (hoisted, kept) = hoistTypeDefinitions(code)
+    (hoisted.map(_._2), kept.map(_._2))
+  }
+
+  /**
+   * The compiled files with the places of the classes as they are in `code`: the compiler saw `source`, in
+   * which the type definitions of the code stand before its other statements.
+   */
+  private def asWritten(files: Map[String, Array[Byte]], code: String, source: String,
+                        wrapperName: String): Map[String, Array[Byte]] =
+    files.get(Scala2ClassNames.PositionsFile).fold(files) { written =>
+      val (hoisted, kept) = hoistTypeDefinitions(code)
+      // The type definitions are the first thing in the wrapper object, and the other statements the last.
+      val definitions = hoisted.scanLeft((source.indexOf(s"object $wrapperName {"), 0, 0)) {
+        case ((from, _, length), (start, text)) => (source.indexOf(text, from + length), start, text.length)
+      }.tail
+      val statements = kept.scanRight((source.length, 0, 0)) {
+        case ((start, text), (before, _, _)) => (source.lastIndexOf(text, before - text.length), start, text.length)
+      }.init
+      val found = definitions ++ statements
+      def inCode(position: Int): Int = found.collectFirst {
+        case (at, start, length) if position >= at && position < at + length => start + position - at
+      }.getOrElse(position)
+      val moved = new String(written, StandardCharsets.UTF_8).linesIterator.map { line =>
+        val Array(name, position) = line.split(' ')
+        s"$name ${inCode(position.toInt)}"
+      }.mkString("\n")
+      files.updated(Scala2ClassNames.PositionsFile, moved.getBytes(StandardCharsets.UTF_8))
+    }
 
   // Only these introduce a class file `json4s`'s `Reflector` (or ordinary reflection) might
   // need to see as a proper named member rather than a local class - a plain `val`/`def`/
@@ -488,7 +535,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * statement (a chained call split across lines), the one multi-line-expression shape these
    * snippets are known to use.
    */
-  private def hoistTypeDefinitions(code: String): (List[String], List[String]) = {
+  private def hoistTypeDefinitions(code: String): (List[(Int, String)], List[(Int, String)]) = {
     val n = code.length
     var i = 0
     var depth = 0
@@ -559,16 +606,17 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     val offsets = boundaries.distinct.sorted.toList
     val statements = offsets.zip(offsets.drop(1) :+ n)
 
-    val hoisted = scala.collection.mutable.ListBuffer.empty[String]
-    val kept = scala.collection.mutable.ListBuffer.empty[String]
+    // Each with the position in `code` at which it starts.
+    val hoisted = scala.collection.mutable.ListBuffer.empty[(Int, String)]
+    val kept = scala.collection.mutable.ListBuffer.empty[(Int, String)]
     statements.foreach { case (start, end) =>
       val statement = code.substring(start, end)
       if (statement.trim.nonEmpty) {
         if (isTypeDefinition(statement)) {
           val (definitions, rest) = divide(code, start, end, semicolons.toList)
-          hoisted += definitions
-          rest.foreach(kept += _)
-        } else kept += statement
+          hoisted += start -> definitions
+          rest.foreach(text => kept += (end - text.length) -> text)
+        } else kept += start -> statement
       }
     }
     (hoisted.toList, kept.toList)
