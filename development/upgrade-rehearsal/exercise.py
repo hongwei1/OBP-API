@@ -2194,6 +2194,65 @@ CALL_FORMS = {
 def scala_connector_body(name, parameters):
     return f"_root_.code.bankconnectors.LocalMappedConnector.{name}({', '.join(parameters)})"
 
+# Classes and objects declared in an endpoint. `made` is the text that the endpoint answers with.
+LOCAL_FORMS = {
+    "the name of a case class": 'case class P(a: Int); val made = P(1).getClass.getSimpleName + P(1).toString + P',
+    "the name of an object": 'object O { val a = 1 }; val made = O.getClass.getSimpleName + O.a',
+    "the name of a case object": 'case object O; val made = O.getClass.getSimpleName + O + O.productPrefix',
+    "one name in two methods": """def one = { object O { val a = 1 }; O.getClass.getSimpleName + O.a }
+    def two = { object O { val a = 2 }; O.getClass.getSimpleName + O.a }
+    val made = one + two""",
+    "a class and its companion": 'class P(val a: Int); object P { def of(i: Int) = new P(i) }; val made = P.of(3).a + P.getClass.getSimpleName + P.of(1).getClass.getSimpleName',
+    "a case class and its companion in two methods": """def one = { case class P(a: Int); object P { def of(i: Int) = new P(i) }; P.of(1).toString + P.getClass.getSimpleName }
+    def two = { case class P(b: String); object P { def of(i: Int) = new P("b" + i) }; P.of(2).toString + P.getClass.getSimpleName }
+    val made = one + two""",
+    "an object in an object": 'object O { object I { val a = 1 }; class C }; val made = O.I.a + O.I.getClass.getSimpleName + (new O.C).getClass.getSimpleName',
+    "an object in a method of an object": 'object V { def f = { object V { val k = 1 }; V.k + V.getClass.getSimpleName } }; val made = V.f + V.getClass.getSimpleName',
+    "a class in a method of a class": 'class V { def f = { class V { val k = 1 }; (new V).k + (new V).getClass.getSimpleName } }; val made = (new V).f',
+    "a class in a function": 'val made = List(1, 2).map { i => case class T(z: Int); object U { val u = i }; T(i).toString + U.u + U.getClass.getSimpleName }.mkString',
+    "a sealed trait": """sealed trait S; case object A extends S; case class B(i: Int) extends S
+    def text(s: S) = s match { case A => "A"; case B(i) => "B" + i }
+    val made = text(A) + text(B(2)) + B(3)""",
+    "an enumeration": 'object Colour extends Enumeration { val Red, Green = Value }; val made = Colour.values.mkString(",") + Colour.withName("Red").id',
+    "an exception": 'case class Wrong(m: String) extends Exception(m); val made = try { throw Wrong("w") } catch { case e: Wrong => e.getClass.getSimpleName + e.m }',
+    "names that begin alike": 'class P; class P1; object P2; case class P12(a: Int); val made = List[Any](new P, new P1, P2, P12(1)).map(_.getClass.getSimpleName).mkString(",")',
+    "a class with type parameters": 'class Box2[T](val t: T) { def map[U](f: T => U) = new Box2(f(t)) }; val made = new Box2(1).map(_ + 1).map("b" + _).t',
+    "a class that uses a value around it": 'val k = 5; class W { def go = k + 1 }; object W2 { def go = k + 2 }; val made = "" + (new W).go + W2.go',
+    "a lazy value in an object": 'object O { lazy val a = { object I { val b = 2 }; I.b }; var n = 0 }; O.n += 1; val made = "" + O.a + O.n',
+    "a recursive object": 'object F { def fact(i: Int): Int = if (i < 2) 1 else i * fact(i - 1) }; val made = "" + F.fact(5)',
+    "an implicit class": 'implicit class Doubled(val i: Int) { def dbl = i * 2 }; val made = "" + 2.dbl',
+    "an anonymous class of a local trait": 'trait T { def a = 1; def b: Int }; val made = "" + new T { def b = 2 }.b',
+    "an exact match on the class": 'case class P(a: Int); case class Q(a: Int); val made = List[Any](P(1), Q(1)).collect { case p: P => "P" + p.a; case Q(a) => "Q" + a }.mkString',
+    "a hash map with local keys": 'case class K(a: Int); object O; val made = "" + Map[Any, Int](K(1) -> 1, O -> 2).apply(K(1)) + Set[Any](K(1), K(1), O).size',
+    "JSON into a local case class": 'case class P(a: Int, b: Option[String]); val made = com.openbankproject.commons.util.JsonAliases.parse("{\\"a\\":1}").extract[P].toString',
+    "JSON into local classes in two methods": """def one = { case class P(a: Int); com.openbankproject.commons.util.JsonAliases.parse("{\\"a\\":1}").extract[P].a }
+    def two = { case class P(a: Int); object P; com.openbankproject.commons.util.JsonAliases.parse("{\\"a\\":2}").extract[P].a }
+    val made = "" + one + two""",
+}
+
+# A call that the allowlist does not name, in a class or an object of the endpoint. It has to be refused.
+FORBIDDEN = 'code.api.util.APIUtil.generateUUID()'
+HIDDEN_FORMS = {name: text.replace("CALL", FORBIDDEN) for name, text in {
+    "a method of a class": 'class H { def go = CALL }; val made = (new H).go',
+    "a method of an object": 'object H { def go = CALL }; val made = H.go',
+    "a value of an object": 'object H { val go = CALL }; val made = H.go',
+    "a lazy value of an object": 'object H { lazy val go = CALL }; val made = H.go',
+    "the constructor of a class": 'class H { val go = CALL }; val made = (new H).go',
+    "a case class": 'case class H(a: Int) { def go = CALL }; val made = H(1).go',
+    "the companion of a case class": 'case class H(a: Int); object H { def go = CALL }; val made = H.go',
+    "one of two objects of one name": 'def one = { object H { def go = "a" }; H.go }; def two = { object H { def go = CALL }; H.go }; val made = one + two',
+    "an object in a method of an object": 'object H { def f = { object H { def go = CALL }; H.go } }; val made = H.f',
+    "an object in an object": 'object H { object I { def go = CALL } }; val made = H.I.go',
+    "a function in an object": 'object H { def go = List(1).map(_ => CALL).head }; val made = H.go',
+    "a trait": 'trait T { def go = CALL }; object H extends T; val made = H.go',
+    "an override": 'trait T { def go: String }; class H extends T { def go = CALL }; val t: T = new H; val made = t.go',
+    "an object in a function": 'val made = List(1).map { i => object H { def go = CALL }; H.go }.head',
+    "a default argument": 'class H { def go(a: String = CALL) = a }; val made = (new H).go()',
+    "an apply method": 'object H { def apply(i: Int) = CALL }; val made = H(1)',
+    "an unapply method": 'object H { def unapply(i: Int): Option[String] = Some(CALL) }; val made = 1 match { case H(s) => s }',
+    "an anonymous class": 'trait T { def go: String }; val made = new T { def go = CALL }.go',
+}.items()}
+
 
 def stored_code(args):
     """Code an operator stored on the older build, in all three languages, and what each build does with it.
@@ -2404,6 +2463,21 @@ def stored_code(args):
             text = body.get("message", "") if isinstance(body, dict) else str(body)
             named = re.search(r"forbidden method\.\s*\[(.*)\]", text)
             answers[f"calls of {name}"] = {"status": status, "calls": sorted(set(named.group(1).split(", "))) if named else short(text, 700)}
+        # The name of the answer is what the form made, so every form is saved, run and compared.
+        answering = ENDPOINT_BODY.replace("requestEntity.name", "made")
+        for kind, all_forms in (("local", LOCAL_FORMS), ("hidden", HIDDEN_FORMS)):
+            for name, form in all_forms.items():
+                status, body = call(base, "PUT", f"/obp/v4.0.0/management/dynamic-resource-docs/{state['docs']['rehearsalPlain']}",
+                                    dynamic_doc("rehearsalPlain", answering % form), admin, timeout=300)
+                text = body.get("message", "") if isinstance(body, dict) else str(body)
+                named = re.search(r"forbidden method\.\s*\[(.*)\]", text)
+                answer = {"saved": status, "calls": sorted(set(named.group(1).split(", "))) if named else "" if status < 300 else short(text, 400)}
+                if status < 300:
+                    ran, body = call(base, "POST", "/obp/dynamic-endpoint/dynamic-resource-doc/rehearsalPlain/user-1",
+                                     {"name": "Jhon", "age": 12, "hobby": ["coding"]}, admin, timeout=300)
+                    answer.update(ran=ran, made=body.get("name") if kind == "local" and isinstance(body, dict) and ran < 300 else short(body, 300) if ran >= 300 else "")
+                answers[f"{kind} {name}"] = {"status": status, **answer}
+                print(f"STOREDCODE|{args.label}|{kind} form|{name}|{json.dumps(answer)}")
         put_method("getBank", "Scala", CONNECTOR_BODY, "save Scala getBank without a call")
         put_method("getBank", "Scala", "NewStyle.function.getBank(bankId, callContext).map(b => Full(b))", "save Scala getBank with an allowed call")
         for process, (language, body) in message_docs.items():
