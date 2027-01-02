@@ -39,12 +39,17 @@
       <artifactId>logback-classic</artifactId>
       <version>1.5.34</version>
     </dependency>
-    <!-- obp-api has no references to net.liftweb.mapper any more; it uses lift-persistence for
-         Box and a few utilities. -->
+    <!-- Box, a few utilities and the JDBC layer. It has no Mapper ORM. -->
     <dependency>
-      <groupId>com.github.OpenBankProject.lift-persistence</groupId>
+      <groupId>com.github.hongwei1.lift-persistence</groupId>
       <artifactId>lift-persistence_${scala.version}</artifactId>
       <version>${lift.version}</version>
+    </dependency>
+    <!-- Hashes passwords and challenge answers. lift-persistence brought it while it had Mapper. -->
+    <dependency>
+      <groupId>org.mindrot</groupId>
+      <artifactId>jbcrypt</artifactId>
+      <version>0.4</version>
     </dependency>
     <dependency>
       <groupId>io.github.json4s</groupId>

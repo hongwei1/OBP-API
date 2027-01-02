@@ -19,12 +19,10 @@
     <liquibase.version>4.29.1</liquibase.version>
     <pekko.version>1.1.5</pekko.version>
     <pekko-http.version>1.1.0</pekko-http.version>
-    <!-- lift-persistence from github.com/OpenBankProject/lift-persistence (groupId
-         com.github.OpenBankProject.lift-persistence, built by JitPack). v1.1.0 is published for
-         Scala 2.12, 2.13 and 3. Its README lists what changed for code that used v1.0.5 or
-         earlier: BaseKeyedMapper is a self-type, and FatLazy.defined_? says whether the value has
-         been read or set. Suspect this pin first if Mapper behaviour changes. -->
-    <lift.version>v1.1.0</lift.version>
+    <!-- lift-persistence without the Mapper ORM: Box, the helpers and the JDBC layer. This is a
+         commit of the branch feature/remove-mapper of github.com/hongwei1/lift-persistence, built by
+         JitPack, for testing. Use a tag of OpenBankProject/lift-persistence before this is merged. -->
+    <lift.version>148fd04eb5</lift.version>
     <http4s.version>0.23.37</http4s.version>
     <!-- Common plugin settings -->
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -202,7 +200,7 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
-        <groupId>com.github.OpenBankProject.lift-persistence</groupId>
+        <groupId>com.github.hongwei1.lift-persistence</groupId>
         <artifactId>lift-persistence_${scala.version}</artifactId>
         <version>${lift.version}</version>
       </dependency>
