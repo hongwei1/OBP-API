@@ -334,4 +334,10 @@ class Scala2TypeTagTest extends AnyFlatSpec with Matchers {
       "  case t => t.typeSymbol.name.toString\n}\nkind[String] + kind[Option[Int]] + kind[BigDecimal]",
       "textoption of IntBigDecimal")
   }
+
+  it should "be what the code itself defines where that has the same name" in {
+    DotcScalaCompiler.compile("object reflect { object runtime { val x = 4 } }\nreflect.runtime.x") shouldBe Right(4)
+    DotcScalaCompiler.compile("object reflect { object runtime { val x = 4 } }\n" +
+      "reflect.runtime.x + scala.reflect.runtime.universe.typeOf[Int].toString") shouldBe Right("4Int")
+  }
 }

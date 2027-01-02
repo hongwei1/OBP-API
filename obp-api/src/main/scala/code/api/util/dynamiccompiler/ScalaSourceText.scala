@@ -671,8 +671,15 @@ private[dynamiccompiler] object ScalaSourceText {
   }
 
   /** Names what stands in for `scala.reflect.runtime`, which Scala 3 does not have. */
-  def withRuntimeReflection(source: String): String =
-    mapCode(source)(RuntimeReflection.replaceAllIn(_, "_root_.code.api.util.dynamiccompiler.scala2reflect.runtime"))
+  def withRuntimeReflection(source: String): String = {
+    val hasOwn = OwnReflect.findFirstIn(codeOnly(source)).isDefined
+    mapCode(source)(RuntimeReflection.replaceAllIn(_, found =>
+      if (hasOwn && !found.matched.contains("scala")) Regex.quoteReplacement(found.matched)
+      else "_root_.code.api.util.dynamiccompiler.scala2reflect.runtime"))
+  }
+
+  // Code that gives the name `reflect` to something of its own means that by it.
+  private val OwnReflect: Regex = "(?<![\\w.$`])(?:object|val|var|def)\\s+reflect(?![\\w$])".r
 
   /**
    * Rewrites what Scala 2 accepted and no Scala 3 setting does, keeping the order of what it does:
