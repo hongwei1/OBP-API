@@ -6,10 +6,14 @@ import scala.util.matching.Regex
 /** Reads stored code as text, to decide how to compile it. Comments and literals are never changed. */
 private[dynamiccompiler] object ScalaSourceText {
 
+  // A `*` on a group takes a level of the stack for each character that the group matches, so a long string ends in a
+  // StackOverflowError. A `*+` takes none, and it gives nothing back.
+  private val TextLiteral: String = "\"(?:\\\\.|[^\"\\\\\\n])*+\""
+
   // Block comments, line comments, triple-quoted and ordinary strings, character literals and
   // names already in backticks. Everything between two matches is code.
   private val NotCode: Regex =
-    "(?s)/\\*.*?\\*/|//[^\\n]*|\"\"\".*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])'|`[^`\\n]*`".r
+    ("(?s)/\\*.*?\\*/|//[^\\n]*|\"\"\".*?\"\"\"|" + TextLiteral + "|'(?:\\\\.|[^'\\\\\\n])'|`[^`\\n]*`").r
 
   private def mapCode(source: String)(transform: String => String): String = {
     val result = new StringBuilder
@@ -201,7 +205,7 @@ private[dynamiccompiler] object ScalaSourceText {
 
   private val Declaration: Regex = "(?<![\\w.$`])(?:val|var|type)(?![\\w$`])".r
   private val EarlyValue: Regex =
-    "(?<![\\w.$`])(override\\s+)?(val|var)\\s+([\\w$]+)\\s*(?::((?:=>|[^=])*))?=(?![=>])".r
+    "(?<![\\w.$`])(override\\s+)?(val|var)\\s+([\\w$]+)\\s*(?::((?:=>|[^=])*+))?=(?![=>])".r
 
   // The same text with what stands inside brackets blanked.
   private def outermost(code: String): String = {
@@ -227,7 +231,7 @@ private[dynamiccompiler] object ScalaSourceText {
   // The type that a `var` takes from a literal.
   private val Literals: List[(Regex, String)] = List(
     "-?\\d+".r -> "Int", "-?\\d+[lL]".r -> "Long", "-?\\d*\\.\\d+(?:[eE][+-]?\\d+)?[dD]?".r -> "Double",
-    "true|false".r -> "Boolean", "\"(?:\\\\.|[^\"\\\\\\n])*\"".r -> "String")
+    "true|false".r -> "Boolean", TextLiteral.r -> "String")
 
   private def literalType(source: String, from: Int): Option[String] = {
     val written = source.substring(from).takeWhile(c => c != ';' && c != '\n' && c != '}').trim
@@ -550,7 +554,7 @@ private[dynamiccompiler] object ScalaSourceText {
       }
   }
 
-  private val Import: Regex = "(?m)(^|[;{])[ \\t]*(import\\b(?:[^;\\n{}]|\\{[^{}]*\\})*)".r
+  private val Import: Regex = "(?m)(^|[;{])[ \\t]*(import\\b(?:[^;\\n{}]|\\{[^{}]*\\})*+)".r
   private val TypeAlias: Regex =
     "(?m)(^|[;{])[ \\t]*(type[ \\t]+\\w+(?:\\[[^\\]\\n]*\\])?[ \\t]*=[^;\\n{}]+)".r
   private val CaseClassName: Regex = "^case[ \\t]+class[ \\t]+(\\w+)".r

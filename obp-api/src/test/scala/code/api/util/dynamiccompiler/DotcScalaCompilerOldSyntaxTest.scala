@@ -922,4 +922,30 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     (directories() -- before) shouldBe empty
     compiled.map(_.asInstanceOf[Int => Int].apply(1)) shouldBe Right(2)
   }
+
+  // A connector method may hold a whole JSON answer in one string. A service thread has the default stack, and the
+  // text is scanned on it.
+  "A long string in stored code" should "be read on a thread with the default stack" in {
+    def onNewThread[T](body: => T): T = {
+      val result = new java.util.concurrent.FutureTask[T](() => body)
+      new Thread(result).start()
+      result.get()
+    }
+    for {
+      length <- List(12000, 60000)
+      (name, piece) <- List("plain" -> "x", "escaped" -> "\\\"a\\\":1,")
+    } withClue(s"$length characters, $name: ") {
+      val written = piece * (length / piece.length)
+      val code = "var n = 0; do { n += 1 } while (n < 2)\nval text = \"" + written + "\"\nn + text.length"
+      val expected = 2 + written.replace("\\", "").length
+      onNewThread(DotcScalaCompiler.compile(code)) shouldBe Right(expected)
+      onNewThread(DotcScalaCompiler.check(code)) shouldBe Nil
+    }
+  }
+
+  it should "be read as the value of an early initializer" in {
+    val text = "x" * 20000
+    DotcScalaCompiler.compile("class P\ntrait T { def s: String; val size = s.length }\n" +
+      "(new { var s = \"" + text + "\" } with P with T).size") shouldBe Right(20000)
+  }
 }
