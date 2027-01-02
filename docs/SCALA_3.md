@@ -91,7 +91,7 @@ Two more refusals are undone in the same way, by writing the text differently:
 - Scala 2 added a missing `()` where the parameter is a Unit, an Any or a type parameter, so `f()` and `Future.successful()` passed the Unit value. They are compiled as `f(())`.
 - A `case class` has no `tupled` or `curried` on its name. `P.tupled` is compiled as `_root_.scala.Predef.identity(P.apply _).tupled`.
 
-`scala.reflect.runtime.universe`, with `TypeTag` and `typeOf`, was removed with scala-reflect, and code that uses it has to be rewritten.
+`scala.reflect.runtime.universe`, with `TypeTag` and `typeOf`, was removed with scala-reflect, and code that uses it has to be rewritten. The refusal of such code, and of code that imports `net.liftweb.mapper`, says so.
 
 Stored code also cannot use what was removed from OBP-API itself:
 

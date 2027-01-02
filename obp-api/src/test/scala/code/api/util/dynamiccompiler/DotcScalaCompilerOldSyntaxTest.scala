@@ -749,6 +749,17 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")
   }
 
+  "Code that uses a library that was removed" should "be refused with a message that says which" in {
+    def messagesOf(code: String) = List(
+      DotcScalaCompiler.check(code).map(_.message).mkString,
+      DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message)
+
+    messagesOf("import scala.reflect.runtime.universe._\ntypeOf[Int].toString")
+      .foreach(_ should include("scala.reflect.runtime was removed with scala-reflect"))
+    messagesOf("import net.liftweb.mapper.By\nval found = code.model.dataAccess.MappedBank.find(By(1, 2))\nfound")
+      .foreach(_ should include("Lift Mapper was removed"))
+  }
+
   // Scala 2 said what a type parameter is after the argument list that names it, and so widened a number of a later one.
   "A number in a later argument list" should "be widened to what the first list said, as on Scala 2" in {
     def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code.replace("MIX", "(if (c) n else 2.5)")), expected)

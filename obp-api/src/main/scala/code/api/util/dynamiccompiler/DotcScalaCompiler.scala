@@ -211,10 +211,12 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     })
   }
 
-  private def withHint(code: String, message: String): String =
-    if (ScalaSourceText.hasEarlyInitializer(code))
-      s"$message; Scala 3 has no early initializer (`new { val x = ... } with T`): make `x` a parameter of the trait, or a lazy val"
-    else message
+  // A refusal also says what the author of the code can do, where the messages of the compiler do not.
+  private def withHint(code: String, message: String): String = {
+    val earlyInitializer = Option.when(ScalaSourceText.hasEarlyInitializer(code))(
+      "Scala 3 has no early initializer (`new { val x = ... } with T`): make `x` a parameter of the trait, or a lazy val")
+    (message :: earlyInitializer.toList ++ ScalaSourceText.removedLibraryHints(code)).mkString("; ")
+  }
 
   def cachedCount: Int = compiled.size()
 

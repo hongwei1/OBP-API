@@ -34,6 +34,18 @@ private[dynamiccompiler] object ScalaSourceText {
 
   def hasEarlyInitializer(source: String): Boolean = EarlyInitializer.findFirstIn(codeOnly(source)).isDefined
 
+  // What stored code could use on the Scala 2 build and no setting or rewrite brings back.
+  private val Removed: List[(Regex, String)] = List(
+    "\\breflect\\s*\\.\\s*runtime\\b".r ->
+      "scala.reflect.runtime was removed with scala-reflect, and Scala 3 makes no TypeTag: name the types and fields in the code",
+    "\\bnet\\s*\\.\\s*liftweb\\s*\\.\\s*mapper\\b".r ->
+      "Lift Mapper was removed: use the methods of the entity, or a connector method")
+
+  def removedLibraryHints(source: String): List[String] = {
+    val code = codeOnly(source)
+    Removed.collect { case (use, hint) if use.findFirstIn(code).isDefined => hint }
+  }
+
   private val NewKeywordName: Regex = "(?<![\\w.$])(then|export)(?![\\w$])".r
   // `inline` at the start of a line and before an operator is a name. Before a word it is the modifier.
   private val InlineName: Regex = "(?m)(^[ \\t]*)inline(?=[ \\t]+[^\\w\\s$`(\\[{])".r
