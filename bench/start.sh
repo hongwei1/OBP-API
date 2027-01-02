@@ -3,12 +3,12 @@
 cd "$GITHUB_WORKSPACE"
 try() { # label, extra props line, environment...
   local label="$1" extra="$2"; shift 2
-  local dir=/tmp/props-$RANDOM; mkdir -p $dir
-  { cat obp-api/src/main/resources/props/test.default.props.template; printf '\nhikari.maximumPoolSize=20\ndev.port=8080\n%s\n' "$extra"; } > $dir/default.props
-  env "$@" java -Dprops.resource.dir=$dir/ --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED \
-    --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED -cp "obp-api/target/obp-api.jar:obp-api/target/lib/*" bootstrap.http4s.Http4sServer > /tmp/server.log 2>&1 &
-  local pid=$! outcome="NO ANSWER after 90 s, still running" began=$SECONDS
-  while [ $((SECONDS - began)) -lt 90 ]; do
+  local dir=/tmp/props-$RANDOM; mkdir -p $dir/props
+  { cat obp-api/src/main/resources/props/test.default.props.template; printf '\nhikari.maximumPoolSize=20\ndev.port=8080\n%s\n' "$extra"; } > $dir/props/default.props
+  env "$@" java --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED \
+    --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED -cp "$dir:obp-api/target/obp-api.jar:obp-api/target/lib/*" bootstrap.http4s.Http4sServer > /tmp/server.log 2>&1 &
+  local pid=$! outcome="NO ANSWER after 120 s, still running" began=$SECONDS
+  while [ $((SECONDS - began)) -lt 120 ]; do
     if [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://localhost:8080/obp/v6.0.0/root)" = 200 ]; then outcome="answers after $((SECONDS - began)) s"; break; fi
     kill -0 $pid 2>/dev/null || { outcome="ENDED after $((SECONDS - began)) s"; break; }
     sleep 1
@@ -27,3 +27,4 @@ try "LOG_LEVEL=DEBUG and the hostname from the environment" "" LOG_LEVEL=DEBUG O
 try "LOG_LEVEL=DEBUG and the log pool size from the environment" "" LOG_LEVEL=DEBUG OBP_MDC_LOGGING_DISPATCH_THREAD_POOL_SIZE=3
 try "a wrong email_domain_to_space_mappings" "email_domain_to_space_mappings=[{" A=1
 try "a prop that says is_encrypted=yes" "$(printf 'glossary_requires_role=false\nglossary_requires_role.is_encrypted=yes')" A=1
+exit 0
