@@ -77,6 +77,9 @@ Date          Commit        Action
                                earlier code migrations did on some databases.
                             4. With the Akka (Pekko) connector, upgrade the adapter at the same time, built with the
                                Scala 3 obp-commons: its messages are serialised Java objects. See docs/SCALA_3.md.
+                            The first start also moves the last day of each stored consent to 23:59:59, so that
+                            consents expire when they did before. Not on a database that already started on an
+                            earlier Scala 3 build: see docs/SCALA_3.md.
                             Liquibase records each step in the table DATABASECHANGELOG, and whether it ran or found
                             its object already there. When several instances start against one database, one of them
                             changes the tables while the others wait, using DATABASECHANGELOGLOCK. If a start is killed

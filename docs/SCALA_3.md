@@ -121,6 +121,12 @@ Entries that come from the database now have the field `web_ui_props_id`. A Scal
 
 The settings `account_id.length`, `uuid_string.length`, `medium_string.length` and `time_string.length` are no longer read. The database changelog now sets the width of each column. An upgraded database keeps the widths it already has. New tables and new installations use the widths in the changelog.
 
+## The last day of a stored consent
+
+A Scala 2 build kept the last day of a consent in a date column, so the consent could be used until that day was over. The column is a timestamp now. The first start moves each stored value to 23:59:59 of its day, and a consent expires when it did before.
+
+A database that already started on an earlier Scala 3 build has midnight at the start of the day in those rows, and they are left as they are: a newer consent can end at that time exactly. Such a consent expires a day earlier than it did.
+
 ## Messages in Java serialisation
 
 Two messages go on a RabbitMQ queue as serialised Java objects, `CreateBankAccount` and `UpdateBankAccount`. Both keep the serial version that the Scala 2 build gave them, so messages that are in a queue at the upgrade are still read, and a consumer built with the Scala 2 classes keeps working.
