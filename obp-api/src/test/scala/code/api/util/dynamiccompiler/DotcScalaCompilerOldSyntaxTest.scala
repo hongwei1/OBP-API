@@ -528,6 +528,55 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives(tag + "val r: (Any, String) = f(if (c) \"x\" else \"y\")\nr.toString", "(x,Any)")
   }
 
+  // For Scala 3 the `T` of these has to hold an Int too, and it refuses a function that takes a Double.
+  it should "give numbers the type of a larger one where an argument beside them asks for that" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(
+      withNumbers("def s(x: Any): String = x.toString + \":\" + x.getClass.getSimpleName\n" + code), expected)
+    val last = "def f[T](a: T, b: T, g: T => String): String = g(a)\n"
+    gives(last + "f(n, 2.5, (x: Double) => s(x))", "1.0:Double")
+    gives(last + "f(2.5, n, (x: Double) => s(x))", "2.5:Double")
+    gives(last + "f(n, 2.5, (x: Any) => s(x))", "1.0:Double")
+    gives(last + "val fn: Double => String = s(_)\nf(n, 2.5, fn)", "1.0:Double")
+    gives("def f[T](g: T => String, a: T, b: T): String = g(a)\nf((x: Double) => s(x), n, 2.5)", "1.0:Double")
+    gives("def f[T](a: T, b: T)(g: T => String): String = g(a)\nf(n, 2.5)((x: Double) => s(x))", "1.0:Double")
+    gives("def f[T](a: T, b: T, c: Ordering[T]): T = if (c.lt(a, b)) a else b\n" +
+      "s(f(n, 2.5, Ordering.Double.TotalOrdering))", "1.0:Double")
+    gives("def f[T](a: T, b: T, c: Set[T]): String = s(a) + c\nf(n, 2.5, Set[Double](1.0))", "1.0:DoubleSet(1.0)")
+    gives("def f[T](g: T => String, as: T*): String = as.map(g).mkString\nf((x: Double) => s(x), n, 2.5)",
+      "1.0:Double2.5:Double")
+    gives("class C { def f[T](a: T, b: T, g: T => String): String = g(a) }\nnew C().f(n, 2.5, (x: Double) => s(x))",
+      "1.0:Double")
+  }
+
+  // Scala 2 refused these too: no number that is written is a Double, or the function takes a smaller number.
+  it should "still refuse a function that takes another number than the largest" in {
+    val last = "def f[T](a: T, b: T, g: T => String): String = g(a)\n"
+    List("f(n, 2, (x: Double) => x.toString)", "f(n, 2.5, (x: Int) => x.toString)", "f(n, 2.5, (x: String) => x)")
+      .foreach(call => withClue(call)(DotcScalaCompiler.compile(withNumbers(last + call)).isLeft shouldBe true))
+  }
+
+  it should "give the ClassTag that Scala 2 gave a value of one of several types" in {
+    def gives(value: String, expected: String) = givesAsOnScala2(withNumbers(
+      "def t[B](g: B)(implicit c: scala.reflect.ClassTag[B]): String = g.toString + \",\" + c\nval x = \"x\"\n" + value), expected)
+    gives("t(if (n > 0) n else x)", "1,Any")
+    gives("t(if (n > 0) n else ())", "1,AnyVal")
+    gives("t(if (n > 0) n else true)", "1,AnyVal")
+    gives("t(if (n > 0) x else List(1))", "x,Object")
+    gives("t(if (n > 0) n else null)", "1,Any")
+    gives("t(if (n > 0) x else new java.math.BigDecimal(1))", "x,Object")
+    gives("t(if (n > 0) Some(1) else x)", "Some(1),Object")
+    gives("t(if (n > 0) List(1) else Set(1))", "List(1),scala.collection.immutable.Iterable")
+    gives("t(if (n > 0) List(1) else Vector(1))", "List(1),scala.collection.immutable.AbstractSeq")
+    gives("t(if (n > 0) BigDecimal(1) else BigInt(1))", "1,scala.math.ScalaNumericConversions")
+    gives("case class H(a: Int); case class I(a: Int)\nt(if (n > 0) H(1) else I(1))", "H(1),Object")
+    gives("t(if (n > 0) Some(1) else None)", "Some(1),scala.Option")
+    gives("t(n match { case 1 => n; case 2 => x; case _ => () })", "1,Any")
+    gives("t(n match { case 1 => n; case _ => () })", "1,AnyVal")
+    gives("t[Any](if (n > 0) n else x)", "1,Any")
+    gives("Array(n, x).getClass.getSimpleName + Array(n, true).getClass.getSimpleName", "Object[]Object[]")
+    gives("List(1, 2).map(v => if (v > 1) v else x).toArray.getClass.getSimpleName", "Object[]")
+  }
+
   // The second typing of a call must not define anything twice, or run it twice. Scala 2 itself fails to compile
   // statements in such an argument, so there is no value of Scala 2 to compare with here.
   it should "define and run once what an argument holds where a call is typed again" in {
@@ -788,8 +837,8 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       DotcScalaCompiler.check(code).map(_.message).mkString,
       DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message)
 
-    messagesOf("import scala.reflect.runtime.universe._\ntypeOf[Int].toString")
-      .foreach(_ should include("scala.reflect.runtime was removed with scala-reflect"))
+    messagesOf("import scala.reflect.runtime.universe._\ntypeOf[Int].decls.toString")
+      .foreach(_ should include("of scala.reflect.runtime only TypeTag, typeOf and the name"))
     messagesOf("import net.liftweb.mapper.By\nval found = code.model.dataAccess.MappedBank.find(By(1, 2))\nfound")
       .foreach(_ should include("Lift Mapper was removed"))
   }

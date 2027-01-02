@@ -93,6 +93,25 @@ class DynamicCodeDependencyScanTest extends ServerSetup {
     }
   }
 
+  // The allowlist refused scala.reflect.runtime on Scala 2, and it refuses what stands in for it now.
+  Feature("the allowlist covers what stands in for scala.reflect.runtime") {
+
+    Scenario("a TypeTag is refused") {
+      setPropsValues("dynamic_code_obp_calls_are_restricted" -> "true")
+      val code =
+        """import scala.reflect.runtime.universe._
+          |val call: () => Any = new Function0[Any] {
+          |  def apply(): Any = typeOf[List[Int]].toString
+          |}
+          |call""".stripMargin
+      val function = DynamicUtil.compileScalaCode[() => Any](code).openOrThrowException("did not compile")
+
+      val refused = the[JsonResponseException] thrownBy DynamicUtil.Validation.validateDependency(function)
+
+      refused.jsonResponse.toString should include("scala2reflect")
+    }
+  }
+
   // A method handle reaches any method by name, so no OBP call shows up in the snippet's bytecode.
   Feature("the allowlist covers calls made through java.lang.invoke") {
 

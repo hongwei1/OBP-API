@@ -63,9 +63,11 @@ An `if`, `match` or `try` that an `Any` or an `AnyVal` is expected of has that t
 
 Where the call cannot be typed that way, Scala 2 typed it again without the expected type, and so does stored code: there is no `Numeric[Any]` for `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T)(implicit m: Numeric[T])`, so the `n` becomes `1.0`.
 
-The numbers stay as they are where another argument has already said what the type parameter holds, as `List(n)` does in `f(List(n), n, 2.5)` with `def f[T](a: List[T], b: T, c: T)`. Where a function with a written parameter type says it, as in `f(n, 2.5, (x: Double) => x)` with `def f[T](a: T, b: T, g: T => T)`, the code is refused: write `n.toDouble`.
+The numbers stay as they are where another argument has already said what the type parameter holds, as `List(n)` does in `f(List(n), n, 2.5)` with `def f[T](a: List[T], b: T, c: T)`. Where an argument beside the numbers asks for the larger type, as in `f(n, 2.5, (x: Double) => x)` with `def f[T](a: T, b: T, g: T => T)`, the `n` becomes a `Double`, as on Scala 2.
 
-Of an overloaded method, Scala 2 took the expected type into the arguments only where one of the methods was left: one that takes as many arguments, with a function where one is written, and gives what can be what is expected. Stored code does the same. The `n` stays `1` in `val m: Map[String, Any] = other ++ Map("a" -> (if (c) n else 2.5))`, and it becomes `1.0` on both in `val l: java.util.List[Any] = java.util.List.of(if (c) n else 2.5)`, as several methods of `List.of` take one argument. With no type expected of them, branches of unrelated types give a `ClassTag` of `Object` where Scala 2 gave `Any` or `AnyVal`.
+Of an overloaded method, Scala 2 took the expected type into the arguments only where one of the methods was left: one that takes as many arguments, with a function where one is written, and gives what can be what is expected. Stored code does the same. The `n` stays `1` in `val m: Map[String, Any] = other ++ Map("a" -> (if (c) n else 2.5))`, and it becomes `1.0` on both in `val l: java.util.List[Any] = java.util.List.of(if (c) n else 2.5)`, as several methods of `List.of` take one argument.
+
+Branches of unrelated types give the `ClassTag` that they gave on Scala 2: `Any` for an `Int` and a `String`, `AnyVal` for an `Int` and a `Boolean`, and `Object` for two classes that share only what almost every class is, such as `Serializable`. One case differs: for two case classes that extend the same trait it names that trait, where Scala 2 named `scala.Product`.
 
 An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
 
@@ -94,7 +96,7 @@ Two more refusals are undone in the same way, by writing the text differently:
 - Scala 2 added a missing `()` where the parameter is a Unit, an Any or a type parameter, so `f()` and `Future.successful()` passed the Unit value. They are compiled as `f(())`.
 - A `case class` has no `tupled` or `curried` on its name. `P.tupled` is compiled as `_root_.scala.Predef.identity(P.apply _).tupled`.
 
-`scala.reflect.runtime.universe`, with `TypeTag` and `typeOf`, was removed with scala-reflect, and code that uses it has to be rewritten. The refusal of such code, and of code that imports `net.liftweb.mapper`, says so.
+`scala.reflect.runtime` was removed with scala-reflect. In stored code `code.api.util.dynamiccompiler.scala2reflect.runtime` stands in for it, and the name is replaced before the code is compiled. It has `TypeTag`, `WeakTypeTag`, `typeOf`, `weakTypeOf` and `typeTag`, and of a type its text, `=:=`, `<:<`, `dealias`, `typeArgs`, `typeConstructor`, `baseClasses`, `baseType` and `typeSymbol` with its name and kind. They give what they gave on Scala 2. Code that uses more, such as `decls`, `members`, `TypeRef` or `runtimeMirror`, has to be rewritten. The refusal of such code, and of code that imports `net.liftweb.mapper`, says so. The allowlist of `dynamic_code_obp_calls_are_restricted` refuses all of it, as it did on Scala 2.
 
 Stored code also cannot use what was removed from OBP-API itself:
 

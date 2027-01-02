@@ -132,7 +132,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
    * compiled without them, and only then with them, for code that was written on Scala 3 and uses them.
    * The messages for code that nothing accepts are those with them.
    */
-  private def attempts(code: String): Attempts = {
+  private def attempts(written: String): Attempts = {
+    val code = ScalaSourceText.withRuntimeReflection(written)
     val scala3Layout = ScalaSourceText.usesIndentationSyntax(code)
     val startsWithThem = code.trim.startsWith(DynamicUtil.importStatements.trim)
 

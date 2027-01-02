@@ -6,13 +6,14 @@ import dotty.tools.dotc.ast.tpd.TreeOps
 import dotty.tools.dotc.core.Constants.Constant
 import dotty.tools.dotc.core.TypeComparer
 import dotty.tools.dotc.core.Contexts.{Context, ctx, inContext}
+import dotty.tools.dotc.core.Flags
 import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.NameKinds
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Names.termName
 import dotty.tools.dotc.core.Phases.Phase
 import dotty.tools.dotc.core.Symbols.{Symbol, defn, requiredClass}
-import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, ProtoType, TermRef, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
+import dotty.tools.dotc.core.Types.{AndType, AppliedType, MethodType, NoType, OrType, PolyType, ProtoType, TermRef, Type, TypeAccumulator, TypeBounds, TypeParamRef, TypeVar, WildcardType}
 import dotty.tools.dotc.typer.ProtoTypes.{FunProto, wildApprox}
 import dotty.tools.dotc.typer.{ForceDegree, Inferencing, Typer}
 import dotty.tools.dotc.util.{Property, SimpleIdentitySet}
@@ -521,7 +522,7 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       noteOuter(original, pt)
       expectedByScala2(original, pt)
     }
-    val typed = asSelected(tree, pt, super.typedApply(tree, pt))
+    val typed = asSelected(tree, pt, typedWithLargest(tree, pt))
     // Scala 2 said what the type parameters of an argument list are before it typed the next one.
     if (!ctx.isAfterTyper && !ctx.mode.is(Mode.Pattern) && pt.isInstanceOf[FunProto]) solveList(typed)
     tree.fun match {
@@ -529,6 +530,122 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
       case _: untpd.TypeApply => withoutArrow(typed)
       case _ if ctx.isAfterTyper => typed
       case _ => withoutArrow(widenArguments(typed, pt))
+    }
+  }
+
+  // Scala 2 made `T` a `Double` in `f(n, 2.5, (x: Double) => x)` with `def f[T](a: T, b: T, g: T => T)`. For Scala 3
+  // `T` has to hold an `Int` too, and it refuses the function. Such a call is typed once more with the numbers
+  // converted. It takes a number, a larger one and an argument that is refused to get there.
+  private def typedWithLargest(tree: untpd.Apply, pt: Type)(using Context): tpd.Tree =
+    if (ctx.isAfterTyper || ctx.mode.is(Mode.Pattern) || tree.args.sizeIs < 3 ||
+        tree.fun.isInstanceOf[untpd.TypeApply] || tree.args.exists(_.isInstanceOf[untpd.NamedArg])) super.typedApply(tree, pt)
+    else tryEither(super.typedApply(tree, pt)) { (refused, state) =>
+      def asRefused = { state.commit(); refused }
+      withLargest(tree, refused).fold(asRefused) { again =>
+        tryEither(super.typedApply(again, pt))((_, _) => asRefused)
+      }
+    }
+
+  private def withLargest(tree: untpd.Apply, refused: tpd.Tree)(using Context): Option[untpd.Apply] = refused match {
+    case tpd.Apply(tpd.TypeApply(function, _), typedArgs) =>
+      val args = typedArgs.flatMap {
+        case tpd.Typed(sequence: tpd.SeqLiteral, _) => sequence.elems
+        case arg => List(arg)
+      }
+      function.tpe.widen match {
+        case poly: PolyType if args.sizeCompare(tree.args) == 0 =>
+          val formals = poly.resultType match {
+            case method: MethodType => method.paramInfos
+            case _ => Nil
+          }
+          val repeated = formals.lastOption.filter(_.isRepeatedParam).toList.flatMap(_.argInfos)
+          val all = if (repeated.isEmpty) formals else formals.init ++ List.fill(args.length - formals.length + 1)(repeated.head)
+          val takenAs = all.map {
+            case ref: TypeParamRef if ref.binder eq poly => Some(ref.paramNum)
+            case _ => None
+          }
+          val numbers = takenAs.flatten.distinct.flatMap { parameter =>
+            largestNumber(args.zip(takenAs).collect { case (arg, Some(`parameter`)) => arg }).map(parameter -> _)
+          }.toMap
+          if (numbers.isEmpty || all.sizeCompare(args) != 0) None
+          else Some(untpd.cpy.Apply(tree)(tree.fun, tree.args.lazyZip(args).lazyZip(takenAs).toList.map {
+            case (written, arg, taken) => taken.flatMap(numbers.get)
+              .filter(number => arg.tpe.widen.classSymbol != number && !arg.tpe.widen.isRef(defn.NothingClass))
+              .fold(written)(number => untpd.Select(written, termName("to" + number.name.toString)).withSpan(written.span))
+          }))
+        case _ => None
+      }
+    case _ => None
+  }
+
+  // Scala 2 had `Any` or `AnyVal` for what a value of one of several types is, as an `Int` or a `String`, and a
+  // ClassTag says so. Scala 3 has the union of the types, which has a ClassTag of `Object`.
+  override def inferImplicitArg(formal: Type, span: Span)(using Context): tpd.Tree = {
+    val found = super.inferImplicitArg(formal, span)
+    if (!ctx.isAfterTyper && found.tpe.isError && Scala2TypeTags.isWanted(formal))
+      Scala2TypeTags.make(formal, span) { parameter =>
+        val tag = inferImplicitArg(formal.dealias.typeConstructor.appliedTo(parameter), span)
+        Option.when(!tag.tpe.isError)(tag)
+      }.getOrElse(found)
+    else asScala2ClassTag(formal, span, found)
+  }
+
+  private def asScala2ClassTag(formal: Type, span: Span, found: tpd.Tree)(using Context): tpd.Tree = {
+    // What the branches gave, or what Scala 3 already made of it: all that their types have in common.
+    def parts(tp: Type): List[Type] = tp.widen.dealias match {
+      case OrType(left, right) => parts(left) ++ parts(right)
+      case single => List(single)
+    }
+    def tagFor(types: List[Type]): Option[tpd.Tree] = {
+      val values = types.count(_.derivesFrom(defn.AnyValClass))
+      def known(name: String) = tpd.ref(defn.ClassTagModule).select(termName(name))
+      if (values == types.length) Some(known("AnyVal"))
+      else if (values > 0) Some(known("Any"))
+      else sharedTrait(types).map {
+        case None => known("Object")
+        case Some(shared) =>
+          val tpe = if (shared.typeParams.isEmpty) shared.typeRef else shared.typeRef.appliedTo(shared.typeParams.map(_ => TypeBounds.empty))
+          tpd.ref(defn.ClassTagModule).select(termName("apply")).appliedToType(tpe).appliedTo(tpd.clsOf(shared.typeRef))
+      }
+    }
+    if (ctx.isAfterTyper || !formal.isRef(defn.ClassTagClass) || found.tpe.isError) found
+    else {
+      val tag = formal.argInfos.map(arg => (arg.dealias, parts(arg))) match {
+        case List((_, types)) if types.sizeIs > 1 => tagFor(types)
+        case List((_: AndType, types)) => tagFor(types)
+        case _ => None
+      }
+      tag.fold(found)(_.asInstance(formal).withSpan(span))
+    }
+  }
+
+  // Scala 3 makes an `immutable.Map[String, Int]` of a `Map[String, Int]` as soon as it reads it, and does so or not
+  // depending on what it has read before. A `TypeTag` says what the code has, so there the alias is kept.
+  override def typedAppliedTypeTree(tree: untpd.AppliedTypeTree)(using Context): tpd.Tree =
+    super.typedAppliedTypeTree(tree) match {
+      case applied @ tpd.AppliedTypeTree(alias, args)
+          if !ctx.isAfterTyper && !applied.tpe.isError && alias.symbol.isAliasType && Scala2TypeTags.areUsed =>
+        applied.withType(AppliedType(alias.tpe, args.map(_.tpe)))
+      case typed => typed
+    }
+
+  // The trait that Scala 2 named for what all of these classes are: the one that extends the most, and none where
+  // they share only what almost every class is. No answer where they share a class, or where several traits extend
+  // as much: Scala 3 names the same one then.
+  private def sharedTrait(types: List[Type])(using Context): Option[Option[Symbol]] = {
+    val general = Set("java.io.Serializable", "scala.Product", "scala.Equals", "java.lang.Comparable")
+    val everywhere = Set[Symbol](defn.AnyClass, defn.ObjectClass, defn.MatchableClass)
+    val shared = types.head.baseClasses.filter(base => !everywhere(base) && types.forall(_.derivesFrom(base)))
+    val closest = shared.filterNot(base => shared.exists(other => other != base && other.derivesFrom(base)))
+    if (closest.isEmpty || closest.exists(!_.is(Flags.Trait))) None
+    else if (closest.forall(base => general(base.fullName.toString))) Some(None)
+    else {
+      def extended(base: Symbol) = base.asClass.baseClasses.count(!everywhere(_))
+      val most = closest.map(extended).max
+      closest.filter(extended(_) == most) match {
+        case List(one) => Some(Some(one))
+        case _ => None
+      }
     }
   }
 

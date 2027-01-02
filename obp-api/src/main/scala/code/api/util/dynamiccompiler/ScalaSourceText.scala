@@ -37,7 +37,7 @@ private[dynamiccompiler] object ScalaSourceText {
   // What stored code could use on the Scala 2 build and no setting or rewrite brings back.
   private val Removed: List[(Regex, String)] = List(
     "\\breflect\\s*\\.\\s*runtime\\b".r ->
-      "scala.reflect.runtime was removed with scala-reflect, and Scala 3 makes no TypeTag: name the types and fields in the code",
+      "of scala.reflect.runtime only TypeTag, typeOf and the name, arguments and base types of a type are left: name the fields in the code",
     "\\bnet\\s*\\.\\s*liftweb\\s*\\.\\s*mapper\\b".r ->
       "Lift Mapper was removed: use the methods of the entity, or a connector method")
 
@@ -46,6 +46,9 @@ private[dynamiccompiler] object ScalaSourceText {
     Removed.collect { case (use, hint) if use.findFirstIn(code).isDefined => hint }
   }
 
+  // `scala2reflect.runtime` stands in for it: see there what it has.
+  private val RuntimeReflection: Regex =
+    "(?<![\\w.$])(?:_root_\\s*\\.\\s*)?(?:scala\\s*\\.\\s*)?reflect\\s*\\.\\s*runtime\\b".r
   private val NewKeywordName: Regex = "(?<![\\w.$])(then|export)(?![\\w$])".r
   // `inline` at the start of a line and before an operator is a name. Before a word it is the modifier.
   private val InlineName: Regex = "(?m)(^[ \\t]*)inline(?=[ \\t]+[^\\w\\s$`(\\[{])".r
@@ -662,6 +665,10 @@ private[dynamiccompiler] object ScalaSourceText {
       text.substring(0, end) + " with scala.reflect.Selectable" + rest
     }
   }
+
+  /** Names what stands in for `scala.reflect.runtime`, which Scala 3 does not have. */
+  def withRuntimeReflection(source: String): String =
+    mapCode(source)(RuntimeReflection.replaceAllIn(_, "_root_.code.api.util.dynamiccompiler.scala2reflect.runtime"))
 
   /**
    * Rewrites what Scala 2 accepted and no Scala 3 setting does, keeping the order of what it does:
