@@ -1,0 +1,119 @@
+name: Lost updates
+on:
+  push:
+    branches: [tmp/lost-update]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [5cf322eee41e5f5231e42101dc103079830a66f5, 006825f4eab08975425f8a7565aff5df5375f236]
+        database: [h2, postgres]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ matrix.ref }}'}
+      - uses: actions/checkout@v4
+        with: {path: harness}
+      - run: mv harness "$RUNNER_TEMP/harness"
+      - uses: actions/setup-java@v4
+        with: {java-version: '25', distribution: temurin}
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository
+          key: rehearsal-m2-none
+          restore-keys: rehearsal-m2-
+      - uses: ./.github/actions/setup-test-database
+        with: {database: '${{ matrix.database }}'}
+      - name: Setup props
+        run: |
+          cp obp-api/src/main/resources/props/sample.props.template \
+             obp-api/src/main/resources/props/production.default.props
+          echo connector=star > obp-api/src/main/resources/props/test.default.props
+
+          if [ -n "$TEST_DB_URL" ] && [ "0" != "11" ]; then
+            echo "Configuring $TEST_DB connection properties..."
+            echo "db.driver=$TEST_DB_DRIVER" >> obp-api/src/main/resources/props/test.default.props
+            echo "db.url=$TEST_DB_URL" >> obp-api/src/main/resources/props/test.default.props
+            # Oracle takes the user and password as properties rather than in the url.
+            if [ -n "$TEST_DB_USER" ]; then
+              echo "db.user=$TEST_DB_USER" >> obp-api/src/main/resources/props/test.default.props
+              echo "db.password=$TEST_DB_PASSWORD" >> obp-api/src/main/resources/props/test.default.props
+            fi
+          else
+            echo "Using default H2 database."
+          fi
+
+          echo starConnector_supported_types=mapped,internal >> obp-api/src/main/resources/props/test.default.props
+          echo hostname=http://localhost:8016 >> obp-api/src/main/resources/props/test.default.props
+          echo tests.port=8016 >> obp-api/src/main/resources/props/test.default.props
+          echo End of minimum settings >> obp-api/src/main/resources/props/test.default.props
+          echo payments_enabled=false >> obp-api/src/main/resources/props/test.default.props
+          echo messageQueue.updateBankAccountsTransaction=false >> obp-api/src/main/resources/props/test.default.props
+          echo messageQueue.createBankAccounts=false >> obp-api/src/main/resources/props/test.default.props
+          echo allow_sandbox_account_creation=true >> obp-api/src/main/resources/props/test.default.props
+          echo allow_sandbox_data_import=true >> obp-api/src/main/resources/props/test.default.props
+          echo sandbox_data_import_secret=change_me >> obp-api/src/main/resources/props/test.default.props
+          echo allow_account_deletion=true >> obp-api/src/main/resources/props/test.default.props
+          echo allow_cascade_delete=true >> obp-api/src/main/resources/props/test.default.props
+          echo allowed_internal_redirect_urls = /,/oauth/authorize >> obp-api/src/main/resources/props/test.default.props
+          echo transactionRequests_enabled=true >> obp-api/src/main/resources/props/test.default.props
+          echo transactionRequests_supported_types=SEPA,SANDBOX_TAN,FREE_FORM,COUNTERPARTY,ACCOUNT,SIMPLE >> obp-api/src/main/resources/props/test.default.props
+          echo SIMPLE_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo remotedata.secret = foobarbaz >> obp-api/src/main/resources/props/test.default.props
+          echo allow_public_views=true >> obp-api/src/main/resources/props/test.default.props
+          echo SIMPLE_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo ACCOUNT_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo SEPA_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo FREE_FORM_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo COUNTERPARTY_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo SEPA_CREDIT_TRANSFERS_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo MOBILE_WALLET_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo UTILITY_OTP_INSTRUCTION_TRANSPORT=dummy >> obp-api/src/main/resources/props/test.default.props
+          echo allow_oauth2_login=true >> obp-api/src/main/resources/props/test.default.props
+          echo oauth2.jwk_set.url=https://www.googleapis.com/oauth2/v3/certs >> obp-api/src/main/resources/props/test.default.props
+          echo ResetPasswordUrlEnabled=true >> obp-api/src/main/resources/props/test.default.props
+          echo consents.allowed=true >> obp-api/src/main/resources/props/test.default.props
+          echo hikari.maximumPoolSize=20 >> obp-api/src/main/resources/props/test.default.props
+          # Enables the Berlin Group v1.3 alias so ResourceDocRegistryParityTest and
+          # ApiCollectionEndpointTest can exercise a real alias operation id end to end.
+          echo berlin_group_v1_3_alias_path=0.6/v1 >> obp-api/src/main/resources/props/test.default.props
+          echo write_metrics=false >> obp-api/src/main/resources/props/test.default.props
+          # Log emails instead of opening a real SMTP socket: without this,
+          # LocalMappedConnector.sendCustomerNotification's EMAIL branch calls
+          # CommonsEmailWrapper.sendTextEmail which throws ConnectException because
+          # there's no mail server in CI. That surfaces as 500 in any test that
+          # hits an endpoint triggering the notification (v5 consent flows, etc.).
+          echo mail.test.mode=true >> obp-api/src/main/resources/props/test.default.props
+          # Permissions granted to runtime-compiled dynamic-endpoint code inside the security sandbox
+          # (mirrors default.props / production.default.props). Required so dynamic resource-doc bodies
+          # can do JSON extraction (reflection) and read OBP props (getenv); without it the sandbox
+          # denies these and DynamicResourceDocTest's native-execution scenarios fail.
+          echo 'dynamic_code_sandbox_permissions=[new java.net.NetPermission("specifyStreamHandler"), new java.lang.reflect.ReflectPermission("suppressAccessChecks"), new java.lang.RuntimePermission("getenv.*"), new java.util.PropertyPermission("cglib.useCache", "read"), new java.util.PropertyPermission("net.sf.cglib.test.stressHashCodes", "read"), new java.util.PropertyPermission("cglib.debugLocation", "read"), new java.lang.RuntimePermission("accessDeclaredMembers"), new java.lang.RuntimePermission("getClassLoader")]' >> obp-api/src/main/resources/props/test.default.props
+          # allow_user_generated_scala_code defaults to false everywhere (including test/dev)
+          # with no run-mode fallback; CI must opt in explicitly so DynamicUtilTest,
+          # ConnectorMethodTest, AbacRuleTests, DynamicResourceDocTest, DynamicMessageDocTest
+          # and DynamicCodeKillSwitchTest's ON scenarios can still compile/execute dynamic code.
+          echo allow_user_generated_scala_code=true >> obp-api/src/main/resources/props/test.default.props
+          # The runners are on a JDK with no SecurityManager (JEP 486), so the sandbox enforces
+          # nothing and compileScalaCode refuses without this second, explicit acceptance. CI is
+          # the case that switch is written for: knowingly unsandboxed, on throwaway data.
+          echo allow_user_generated_scala_code_without_sandbox=true >> obp-api/src/main/resources/props/test.default.props
+      - name: Run the test
+        run: |
+          mkdir -p obp-api/src/test/scala/code/consumer
+          cp "$RUNNER_TEMP/harness/.github/lost-update/LostUpdateTest.scala" obp-api/src/test/scala/code/consumer/
+          # Only this test and what it needs: the other tests take long to compile.
+          find obp-api/src/test/scala -name '*.scala' ! -path '*/code/setup/*' ! -path '*/code/consumer/LostUpdateTest.scala' ! -path '*/code/TestServer.scala' > "$RUNNER_TEMP/others.txt"
+          wc -l "$RUNNER_TEMP/others.txt"
+          export MAVEN_OPTS="-Xmx5g -Xss128m"
+          mvn -B -q install -DskipTests -pl .,obp-commons > mvn.log 2>&1 || { tail -50 mvn.log; exit 1; }
+          timeout 2700 mvn -B -pl obp-api test -DwildcardSuites=code.consumer.LostUpdateTest -DfailIfNoTests=false > test.log 2>&1 || true
+          grep -E '^LOST|Tests: |ABORTED|BUILD|\[ERROR\]' test.log | head -40
+          grep -q '^LOST|steady' test.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'log-${{ strategy.job-index }}', path: '*.log'}
