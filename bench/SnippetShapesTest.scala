@@ -33,6 +33,7 @@ class SnippetShapesTest extends AnyFlatSpec {
           case other => String.valueOf(other)
         } catch { case e: Throwable => "threw " + e.toString.replaceAll("\\s+", " ").take(140) }
       val imports = DynamicUtil.importStatements
+      if (!name.startsWith("top-only-")) {
       // The places where the four kinds of stored code stand.
       val connector = outcomeOf(s"$imports\n\nval fn = new ((Array[AnyRef], Option[String]) => Any) (){\n  override def apply(args: Array[AnyRef], callContext: Option[String]): Any = {\n    $code\n  }\n}\n\nfn\n")(
         _.asInstanceOf[(Array[AnyRef], scala.Option[String]) => Any].apply(Array.empty[AnyRef], None))
@@ -44,6 +45,7 @@ class SnippetShapesTest extends AnyFlatSpec {
         _.asInstanceOf[PartialFunction[Int, String => Any]].apply(1).apply("c"))
       List("connector" -> connector, "internal" -> internal, "abac" -> abac, "endpoint" -> endpoint).foreach { case (place, outcome) =>
         println(s"SHAPE $place/$name | $outcome")
+      }
       }
       // Code that is not put into a method or function, without and with the built-in imports before it.
       if (name.startsWith("top-")) {
