@@ -45,6 +45,11 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     // Scala 2 compared values of any two types; each of these comparisons is false there.
     "a Char compared with a String" -> "val verb = \"GET\"; !verb.exists(_ == \"GET\") && verb.exists(_ != \"GET\")",
     "a number compared with a String" -> "val n = 1; val s = \"1\"; n != s && !(n == s)",
+    "a number compared with None" -> "val n = 1; !(n == None) && n != None",
+    "an element of a mixed array compared with null" -> "val x = Array(1, true); x.filter(_ != null).length == 2",
+    "a case class compared with values of other types" ->
+      "case class A(i: Int)\ncase class B(i: Int)\nval a = A(1)\n!(a == B(1)) && !(a == 1) && a != null && a != \"A\"",
+    "a tuple, a list and an option compared with a number" -> "!((1, 2) == 1) && List(1) != 1 && !(Some(1) == 1)",
     "such a comparison next to old syntax" -> "var i = 0; do { i += 1 } while (i < 2); !\"GET\".exists(_ == \"GET\")"
   )
 

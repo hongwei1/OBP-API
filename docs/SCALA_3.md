@@ -47,7 +47,7 @@ ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector meth
 3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
 4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks (and `inline` at the start of a line), `new { ... }` becomes `new scala.reflect.Selectable { ... }` and `new T { ... }` becomes `new T with scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
 
-5. When a `==` or `!=` is refused because its two types cannot be compared, such as a Char with a String in `verb.exists(_ == "GET")`, the same tries with a `CanEqual` instance for those two types. The comparison then gives what it gave on Scala 2. A call through a structural type, such as `x.size` with `x: { def size: Int }`, gets `import scala.reflect.Selectable.reflectiveSelectable` in the same way.
+5. A `==` or `!=` between any two types is accepted, as on Scala 2, such as a Char with a String in `verb.exists(_ == "GET")`, and gives what it gave there. In code with Scala 3 layout such a comparison is allowed with a `CanEqual` instance. A call through a structural type, such as `x.size` with `x: { def size: Int }`, gets `import scala.reflect.Selectable.reflectiveSelectable` in the same way.
 
 The ABAC and dynamic endpoint templates of Scala 2 did not import `DynamicUtil.importStatements`, and those imports can change a result: with them `"abc"(1)` is a JSON lookup. So code that does not start with them is first compiled with all these tries without them, and only when nothing accepts it, with them.
 

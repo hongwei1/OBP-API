@@ -66,6 +66,9 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   // The typer of an inner scope has to be one of these too.
   override def newLikeThis(nestingLevel: Int): Typer = new Scala2NumbersTyper(nestingLevel)
 
+  // Scala 2 let `==`, `!=` and a pattern compare values of any two types. Scala 3 refuses some pairs.
+  override def checkCanEqual(left: Type, right: Type, span: Span)(using Context): Unit = ()
+
   override def typedStats(stats: List[untpd.Tree], exprOwner: Symbol)(using Context): (List[tpd.Tree], Context) = {
     stats.foreach {
       case statement: untpd.If if statement.getAttachment(Scala2NumbersTyper.Statement).isEmpty =>
