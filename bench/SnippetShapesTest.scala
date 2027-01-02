@@ -4,7 +4,16 @@ import org.scalatest.flatspec.AnyFlatSpec
 
 /** Prints what every snippet of snippets.txt gives, so that two builds can be compared. */
 class SnippetShapesTest extends AnyFlatSpec {
+  // A server thread has the default stack of 1 MB, and the thread of the test runner may have more.
   "Snippets" should "be run" in {
+    var failure: Throwable = null
+    val thread = new Thread(null, () => try runAll() catch { case e: Throwable => failure = e }, "snippets", 1024L * 1024)
+    thread.start()
+    thread.join()
+    if (failure != null) throw failure
+  }
+
+  private def runAll(): Unit = {
     val source = scala.io.Source.fromFile(sys.env("SNIPPETS"), "UTF-8")
     val text = try source.mkString finally source.close()
     text.split("(?m)^### ").toList.filter(_.trim.nonEmpty).foreach { part =>
