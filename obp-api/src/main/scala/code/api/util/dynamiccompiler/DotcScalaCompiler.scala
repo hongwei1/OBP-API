@@ -4,6 +4,7 @@ import code.api.util.DynamicUtil
 import code.util.Helper.MdcLoggable
 
 import scala.annotation.tailrec
+import scala.collection.mutable
 import java.io.{ByteArrayInputStream, InputStream}
 import java.net.{URI, URL, URLConnection, URLStreamHandler}
 import java.nio.charset.StandardCharsets
@@ -195,6 +196,20 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     tryIt(source, dialect).left.toOption.flatMap(next(source, dialect, _, 5))
   }
 
+  /**
+   * The tries ask about a text and dialect more than once: as written, then for what its messages ask to
+   * be added, and last for the message to report. A run of the compiler gives the same result each time,
+   * and takes seconds for code that is nested deeply, so what is refused is kept for the other askers.
+   */
+  private def keeping[A](run: (String, Dialect) => A)(refused: A => Boolean): (String, Dialect) => A = {
+    val refusals = mutable.Map.empty[(String, Dialect), A]
+    (text, dialect) => refusals.getOrElse(text -> dialect, {
+      val result = run(text, dialect)
+      if (refused(result)) refusals.update(text -> dialect, result)
+      result
+    })
+  }
+
   private def withHint(code: String, message: String): String =
     if (ScalaSourceText.hasEarlyInitializer(code))
       s"$message; Scala 3 has no early initializer (`new { val x = ... } with T`): make `x` a parameter of the trait, or a lazy val"
@@ -220,14 +235,15 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
     // The same tries as `compile`, so that both accept the same code.
     val Attempts(groups, (source, dialect)) = attempts(code)
     val all = groups.flatten
+    val checkOnce = keeping(checkWith)(_.nonEmpty)
     def messages(source: String, dialect: Dialect): Either[String, Unit] = {
-      val found = checkWith(source, dialect)
+      val found = checkOnce(source, dialect)
       if (found.isEmpty) Right(()) else Left(found.map(_.message).mkString("; "))
     }
-    def accepted = all.exists { case (source, other) => checkWith(source, other).isEmpty } ||
+    def accepted = all.exists { case (source, other) => checkOnce(source, other).isEmpty } ||
       all.exists { case (source, other) => withAllowances(source, other, messages).isDefined }
     if (accepted) Nil
-    else checkWith(source, dialect).map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
+    else checkOnce(source, dialect).map(diagnostic => diagnostic.copy(message = withHint(code, diagnostic.message)))
   }
 
   private def checkWith(code: String, dialect: Dialect): List[DynamicCompileDiagnostic] = {
@@ -276,14 +292,15 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   private def compileAndEvaluate(code: String): Either[DynamicCompileFailure, Any] = {
     val Attempts(groups, reported) = attempts(code)
     val (first, dialect) = groups.head.head
-    compileToClasses(first, dialect) match {
+    val compileOnce = keeping(compileToClasses)(_.left.exists(_.cause.isEmpty))
+    compileOnce(first, dialect) match {
       // A cause means that the compiler itself failed, which a second try would not change.
       case Left(refused) if refused.cause.isEmpty =>
         def asWritten(group: List[(String, Dialect)]) = group.iterator.filterNot(_ == (first -> dialect))
-          .map { case (source, other) => (source, other, compileToClasses(source, other)) }
+          .map { case (source, other) => (source, other, compileOnce(source, other)) }
           .collectFirst { case (source, other, Right(classes)) => (source, other, classes) }
         def allowed(group: List[(String, Dialect)]) = group.iterator.flatMap { case (source, other) =>
-          withAllowances(source, other, (text, dialect) => compileToClasses(text, dialect).left.map(_.message))
+          withAllowances(source, other, (text, dialect) => compileOnce(text, dialect).left.map(_.message))
         }.nextOption()
         // An iterator, so that a later try is compiled only when the ones before it refuse.
         groups.iterator.flatMap(group => asWritten(group).orElse(allowed(group))).nextOption() match {
@@ -293,7 +310,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
                 s"Scala 3 says: ${refused.message}")
             evaluate(withExtractableClasses(source, other, classes))
           case None =>
-            val failure = compileToClasses(reported._1, reported._2).left.getOrElse(refused)
+            val failure = compileOnce(reported._1, reported._2).left.getOrElse(refused)
             Left(failure.copy(message = withHint(code, failure.message)))
         }
       case Left(failure) => Left(failure)

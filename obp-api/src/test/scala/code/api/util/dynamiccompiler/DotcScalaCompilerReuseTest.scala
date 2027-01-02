@@ -62,6 +62,19 @@ class DotcScalaCompilerReuseTest extends AnyFlatSpec with Matchers with PropsRes
       .left.getOrElse(fail("the code compiled")).message should not include "obpdyn"
   }
 
+  "A refused snippet" should "be compiled once with each of its texts and settings" in {
+    // Four settings, without and with the built-in imports; the snippet has one text only. Code that is
+    // nested deeply takes seconds for each run.
+    def runs(work: => Any): Int = {
+      val before = ScalaCompilerPool.default.sourcesCompiled
+      work
+      ScalaCompilerPool.default.sourcesCompiled - before
+    }
+
+    runs(DotcScalaCompiler.compile("val onceEach: Int = \"compiled\"\nonceEach").isLeft shouldBe true) shouldBe 8
+    runs(DotcScalaCompiler.check("val onceEach: Int = \"checked\"\nonceEach") should not be empty) shouldBe 8
+  }
+
   "Snippets compiled at the same time" should "each give their own result" in {
     val threads = Executors.newFixedThreadPool(8)
     try {

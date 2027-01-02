@@ -33,6 +33,11 @@ class ScalaCompilerPool(size: Int, runsPerCompiler: Int, idleTime: FiniteDuratio
   /** How many compilers have been made so far. */
   def compilersCreated: Int = created.get()
 
+  private val compiled = new AtomicInteger(0)
+
+  /** How many sources have been compiled so far. */
+  def sourcesCompiled: Int = compiled.get()
+
   private class WarmCompiler(settings: List[String], scala2Numbers: Boolean) extends Driver {
     override protected def sourcesRequired: Boolean = false
 
@@ -107,6 +112,7 @@ class ScalaCompilerPool(size: Int, runsPerCompiler: Int, idleTime: FiniteDuratio
    */
   def compile(settings: List[String], source: Path, outputDirectory: Path,
               scala2Numbers: Boolean = false): List[ScalaCompilerError] = {
+    compiled.incrementAndGet()
     permits.acquireUninterruptibly()
     try {
       val worker = free.pollFirst()
