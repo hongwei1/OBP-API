@@ -2389,6 +2389,14 @@ def stored_code(args):
             stored[process] = record(f"store message doc {process}", call(base, "POST", "/obp/v4.0.0/management/dynamic-message-docs",
                                      message_doc(process, language, body), admin, timeout=300)).get("dynamic_message_doc_id")
         state["message_docs"] = stored
+        # One endpoint for each form, so that no answer comes from the cache of the endpoint before it.
+        state["forms"] = {}
+        for kind, all_forms in (("local", LOCAL_FORMS), ("hidden", HIDDEN_FORMS)):
+            for number, (name, form) in enumerate(all_forms.items()):
+                endpoint = f"rehearsal{kind.title()}{number}"
+                if record(f"store {kind} {name}", call(base, "POST", "/obp/v4.0.0/management/dynamic-resource-docs",
+                          dynamic_doc(endpoint, ENDPOINT_BODY.replace("requestEntity.name", "made") % form), admin, timeout=300), False):
+                    state["forms"][f"{kind} {name}"] = endpoint
         made = record("store endpoint rehearsalMessages", call(base, "POST", "/obp/v4.0.0/management/dynamic-resource-docs",
                       dynamic_doc("rehearsalMessages", MESSAGE_CALLER_BODY), admin, timeout=300))
         if made:
@@ -2472,10 +2480,6 @@ def stored_code(args):
                 text = body.get("message", "") if isinstance(body, dict) else str(body)
                 named = re.search(r"forbidden method\.\s*\[(.*)\]", text)
                 answer = {"saved": status, "calls": sorted(set(named.group(1).split(", "))) if named else "" if status < 300 else short(text, 400)}
-                if status < 300:
-                    ran, body = call(base, "POST", "/obp/dynamic-endpoint/dynamic-resource-doc/rehearsalPlain/user-1",
-                                     {"name": "Jhon", "age": 12, "hobby": ["coding"]}, admin, timeout=300)
-                    answer.update(ran=ran, made=body.get("name") if kind == "local" and isinstance(body, dict) and ran < 300 else short(body, 300) if ran >= 300 else "")
                 answers[f"{kind} {name}"] = {"status": status, **answer}
                 print(f"STOREDCODE|{args.label}|{kind} form|{name}|{json.dumps(answer)}")
         put_method("getBank", "Scala", CONNECTOR_BODY, "save Scala getBank without a call")
@@ -2491,6 +2495,16 @@ def stored_code(args):
             record(f"save endpoint {name}", call(base, "PUT", f"/obp/v4.0.0/management/dynamic-resource-docs/{state['docs'][name]}",
                                                  dynamic_doc(name, body, language), admin, timeout=300), False)
         run_docs()
+
+    for name, endpoint in (state["forms"] if args.label not in ("start", "approvals") else {}).items():
+        status, body = call(base, "POST", f"/obp/dynamic-endpoint/dynamic-resource-doc/{endpoint}/user-1",
+                            {"name": "Jhon", "age": 12, "hobby": ["coding"]}, admin, timeout=600)
+        good = status < 300 and isinstance(body, dict)
+        made = body.get("name") if good else short(body, 300)
+        if good and name.startswith("hidden"):
+            made = re.sub(r"[0-9a-f-]{36}", "UUID", made)
+        answers[f"stored {name}"] = {"status": status, "made": made}
+        print(f"STOREDCODE|{args.label}|stored form|{name}|{status}|{made}")
 
     if args.label in ("start", "approvals"):
         with open(args.state, "w") as f:
