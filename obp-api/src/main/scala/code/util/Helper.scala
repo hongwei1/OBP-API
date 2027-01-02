@@ -289,14 +289,7 @@ object Helper extends Loggable {
   // logging setup makes (Logback's own AsyncAppender, Log4j2's AsyncLogger); this was never a
   // strict global ordering guarantee to begin with once Redis shipping (already async) was in
   // the picture.
-  // lazy, not val: Helper's own static initializer transitively touches other objects
-  // (APIUtil/Constant among them) that log during THEIR initialization, which can re-enter
-  // here before a plain val declared at this point in the object body would have run yet --
-  // observed as a NullPointerException on this executor during Helper's own <clinit>, caught
-  // by MdcLoggableDispatchTest. `lazy val` computes on first real use instead of at a fixed
-  // point in top-to-bottom initialization order, which is what this needs given how
-  // entangled this codebase's early object initialization already is (not something
-  // introduced here).
+
   // Bounded on purpose. An unbounded queue in front of this pool would turn a burst of log
   // calls -- each one holding the message closure and everything it captured -- into heap
   // growth, i.e. the failure this pool exists to avoid. Failure mode when the queue is full,
@@ -320,12 +313,25 @@ object Helper extends Loggable {
   private[util] def dispatchPoolSettings(configuredPoolSize: Int, configuredQueueSize: Int): (Int, Int) =
     (math.max(1, configuredPoolSize), math.max(1, configuredQueueSize))
 
-  private lazy val mdcLoggingExecutor: java.util.concurrent.ThreadPoolExecutor = {
+  // Not a lazy val. Making the pool reads props, which initialises APIUtil, and what APIUtil and
+  // Constant log while they are initialised comes back here on the same thread. A Scala 3 lazy val
+  // then waits for itself for ever. Here the inner call makes the pool and the outer one takes it.
+  // An object, so that it is there whenever the first log call comes, also while Helper is initialised.
+  private object MadeDispatchPool extends java.util.concurrent.atomic.AtomicReference[java.util.concurrent.ThreadPoolExecutor]
+
+  private def mdcLoggingExecutor: java.util.concurrent.ThreadPoolExecutor =
+    Option(MadeDispatchPool.get()).getOrElse {
+      val made = newDispatchPool()
+      if (MadeDispatchPool.compareAndSet(null, made)) { drainOnExit(made); made }
+      else { made.shutdown(); MadeDispatchPool.get() }
+    }
+
+  private def newDispatchPool(): java.util.concurrent.ThreadPoolExecutor = {
     val threadCount = new java.util.concurrent.atomic.AtomicInteger(0)
     val (poolSize, queueSize) = dispatchPoolSettings(
       APIUtil.getPropsAsIntValue("mdc_logging_dispatch_thread_pool_size", 2),
       APIUtil.getPropsAsIntValue("mdc_logging_dispatch_queue_size", 10000))
-    val executor = new java.util.concurrent.ThreadPoolExecutor(
+    new java.util.concurrent.ThreadPoolExecutor(
       poolSize, poolSize, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
       new java.util.concurrent.ArrayBlockingQueue[Runnable](queueSize),
       (r: Runnable) => {
@@ -335,18 +341,20 @@ object Helper extends Loggable {
       },
       new java.util.concurrent.ThreadPoolExecutor.AbortPolicy()
     )
+  }
+
+  private def drainOnExit(executor: java.util.concurrent.ThreadPoolExecutor): Unit = {
     // The threads are daemons so they never hold the JVM open, which also means anything
     // still queued at exit would be lost. Give the queue a short, bounded chance to drain.
     // Registration is refused once the JVM is already shutting down. That must not make the
     // first log call of a dying process throw, so the pool simply runs without a hook then.
-    val drainOnExit: Runnable = () => {
+    val drain: Runnable = () => {
       executor.shutdown()
       try { executor.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS); () }
       catch { case _: InterruptedException => () }
     }
-    try Runtime.getRuntime.addShutdownHook(new Thread(drainOnExit, "mdc-log-dispatch-shutdown"))
+    try Runtime.getRuntime.addShutdownHook(new Thread(drain, "mdc-log-dispatch-shutdown"))
     catch { case _: IllegalStateException => () }
-    executor
   }
 
   /** Entries dropped because the dispatch queue was full since start-up. */
