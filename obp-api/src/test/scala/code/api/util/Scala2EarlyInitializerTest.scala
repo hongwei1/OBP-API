@@ -22,15 +22,13 @@ class Scala2EarlyInitializerTest extends AnyFlatSpec with Matchers {
     }
   }
 
-  "An early initializer" should "be refused, not run differently, where a parent argument has the name of an early value" in {
-    val code =
-      """val a = 100
-        |abstract class P(n: Int) { def a: Int; val seen = n }
+  "An early initializer" should "run parentArgSameName as Scala 2 did" in {
+    resultOf(
+      """|val a = 100
+        |abstract class P(n: Int) { def a: Int; val seen = n; log("P " + n + " " + a) }
         |val x = new { val a = 1 } with P(a)
         |x.seen
-        |""".stripMargin
-
-    DynamicUtil.compileScalaCode[Any](code).isEmpty shouldBe true
+        |""".stripMargin) shouldBe "P 1 1->1"
   }
 
   it should "run classParent as Scala 2 did" in {
@@ -232,5 +230,129 @@ class Scala2EarlyInitializerTest extends AnyFlatSpec with Matchers {
         |def show(c: C) = c.greeting + c.hello
         |show(new C("c")) + show(new D) + E(1).greeting + E(1) + show(F)
         |""".stripMargin) shouldBe "->hi Cbhi Dbhi e1E(1)hi Fb"
+  }
+
+  it should "run privateVal as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def b: Int; log("P " + b) }
+        |val x = new { private val a = 1; val b = a + 1 } with P
+        |x.b
+        |""".stripMargin) shouldBe "P 2->2"
+  }
+
+  it should "run privateUsedInBody as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def b: Int; log("P " + b) }
+        |val x = new { private[this] val a = 5; val b = a + 1 } with P { def c = a * b * 2 }
+        |x.c
+        |""".stripMargin) shouldBe "P 6->60"
+  }
+
+  it should "run varargsTrait as Scala 2 did" in {
+    resultOf(
+      """|trait T { val n: Int; log("T " + n) }
+        |class C(xs: Int*) extends { val n = xs.size } with T
+        |new C(1, 2, 3).n
+        |""".stripMargin) shouldBe "T 3->3"
+  }
+
+  it should "run varargsClass as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def n: String; log("P " + n) }
+        |class C(name: String, xs: Int*) extends { val n = name + xs.sum } with P
+        |new C("s", 1, 2).n
+        |""".stripMargin) shouldBe "P s3->s3"
+  }
+
+  it should "run implicitListOfClassParent as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def m: String; log("P " + m) }
+        |class C(x: Int)(implicit o: Ordering[String]) extends { val m = o.max(x.toString, "0") } with P
+        |new C(7).m + new C(8)(Ordering.String.reverse).m
+        |""".stripMargin) shouldBe "P 7,P 0->70"
+  }
+
+  it should "run pattern as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def a: Int; def b: String; log("P " + a + b) }
+        |val x = new { val (a, b) = (1, "s") } with P
+        |x.b + x.a
+        |""".stripMargin) shouldBe "P 1s->s1"
+  }
+
+  it should "run untypedVar as Scala 2 did" in {
+    resultOf(
+      """|class B
+        |trait T { var a: Int; log("T " + a) }
+        |val x = new { var a = 1 } with B with T
+        |x.a += 1
+        |x.a
+        |""".stripMargin) shouldBe "T 1->2"
+  }
+
+  it should "run typeInBlock as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { type K; def a: Int; log("P " + a) }
+        |val x = new { type K = Int; val a = 2 } with P
+        |val y: x.K = 3
+        |x.a + y
+        |""".stripMargin) shouldBe "P 2->5"
+  }
+
+  it should "run plainTraitEarly as Scala 2 did" in {
+    resultOf(
+      """|trait T { val a: Int; log("T " + a) }
+        |trait U extends { val a = { log("a"); 1 } } with T
+        |class C extends U
+        |new C().a
+        |""".stripMargin) shouldBe "T 0,a->1"
+  }
+
+  it should "run traitEarlyOfNew as Scala 2 did" in {
+    resultOf(
+      """|trait T { val a: Int; log("T " + a) }
+        |trait U extends { val a = { log("a"); 1 } } with T
+        |(new U {}).a
+        |""".stripMargin) shouldBe "T 0,a->1"
+  }
+
+  it should "run traitEarlyAfterOtherParents as Scala 2 did" in {
+    resultOf(
+      """|trait S { log("S") }
+        |class B { log("B") }
+        |trait T { val a: Int; log("T " + a) }
+        |trait U extends { val a = { log("a"); 1 } } with T
+        |class C extends B with S with U { log("C " + a) }
+        |new C().a
+        |""".stripMargin) shouldBe "B,S,T 0,a,C 1->1"
+  }
+
+  it should "run traitEarlyWithClassParent as Scala 2 did" in {
+    resultOf(
+      """|class B { log("B") }
+        |trait T { val a: Int; log("T " + a) }
+        |trait U extends { val a = { log("a"); 1 } } with B with T
+        |class C extends U
+        |new C().a
+        |""".stripMargin) shouldBe "B,T 0,a->1"
+  }
+
+  it should "run traitEarlyReadByParent as Scala 2 did" in {
+    resultOf(
+      """|trait T { def a: Int; val twice = a * 2 }
+        |trait U extends { val a = 3 } with T { self => def thrice = self.a * 3 }
+        |class C extends U
+        |val c = new C
+        |c.twice + " " + c.thrice
+        |""".stripMargin) shouldBe "->0 9"
+  }
+
+  it should "run traitEarlyOverride as Scala 2 did" in {
+    resultOf(
+      """|trait T { val a: Int = 5; log("T " + a) }
+        |trait U extends { override val a = 1 } with T
+        |class C extends U
+        |new C().a
+        |""".stripMargin) shouldBe "T 0->1"
   }
 }

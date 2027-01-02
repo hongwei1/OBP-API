@@ -155,7 +155,9 @@ private[dynamiccompiler] object ScalaSourceText {
 
     def typeArguments: String = if (typeNames.isEmpty) "" else typeNames.mkString("[", ", ", "]")
 
-    def arguments: String = lists.map((_, parameters) => parameters.map(_._1).mkString("(", ", ", ")")).mkString
+    // Repeated parameters are passed on as `xs*`, as they were taken.
+    def arguments: String = lists.map((_, parameters) => parameters.map((name, declaredType) =>
+      if (declaredType.endsWith("*")) name + "*" else name).mkString("(", ", ", ")")).mkString
 
     def passed: String = typeArguments + arguments
   }
@@ -213,6 +215,25 @@ private[dynamiccompiler] object ScalaSourceText {
   private def endOfTypes(code: String, from: Int): Option[Int] =
     afterType(code, from).flatMap(end => after(code, With, end).fold(Option(end))(endOfTypes(code, _)))
 
+  private val PatternValue: Regex = "(?<![\\w.$`])val\\s*\\((_*)\\)\\s*=(?![=>])".r
+  private val PatternName: Regex = "\\s*([a-z_$][\\w$]*)\\s*".r
+  private val TypeMember: Regex = "(?<![\\w.$`])type\\s+[\\w$]+[^;\n}]*".r
+  private val Access: Regex = "(?<![\\w.$`])(?:private|protected)(?:\\[[\\w$]+\\])?\\s+(?=(?:override\\s+)?(?:val|var)\\s)".r
+  private val SelfType: Regex = "\\s*[\\w$]+\\s*(?::[^=\n{}]*)?=>".r
+
+  // The type that a `var` takes from a literal.
+  private val Literals: List[(Regex, String)] = List(
+    "-?\\d+".r -> "Int", "-?\\d+[lL]".r -> "Long", "-?\\d*\\.\\d+(?:[eE][+-]?\\d+)?[dD]?".r -> "Double",
+    "true|false".r -> "Boolean", "\"(?:\\\\.|[^\"\\\\\\n])*\"".r -> "String")
+
+  private def literalType(source: String, from: Int): Option[String] = {
+    val written = source.substring(from).takeWhile(c => c != ';' && c != '\n' && c != '}').trim
+    Literals.collectFirst { case (literal, name) if literal.matches(written) => name }
+  }
+
+  /** A value of an early block: its name, how its parameter is declared, and where its name stands. */
+  private case class EarlyParameter(name: String, declaration: Option[String])
+
   /**
    * The values of an early block as the parameters of a class, which are set before the constructor of its
    * superclass runs, so that the parents can be a class and a value can override one that a trait sets.
@@ -222,9 +243,10 @@ private[dynamiccompiler] object ScalaSourceText {
    * @param parameters their parameter declarations
    * @param parents    the parents of the class that is defined, which become those of the class with the parameters
    * @param typesEnd   where the parents end
+   * @param types      the type members of the early block, which the class that is defined has as well
    */
   private case class EarlyValues(block: String, names: List[String], parameters: List[String], parents: String,
-                                 typesEnd: Int) {
+                                 typesEnd: Int, types: List[String]) {
     def taken: String = parameters.mkString("(", ", ", ")")
     def readFrom(holder: String): String = names.map(value => s"$holder.$value").mkString("(", ", ", ")")
   }
@@ -234,31 +256,53 @@ private[dynamiccompiler] object ScalaSourceText {
                           holder: String): Option[EarlyValues] = {
     val inside = outermost(code.substring(open + 1, close - 1))
     val values = EarlyValue.findAllMatchIn(inside).toList
-    // A declaration that is not read here, such as a type or a pattern, cannot become a parameter.
-    if (values.isEmpty || Declaration.findAllIn(inside).size != values.size) None
+    val patterns = PatternValue.findAllMatchIn(inside).toList
+    val types = TypeMember.findAllMatchIn(inside).toList
+      .map(found => source.substring(open + 1 + found.start, open + 1 + found.end).trim)
+    // A declaration that is not read here cannot become a parameter.
+    if (values.isEmpty && patterns.isEmpty || Declaration.findAllIn(inside).size != values.size + patterns.size + types.size) None
     else endOfTypes(code, parents).flatMap { typesEnd =>
       def written(found: Regex.Match, group: Int): String =
         source.substring(open + 1 + found.start(group), open + 1 + found.end(group))
-      val parameters = values.map { found =>
+      def accessOf(position: Int): String = {
+        val before = inside.substring(0, position).replaceAll("override\\s+$", "")
+        Access.findAllMatchIn(inside).find(_.end == before.length).fold("")(_ => "protected ")
+      }
+      val simple = values.map { found =>
         val value = found.group(3)
         val declaredType = Option(found.group(4)).map(_ => written(found, 4).trim)
-        val modifier = Option(found.group(1)).fold("")(_ => "override ") + found.group(2)
+        val modifier = accessOf(found.start) + Option(found.group(1)).fold("")(_ => "override ") + found.group(2)
         // The type of a `var` cannot be the one of the value that it starts with.
-        if (found.group(2) == "var") declaredType.map(declared => s"$modifier $value: $declared")
-        else Some(s"$modifier $value: ${declaredType.getOrElse(s"$holder.$value.type")}")
+        val typed = declaredType.orElse(
+          if (found.group(2) == "var") literalType(source, open + 1 + found.end) else Some(s"$holder.$value.type"))
+        EarlyParameter(value, typed.map(declared => s"$modifier $value: $declared"))
       }
-      // Scala 2 gave the arguments of a parent no sight of the early values, which a parameter has.
-      val seenByParents = values.exists(found => mentions(code.substring(parents, typesEnd), found.group(3)))
-      if (seenByParents || parameters.exists(_.isEmpty)) None
-      else {
-        // What holds the values has no parent, so nothing there can be an override.
-        val block = values.reverse.filter(_.group(1) != null).foldLeft(source.substring(open, close)) { (text, found) =>
-          text.substring(0, 1 + found.start(1)) + text.substring(1 + found.end(1))
+      val taken = patterns.flatMap { found =>
+        written(found, 1).split(",").toList.map {
+          case PatternName(name) if name != "_" => EarlyParameter(name, Some(s"val $name: $holder.$name.type"))
+          case other => EarlyParameter(other, None)
         }
-        Some(EarlyValues(block, values.map(_.group(3)), parameters.flatten, source.substring(parents, typesEnd), typesEnd))
+      }
+      val parameters = simple ++ taken
+      if (parameters.exists(_.declaration.isEmpty)) None
+      else {
+        // What holds the values has no parent, so nothing there can be an override. The class with the
+        // parameters, and the body of an anonymous one, read them from there, so nothing there is private.
+        val removed = (values.filter(_.group(1) != null).map(found => found.start(1) -> found.end(1)) ++
+          Access.findAllMatchIn(inside).map(found => found.start -> found.end)).sortBy(-_._1)
+        val block = removed.foldLeft(source.substring(open, close)) { case (text, (start, end)) =>
+          text.substring(0, 1 + start) + text.substring(1 + end)
+        }
+        Some(EarlyValues(block, parameters.map(_.name), parameters.flatMap(_.declaration),
+          source.substring(parents, typesEnd), typesEnd, types))
       }
     }
   }
+
+  // The type members as a trait, to be a parent of the class that is defined, with what that adds to its parents.
+  private def typeMembers(early: EarlyValues, name: String): (String, String) =
+    if (early.types.isEmpty) ("", "")
+    else (s"trait ${name}Types { ${early.types.mkString("; ")} }; ", s" with ${name}Types")
 
   /**
    * An early block of a `new` or an `object`, written as an object that holds its values and a class that
@@ -268,7 +312,8 @@ private[dynamiccompiler] object ScalaSourceText {
   private def valuesAsParameters(source: String, code: String, open: Int, close: Int, parents: Int,
                                  name: String): Option[(String, String, Int)] =
     earlyValues(source, code, open, close, parents, name).map { early =>
-      (s"object $name ${early.block}; class ${name}Of${early.taken} extends ${early.parents}",
+      val (typesTrait, mixed) = typeMembers(early, name)
+      (s"object $name ${early.block}; ${typesTrait}class ${name}Of${early.taken} extends ${early.parents.trim}$mixed",
         s"${name}Of${early.readFrom(name)}", early.typesEnd)
     }
 
@@ -280,20 +325,43 @@ private[dynamiccompiler] object ScalaSourceText {
   private def classValuesAsParameters(source: String, code: String, open: Int, close: Int, parents: Int,
                                       name: String, constructor: Option[Constructor]): Option[(String, String, Int)] = {
     val holder = name + "Held"
-    earlyValues(source, code, open, close, parents, holder).flatMap { early =>
+    earlyValues(source, code, open, close, parents, holder).map { early =>
       val used = constructor.filter(_.names.exists(mentions(code.substring(open, early.typesEnd), _)))
-      // Nothing can follow an implicit list.
-      Option.unless(used.exists(_.lists.exists(_._1))) {
-        def of(text: Constructor => String): String = used.fold("")(text)
-        val held = s"$holder: $name${of(_.typeArguments)}"
-        val definitions = s"class $name${of(_.declared)} ${early.block}; " +
-          s"class ${name}Of${of(_.declared)}(val $held)${early.taken} extends ${early.parents} { " +
+      def of(text: Constructor => String): String = used.fold("")(text)
+      val held = s"$holder: $name${of(_.typeArguments)}"
+      val (typesTrait, mixed) = typeMembers(early, name)
+      val own = s"class $name${of(_.declared)} ${early.block}; $typesTrait"
+      val parentsOf = s"extends ${early.parents.trim}$mixed"
+      // Nothing can follow an implicit list, so with one the values come first.
+      if (used.exists(_.lists.exists(_._1)))
+        (own + s"class ${name}Of${of(_.types)}(val $held)${early.taken}${of(_.declaredLists)} $parentsOf { " +
+          s"def this($held, ${holder}Mark: Unit)${of(_.declaredLists)} = " +
+          s"this($holder)${early.readFrom(holder)}${of(_.arguments)} }",
+          s"${name}Of${of(_.typeArguments)}(new $name${of(_.passed)}, ())${of(_.arguments)}", early.typesEnd)
+      else
+        (own + s"class ${name}Of${of(_.declared)}(val $held)${early.taken} $parentsOf { " +
           s"def this${if (used.exists(_.lists.nonEmpty)) of(_.declaredLists) else ""}($held, ${holder}Mark: Unit) = " +
-          s"this${of(_.arguments)}($holder)${early.readFrom(holder)} }"
-        (definitions, s"${name}Of${of(_.passed)}(new $name${of(_.passed)}, ())", early.typesEnd)
-      }
+          s"this${of(_.arguments)}($holder)${early.readFrom(holder)} }",
+          s"${name}Of${of(_.passed)}(new $name${of(_.passed)}, ())", early.typesEnd)
     }
   }
+
+  /**
+   * An early block of a trait, written as the start of its body. Scala 2 set the values of such a block with
+   * the trait itself, after the traits that it extends, so that those read them as not yet set.
+   */
+  private def valuesInBody(source: String, code: String, start: Int, open: Int, close: Int, parents: Int): Option[String] =
+    endOfTypes(code, parents).map { typesEnd =>
+      val values = source.substring(open + 1, close - 1).trim
+      val head = source.substring(0, start) + "extends " + source.substring(parents, typesEnd).trim
+      val brace = nextVisible(code, typesEnd)
+      if (brace >= 0 && code.charAt(brace) == '{' && code.substring(typesEnd, brace).count(_ == '\n') <= 1) {
+        // A self type stays the first thing of the body.
+        val insert = after(code, SelfType, brace + 1).getOrElse(brace + 1)
+        head + source.substring(typesEnd, insert) + " " + values + "; " + source.substring(insert)
+      }
+      else head + " { " + values + " }" + source.substring(typesEnd)
+    }
 
   // The first early initializer written as a class of its own, named `name`, if it can be written that way.
   private def liftEarlyInitializer(source: String, name: String, asParameters: Boolean): Option[String] = {
@@ -315,8 +383,10 @@ private[dynamiccompiler] object ScalaSourceText {
         close <- closingBrace(code, open)
         parents <- after(code, With, close)
         // `this` in an early initializer is the object around it, which it would not be in a class.
-        if This.findFirstIn(code.substring(open, close)).isEmpty
-        lifted <- if (found.group(1) == "new") endOfParents(code, parents).flatMap { end =>
+        if This.findFirstIn(Access.replaceAllIn(code.substring(open, close), "")).isEmpty
+        lifted <- if (lastDefinition.exists(definition => found.group(1) == "extends" && definition.matched.endsWith("trait")))
+          valuesInBody(source, code, found.start, open, close, parents)
+        else if (found.group(1) == "new") endOfParents(code, parents).flatMap { end =>
           if (asParameters) valuesAsParameters(source, code, open, close, parents, name).map {
             case (definitions, made, typesEnd) =>
               val body = source.substring(typesEnd, end).trim
