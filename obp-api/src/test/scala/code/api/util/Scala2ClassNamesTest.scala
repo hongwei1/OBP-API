@@ -44,4 +44,87 @@ class Scala2ClassNamesTest extends AnyFlatSpec with Matchers {
 
     compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(onScala2)
   }
+
+  // The outer names: a class declared in a method of a local class or object.
+  private val nested =
+    """
+      |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + (if (x.getClass.getName.endsWith("$")) "$" else "")
+      |val out = scala.collection.mutable.ListBuffer.empty[String]
+      |def run(): Unit = {
+      |  out += "A " + { object W { def show = { object V; n(V) } }; n(W) + " / " + W.show }
+      |  out += "B " + { object W { object M; def show = { object V; n(V) }; def m = n(M) }; W.show + " / " + W.m }
+      |  out += "C " + { class C1 { def show = { object V; n(V) } }; (new C1).show }
+      |  out += "D " + { object A { def f = { object B { def g = { object C; class K; n(C) + " / " + n(new K) } }; n(B) + " / " + B.g } }; n(A) + " / " + A.f }
+      |  out += "E " + { object W { val v = { object V; n(V) }; lazy val z = { object Z; n(Z) } }; W.v + " / " + W.z }
+      |  out += "F " + { object W { def f = List(1).map { _ => object V; n(V) }.head }; W.f }
+      |  out += "G " + { object W { def f = { def g = { object V; n(V) }; g } }; W.f }
+      |  out += "H " + { object X; val a = n(X); val b = { object W { def f = { object X; n(X) } }; W.f }; val c = { object X; n(X) }; a + " / " + b + " / " + c }
+      |  out += "I " + { class C1 { object O; def o = n(O); def show = { class K; object V; n(new K) + " / " + n(V) } }; val c = new C1; n(c) + " / " + c.o + " / " + c.show }
+      |  out += "J " + { object W { class In { def f = { object V; n(V) } } }; val i = new W.In; n(i) + " / " + i.f }
+      |  out += "K " + { trait T { def f = { object V; n(V) } }; val t = new T {}; n(t) + " / " + t.f }
+      |  out += "M " + { case class P(a: Int) { def f = { object V; case class Q(b: Int); n(V) + " / " + n(Q(1)) + " / " + n(Q) } }; P(1).f + " / " + n(P(1)) + " / " + n(P) }
+      |  out += "O " + { object W { def a = { object V; n(V) }; def b = { object V; n(V) }; class V }; W.a + " / " + W.b + " / " + n(new W.V) }
+      |}
+      |def method(): Unit = {
+      |  object Top { def f = { object Sub; n(Sub) } }
+      |  out += "P " + Top.f + " / " + n(Top)
+      |}
+      |run()
+      |method()
+      |out.mkString(" ;; ")
+      |""".stripMargin
+
+  private val nestedOnScala2 = List(
+      "A W$1$ / W$1$V$1$",
+      "B W$3$V$3$ / W$3$M$",
+      "C C1$1$V$5$",
+      "D A$1$ / A$1$B$1$ / A$1$B$1$C$1$ / A$1$B$1$K$1",
+      "E W$5$V$7$ / W$5$Z$1$",
+      "F W$7$V$9$",
+      "G W$9$V$11$",
+      "H X$1$ / W$11$X$3$ / X$5$",
+      "I C1$2 / C1$2$O$ / C1$2$K$2 / C1$2$V$13$",
+      "J W$13$In / W$13$In$V$15$",
+      "K $anon$1 / T$1$V$17$",
+      "M P$1$V$19$ / P$1$Q$1 / P$1$Q$2$ / P$1 / P$2$",
+      "O W$15$V$21$ / W$15$V$23$ / W$15$V",
+      "P Top$1$Sub$1$ / Top$1$")
+
+  it should "have them also in a method of a local class or object" in {
+    val compiled = DynamicUtil.compileScalaCode[Any](nested)
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(nestedOnScala2)
+  }
+
+  private val anonymous =
+    """
+      |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + (if (x.getClass.getName.endsWith("$")) "$" else "")
+      |trait T { def f: String }
+      |val out = scala.collection.mutable.ListBuffer.empty[String]
+      |def run(): Unit = {
+      |  out += "Q " + new T { def f = { object V; n(V) } }.f
+      |  out += "R " + { object W { def show = { val t = new T { def f = "" }; n(t) } }; W.show }
+      |  out += "S " + { val g = new (() => String) { def apply() = { object V; class K; case class P(a: Int); n(V) + " / " + n(new K) + " / " + n(P(1)) } }; g() }
+      |  out += "U " + { val g = new T { def f = { val h = new T { def f = { object V; n(V) } }; n(h) + " / " + h.f } }; n(g) + " / " + g.f }
+      |  out += "V " + { class C { def f = { val h = new T { def f = "" }; n(h) } }; (new C).f }
+      |  out += "X " + { val a = new T { def f = "" }; class C { val t = new T { def f = "" } }; n(a) + " / " + n((new C).t) }
+      |}
+      |run()
+      |out.mkString(" ;; ")
+      |""".stripMargin
+
+  private val anonymousOnScala2 = List(
+      "Q $anon$1$V$1$",
+      "R W$1$$anon$2",
+      "S $anon$3$V$3$ / $anon$3$K$1 / $anon$3$P$1",
+      "U $anon$4 / $anon$4$$anon$5 / $anon$4$$anon$5$V$5$",
+      "V C$1$$anon$6",
+      "X $anon$7 / C$2$$anon$8")
+
+  // The connector template of stored code is an anonymous class, so what it declares is named after one.
+  it should "have them also in and around anonymous classes" in {
+    val compiled = DynamicUtil.compileScalaCode[Any](anonymous)
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(anonymousOnScala2)
+  }
 }

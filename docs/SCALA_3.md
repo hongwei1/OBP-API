@@ -80,7 +80,7 @@ An early initializer (`new { val a = 1 } with T`) is compiled with its values in
 - in `class C extends { ... } with`, where a parent is a class or a value overrides one of a trait;
 - where a parent is a class or a value is overridden, and an argument of a parent has the name of an early value, or the early block has a `type`, a pattern, or a `var` without a type.
 
-A class or object declared in a method has the name that Scala 2 gave it, such as `P$1`: after compiling, `Scala2ClassNames` changes the names in the class files. One case differs: in code that calls `.extract[...]`, a case class that is moved out of the method (see above) has the simple name `P`. Scala 2 threw a `MappingException` when such code read JSON into a case class declared in a method.
+A class or object declared in a method has the name that Scala 2 gave it, such as `P$1`, or `W$1$V$1$` for an object in a method of a local object: after compiling, `Scala2ClassNames` changes the names in the class files. Two cases differ. In code that calls `.extract[...]`, a case class that is moved out of the method (see above) has the simple name `P`; Scala 2 threw a `MappingException` when such code read JSON into a case class declared in a method. And an object declared in a method of a local object of the same name can have another number in its binary name.
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 

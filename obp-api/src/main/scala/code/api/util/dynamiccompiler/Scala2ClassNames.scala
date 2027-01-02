@@ -1,10 +1,10 @@
 package code.api.util.dynamiccompiler
 
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream, DataInputStream, DataOutputStream}
-import java.lang.classfile.{ClassBuilder, ClassElement, ClassFile, ClassModel, ClassTransform}
+import java.lang.classfile.{Attributes, ClassBuilder, ClassElement, ClassFile, ClassModel, ClassTransform}
 import java.lang.classfile.attribute.{InnerClassInfo, InnerClassesAttribute}
 import java.util.Optional
-import java.util.regex.Pattern
+import java.util.regex.{Matcher, Pattern}
 import scala.jdk.CollectionConverters._
 import scala.jdk.OptionConverters._
 
@@ -12,19 +12,19 @@ import scala.jdk.OptionConverters._
  * Gives the classes and objects that stored code declares in a method the names that Scala 2 gave them,
  * in compiled class files. Their code is not changed.
  *
- * Both compilers number such a class, `P$1` after the package and the enclosing classes. Scala 3 records
- * `P` as its simple name, and it numbers the method that gives a local object before the class of the
- * object, so that the object is `O$2$` where Scala 2 had `O$1$`.
+ * Both compilers number such a class, `P$1`. Scala 3 records `P` as its simple name, and it numbers the
+ * method that gives a local object before the class of the object, so that the object is `O$2$` where
+ * Scala 2 had `O$1$`. Scala 3 also moves a class out of a local or anonymous class whose method declares it,
+ * where Scala 2 named it after that one: `W$1$V$1$`, and `$anon$1$V$1$`.
  */
 private[dynamiccompiler] object Scala2ClassNames {
 
-  private case class LocalClass(name: String, simpleName: String, number: Int, isObject: Boolean) {
-    private def suffix: String = if (isObject) "$" else ""
-    private def scala2Number: Int = if (isObject) number - 1 else number
-
-    val scala2Name: String = name.dropRight(s"$number$suffix".length) + s"$scala2Number$suffix"
-    val scala2SimpleName: String = s"${simpleName.stripSuffix("$")}$$$scala2Number$suffix"
-  }
+  /**
+   * A class declared in a method, and the class of that method: its name, the last part of it here and on
+   * Scala 2, and the simple name that Scala 2 recorded, which an anonymous class has none of.
+   */
+  private case class LocalClass(name: String, segment: String, scala2Segment: String, simpleName: Option[String],
+                                enclosing: Option[String])
 
   def apply(files: Map[String, Array[Byte]]): Map[String, Array[Byte]] = {
     val locals = files.toList.flatMap {
@@ -33,31 +33,73 @@ private[dynamiccompiler] object Scala2ClassNames {
     }
     if (locals.isEmpty) files
     else {
-      // The longest first: the name of an object is also the start of the names of the classes in it.
-      val renamed = locals.filter(local => local.name != local.scala2Name).sortBy(-_.name.length)
+      val names = scala2Names(locals)
+      // All at once, the longest first: the name of a class is also the start of the names of the classes
+      // in it, and a new name can be the old one of another class.
+      val old = Pattern.compile(names.keys.toList.sortBy(-_.length).map(Pattern.quote).mkString("|"))
       def rename(text: String): String =
-        renamed.foldLeft(text)((result, local) => result.replace(local.name, local.scala2Name))
-      val simpleNames = locals.map(local => rename(local.name) -> local.scala2SimpleName).toMap
+        old.matcher(text).replaceAll(found => Matcher.quoteReplacement(names(found.group())))
+      val simpleNames = locals.flatMap(local => local.simpleName.map(names(local.name) -> _)).toMap
+      val renaming = names.exists(_ != _)
 
       files.map {
         case (path, bytes) if path.endsWith(".class") =>
-          val renamedBytes = if (renamed.isEmpty) bytes else renameTexts(bytes, rename)
+          val renamedBytes = if (renaming) renameTexts(bytes, rename) else bytes
           rename(path) -> withSimpleNames(renamedBytes, simpleNames)
         case other => other
       }
     }
   }
 
+  private def scala2Names(locals: List[LocalClass]): Map[String, String] = {
+    val byName = locals.map(local => local.name -> local).toMap
+
+    // The local class that a class is, or is a member of.
+    def localAround(name: String): Option[LocalClass] = byName.get(name).orElse(
+      locals.filter(local => name.startsWith(local.name.stripSuffix("$") + "$")).maxByOption(_.name.length))
+
+    def renamed(name: String, seen: Set[String]): String = localAround(name) match {
+      case Some(local) if local.name == name =>
+        val enclosing = local.enclosing.filter(other => !seen(other) && localAround(other).isDefined)
+        enclosing match {
+          case Some(other) =>
+            val outer = renamed(other, seen + name)
+            outer + (if (outer.endsWith("$")) "" else "$") + local.scala2Segment
+          case None => name.dropRight(local.segment.length) + local.scala2Segment
+        }
+      // A member of a local class: its name starts with the name of that class.
+      case Some(local) =>
+        val start = local.name.stripSuffix("$")
+        renamed(local.name, seen).stripSuffix("$") + name.drop(start.length)
+      case None => name
+    }
+
+    locals.map(local => local.name -> renamed(local.name, Set.empty)).toMap
+  }
+
+  private val Anonymous = Pattern.compile(".*\\$(\\$anon\\$\\d+)")
+
   // A class declared in a method is the one whose entry about itself names no enclosing class.
   private def localClass(model: ClassModel): Option[LocalClass] = {
     val name = model.thisClass().asInternalName()
+    def enclosing = model.findAttribute(Attributes.enclosingMethod()).toScala.map(_.enclosingClass().asInternalName())
+
     innerClasses(model).find(entry => entry.innerClass().asInternalName() == name && entry.outerClass().isEmpty)
-      .flatMap(_.innerName().toScala).flatMap { simpleName =>
-        val numbered = Pattern.compile(
-          ".*\\$" + Pattern.quote(simpleName.stringValue().stripSuffix("$")) + "\\$(\\d+)(\\$?)")
-        val found = numbered.matcher(name)
-        Option.when(found.matches())(
-          LocalClass(name, simpleName.stringValue(), found.group(1).toInt, found.group(2) == "$"))
+      .flatMap { entry =>
+        entry.innerName().toScala.map(_.stringValue().stripSuffix("$")) match {
+          case Some(simple) =>
+            val numbered = Pattern.compile(".*\\$" + Pattern.quote(simple) + "\\$(\\d+)(\\$?)").matcher(name)
+            Option.when(numbered.matches()) {
+              val number = numbered.group(1).toInt
+              val suffix = numbered.group(2)
+              val scala2Segment = s"$simple$$${if (suffix == "$") number - 1 else number}$suffix"
+              LocalClass(name, s"$simple$$$number$suffix", scala2Segment, Some(scala2Segment), enclosing)
+            }
+          case None =>
+            val anonymous = Anonymous.matcher(name)
+            Option.when(anonymous.matches())(
+              LocalClass(name, anonymous.group(1), anonymous.group(1), None, enclosing))
+        }
       }
   }
 
