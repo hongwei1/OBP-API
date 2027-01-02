@@ -1,0 +1,2891 @@
+### ln-random-0
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m1: String = {
+      object P { val v = 2; def f: String = "i2" }
+      { n(P); P.v.toString + P.f }
+    }
+  (m1 + m1) + "," + (if (ns.size >= 0) {
+      val x4 = new T { def f: String = "i4" }
+      { n(x4); x4.f }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-1
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class P(val v: Int) { def f: String = {
+      lazy val l2: String = {
+          val x3 = new T { def f: String = "i3" }
+          { n(x3); x3.f }
+        }
+      (l2 + l2)
+    } }
+  { val q = new P(1); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-2
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      case class W(v: Int) { def f: String = {
+          val x3 = new T { def f: String = {
+              case class W(v: Int) { def f: String = "i4" }
+              { val q = W(4); n(q); q.toString + q.f + (q == W(4)) }
+            } }
+          class W(val v: Int) { def f: String = {
+              object W { val v = 6; def f: String = "i6" }
+              { n(W); W.v.toString + W.f }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          case class P(v: Int) { def f: String = {
+              val x8 = new T { def f: String = "i8" }
+              { n(x8); x8.f }
+            } }
+          { n(x3); x3.f } + "," + { val q = W.of(5); n(q); n(W); q.v.toString + q.f } + "," + { val q = P(7); n(q); q.toString + q.f + (q == P(7)) }
+        } }
+      { val q = W(2); n(q); q.toString + q.f + (q == W(2)) } + "," + (if (ns.size >= 0) {
+          (if (ns.size >= 0) {
+              val x11 = new T { def f: String = "i11" }
+              { n(x11); x11.f }
+            } else "no") + "," + (if (ns.size >= 0) {
+              case class O(v: Int) { def f: String = "i13" }
+              { val q = O(13); n(q); q.toString + q.f + (q == O(13)) }
+            } else "no")
+        } else "no")
+    } }
+  { val q = new O(1); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-3
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  (if (ns.size >= 0) {
+      class P(val v: Int) { def f: String = "i2" }
+      { val q = new P(2); n(q); q.v.toString + q.f }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-4
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      def m2: String = {
+          val x3 = new T { def f: String = "i3" }
+          { n(x3); x3.f }
+        }
+      (m2 + m2)
+    } }
+  { n(x1); x1.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-5
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      class P(val v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i11" }
+              { val q = new O(11); n(q); q.v.toString + q.f }
+            } }
+          class P(val v: Int) { def f: String = {
+              case class O(v: Int) { def f: String = "i13" }
+              { val q = O(13); n(q); q.toString + q.f + (q == O(13)) }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          def m14: String = {
+              class O(val v: Int) { def f: String = "i15" }
+              { val q = new O(15); n(q); q.v.toString + q.f }
+            }
+          { val q = new W(10); n(q); q.v.toString + q.f } + "," + { val q = P.of(12); n(q); n(P); q.v.toString + q.f } + "," + (m14 + m14)
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      case class W(v: Int) { def f: String = {
+          case class O(v: Int) { def f: String = {
+              object O { val v = 18; def f: String = "i18" }
+              { n(O); O.v.toString + O.f }
+            } }
+          { val q = O(17); n(q); q.toString + q.f + (q == O(17)) }
+        } }
+      List(2, 7).map { z => z.toString + {
+          class W(val v: Int) { def f: String = {
+              object O { val v = 6; def f: String = "i6" }
+              { n(O); O.v.toString + O.f }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          class P(val v: Int) { def f: String = {
+              val x8 = new T { def f: String = "i8" }
+              { n(x8); x8.f }
+            } }
+          (if (ns.size >= 0) {
+              object P { val v = 4; def f: String = "i4" }
+              { n(P); P.v.toString + P.f }
+            } else "no") + "," + { val q = W.of(5); n(q); n(W); q.v.toString + q.f } + "," + { val q = new P(7); n(q); q.v.toString + q.f }
+        } }.mkString + "," + { val q = P.of(9); n(q); n(P); q.v.toString + q.f } + "," + { val q = W(16); n(q); q.toString + q.f + (q == W(16)) }
+    } }
+  class O(val v: Int) { def f: String = {
+      val x20 = new T { def f: String = {
+          class W(val v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i22" }
+              { val q = new O(22); n(q); q.v.toString + q.f }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          class P(val v: Int) { def f: String = {
+              case class O(v: Int) { def f: String = "i24" }
+              { val q = O(24); n(q); q.toString + q.f + (q == O(24)) }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          { val q = W.of(21); n(q); n(W); q.v.toString + q.f } + "," + { val q = P.of(23); n(q); n(P); q.v.toString + q.f }
+        } }
+      { n(x20); x20.f }
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  { n(x1); x1.f } + "," + { val q = O.of(19); n(q); n(O); q.v.toString + q.f } + "," + List(25, 7).map { z => z.toString + {
+      case class O(v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i28" }
+              { val q = W(28); n(q); q.toString + q.f + (q == W(28)) }
+            } }
+          object W { val v = 29; def f: String = {
+              object P { val v = 30; def f: String = "i30" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { val q = new P(27); n(q); q.v.toString + q.f } + "," + { n(W); W.v.toString + W.f }
+        } }
+      { val q = O(26); n(q); q.toString + q.f + (q == O(26)) } + "," + List(31, 7).map { z => z.toString + {
+          lazy val l32: String = {
+              case class O(v: Int) { def f: String = "i33" }
+              { val q = O(33); n(q); q.toString + q.f + (q == O(33)) }
+            }
+          lazy val l34: String = {
+              val x35 = new T { def f: String = "i35" }
+              { n(x35); x35.f }
+            }
+          (l32 + l32) + "," + (l34 + l34)
+        } }.mkString
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-6
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class P(val v: Int) { def f: String = {
+      case class O(v: Int) { def f: String = "i2" }
+      { val q = O(2); n(q); q.toString + q.f + (q == O(2)) }
+    } }
+  object O { val v = 3; def f: String = {
+      val x4 = new T { def f: String = "i4" }
+      { n(x4); x4.f }
+    } }
+  { val q = new P(1); n(q); q.v.toString + q.f } + "," + { n(O); O.v.toString + O.f } + "," + List(5, 7).map { z => z.toString + {
+      case class O(v: Int) { def f: String = "i6" }
+      { val q = O(6); n(q); q.toString + q.f + (q == O(6)) }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-7
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  case class P(v: Int) { def f: String = {
+      object O { val v = 2; def f: String = {
+          object P { val v = 3; def f: String = "i3" }
+          { n(P); P.v.toString + P.f }
+        } }
+      object P { val v = 4; def f: String = {
+          object O { val v = 5; def f: String = "i5" }
+          { n(O); O.v.toString + O.f }
+        } }
+      def m6: String = {
+          val x7 = new T { def f: String = "i7" }
+          { n(x7); x7.f }
+        }
+      { n(O); O.v.toString + O.f } + "," + { n(P); P.v.toString + P.f } + "," + (m6 + m6)
+    } }
+  class O(val v: Int) { def f: String = {
+      (if (ns.size >= 0) {
+          val x10 = new T { def f: String = "i10" }
+          { n(x10); x10.f }
+        } else "no")
+    } }
+  { val q = P(1); n(q); q.toString + q.f + (q == P(1)) } + "," + { val q = new O(8); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-8
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  List(1, 7).map { z => z.toString + {
+      case class O(v: Int) { def f: String = {
+          object O { val v = 3; def f: String = {
+              class O(val v: Int) { def f: String = "i4" }
+              { val q = new O(4); n(q); q.v.toString + q.f }
+            } }
+          object W { val v = 7; def f: String = {
+              val x8 = new T { def f: String = "i8" }
+              { n(x8); x8.f }
+            } }
+          { n(O); O.v.toString + O.f } + "," + (if (ns.size >= 0) {
+              class P(val v: Int) { def f: String = "i6" }
+              { val q = new P(6); n(q); q.v.toString + q.f }
+            } else "no") + "," + { n(W); W.v.toString + W.f }
+        } }
+      lazy val l9: String = {
+          lazy val l10: String = {
+              class P(val v: Int) { def f: String = "i11" }
+              { val q = new P(11); n(q); q.v.toString + q.f }
+            }
+          class P(val v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i13" }
+              { val q = new O(13); n(q); q.v.toString + q.f }
+            } }
+          (l10 + l10) + "," + { val q = new P(12); n(q); q.v.toString + q.f }
+        }
+      { val q = O(2); n(q); q.toString + q.f + (q == O(2)) } + "," + (l9 + l9)
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-9
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  case class W(v: Int) { def f: String = {
+      object P { val v = 4; def f: String = "i4" }
+      { n(P); P.v.toString + P.f }
+    } }
+  List(1, 7).map { z => z.toString + {
+      case class O(v: Int) { def f: String = "i2" }
+      { val q = O(2); n(q); q.toString + q.f + (q == O(2)) }
+    } }.mkString + "," + { val q = W(3); n(q); q.toString + q.f + (q == W(3)) }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-10
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object P { val v = 1; def f: String = {
+      object O { val v = 2; def f: String = {
+          val x3 = new T { def f: String = "i3" }
+          { n(x3); x3.f }
+        } }
+      lazy val l4: String = {
+          case class W(v: Int) { def f: String = "i5" }
+          { val q = W(5); n(q); q.toString + q.f + (q == W(5)) }
+        }
+      { n(O); O.v.toString + O.f } + "," + (l4 + l4)
+    } }
+  case class O(v: Int) { def f: String = {
+      lazy val l7: String = {
+          case class O(v: Int) { def f: String = "i8" }
+          { val q = O(8); n(q); q.toString + q.f + (q == O(8)) }
+        }
+      class W(val v: Int) { def f: String = {
+          case class O(v: Int) { def f: String = "i10" }
+          { val q = O(10); n(q); q.toString + q.f + (q == O(10)) }
+        } }
+      object W { def of(i: Int) = new W(i + 1) }
+      def m11: String = {
+          class W(val v: Int) { def f: String = "i12" }
+          { val q = new W(12); n(q); q.v.toString + q.f }
+        }
+      (l7 + l7) + "," + { val q = W.of(9); n(q); n(W); q.v.toString + q.f } + "," + (m11 + m11)
+    } }
+  { n(P); P.v.toString + P.f } + "," + { val q = O(6); n(q); q.toString + q.f + (q == O(6)) } + "," + List(13, 7).map { z => z.toString + {
+      def m14: String = {
+          case class W(v: Int) { def f: String = "i15" }
+          { val q = W(15); n(q); q.toString + q.f + (q == W(15)) }
+        }
+      val x16 = new T { def f: String = {
+          val x17 = new T { def f: String = "i17" }
+          { n(x17); x17.f }
+        } }
+      (m14 + m14) + "," + { n(x16); x16.f }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-11
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      object P { val v = 17; def f: String = {
+          lazy val l18: String = {
+              class W(val v: Int) { def f: String = "i19" }
+              { val q = new W(19); n(q); q.v.toString + q.f }
+            }
+          class W(val v: Int) { def f: String = {
+              case class P(v: Int) { def f: String = "i21" }
+              { val q = P(21); n(q); q.toString + q.f + (q == P(21)) }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          (l18 + l18) + "," + { val q = W.of(20); n(q); n(W); q.v.toString + q.f }
+        } }
+      object O { val v = 22; def f: String = {
+          val x23 = new T { def f: String = {
+              val x24 = new T { def f: String = "i24" }
+              { n(x24); x24.f }
+            } }
+          { n(x23); x23.f } + "," + (if (ns.size >= 0) {
+              object W { val v = 26; def f: String = "i26" }
+              { n(W); W.v.toString + W.f }
+            } else "no")
+        } }
+      val x27 = new T { def f: String = {
+          class W(val v: Int) { def f: String = {
+              case class O(v: Int) { def f: String = "i29" }
+              { val q = O(29); n(q); q.toString + q.f + (q == O(29)) }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          class O(val v: Int) { def f: String = {
+              val x31 = new T { def f: String = "i31" }
+              { n(x31); x31.f }
+            } }
+          { val q = W.of(28); n(q); n(W); q.v.toString + q.f } + "," + { val q = new O(30); n(q); q.v.toString + q.f }
+        } }
+      { n(P); P.v.toString + P.f } + "," + { n(O); O.v.toString + O.f } + "," + { n(x27); x27.f }
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  (if (ns.size >= 0) {
+      lazy val l2: String = {
+          class O(val v: Int) { def f: String = {
+              val x4 = new T { def f: String = "i4" }
+              { n(x4); x4.f }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          case class P(v: Int) { def f: String = {
+              val x6 = new T { def f: String = "i6" }
+              { n(x6); x6.f }
+            } }
+          val x7 = new T { def f: String = {
+              class O(val v: Int) { def f: String = "i8" }
+              { val q = new O(8); n(q); q.v.toString + q.f }
+            } }
+          { val q = O.of(3); n(q); n(O); q.v.toString + q.f } + "," + { val q = P(5); n(q); q.toString + q.f + (q == P(5)) } + "," + { n(x7); x7.f }
+        }
+      (l2 + l2) + "," + (if (ns.size >= 0) {
+          object W { val v = 10; def f: String = {
+              val x11 = new T { def f: String = "i11" }
+              { n(x11); x11.f }
+            } }
+          lazy val l12: String = {
+              class W(val v: Int) { def f: String = "i13" }
+              { val q = new W(13); n(q); q.v.toString + q.f }
+            }
+          object O { val v = 14; def f: String = {
+              object O { val v = 15; def f: String = "i15" }
+              { n(O); O.v.toString + O.f }
+            } }
+          { n(W); W.v.toString + W.f } + "," + (l12 + l12) + "," + { n(O); O.v.toString + O.f }
+        } else "no")
+    } else "no") + "," + { val q = O.of(16); n(q); n(O); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-12
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      case class O(v: Int) { def f: String = "i2" }
+      { val q = O(2); n(q); q.toString + q.f + (q == O(2)) }
+    } }
+  def m3: String = {
+      object P { val v = 4; def f: String = "i4" }
+      { n(P); P.v.toString + P.f }
+    }
+  { n(x1); x1.f } + "," + (m3 + m3)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-13
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      case class W(v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = "i3" }
+          { val q = new W(3); n(q); q.v.toString + q.f }
+        } }
+      case class O(v: Int) { def f: String = {
+          class O(val v: Int) { def f: String = "i5" }
+          { val q = new O(5); n(q); q.v.toString + q.f }
+        } }
+      class P(val v: Int) { def f: String = {
+          case class O(v: Int) { def f: String = "i7" }
+          { val q = O(7); n(q); q.toString + q.f + (q == O(7)) }
+        } }
+      { val q = W(2); n(q); q.toString + q.f + (q == W(2)) } + "," + { val q = O(4); n(q); q.toString + q.f + (q == O(4)) } + "," + { val q = new P(6); n(q); q.v.toString + q.f }
+    } }
+  def m8: String = {
+      object P { val v = 9; def f: String = {
+          class O(val v: Int) { def f: String = "i10" }
+          { val q = new O(10); n(q); q.v.toString + q.f }
+        } }
+      { n(P); P.v.toString + P.f }
+    }
+  { n(x1); x1.f } + "," + (m8 + m8)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-14
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  (if (ns.size >= 0) {
+      val x2 = new T { def f: String = {
+          val x3 = new T { def f: String = {
+              case class W(v: Int) { def f: String = "i4" }
+              { val q = W(4); n(q); q.toString + q.f + (q == W(4)) }
+            } }
+          class W(val v: Int) { def f: String = {
+              val x6 = new T { def f: String = "i6" }
+              { n(x6); x6.f }
+            } }
+          val x7 = new T { def f: String = {
+              val x8 = new T { def f: String = "i8" }
+              { n(x8); x8.f }
+            } }
+          { n(x3); x3.f } + "," + { val q = new W(5); n(q); q.v.toString + q.f } + "," + { n(x7); x7.f }
+        } }
+      { n(x2); x2.f }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-15
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object W { val v = 1; def f: String = {
+      object O { val v = 2; def f: String = "i2" }
+      { n(O); O.v.toString + O.f }
+    } }
+  { n(W); W.v.toString + W.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-16
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  lazy val l1: String = {
+      val x2 = new T { def f: String = {
+          val x3 = new T { def f: String = "i3" }
+          { n(x3); x3.f }
+        } }
+      class P(val v: Int) { def f: String = {
+          object P { val v = 5; def f: String = "i5" }
+          { n(P); P.v.toString + P.f }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      { n(x2); x2.f } + "," + { val q = P.of(4); n(q); n(P); q.v.toString + q.f }
+    }
+  val x6 = new T { def f: String = {
+      class O(val v: Int) { def f: String = {
+          case class P(v: Int) { def f: String = "i8" }
+          { val q = P(8); n(q); q.toString + q.f + (q == P(8)) }
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      { val q = O.of(7); n(q); n(O); q.v.toString + q.f }
+    } }
+  (l1 + l1) + "," + { n(x6); x6.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-17
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m1: String = {
+      def m7: String = {
+          def m10: String = {
+              class W(val v: Int) { def f: String = "i11" }
+              { val q = new W(11); n(q); q.v.toString + q.f }
+            }
+          (if (ns.size >= 0) {
+              case class W(v: Int) { def f: String = "i9" }
+              { val q = W(9); n(q); q.toString + q.f + (q == W(9)) }
+            } else "no") + "," + (m10 + m10)
+        }
+      List(2, 7).map { z => z.toString + {
+          case class W(v: Int) { def f: String = {
+              case class O(v: Int) { def f: String = "i4" }
+              { val q = O(4); n(q); q.toString + q.f + (q == O(4)) }
+            } }
+          object O { val v = 5; def f: String = {
+              val x6 = new T { def f: String = "i6" }
+              { n(x6); x6.f }
+            } }
+          { val q = W(3); n(q); q.toString + q.f + (q == W(3)) } + "," + { n(O); O.v.toString + O.f }
+        } }.mkString + "," + (m7 + m7)
+    }
+  object O { val v = 12; def f: String = {
+      case class W(v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = {
+              val x19 = new T { def f: String = "i19" }
+              { n(x19); x19.f }
+            } }
+          (if (ns.size >= 0) {
+              class P(val v: Int) { def f: String = "i15" }
+              { val q = new P(15); n(q); q.v.toString + q.f }
+            } else "no") + "," + (if (ns.size >= 0) {
+              object W { val v = 17; def f: String = "i17" }
+              { n(W); W.v.toString + W.f }
+            } else "no") + "," + { val q = new P(18); n(q); q.v.toString + q.f }
+        } }
+      { val q = W(13); n(q); q.toString + q.f + (q == W(13)) }
+    } }
+  class W(val v: Int) { def f: String = {
+      case class W(v: Int) { def f: String = {
+          def m24: String = {
+              case class W(v: Int) { def f: String = "i25" }
+              { val q = W(25); n(q); q.toString + q.f + (q == W(25)) }
+            }
+          (if (ns.size >= 0) {
+              case class O(v: Int) { def f: String = "i23" }
+              { val q = O(23); n(q); q.toString + q.f + (q == O(23)) }
+            } else "no") + "," + (m24 + m24)
+        } }
+      object P { val v = 26; def f: String = {
+          lazy val l27: String = {
+              case class W(v: Int) { def f: String = "i28" }
+              { val q = W(28); n(q); q.toString + q.f + (q == W(28)) }
+            }
+          (l27 + l27)
+        } }
+      object O { val v = 29; def f: String = {
+          class W(val v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i31" }
+              { val q = new O(31); n(q); q.v.toString + q.f }
+            } }
+          { val q = new W(30); n(q); q.v.toString + q.f }
+        } }
+      { val q = W(21); n(q); q.toString + q.f + (q == W(21)) } + "," + { n(P); P.v.toString + P.f } + "," + { n(O); O.v.toString + O.f }
+    } }
+  (m1 + m1) + "," + { n(O); O.v.toString + O.f } + "," + { val q = new W(20); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-18
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class W(val v: Int) { def f: String = {
+      val x2 = new T { def f: String = "i2" }
+      { n(x2); x2.f }
+    } }
+  { val q = new W(1); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-19
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object W { val v = 1; def f: String = {
+      (if (ns.size >= 0) {
+          class P(val v: Int) { def f: String = "i3" }
+          { val q = new P(3); n(q); q.v.toString + q.f }
+        } else "no")
+    } }
+  class P(val v: Int) { def f: String = {
+      object W { val v = 12; def f: String = {
+          class O(val v: Int) { def f: String = "i13" }
+          { val q = new O(13); n(q); q.v.toString + q.f }
+        } }
+      class O(val v: Int) { def f: String = {
+          val x15 = new T { def f: String = "i15" }
+          { n(x15); x15.f }
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      { n(W); W.v.toString + W.f } + "," + { val q = O.of(14); n(q); n(O); q.v.toString + q.f }
+    } }
+  { n(W); W.v.toString + W.f } + "," + List(4, 7).map { z => z.toString + {
+      val x5 = new T { def f: String = {
+          class W(val v: Int) { def f: String = "i6" }
+          { val q = new W(6); n(q); q.v.toString + q.f }
+        } }
+      val x7 = new T { def f: String = {
+          object P { val v = 8; def f: String = "i8" }
+          { n(P); P.v.toString + P.f }
+        } }
+      def m9: String = {
+          case class P(v: Int) { def f: String = "i10" }
+          { val q = P(10); n(q); q.toString + q.f + (q == P(10)) }
+        }
+      { n(x5); x5.f } + "," + { n(x7); x7.f } + "," + (m9 + m9)
+    } }.mkString + "," + { val q = new P(11); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-20
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  case class P(v: Int) { def f: String = {
+      class P(val v: Int) { def f: String = {
+          case class O(v: Int) { def f: String = {
+              val x4 = new T { def f: String = "i4" }
+              { n(x4); x4.f }
+            } }
+          def m5: String = {
+              object O { val v = 6; def f: String = "i6" }
+              { n(O); O.v.toString + O.f }
+            }
+          case class W(v: Int) { def f: String = {
+              val x8 = new T { def f: String = "i8" }
+              { n(x8); x8.f }
+            } }
+          { val q = O(3); n(q); q.toString + q.f + (q == O(3)) } + "," + (m5 + m5) + "," + { val q = W(7); n(q); q.toString + q.f + (q == W(7)) }
+        } }
+      lazy val l9: String = {
+          class O(val v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i11" }
+              { val q = W(11); n(q); q.toString + q.f + (q == W(11)) }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          { val q = O.of(10); n(q); n(O); q.v.toString + q.f } + "," + List(12, 7).map { z => z.toString + {
+              case class P(v: Int) { def f: String = "i13" }
+              { val q = P(13); n(q); q.toString + q.f + (q == P(13)) }
+            } }.mkString
+        }
+      class W(val v: Int) { def f: String = {
+          class O(val v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i16" }
+              { val q = new O(16); n(q); q.v.toString + q.f }
+            } }
+          class P(val v: Int) { def f: String = {
+              object O { val v = 18; def f: String = "i18" }
+              { n(O); O.v.toString + O.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          { val q = new O(15); n(q); q.v.toString + q.f } + "," + { val q = P.of(17); n(q); n(P); q.v.toString + q.f }
+        } }
+      { val q = new P(2); n(q); q.v.toString + q.f } + "," + (l9 + l9) + "," + { val q = new W(14); n(q); q.v.toString + q.f }
+    } }
+  val x19 = new T { def f: String = {
+      val x20 = new T { def f: String = {
+          val x21 = new T { def f: String = {
+              class W(val v: Int) { def f: String = "i22" }
+              { val q = new W(22); n(q); q.v.toString + q.f }
+            } }
+          class O(val v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i24" }
+              { val q = W(24); n(q); q.toString + q.f + (q == W(24)) }
+            } }
+          { n(x21); x21.f } + "," + { val q = new O(23); n(q); q.v.toString + q.f }
+        } }
+      class O(val v: Int) { def f: String = {
+          class O(val v: Int) { def f: String = {
+              object W { val v = 27; def f: String = "i27" }
+              { n(W); W.v.toString + W.f }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          val x28 = new T { def f: String = {
+              case class O(v: Int) { def f: String = "i29" }
+              { val q = O(29); n(q); q.toString + q.f + (q == O(29)) }
+            } }
+          { val q = O.of(26); n(q); n(O); q.v.toString + q.f } + "," + { n(x28); x28.f } + "," + List(30, 7).map { z => z.toString + {
+              val x31 = new T { def f: String = "i31" }
+              { n(x31); x31.f }
+            } }.mkString
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      case class W(v: Int) { def f: String = {
+          def m33: String = {
+              class O(val v: Int) { def f: String = "i34" }
+              { val q = new O(34); n(q); q.v.toString + q.f }
+            }
+          def m35: String = {
+              object W { val v = 36; def f: String = "i36" }
+              { n(W); W.v.toString + W.f }
+            }
+          case class W(v: Int) { def f: String = {
+              val x38 = new T { def f: String = "i38" }
+              { n(x38); x38.f }
+            } }
+          (m33 + m33) + "," + (m35 + m35) + "," + { val q = W(37); n(q); q.toString + q.f + (q == W(37)) }
+        } }
+      { n(x20); x20.f } + "," + { val q = O.of(25); n(q); n(O); q.v.toString + q.f } + "," + { val q = W(32); n(q); q.toString + q.f + (q == W(32)) }
+    } }
+  { val q = P(1); n(q); q.toString + q.f + (q == P(1)) } + "," + { n(x19); x19.f } + "," + List(39, 7).map { z => z.toString + {
+      class W(val v: Int) { def f: String = {
+          (if (ns.size >= 0) {
+              class P(val v: Int) { def f: String = "i42" }
+              { val q = new P(42); n(q); q.v.toString + q.f }
+            } else "no")
+        } }
+      { val q = new W(40); n(q); q.v.toString + q.f }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-21
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m1: String = {
+      val x2 = new T { def f: String = "i2" }
+      { n(x2); x2.f }
+    }
+  (m1 + m1)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-22
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      lazy val l2: String = {
+          class W(val v: Int) { def f: String = "i3" }
+          { val q = new W(3); n(q); q.v.toString + q.f }
+        }
+      class W(val v: Int) { def f: String = {
+          case class O(v: Int) { def f: String = "i5" }
+          { val q = O(5); n(q); q.toString + q.f + (q == O(5)) }
+        } }
+      class P(val v: Int) { def f: String = {
+          object P { val v = 7; def f: String = "i7" }
+          { n(P); P.v.toString + P.f }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      (l2 + l2) + "," + { val q = new W(4); n(q); q.v.toString + q.f } + "," + { val q = P.of(6); n(q); n(P); q.v.toString + q.f }
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  { val q = O.of(1); n(q); n(O); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-23
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      val x2 = new T { def f: String = {
+          def m3: String = {
+              case class O(v: Int) { def f: String = "i4" }
+              { val q = O(4); n(q); q.toString + q.f + (q == O(4)) }
+            }
+          class P(val v: Int) { def f: String = {
+              val x6 = new T { def f: String = "i6" }
+              { n(x6); x6.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          (m3 + m3) + "," + { val q = P.of(5); n(q); n(P); q.v.toString + q.f }
+        } }
+      object O { val v = 7; def f: String = {
+          lazy val l8: String = {
+              object O { val v = 9; def f: String = "i9" }
+              { n(O); O.v.toString + O.f }
+            }
+          class W(val v: Int) { def f: String = {
+              val x11 = new T { def f: String = "i11" }
+              { n(x11); x11.f }
+            } }
+          def m12: String = {
+              object W { val v = 13; def f: String = "i13" }
+              { n(W); W.v.toString + W.f }
+            }
+          (l8 + l8) + "," + { val q = new W(10); n(q); q.v.toString + q.f } + "," + (m12 + m12)
+        } }
+      def m14: String = {
+          object O { val v = 15; def f: String = {
+              object W { val v = 16; def f: String = "i16" }
+              { n(W); W.v.toString + W.f }
+            } }
+          { n(O); O.v.toString + O.f } + "," + List(17, 7).map { z => z.toString + {
+              class W(val v: Int) { def f: String = "i18" }
+              { val q = new W(18); n(q); q.v.toString + q.f }
+            } }.mkString
+        }
+      { n(x2); x2.f } + "," + { n(O); O.v.toString + O.f } + "," + (m14 + m14)
+    } }
+  class W(val v: Int) { def f: String = {
+      case class O(v: Int) { def f: String = {
+          (if (ns.size >= 0) {
+              case class W(v: Int) { def f: String = "i29" }
+              { val q = W(29); n(q); q.toString + q.f + (q == W(29)) }
+            } else "no")
+        } }
+      List(20, 7).map { z => z.toString + {
+          val x21 = new T { def f: String = {
+              case class W(v: Int) { def f: String = "i22" }
+              { val q = W(22); n(q); q.toString + q.f + (q == W(22)) }
+            } }
+          class P(val v: Int) { def f: String = {
+              class W(val v: Int) { def f: String = "i24" }
+              { val q = new W(24); n(q); q.v.toString + q.f }
+            } }
+          lazy val l25: String = {
+              val x26 = new T { def f: String = "i26" }
+              { n(x26); x26.f }
+            }
+          { n(x21); x21.f } + "," + { val q = new P(23); n(q); q.v.toString + q.f } + "," + (l25 + l25)
+        } }.mkString + "," + { val q = O(27); n(q); q.toString + q.f + (q == O(27)) } + "," + (if (ns.size >= 0) {
+          class O(val v: Int) { def f: String = {
+              object P { val v = 32; def f: String = "i32" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { val q = new O(31); n(q); q.v.toString + q.f }
+        } else "no")
+    } }
+  object W { def of(i: Int) = new W(i + 1) }
+  { val q = new O(1); n(q); q.v.toString + q.f } + "," + { val q = W.of(19); n(q); n(W); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-24
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m1: String = {
+      class O(val v: Int) { def f: String = "i2" }
+      { val q = new O(2); n(q); q.v.toString + q.f }
+    }
+  case class O(v: Int) { def f: String = {
+      class W(val v: Int) { def f: String = "i4" }
+      { val q = new W(4); n(q); q.v.toString + q.f }
+    } }
+  class P(val v: Int) { def f: String = {
+      case class W(v: Int) { def f: String = "i6" }
+      { val q = W(6); n(q); q.toString + q.f + (q == W(6)) }
+    } }
+  (m1 + m1) + "," + { val q = O(3); n(q); q.toString + q.f + (q == O(3)) } + "," + { val q = new P(5); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-25
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object O { val v = 1; def f: String = {
+      lazy val l2: String = {
+          object P { val v = 3; def f: String = "i3" }
+          { n(P); P.v.toString + P.f }
+        }
+      object P { val v = 4; def f: String = {
+          val x5 = new T { def f: String = "i5" }
+          { n(x5); x5.f }
+        } }
+      (l2 + l2) + "," + { n(P); P.v.toString + P.f }
+    } }
+  class P(val v: Int) { def f: String = {
+      class W(val v: Int) { def f: String = {
+          case class O(v: Int) { def f: String = "i8" }
+          { val q = O(8); n(q); q.toString + q.f + (q == O(8)) }
+        } }
+      object W { def of(i: Int) = new W(i + 1) }
+      lazy val l11: String = {
+          object W { val v = 12; def f: String = "i12" }
+          { n(W); W.v.toString + W.f }
+        }
+      { val q = W.of(7); n(q); n(W); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+          case class W(v: Int) { def f: String = "i10" }
+          { val q = W(10); n(q); q.toString + q.f + (q == W(10)) }
+        } else "no") + "," + (l11 + l11)
+    } }
+  { n(O); O.v.toString + O.f } + "," + { val q = new P(6); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-26
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class W(val v: Int) { def f: String = {
+      def m2: String = {
+          lazy val l5: String = {
+              object W { val v = 6; def f: String = "i6" }
+              { n(W); W.v.toString + W.f }
+            }
+          (if (ns.size >= 0) {
+              object O { val v = 4; def f: String = "i4" }
+              { n(O); O.v.toString + O.f }
+            } else "no") + "," + (l5 + l5) + "," + (if (ns.size >= 0) {
+              class W(val v: Int) { def f: String = "i8" }
+              { val q = new W(8); n(q); q.v.toString + q.f }
+            } else "no")
+        }
+      (m2 + m2)
+    } }
+  object W { def of(i: Int) = new W(i + 1) }
+  def m9: String = {
+      def m10: String = {
+          class W(val v: Int) { def f: String = {
+              object W { val v = 12; def f: String = "i12" }
+              { n(W); W.v.toString + W.f }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          class O(val v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i14" }
+              { val q = new O(14); n(q); q.v.toString + q.f }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          lazy val l15: String = {
+              val x16 = new T { def f: String = "i16" }
+              { n(x16); x16.f }
+            }
+          { val q = W.of(11); n(q); n(W); q.v.toString + q.f } + "," + { val q = O.of(13); n(q); n(O); q.v.toString + q.f } + "," + (l15 + l15)
+        }
+      (m10 + m10)
+    }
+  { val q = W.of(1); n(q); n(W); q.v.toString + q.f } + "," + (m9 + m9) + "," + List(17, 7).map { z => z.toString + {
+      object O { val v = 18; def f: String = {
+          val x19 = new T { def f: String = {
+              object W { val v = 20; def f: String = "i20" }
+              { n(W); W.v.toString + W.f }
+            } }
+          object W { val v = 21; def f: String = {
+              object P { val v = 22; def f: String = "i22" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { n(x19); x19.f } + "," + { n(W); W.v.toString + W.f } + "," + (if (ns.size >= 0) {
+              case class P(v: Int) { def f: String = "i24" }
+              { val q = P(24); n(q); q.toString + q.f + (q == P(24)) }
+            } else "no")
+        } }
+      { n(O); O.v.toString + O.f }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-27
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  lazy val l1: String = {
+      case class P(v: Int) { def f: String = "i2" }
+      { val q = P(2); n(q); q.toString + q.f + (q == P(2)) }
+    }
+  class O(val v: Int) { def f: String = {
+      object P { val v = 4; def f: String = "i4" }
+      { n(P); P.v.toString + P.f }
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  (l1 + l1) + "," + { val q = O.of(3); n(q); n(O); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+      case class P(v: Int) { def f: String = "i6" }
+      { val q = P(6); n(q); q.toString + q.f + (q == P(6)) }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-28
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  case class W(v: Int) { def f: String = {
+      case class O(v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = "i3" }
+          { val q = new W(3); n(q); q.v.toString + q.f }
+        } }
+      lazy val l4: String = {
+          val x5 = new T { def f: String = "i5" }
+          { n(x5); x5.f }
+        }
+      class P(val v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = "i7" }
+          { val q = new P(7); n(q); q.v.toString + q.f }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      { val q = O(2); n(q); q.toString + q.f + (q == O(2)) } + "," + (l4 + l4) + "," + { val q = P.of(6); n(q); n(P); q.v.toString + q.f }
+    } }
+  { val q = W(1); n(q); q.toString + q.f + (q == W(1)) }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-29
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class P(val v: Int) { def f: String = {
+      val x2 = new T { def f: String = {
+          (if (ns.size >= 0) {
+              case class P(v: Int) { def f: String = "i4" }
+              { val q = P(4); n(q); q.toString + q.f + (q == P(4)) }
+            } else "no")
+        } }
+      def m5: String = {
+          object O { val v = 6; def f: String = {
+              val x7 = new T { def f: String = "i7" }
+              { n(x7); x7.f }
+            } }
+          { n(O); O.v.toString + O.f }
+        }
+      class P(val v: Int) { def f: String = {
+          lazy val l9: String = {
+              case class W(v: Int) { def f: String = "i10" }
+              { val q = W(10); n(q); q.toString + q.f + (q == W(10)) }
+            }
+          (l9 + l9)
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      { n(x2); x2.f } + "," + (m5 + m5) + "," + { val q = P.of(8); n(q); n(P); q.v.toString + q.f }
+    } }
+  val x18 = new T { def f: String = {
+      (if (ns.size >= 0) {
+          def m20: String = {
+              val x21 = new T { def f: String = "i21" }
+              { n(x21); x21.f }
+            }
+          (m20 + m20)
+        } else "no") + "," + (if (ns.size >= 0) {
+          val x23 = new T { def f: String = {
+              case class W(v: Int) { def f: String = "i24" }
+              { val q = W(24); n(q); q.toString + q.f + (q == W(24)) }
+            } }
+          { n(x23); x23.f }
+        } else "no")
+    } }
+  { val q = new P(1); n(q); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+      class P(val v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = {
+              val x14 = new T { def f: String = "i14" }
+              { n(x14); x14.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          { val q = P.of(13); n(q); n(P); q.v.toString + q.f }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      { val q = P.of(12); n(q); n(P); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+          (if (ns.size >= 0) {
+              val x17 = new T { def f: String = "i17" }
+              { n(x17); x17.f }
+            } else "no")
+        } else "no")
+    } else "no") + "," + { n(x18); x18.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-30
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      object W { val v = 2; def f: String = "i2" }
+      { n(W); W.v.toString + W.f }
+    } }
+  class P(val v: Int) { def f: String = {
+      object P { val v = 4; def f: String = "i4" }
+      { n(P); P.v.toString + P.f }
+    } }
+  object P { def of(i: Int) = new P(i + 1) }
+  def m5: String = {
+      class O(val v: Int) { def f: String = "i6" }
+      { val q = new O(6); n(q); q.v.toString + q.f }
+    }
+  { n(x1); x1.f } + "," + { val q = P.of(3); n(q); n(P); q.v.toString + q.f } + "," + (m5 + m5)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-31
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  lazy val l1: String = {
+      def m2: String = {
+          class W(val v: Int) { def f: String = "i3" }
+          { val q = new W(3); n(q); q.v.toString + q.f }
+        }
+      (m2 + m2)
+    }
+  (l1 + l1)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-32
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      class P(val v: Int) { def f: String = {
+          object O { val v = 3; def f: String = {
+              case class W(v: Int) { def f: String = "i4" }
+              { val q = W(4); n(q); q.toString + q.f + (q == W(4)) }
+            } }
+          { n(O); O.v.toString + O.f }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      { val q = P.of(2); n(q); n(P); q.v.toString + q.f } + "," + List(5, 7).map { z => z.toString + {
+          (if (ns.size >= 0) {
+              val x7 = new T { def f: String = "i7" }
+              { n(x7); x7.f }
+            } else "no")
+        } }.mkString
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  { val q = O.of(1); n(q); n(O); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-33
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  case class W(v: Int) { def f: String = {
+      class P(val v: Int) { def f: String = "i2" }
+      { val q = new P(2); n(q); q.v.toString + q.f }
+    } }
+  lazy val l3: String = {
+      class W(val v: Int) { def f: String = "i4" }
+      { val q = new W(4); n(q); q.v.toString + q.f }
+    }
+  { val q = W(1); n(q); q.toString + q.f + (q == W(1)) } + "," + (l3 + l3) + "," + (if (ns.size >= 0) {
+      case class W(v: Int) { def f: String = "i6" }
+      { val q = W(6); n(q); q.toString + q.f + (q == W(6)) }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-34
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object O { val v = 11; def f: String = {
+      class O(val v: Int) { def f: String = {
+          case class P(v: Int) { def f: String = "i13" }
+          { val q = P(13); n(q); q.toString + q.f + (q == P(13)) }
+        } }
+      case class W(v: Int) { def f: String = {
+          case class P(v: Int) { def f: String = "i17" }
+          { val q = P(17); n(q); q.toString + q.f + (q == P(17)) }
+        } }
+      { val q = new O(12); n(q); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+          object P { val v = 15; def f: String = "i15" }
+          { n(P); P.v.toString + P.f }
+        } else "no") + "," + { val q = W(16); n(q); q.toString + q.f + (q == W(16)) }
+    } }
+  List(1, 7).map { z => z.toString + {
+      object O { val v = 2; def f: String = {
+          object P { val v = 3; def f: String = "i3" }
+          { n(P); P.v.toString + P.f }
+        } }
+      val x6 = new T { def f: String = {
+          case class O(v: Int) { def f: String = "i7" }
+          { val q = O(7); n(q); q.toString + q.f + (q == O(7)) }
+        } }
+      { n(O); O.v.toString + O.f } + "," + List(4, 7).map { z => z.toString + {
+          object P { val v = 5; def f: String = "i5" }
+          { n(P); P.v.toString + P.f }
+        } }.mkString + "," + { n(x6); x6.f }
+    } }.mkString + "," + (if (ns.size >= 0) {
+      class P(val v: Int) { def f: String = {
+          case class W(v: Int) { def f: String = "i10" }
+          { val q = W(10); n(q); q.toString + q.f + (q == W(10)) }
+        } }
+      { val q = new P(9); n(q); q.v.toString + q.f }
+    } else "no") + "," + { n(O); O.v.toString + O.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-35
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x5 = new T { def f: String = {
+      object W { val v = 6; def f: String = {
+          val x7 = new T { def f: String = {
+              case class W(v: Int) { def f: String = "i8" }
+              { val q = W(8); n(q); q.toString + q.f + (q == W(8)) }
+            } }
+          class P(val v: Int) { def f: String = {
+              object W { val v = 10; def f: String = "i10" }
+              { n(W); W.v.toString + W.f }
+            } }
+          object O { val v = 11; def f: String = {
+              val x12 = new T { def f: String = "i12" }
+              { n(x12); x12.f }
+            } }
+          { n(x7); x7.f } + "," + { val q = new P(9); n(q); q.v.toString + q.f } + "," + { n(O); O.v.toString + O.f }
+        } }
+      class P(val v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = {
+              class W(val v: Int) { def f: String = "i22" }
+              { val q = new W(22); n(q); q.v.toString + q.f }
+            } }
+          class O(val v: Int) { def f: String = {
+              val x24 = new T { def f: String = "i24" }
+              { n(x24); x24.f }
+            } }
+          { val q = new P(21); n(q); q.v.toString + q.f } + "," + { val q = new O(23); n(q); q.v.toString + q.f }
+        } }
+      { n(W); W.v.toString + W.f } + "," + List(13, 7).map { z => z.toString + {
+          object P { val v = 14; def f: String = {
+              val x15 = new T { def f: String = "i15" }
+              { n(x15); x15.f }
+            } }
+          object O { val v = 16; def f: String = {
+              class P(val v: Int) { def f: String = "i17" }
+              { val q = new P(17); n(q); q.v.toString + q.f }
+            } }
+          class W(val v: Int) { def f: String = {
+              case class O(v: Int) { def f: String = "i19" }
+              { val q = O(19); n(q); q.toString + q.f + (q == O(19)) }
+            } }
+          { n(P); P.v.toString + P.f } + "," + { n(O); O.v.toString + O.f } + "," + { val q = new W(18); n(q); q.v.toString + q.f }
+        } }.mkString + "," + { val q = new P(20); n(q); q.v.toString + q.f }
+    } }
+  lazy val l25: String = {
+      def m26: String = {
+          def m27: String = {
+              object P { val v = 28; def f: String = "i28" }
+              { n(P); P.v.toString + P.f }
+            }
+          lazy val l29: String = {
+              object O { val v = 30; def f: String = "i30" }
+              { n(O); O.v.toString + O.f }
+            }
+          (m27 + m27) + "," + (l29 + l29) + "," + List(31, 7).map { z => z.toString + {
+              val x32 = new T { def f: String = "i32" }
+              { n(x32); x32.f }
+            } }.mkString
+        }
+      class O(val v: Int) { def f: String = {
+          def m34: String = {
+              class P(val v: Int) { def f: String = "i35" }
+              { val q = new P(35); n(q); q.v.toString + q.f }
+            }
+          def m36: String = {
+              object P { val v = 37; def f: String = "i37" }
+              { n(P); P.v.toString + P.f }
+            }
+          (m34 + m34) + "," + (m36 + m36)
+        } }
+      (m26 + m26) + "," + { val q = new O(33); n(q); q.v.toString + q.f }
+    }
+  List(1, 7).map { z => z.toString + {
+      List(2, 7).map { z => z.toString + {
+          val x3 = new T { def f: String = {
+              val x4 = new T { def f: String = "i4" }
+              { n(x4); x4.f }
+            } }
+          { n(x3); x3.f }
+        } }.mkString
+    } }.mkString + "," + { n(x5); x5.f } + "," + (l25 + l25)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-36
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object O { val v = 1; def f: String = {
+      case class O(v: Int) { def f: String = "i2" }
+      { val q = O(2); n(q); q.toString + q.f + (q == O(2)) }
+    } }
+  object P { val v = 3; def f: String = {
+      class P(val v: Int) { def f: String = "i4" }
+      { val q = new P(4); n(q); q.v.toString + q.f }
+    } }
+  { n(O); O.v.toString + O.f } + "," + { n(P); P.v.toString + P.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-37
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class W(val v: Int) { def f: String = {
+      (if (ns.size >= 0) {
+          object W { val v = 3; def f: String = "i3" }
+          { n(W); W.v.toString + W.f }
+        } else "no") + "," + List(4, 7).map { z => z.toString + {
+          val x5 = new T { def f: String = "i5" }
+          { n(x5); x5.f }
+        } }.mkString + "," + (if (ns.size >= 0) {
+          object W { val v = 7; def f: String = "i7" }
+          { n(W); W.v.toString + W.f }
+        } else "no")
+    } }
+  lazy val l8: String = {
+      val x9 = new T { def f: String = {
+          val x10 = new T { def f: String = "i10" }
+          { n(x10); x10.f }
+        } }
+      def m11: String = {
+          val x12 = new T { def f: String = "i12" }
+          { n(x12); x12.f }
+        }
+      case class O(v: Int) { def f: String = {
+          object P { val v = 14; def f: String = "i14" }
+          { n(P); P.v.toString + P.f }
+        } }
+      { n(x9); x9.f } + "," + (m11 + m11) + "," + { val q = O(13); n(q); q.toString + q.f + (q == O(13)) }
+    }
+  class P(val v: Int) { def f: String = {
+      def m16: String = {
+          case class W(v: Int) { def f: String = "i17" }
+          { val q = W(17); n(q); q.toString + q.f + (q == W(17)) }
+        }
+      object W { val v = 18; def f: String = {
+          class W(val v: Int) { def f: String = "i19" }
+          { val q = new W(19); n(q); q.v.toString + q.f }
+        } }
+      (m16 + m16) + "," + { n(W); W.v.toString + W.f }
+    } }
+  { val q = new W(1); n(q); q.v.toString + q.f } + "," + (l8 + l8) + "," + { val q = new P(15); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-38
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m1: String = {
+      class O(val v: Int) { def f: String = {
+          lazy val l3: String = {
+              case class O(v: Int) { def f: String = "i4" }
+              { val q = O(4); n(q); q.toString + q.f + (q == O(4)) }
+            }
+          case class W(v: Int) { def f: String = {
+              case class P(v: Int) { def f: String = "i6" }
+              { val q = P(6); n(q); q.toString + q.f + (q == P(6)) }
+            } }
+          (l3 + l3) + "," + { val q = W(5); n(q); q.toString + q.f + (q == W(5)) }
+        } }
+      val x7 = new T { def f: String = {
+          def m10: String = {
+              class W(val v: Int) { def f: String = "i11" }
+              { val q = new W(11); n(q); q.v.toString + q.f }
+            }
+          class W(val v: Int) { def f: String = {
+              val x13 = new T { def f: String = "i13" }
+              { n(x13); x13.f }
+            } }
+          List(8, 7).map { z => z.toString + {
+              case class P(v: Int) { def f: String = "i9" }
+              { val q = P(9); n(q); q.toString + q.f + (q == P(9)) }
+            } }.mkString + "," + (m10 + m10) + "," + { val q = new W(12); n(q); q.v.toString + q.f }
+        } }
+      { val q = new O(2); n(q); q.v.toString + q.f } + "," + { n(x7); x7.f }
+    }
+  case class P(v: Int) { def f: String = {
+      class O(val v: Int) { def f: String = {
+          lazy val l18: String = {
+              object P { val v = 19; def f: String = "i19" }
+              { n(P); P.v.toString + P.f }
+            }
+          List(16, 7).map { z => z.toString + {
+              object O { val v = 17; def f: String = "i17" }
+              { n(O); O.v.toString + O.f }
+            } }.mkString + "," + (l18 + l18)
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      class P(val v: Int) { def f: String = {
+          class O(val v: Int) { def f: String = {
+              val x22 = new T { def f: String = "i22" }
+              { n(x22); x22.f }
+            } }
+          val x23 = new T { def f: String = {
+              class P(val v: Int) { def f: String = "i24" }
+              { val q = new P(24); n(q); q.v.toString + q.f }
+            } }
+          { val q = new O(21); n(q); q.v.toString + q.f } + "," + { n(x23); x23.f }
+        } }
+      lazy val l25: String = {
+          lazy val l26: String = {
+              case class W(v: Int) { def f: String = "i27" }
+              { val q = W(27); n(q); q.toString + q.f + (q == W(27)) }
+            }
+          val x28 = new T { def f: String = {
+              class P(val v: Int) { def f: String = "i29" }
+              { val q = new P(29); n(q); q.v.toString + q.f }
+            } }
+          (l26 + l26) + "," + { n(x28); x28.f }
+        }
+      { val q = O.of(15); n(q); n(O); q.v.toString + q.f } + "," + { val q = new P(20); n(q); q.v.toString + q.f } + "," + (l25 + l25)
+    } }
+  val x30 = new T { def f: String = {
+      case class W(v: Int) { def f: String = {
+          class O(val v: Int) { def f: String = {
+              class P(val v: Int) { def f: String = "i33" }
+              { val q = new P(33); n(q); q.v.toString + q.f }
+            } }
+          object P { val v = 34; def f: String = {
+              val x35 = new T { def f: String = "i35" }
+              { n(x35); x35.f }
+            } }
+          { val q = new O(32); n(q); q.v.toString + q.f } + "," + { n(P); P.v.toString + P.f }
+        } }
+      class P(val v: Int) { def f: String = {
+          object W { val v = 37; def f: String = {
+              case class W(v: Int) { def f: String = "i38" }
+              { val q = W(38); n(q); q.toString + q.f + (q == W(38)) }
+            } }
+          { n(W); W.v.toString + W.f }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      object O { val v = 39; def f: String = {
+          case class W(v: Int) { def f: String = {
+              val x41 = new T { def f: String = "i41" }
+              { n(x41); x41.f }
+            } }
+          class O(val v: Int) { def f: String = {
+              object W { val v = 43; def f: String = "i43" }
+              { n(W); W.v.toString + W.f }
+            } }
+          { val q = W(40); n(q); q.toString + q.f + (q == W(40)) } + "," + { val q = new O(42); n(q); q.v.toString + q.f }
+        } }
+      { val q = W(31); n(q); q.toString + q.f + (q == W(31)) } + "," + { val q = P.of(36); n(q); n(P); q.v.toString + q.f } + "," + { n(O); O.v.toString + O.f }
+    } }
+  (m1 + m1) + "," + { val q = P(14); n(q); q.toString + q.f + (q == P(14)) } + "," + { n(x30); x30.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-39
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      val x2 = new T { def f: String = "i2" }
+      { n(x2); x2.f }
+    } }
+  { n(x1); x1.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-40
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  (if (ns.size >= 0) {
+      class P(val v: Int) { def f: String = {
+          class O(val v: Int) { def f: String = "i3" }
+          { val q = new O(3); n(q); q.v.toString + q.f }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      { val q = P.of(2); n(q); n(P); q.v.toString + q.f }
+    } else "no") + "," + List(4, 7).map { z => z.toString + {
+      lazy val l5: String = {
+          object W { val v = 6; def f: String = "i6" }
+          { n(W); W.v.toString + W.f }
+        }
+      case class O(v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = "i8" }
+          { val q = new W(8); n(q); q.v.toString + q.f }
+        } }
+      (l5 + l5) + "," + { val q = O(7); n(q); q.toString + q.f + (q == O(7)) }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-41
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x9 = new T { def f: String = {
+      object O { val v = 10; def f: String = {
+          object P { val v = 11; def f: String = {
+              case class W(v: Int) { def f: String = "i12" }
+              { val q = W(12); n(q); q.toString + q.f + (q == W(12)) }
+            } }
+          class O(val v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i14" }
+              { val q = W(14); n(q); q.toString + q.f + (q == W(14)) }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          lazy val l15: String = {
+              class W(val v: Int) { def f: String = "i16" }
+              { val q = new W(16); n(q); q.v.toString + q.f }
+            }
+          { n(P); P.v.toString + P.f } + "," + { val q = O.of(13); n(q); n(O); q.v.toString + q.f } + "," + (l15 + l15)
+        } }
+      object P { val v = 17; def f: String = {
+          case class W(v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i19" }
+              { val q = new O(19); n(q); q.v.toString + q.f }
+            } }
+          { val q = W(18); n(q); q.toString + q.f + (q == W(18)) }
+        } }
+      val x20 = new T { def f: String = {
+          class W(val v: Int) { def f: String = {
+              object W { val v = 22; def f: String = "i22" }
+              { n(W); W.v.toString + W.f }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          case class P(v: Int) { def f: String = {
+              object P { val v = 24; def f: String = "i24" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { val q = W.of(21); n(q); n(W); q.v.toString + q.f } + "," + { val q = P(23); n(q); q.toString + q.f + (q == P(23)) }
+        } }
+      { n(O); O.v.toString + O.f } + "," + { n(P); P.v.toString + P.f } + "," + { n(x20); x20.f }
+    } }
+  List(1, 7).map { z => z.toString + {
+      case class P(v: Int) { def f: String = {
+          val x3 = new T { def f: String = {
+              case class P(v: Int) { def f: String = "i4" }
+              { val q = P(4); n(q); q.toString + q.f + (q == P(4)) }
+            } }
+          object O { val v = 5; def f: String = {
+              object P { val v = 6; def f: String = "i6" }
+              { n(P); P.v.toString + P.f }
+            } }
+          case class P(v: Int) { def f: String = {
+              case class O(v: Int) { def f: String = "i8" }
+              { val q = O(8); n(q); q.toString + q.f + (q == O(8)) }
+            } }
+          { n(x3); x3.f } + "," + { n(O); O.v.toString + O.f } + "," + { val q = P(7); n(q); q.toString + q.f + (q == P(7)) }
+        } }
+      { val q = P(2); n(q); q.toString + q.f + (q == P(2)) }
+    } }.mkString + "," + { n(x9); x9.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-42
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      case class O(v: Int) { def f: String = "i2" }
+      { val q = O(2); n(q); q.toString + q.f + (q == O(2)) }
+    } }
+  class P(val v: Int) { def f: String = {
+      object W { val v = 4; def f: String = "i4" }
+      { n(W); W.v.toString + W.f }
+    } }
+  object P { def of(i: Int) = new P(i + 1) }
+  { val q = new O(1); n(q); q.v.toString + q.f } + "," + { val q = P.of(3); n(q); n(P); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+      object W { val v = 6; def f: String = "i6" }
+      { n(W); W.v.toString + W.f }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-43
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      case class P(v: Int) { def f: String = {
+          case class W(v: Int) { def f: String = "i3" }
+          { val q = W(3); n(q); q.toString + q.f + (q == W(3)) }
+        } }
+      class W(val v: Int) { def f: String = {
+          val x5 = new T { def f: String = "i5" }
+          { n(x5); x5.f }
+        } }
+      object O { val v = 6; def f: String = {
+          case class W(v: Int) { def f: String = "i7" }
+          { val q = W(7); n(q); q.toString + q.f + (q == W(7)) }
+        } }
+      { val q = P(2); n(q); q.toString + q.f + (q == P(2)) } + "," + { val q = new W(4); n(q); q.v.toString + q.f } + "," + { n(O); O.v.toString + O.f }
+    } }
+  { n(x1); x1.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-44
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m21: String = {
+      lazy val l22: String = {
+          class O(val v: Int) { def f: String = {
+              class P(val v: Int) { def f: String = "i24" }
+              { val q = new P(24); n(q); q.v.toString + q.f }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          class P(val v: Int) { def f: String = {
+              object W { val v = 26; def f: String = "i26" }
+              { n(W); W.v.toString + W.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          { val q = O.of(23); n(q); n(O); q.v.toString + q.f } + "," + { val q = P.of(25); n(q); n(P); q.v.toString + q.f }
+        }
+      (l22 + l22)
+    }
+  (if (ns.size >= 0) {
+      class O(val v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = {
+              object O { val v = 4; def f: String = "i4" }
+              { n(O); O.v.toString + O.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          class O(val v: Int) { def f: String = {
+              object O { val v = 6; def f: String = "i6" }
+              { n(O); O.v.toString + O.f }
+            } }
+          { val q = P.of(3); n(q); n(P); q.v.toString + q.f } + "," + { val q = new O(5); n(q); q.v.toString + q.f }
+        } }
+      case class P(v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = {
+              object P { val v = 16; def f: String = "i16" }
+              { n(P); P.v.toString + P.f }
+            } }
+          val x19 = new T { def f: String = {
+              object P { val v = 20; def f: String = "i20" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { val q = new W(15); n(q); q.v.toString + q.f } + "," + List(17, 7).map { z => z.toString + {
+              object W { val v = 18; def f: String = "i18" }
+              { n(W); W.v.toString + W.f }
+            } }.mkString + "," + { n(x19); x19.f }
+        } }
+      { val q = new O(2); n(q); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+          val x8 = new T { def f: String = {
+              val x9 = new T { def f: String = "i9" }
+              { n(x9); x9.f }
+            } }
+          def m10: String = {
+              case class P(v: Int) { def f: String = "i11" }
+              { val q = P(11); n(q); q.toString + q.f + (q == P(11)) }
+            }
+          class P(val v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i13" }
+              { val q = W(13); n(q); q.toString + q.f + (q == W(13)) }
+            } }
+          { n(x8); x8.f } + "," + (m10 + m10) + "," + { val q = new P(12); n(q); q.v.toString + q.f }
+        } else "no") + "," + { val q = P(14); n(q); q.toString + q.f + (q == P(14)) }
+    } else "no") + "," + (m21 + m21)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-45
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m1: String = {
+      val x2 = new T { def f: String = "i2" }
+      { n(x2); x2.f }
+    }
+  val x3 = new T { def f: String = {
+      object P { val v = 4; def f: String = "i4" }
+      { n(P); P.v.toString + P.f }
+    } }
+  (m1 + m1) + "," + { n(x3); x3.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-46
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  def m1: String = {
+      class W(val v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = "i3" }
+          { val q = new W(3); n(q); q.v.toString + q.f }
+        } }
+      object W { def of(i: Int) = new W(i + 1) }
+      { val q = W.of(2); n(q); n(W); q.v.toString + q.f }
+    }
+  (m1 + m1)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-47
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class P(val v: Int) { def f: String = {
+      lazy val l2: String = {
+          def m5: String = {
+              val x6 = new T { def f: String = "i6" }
+              { n(x6); x6.f }
+            }
+          object P { val v = 7; def f: String = {
+              object O { val v = 8; def f: String = "i8" }
+              { n(O); O.v.toString + O.f }
+            } }
+          List(3, 7).map { z => z.toString + {
+              case class W(v: Int) { def f: String = "i4" }
+              { val q = W(4); n(q); q.toString + q.f + (q == W(4)) }
+            } }.mkString + "," + (m5 + m5) + "," + { n(P); P.v.toString + P.f }
+        }
+      object P { val v = 9; def f: String = {
+          def m12: String = {
+              class O(val v: Int) { def f: String = "i13" }
+              { val q = new O(13); n(q); q.v.toString + q.f }
+            }
+          (if (ns.size >= 0) {
+              object P { val v = 11; def f: String = "i11" }
+              { n(P); P.v.toString + P.f }
+            } else "no") + "," + (m12 + m12)
+        } }
+      (l2 + l2) + "," + { n(P); P.v.toString + P.f } + "," + (if (ns.size >= 0) {
+          class O(val v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i18" }
+              { val q = W(18); n(q); q.toString + q.f + (q == W(18)) }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          List(15, 7).map { z => z.toString + {
+              val x16 = new T { def f: String = "i16" }
+              { n(x16); x16.f }
+            } }.mkString + "," + { val q = O.of(17); n(q); n(O); q.v.toString + q.f } + "," + List(19, 7).map { z => z.toString + {
+              case class W(v: Int) { def f: String = "i20" }
+              { val q = W(20); n(q); q.toString + q.f + (q == W(20)) }
+            } }.mkString
+        } else "no")
+    } }
+  class O(val v: Int) { def f: String = {
+      object O { val v = 22; def f: String = {
+          class P(val v: Int) { def f: String = {
+              val x24 = new T { def f: String = "i24" }
+              { n(x24); x24.f }
+            } }
+          { val q = new P(23); n(q); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+              case class O(v: Int) { def f: String = "i26" }
+              { val q = O(26); n(q); q.toString + q.f + (q == O(26)) }
+            } else "no")
+        } }
+      class W(val v: Int) { def f: String = {
+          lazy val l28: String = {
+              object P { val v = 29; def f: String = "i29" }
+              { n(P); P.v.toString + P.f }
+            }
+          (l28 + l28)
+        } }
+      object W { def of(i: Int) = new W(i + 1) }
+      { n(O); O.v.toString + O.f } + "," + { val q = W.of(27); n(q); n(W); q.v.toString + q.f } + "," + List(30, 7).map { z => z.toString + {
+          val x31 = new T { def f: String = {
+              class W(val v: Int) { def f: String = "i32" }
+              { val q = new W(32); n(q); q.v.toString + q.f }
+            } }
+          val x33 = new T { def f: String = {
+              case class W(v: Int) { def f: String = "i34" }
+              { val q = W(34); n(q); q.toString + q.f + (q == W(34)) }
+            } }
+          object P { val v = 35; def f: String = {
+              case class W(v: Int) { def f: String = "i36" }
+              { val q = W(36); n(q); q.toString + q.f + (q == W(36)) }
+            } }
+          { n(x31); x31.f } + "," + { n(x33); x33.f } + "," + { n(P); P.v.toString + P.f }
+        } }.mkString
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  { val q = new P(1); n(q); q.v.toString + q.f } + "," + { val q = O.of(21); n(q); n(O); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-48
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class W(val v: Int) { def f: String = {
+      val x6 = new T { def f: String = "i6" }
+      { n(x6); x6.f }
+    } }
+  object W { def of(i: Int) = new W(i + 1) }
+  List(1, 7).map { z => z.toString + {
+      class W(val v: Int) { def f: String = "i2" }
+      { val q = new W(2); n(q); q.v.toString + q.f }
+    } }.mkString + "," + (if (ns.size >= 0) {
+      case class W(v: Int) { def f: String = "i4" }
+      { val q = W(4); n(q); q.toString + q.f + (q == W(4)) }
+    } else "no") + "," + { val q = W.of(5); n(q); n(W); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-49
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  List(1, 7).map { z => z.toString + {
+      class P(val v: Int) { def f: String = {
+          object W { val v = 3; def f: String = "i3" }
+          { n(W); W.v.toString + W.f }
+        } }
+      object W { val v = 4; def f: String = {
+          class P(val v: Int) { def f: String = "i5" }
+          { val q = new P(5); n(q); q.v.toString + q.f }
+        } }
+      { val q = new P(2); n(q); q.v.toString + q.f } + "," + { n(W); W.v.toString + W.f }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-50
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      class W(val v: Int) { def f: String = {
+          List(3, 7).map { z => z.toString + {
+              object W { val v = 4; def f: String = "i4" }
+              { n(W); W.v.toString + W.f }
+            } }.mkString + "," + List(5, 7).map { z => z.toString + {
+              class W(val v: Int) { def f: String = "i6" }
+              { val q = new W(6); n(q); q.v.toString + q.f }
+            } }.mkString
+        } }
+      object W { def of(i: Int) = new W(i + 1) }
+      { val q = W.of(2); n(q); n(W); q.v.toString + q.f } + "," + (if (ns.size >= 0) {
+          case class P(v: Int) { def f: String = {
+              object P { val v = 9; def f: String = "i9" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { val q = P(8); n(q); q.toString + q.f + (q == P(8)) }
+        } else "no")
+    } }
+  { n(x1); x1.f } + "," + List(10, 7).map { z => z.toString + {
+      class O(val v: Int) { def f: String = {
+          def m12: String = {
+              object O { val v = 13; def f: String = "i13" }
+              { n(O); O.v.toString + O.f }
+            }
+          (m12 + m12) + "," + List(14, 7).map { z => z.toString + {
+              val x15 = new T { def f: String = "i15" }
+              { n(x15); x15.f }
+            } }.mkString
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      { val q = O.of(11); n(q); n(O); q.v.toString + q.f }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-51
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  (if (ns.size >= 0) {
+      class O(val v: Int) { def f: String = "i2" }
+      { val q = new O(2); n(q); q.v.toString + q.f }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-52
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object W { val v = 1; def f: String = {
+      lazy val l2: String = {
+          case class P(v: Int) { def f: String = "i3" }
+          { val q = P(3); n(q); q.toString + q.f + (q == P(3)) }
+        }
+      object O { val v = 4; def f: String = {
+          class P(val v: Int) { def f: String = "i5" }
+          { val q = new P(5); n(q); q.v.toString + q.f }
+        } }
+      case class W(v: Int) { def f: String = {
+          val x7 = new T { def f: String = "i7" }
+          { n(x7); x7.f }
+        } }
+      (l2 + l2) + "," + { n(O); O.v.toString + O.f } + "," + { val q = W(6); n(q); q.toString + q.f + (q == W(6)) }
+    } }
+  object O { val v = 8; def f: String = {
+      def m9: String = {
+          val x10 = new T { def f: String = "i10" }
+          { n(x10); x10.f }
+        }
+      object O { val v = 11; def f: String = {
+          object O { val v = 12; def f: String = "i12" }
+          { n(O); O.v.toString + O.f }
+        } }
+      case class W(v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = "i14" }
+          { val q = new W(14); n(q); q.v.toString + q.f }
+        } }
+      (m9 + m9) + "," + { n(O); O.v.toString + O.f } + "," + { val q = W(13); n(q); q.toString + q.f + (q == W(13)) }
+    } }
+  { n(W); W.v.toString + W.f } + "," + { n(O); O.v.toString + O.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-53
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class P(val v: Int) { def f: String = {
+      lazy val l2: String = {
+          lazy val l5: String = {
+              object O { val v = 6; def f: String = "i6" }
+              { n(O); O.v.toString + O.f }
+            }
+          case class P(v: Int) { def f: String = {
+              class P(val v: Int) { def f: String = "i8" }
+              { val q = new P(8); n(q); q.v.toString + q.f }
+            } }
+          (if (ns.size >= 0) {
+              case class W(v: Int) { def f: String = "i4" }
+              { val q = W(4); n(q); q.toString + q.f + (q == W(4)) }
+            } else "no") + "," + (l5 + l5) + "," + { val q = P(7); n(q); q.toString + q.f + (q == P(7)) }
+        }
+      object O { val v = 9; def f: String = {
+          List(10, 7).map { z => z.toString + {
+              class P(val v: Int) { def f: String = "i11" }
+              { val q = new P(11); n(q); q.v.toString + q.f }
+            } }.mkString
+        } }
+      class P(val v: Int) { def f: String = {
+          case class P(v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i14" }
+              { val q = W(14); n(q); q.toString + q.f + (q == W(14)) }
+            } }
+          { val q = P(13); n(q); q.toString + q.f + (q == P(13)) }
+        } }
+      object P { def of(i: Int) = new P(i + 1) }
+      (l2 + l2) + "," + { n(O); O.v.toString + O.f } + "," + { val q = P.of(12); n(q); n(P); q.v.toString + q.f }
+    } }
+  object P { def of(i: Int) = new P(i + 1) }
+  def m15: String = {
+      List(16, 7).map { z => z.toString + {
+          case class O(v: Int) { def f: String = {
+              val x18 = new T { def f: String = "i18" }
+              { n(x18); x18.f }
+            } }
+          def m19: String = {
+              val x20 = new T { def f: String = "i20" }
+              { n(x20); x20.f }
+            }
+          { val q = O(17); n(q); q.toString + q.f + (q == O(17)) } + "," + (m19 + m19)
+        } }.mkString
+    }
+  class O(val v: Int) { def f: String = {
+      lazy val l22: String = {
+          lazy val l23: String = {
+              class P(val v: Int) { def f: String = "i24" }
+              { val q = new P(24); n(q); q.v.toString + q.f }
+            }
+          class O(val v: Int) { def f: String = {
+              object O { val v = 26; def f: String = "i26" }
+              { n(O); O.v.toString + O.f }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          class P(val v: Int) { def f: String = {
+              val x28 = new T { def f: String = "i28" }
+              { n(x28); x28.f }
+            } }
+          (l23 + l23) + "," + { val q = O.of(25); n(q); n(O); q.v.toString + q.f } + "," + { val q = new P(27); n(q); q.v.toString + q.f }
+        }
+      (l22 + l22)
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  { val q = P.of(1); n(q); n(P); q.v.toString + q.f } + "," + (m15 + m15) + "," + { val q = O.of(21); n(q); n(O); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-54
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  lazy val l1: String = {
+      case class P(v: Int) { def f: String = "i2" }
+      { val q = P(2); n(q); q.toString + q.f + (q == P(2)) }
+    }
+  (l1 + l1)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-55
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      val x2 = new T { def f: String = {
+          object W { val v = 3; def f: String = "i3" }
+          { n(W); W.v.toString + W.f }
+        } }
+      case class P(v: Int) { def f: String = {
+          object P { val v = 5; def f: String = "i5" }
+          { n(P); P.v.toString + P.f }
+        } }
+      lazy val l6: String = {
+          val x7 = new T { def f: String = "i7" }
+          { n(x7); x7.f }
+        }
+      { n(x2); x2.f } + "," + { val q = P(4); n(q); q.toString + q.f + (q == P(4)) } + "," + (l6 + l6)
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  { val q = O.of(1); n(q); n(O); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-56
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object P { val v = 1; def f: String = {
+      class P(val v: Int) { def f: String = {
+          val x8 = new T { def f: String = {
+              class O(val v: Int) { def f: String = "i9" }
+              { val q = new O(9); n(q); q.v.toString + q.f }
+            } }
+          class O(val v: Int) { def f: String = {
+              class P(val v: Int) { def f: String = "i11" }
+              { val q = new P(11); n(q); q.v.toString + q.f }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          object P { val v = 12; def f: String = {
+              val x13 = new T { def f: String = "i13" }
+              { n(x13); x13.f }
+            } }
+          { n(x8); x8.f } + "," + { val q = O.of(10); n(q); n(O); q.v.toString + q.f } + "," + { n(P); P.v.toString + P.f }
+        } }
+      class O(val v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = {
+              class P(val v: Int) { def f: String = "i16" }
+              { val q = new P(16); n(q); q.v.toString + q.f }
+            } }
+          object W { def of(i: Int) = new W(i + 1) }
+          { val q = W.of(15); n(q); n(W); q.v.toString + q.f }
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      (if (ns.size >= 0) {
+          class O(val v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i6" }
+              { val q = W(6); n(q); q.toString + q.f + (q == W(6)) }
+            } }
+          object O { def of(i: Int) = new O(i + 1) }
+          (if (ns.size >= 0) {
+              val x4 = new T { def f: String = "i4" }
+              { n(x4); x4.f }
+            } else "no") + "," + { val q = O.of(5); n(q); n(O); q.v.toString + q.f }
+        } else "no") + "," + { val q = new P(7); n(q); q.v.toString + q.f } + "," + { val q = O.of(14); n(q); n(O); q.v.toString + q.f }
+    } }
+  case class W(v: Int) { def f: String = {
+      class O(val v: Int) { def f: String = {
+          case class O(v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i20" }
+              { val q = new O(20); n(q); q.v.toString + q.f }
+            } }
+          { val q = O(19); n(q); q.toString + q.f + (q == O(19)) } + "," + (if (ns.size >= 0) {
+              val x22 = new T { def f: String = "i22" }
+              { n(x22); x22.f }
+            } else "no") + "," + List(23, 7).map { z => z.toString + {
+              object W { val v = 24; def f: String = "i24" }
+              { n(W); W.v.toString + W.f }
+            } }.mkString
+        } }
+      { val q = new O(18); n(q); q.v.toString + q.f }
+    } }
+  object O { val v = 25; def f: String = {
+      object W { val v = 26; def f: String = {
+          class W(val v: Int) { def f: String = {
+              val x28 = new T { def f: String = "i28" }
+              { n(x28); x28.f }
+            } }
+          def m29: String = {
+              case class P(v: Int) { def f: String = "i30" }
+              { val q = P(30); n(q); q.toString + q.f + (q == P(30)) }
+            }
+          { val q = new W(27); n(q); q.v.toString + q.f } + "," + (m29 + m29) + "," + List(31, 7).map { z => z.toString + {
+              class W(val v: Int) { def f: String = "i32" }
+              { val q = new W(32); n(q); q.v.toString + q.f }
+            } }.mkString
+        } }
+      { n(W); W.v.toString + W.f }
+    } }
+  { n(P); P.v.toString + P.f } + "," + { val q = W(17); n(q); q.toString + q.f + (q == W(17)) } + "," + { n(O); O.v.toString + O.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-57
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  List(1, 7).map { z => z.toString + {
+      object O { val v = 2; def f: String = "i2" }
+      { n(O); O.v.toString + O.f }
+    } }.mkString
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-58
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class O(val v: Int) { def f: String = {
+      class O(val v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = "i3" }
+          { val q = new P(3); n(q); q.v.toString + q.f }
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      def m4: String = {
+          case class P(v: Int) { def f: String = "i5" }
+          { val q = P(5); n(q); q.toString + q.f + (q == P(5)) }
+        }
+      val x6 = new T { def f: String = {
+          val x7 = new T { def f: String = "i7" }
+          { n(x7); x7.f }
+        } }
+      { val q = O.of(2); n(q); n(O); q.v.toString + q.f } + "," + (m4 + m4) + "," + { n(x6); x6.f }
+    } }
+  object O { def of(i: Int) = new O(i + 1) }
+  def m8: String = {
+      class O(val v: Int) { def f: String = {
+          val x10 = new T { def f: String = "i10" }
+          { n(x10); x10.f }
+        } }
+      class W(val v: Int) { def f: String = {
+          object P { val v = 12; def f: String = "i12" }
+          { n(P); P.v.toString + P.f }
+        } }
+      object W { def of(i: Int) = new W(i + 1) }
+      { val q = new O(9); n(q); q.v.toString + q.f } + "," + { val q = W.of(11); n(q); n(W); q.v.toString + q.f }
+    }
+  { val q = O.of(1); n(q); n(O); q.v.toString + q.f } + "," + (m8 + m8) + "," + (if (ns.size >= 0) {
+      def m14: String = {
+          case class O(v: Int) { def f: String = "i15" }
+          { val q = O(15); n(q); q.toString + q.f + (q == O(15)) }
+        }
+      class W(val v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = "i17" }
+          { val q = new P(17); n(q); q.v.toString + q.f }
+        } }
+      object O { val v = 18; def f: String = {
+          case class P(v: Int) { def f: String = "i19" }
+          { val q = P(19); n(q); q.toString + q.f + (q == P(19)) }
+        } }
+      (m14 + m14) + "," + { val q = new W(16); n(q); q.v.toString + q.f } + "," + { n(O); O.v.toString + O.f }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-59
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class W(val v: Int) { def f: String = {
+      object O { val v = 2; def f: String = {
+          object W { val v = 3; def f: String = {
+              object P { val v = 4; def f: String = "i4" }
+              { n(P); P.v.toString + P.f }
+            } }
+          def m5: String = {
+              val x6 = new T { def f: String = "i6" }
+              { n(x6); x6.f }
+            }
+          { n(W); W.v.toString + W.f } + "," + (m5 + m5)
+        } }
+      { n(O); O.v.toString + O.f } + "," + (if (ns.size >= 0) {
+          case class W(v: Int) { def f: String = {
+              case class W(v: Int) { def f: String = "i9" }
+              { val q = W(9); n(q); q.toString + q.f + (q == W(9)) }
+            } }
+          case class O(v: Int) { def f: String = {
+              object P { val v = 11; def f: String = "i11" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { val q = W(8); n(q); q.toString + q.f + (q == W(8)) } + "," + { val q = O(10); n(q); q.toString + q.f + (q == O(10)) }
+        } else "no")
+    } }
+  { val q = new W(1); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-60
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      class P(val v: Int) { def f: String = "i2" }
+      { val q = new P(2); n(q); q.v.toString + q.f }
+    } }
+  class P(val v: Int) { def f: String = {
+      val x4 = new T { def f: String = "i4" }
+      { n(x4); x4.f }
+    } }
+  object P { def of(i: Int) = new P(i + 1) }
+  { n(x1); x1.f } + "," + { val q = P.of(3); n(q); n(P); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-61
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  case class W(v: Int) { def f: String = {
+      List(2, 7).map { z => z.toString + {
+          case class P(v: Int) { def f: String = "i3" }
+          { val q = P(3); n(q); q.toString + q.f + (q == P(3)) }
+        } }.mkString
+    } }
+  object P { val v = 4; def f: String = {
+      lazy val l7: String = {
+          case class O(v: Int) { def f: String = "i8" }
+          { val q = O(8); n(q); q.toString + q.f + (q == O(8)) }
+        }
+      List(5, 7).map { z => z.toString + {
+          object P { val v = 6; def f: String = "i6" }
+          { n(P); P.v.toString + P.f }
+        } }.mkString + "," + (l7 + l7)
+    } }
+  { val q = W(1); n(q); q.toString + q.f + (q == W(1)) } + "," + { n(P); P.v.toString + P.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-62
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  case class O(v: Int) { def f: String = {
+      lazy val l2: String = {
+          case class O(v: Int) { def f: String = {
+              object P { val v = 6; def f: String = "i6" }
+              { n(P); P.v.toString + P.f }
+            } }
+          List(3, 7).map { z => z.toString + {
+              class W(val v: Int) { def f: String = "i4" }
+              { val q = new W(4); n(q); q.v.toString + q.f }
+            } }.mkString + "," + { val q = O(5); n(q); q.toString + q.f + (q == O(5)) }
+        }
+      (l2 + l2)
+    } }
+  case class P(v: Int) { def f: String = {
+      lazy val l8: String = {
+          case class W(v: Int) { def f: String = {
+              class W(val v: Int) { def f: String = "i12" }
+              { val q = new W(12); n(q); q.v.toString + q.f }
+            } }
+          (if (ns.size >= 0) {
+              object P { val v = 10; def f: String = "i10" }
+              { n(P); P.v.toString + P.f }
+            } else "no") + "," + { val q = W(11); n(q); q.toString + q.f + (q == W(11)) }
+        }
+      (l8 + l8)
+    } }
+  class W(val v: Int) { def f: String = {
+      lazy val l14: String = {
+          object W { val v = 15; def f: String = {
+              val x16 = new T { def f: String = "i16" }
+              { n(x16); x16.f }
+            } }
+          val x17 = new T { def f: String = {
+              case class P(v: Int) { def f: String = "i18" }
+              { val q = P(18); n(q); q.toString + q.f + (q == P(18)) }
+            } }
+          lazy val l19: String = {
+              object P { val v = 20; def f: String = "i20" }
+              { n(P); P.v.toString + P.f }
+            }
+          { n(W); W.v.toString + W.f } + "," + { n(x17); x17.f } + "," + (l19 + l19)
+        }
+      val x21 = new T { def f: String = {
+          def m22: String = {
+              class W(val v: Int) { def f: String = "i23" }
+              { val q = new W(23); n(q); q.v.toString + q.f }
+            }
+          val x24 = new T { def f: String = {
+              class O(val v: Int) { def f: String = "i25" }
+              { val q = new O(25); n(q); q.v.toString + q.f }
+            } }
+          object W { val v = 26; def f: String = {
+              class O(val v: Int) { def f: String = "i27" }
+              { val q = new O(27); n(q); q.v.toString + q.f }
+            } }
+          (m22 + m22) + "," + { n(x24); x24.f } + "," + { n(W); W.v.toString + W.f }
+        } }
+      case class O(v: Int) { def f: String = {
+          class W(val v: Int) { def f: String = {
+              case class P(v: Int) { def f: String = "i30" }
+              { val q = P(30); n(q); q.toString + q.f + (q == P(30)) }
+            } }
+          { val q = new W(29); n(q); q.v.toString + q.f }
+        } }
+      (l14 + l14) + "," + { n(x21); x21.f } + "," + { val q = O(28); n(q); q.toString + q.f + (q == O(28)) }
+    } }
+  { val q = O(1); n(q); q.toString + q.f + (q == O(1)) } + "," + { val q = P(7); n(q); q.toString + q.f + (q == P(7)) } + "," + { val q = new W(13); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-63
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  lazy val l1: String = {
+      case class P(v: Int) { def f: String = "i2" }
+      { val q = P(2); n(q); q.toString + q.f + (q == P(2)) }
+    }
+  lazy val l3: String = {
+      object P { val v = 4; def f: String = "i4" }
+      { n(P); P.v.toString + P.f }
+    }
+  (l1 + l1) + "," + (l3 + l3)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-64
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class W(val v: Int) { def f: String = {
+      def m2: String = {
+          object O { val v = 3; def f: String = "i3" }
+          { n(O); O.v.toString + O.f }
+        }
+      val x4 = new T { def f: String = {
+          class W(val v: Int) { def f: String = "i5" }
+          { val q = new W(5); n(q); q.v.toString + q.f }
+        } }
+      case class O(v: Int) { def f: String = {
+          val x7 = new T { def f: String = "i7" }
+          { n(x7); x7.f }
+        } }
+      (m2 + m2) + "," + { n(x4); x4.f } + "," + { val q = O(6); n(q); q.toString + q.f + (q == O(6)) }
+    } }
+  lazy val l8: String = {
+      object O { val v = 9; def f: String = {
+          val x10 = new T { def f: String = "i10" }
+          { n(x10); x10.f }
+        } }
+      { n(O); O.v.toString + O.f }
+    }
+  { val q = new W(1); n(q); q.v.toString + q.f } + "," + (l8 + l8)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-65
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      (if (ns.size >= 0) {
+          lazy val l3: String = {
+              val x4 = new T { def f: String = "i4" }
+              { n(x4); x4.f }
+            }
+          (l3 + l3)
+        } else "no") + "," + (if (ns.size >= 0) {
+          def m8: String = {
+              class O(val v: Int) { def f: String = "i9" }
+              { val q = new O(9); n(q); q.v.toString + q.f }
+            }
+          (if (ns.size >= 0) {
+              case class W(v: Int) { def f: String = "i7" }
+              { val q = W(7); n(q); q.toString + q.f + (q == W(7)) }
+            } else "no") + "," + (m8 + m8)
+        } else "no")
+    } }
+  { n(x1); x1.f } + "," + (if (ns.size >= 0) {
+      val x11 = new T { def f: String = {
+          lazy val l12: String = {
+              object P { val v = 13; def f: String = "i13" }
+              { n(P); P.v.toString + P.f }
+            }
+          (l12 + l12)
+        } }
+      class O(val v: Int) { def f: String = {
+          case class W(v: Int) { def f: String = {
+              object O { val v = 16; def f: String = "i16" }
+              { n(O); O.v.toString + O.f }
+            } }
+          { val q = W(15); n(q); q.toString + q.f + (q == W(15)) } + "," + List(17, 7).map { z => z.toString + {
+              case class W(v: Int) { def f: String = "i18" }
+              { val q = W(18); n(q); q.toString + q.f + (q == W(18)) }
+            } }.mkString + "," + List(19, 7).map { z => z.toString + {
+              class W(val v: Int) { def f: String = "i20" }
+              { val q = new W(20); n(q); q.v.toString + q.f }
+            } }.mkString
+        } }
+      { n(x11); x11.f } + "," + { val q = new O(14); n(q); q.v.toString + q.f }
+    } else "no")
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-66
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  val x1 = new T { def f: String = {
+      val x2 = new T { def f: String = "i2" }
+      { n(x2); x2.f }
+    } }
+  { n(x1); x1.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-67
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  class P(val v: Int) { def f: String = {
+      def m2: String = {
+          case class W(v: Int) { def f: String = "i3" }
+          { val q = W(3); n(q); q.toString + q.f + (q == W(3)) }
+        }
+      def m4: String = {
+          val x5 = new T { def f: String = "i5" }
+          { n(x5); x5.f }
+        }
+      (m2 + m2) + "," + (m4 + m4)
+    } }
+  { val q = new P(1); n(q); q.v.toString + q.f }
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-68
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  lazy val l1: String = {
+      val x5 = new T { def f: String = {
+          List(6, 7).map { z => z.toString + {
+              val x7 = new T { def f: String = "i7" }
+              { n(x7); x7.f }
+            } }.mkString + "," + (if (ns.size >= 0) {
+              case class O(v: Int) { def f: String = "i9" }
+              { val q = O(9); n(q); q.toString + q.f + (q == O(9)) }
+            } else "no") + "," + (if (ns.size >= 0) {
+              object O { val v = 11; def f: String = "i11" }
+              { n(O); O.v.toString + O.f }
+            } else "no")
+        } }
+      (if (ns.size >= 0) {
+          class P(val v: Int) { def f: String = {
+              val x4 = new T { def f: String = "i4" }
+              { n(x4); x4.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          { val q = P.of(3); n(q); n(P); q.v.toString + q.f }
+        } else "no") + "," + { n(x5); x5.f } + "," + (if (ns.size >= 0) {
+          lazy val l13: String = {
+              object P { val v = 14; def f: String = "i14" }
+              { n(P); P.v.toString + P.f }
+            }
+          object O { val v = 15; def f: String = {
+              class O(val v: Int) { def f: String = "i16" }
+              { val q = new O(16); n(q); q.v.toString + q.f }
+            } }
+          class P(val v: Int) { def f: String = {
+              val x18 = new T { def f: String = "i18" }
+              { n(x18); x18.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          (l13 + l13) + "," + { n(O); O.v.toString + O.f } + "," + { val q = P.of(17); n(q); n(P); q.v.toString + q.f }
+        } else "no")
+    }
+  lazy val l19: String = {
+      def m20: String = {
+          case class W(v: Int) { def f: String = {
+              object W { val v = 22; def f: String = "i22" }
+              { n(W); W.v.toString + W.f }
+            } }
+          case class P(v: Int) { def f: String = {
+              class O(val v: Int) { def f: String = "i24" }
+              { val q = new O(24); n(q); q.v.toString + q.f }
+            } }
+          object O { val v = 25; def f: String = {
+              val x26 = new T { def f: String = "i26" }
+              { n(x26); x26.f }
+            } }
+          { val q = W(21); n(q); q.toString + q.f + (q == W(21)) } + "," + { val q = P(23); n(q); q.toString + q.f + (q == P(23)) } + "," + { n(O); O.v.toString + O.f }
+        }
+      val x27 = new T { def f: String = {
+          class P(val v: Int) { def f: String = {
+              val x29 = new T { def f: String = "i29" }
+              { n(x29); x29.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          { val q = P.of(28); n(q); n(P); q.v.toString + q.f }
+        } }
+      def m30: String = {
+          class W(val v: Int) { def f: String = {
+              case class P(v: Int) { def f: String = "i32" }
+              { val q = P(32); n(q); q.toString + q.f + (q == P(32)) }
+            } }
+          case class O(v: Int) { def f: String = {
+              object P { val v = 34; def f: String = "i34" }
+              { n(P); P.v.toString + P.f }
+            } }
+          { val q = new W(31); n(q); q.v.toString + q.f } + "," + { val q = O(33); n(q); q.toString + q.f + (q == O(33)) }
+        }
+      (m20 + m20) + "," + { n(x27); x27.f } + "," + (m30 + m30)
+    }
+  def m35: String = {
+      class O(val v: Int) { def f: String = {
+          class P(val v: Int) { def f: String = {
+              val x40 = new T { def f: String = "i40" }
+              { n(x40); x40.f }
+            } }
+          object P { def of(i: Int) = new P(i + 1) }
+          lazy val l41: String = {
+              val x42 = new T { def f: String = "i42" }
+              { n(x42); x42.f }
+            }
+          List(37, 7).map { z => z.toString + {
+              case class P(v: Int) { def f: String = "i38" }
+              { val q = P(38); n(q); q.toString + q.f + (q == P(38)) }
+            } }.mkString + "," + { val q = P.of(39); n(q); n(P); q.v.toString + q.f } + "," + (l41 + l41)
+        } }
+      object O { def of(i: Int) = new O(i + 1) }
+      { val q = O.of(36); n(q); n(O); q.v.toString + q.f }
+    }
+  (l1 + l1) + "," + (l19 + l19) + "," + (m35 + m35)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-random-69
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+trait T { def f: String }
+def n(x: Any): Unit = ns += (x.getClass.getSimpleName + "/" + "[OPW][$].*".r.findFirstIn(x.getClass.getName).getOrElse("-"))
+def all: String = {
+  object O { val v = 1; def f: String = {
+      class O(val v: Int) { def f: String = "i2" }
+      { val q = new O(2); n(q); q.v.toString + q.f }
+    } }
+  def m5: String = {
+      val x6 = new T { def f: String = "i6" }
+      { n(x6); x6.f }
+    }
+  { n(O); O.v.toString + O.f } + "," + List(3, 7).map { z => z.toString + {
+      case class W(v: Int) { def f: String = "i4" }
+      { val q = W(4); n(q); q.toString + q.f + (q == W(4)) }
+    } }.mkString + "," + (m5 + m5)
+}
+val values = all
+values + " ## " + ns.mkString(" ")
+### ln-early-class-parent
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int; log("P" + a) }
+val x = new { val a = 1 } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-class-parent-args
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P(k: Int) { def a: Int; log("P" + k + a) }
+trait T { val a: Int; log("T" + a) }
+val x = new { val a = { log("a"); 1 }; val b = { log("b"); a + 1 } } with P({ log("arg"); 3 }) with T { log("body" + b) }
+x.a + x.b
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-override
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: Int = 5; log("T" + a) }
+val x = new { override val a = 1 } with T
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-two-overrides
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: Int = 5; val b: String = "q"; log("T" + a + b) }
+val x = new { override val a = 1; override val b = "r" + a } with T
+x.a + x.b
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-widened
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Double; log("P" + a) }
+val x = new { val a: Double = 1 } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-widened-list
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: List[Any]; log("P" + a) }
+val x = new { val a = List(1, 2.5) } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-type-param
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: String; log("T" + a) }
+class C[X](x: X) extends { val a = x.toString + "!" } with T
+new C(7).a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-two-lists
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: Int; log("T" + a) }
+class C(x: Int)(val y: Int) extends { val a = x + y } with T
+val c = new C(1)(2)
+c.a + c.y
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-default-arg
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: Int; log("T" + a) }
+class C(x: Int = 4)(val y: Int = 5) extends { val a = x * y } with T
+new C()().a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-varargs
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: Int; log("T" + a) }
+class C(xs: Int*) extends { val a = xs.sum } with T
+new C(1, 2, 3).a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-by-name
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: Int; log("T" + a) }
+class C(x: => Int) extends { val a = x + x } with T
+var k = 0
+new C({ k += 1; k }).a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-case-class
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: Int; log("T" + a) }
+case class C(x: Int) extends { val a = x + 1 } with T
+val c = C(2)
+c.toString + c.a + c.copy(x = 5).a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-case-class-type-param
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { val a: String; log("T" + a) }
+case class C[X](x: X) extends { val a = "s" + x } with T
+C(2).toString + C("z").a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-class-class-parent
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int; log("P" + a) }
+class C extends { val a = 1 } with P
+new C().a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-private-val
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int; log("P" + a) }
+val x = new { private val h = 2; val a = h * 2 } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-lazy-val
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int; log("P" + a) }
+val x = new { lazy val a = 3 } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-same-name-arg
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+val a = 100
+abstract class P(k: Int) { def a: Int; log("P" + k + a) }
+val x = new { val a = 1 } with P(a)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-shadows-outer
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+val a = 100
+trait T { val a: Int; log("T" + a) }
+val x = new { val a = 1 } with T
+x.a + a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-uses-outer
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+val k = 100
+abstract class P { def a: Int; log("P" + a) }
+val x = new { val a = k + 1 } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-nested
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int; log("P" + a) }
+val x = new { val a = (new { val a = 3 } with P).a + 1 } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-in-method-of-object
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int; log("P" + a) }
+object O { def f(i: Int) = new { val a = i } with P }
+O.f(1).a + O.f(2).a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-in-a-string
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+val s = "new { val a = 1 } with T"
+s
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-class-name
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int }
+class C(x: Int) extends { val b = x } with P { def a = b }
+new C(1).getClass.getSimpleName
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-members
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P { def a: Int; log("P" + a) }
+val x = new { val a = 1 } with P { def more = a + 1; val late = { log("late"); a + 2 } }
+x.more + x.late
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-equals-self
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+trait T { self => val a: Int; log("T" + a); def me = self }
+val x = new { val a = 1 } with T
+x.me == x
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-generic-class-parent
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P[X](x: X) { def a: X; log("P" + x + a) }
+val x = new { val a = 1 } with P[Int](2)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### ln-early-generic-class-parent-wide
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += s.toString
+def run = {
+abstract class P[X](x: X) { def a: X; log("P" + x + a) }
+val x = new { val a: Double = 1 } with P[Double](2)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
