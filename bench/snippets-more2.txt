@@ -1,0 +1,182 @@
+### m2-param-shadow
+class P(val x: Int); class Q(x: Int) extends P(x + 1) { def own = x }
+val q = new Q(1); q.own + " " + (q: P).x
+### m2-case-hash-set
+case class PP(a: Int, b: String)
+(1 to 40).map(i => PP(i * 7 % 41, "k" + i)).toSet.toList.map((p: PP) => p.a).mkString(",")
+### m2-eta-default
+def g(x: Int, y: Int = 5) = x + y; val p = (x: Int) => g(x); List(1, 2).map(g(_)) + "" + p(1) + List(1).map(x => g(x, y = 2))
+### m2-overload-numeric
+object F { def f(x: Int) = "i"; def f(x: Long) = "l"; def f(x: Double) = "d"; def f(x: Any) = "a" }; import F._
+f(1) + f(1L) + f(1f) + f('c') + f("s") + f(1.toByte) + f(Integer.valueOf(1)) + f(BigDecimal(1)) + f(null)
+### m2-overload-boxed
+object F { def f(x: Int) = "i"; def f(x: Object) = "o" }; F.f(1) + F.f(Integer.valueOf(1)) + F.f("a") + F.f('c') + F.f(1L)
+### m2-overload-generic
+object F { def f[T](x: T) = "t"; def f(x: String) = "s"; def f(x: List[Int]) = "l" }; import F._
+f(1) + f("a") + f(List(1)) + f(List("a")) + f(null: String) + f(Nil)
+### m2-overload-varargs
+object F { def f(x: String*) = "v" + x.length; def f(x: String) = "s" }; import F._
+f("a") + f("a", "b") + f() + f(Seq("a"): _*)
+### m2-overload-option
+object F { def f(x: Option[Int]) = "o"; def f(x: Some[Int]) = "s"; def f(x: Any) = "a" }; F.f(Some(1)) + F.f(None) + F.f(Option(1)) + F.f(1)
+### m2-overload-function
+object F { def f(x: Int => Int) = "f"; def f(x: (Int, Int) => Int) = "g"; def f(x: => String) = "n" }; F.f((x: Int) => x) + F.f((a: Int, b: Int) => a) + F.f("s") + F.f(_ + 1)
+### m2-overload-curried
+object F { def f(x: Int)(y: Int) = "ii" + x + y; def f(x: String)(y: Int) = "si" + x + y }; F.f(1)(2) + F.f("a")(2)
+### m2-overload-default
+object F { def f(x: Int) = "one"; def f(x: Int, y: Int = 2) = "two" }; F.f(1) + F.f(1, 3) + F.f(x = 1, y = 4)
+### m2-overload-implicit-view
+object F { def f(x: Long) = "l"; def f(x: String) = "s" }; implicit def b2s(b: Boolean): String = b.toString; F.f(1) + F.f(true)
+### m2-for-future
+import scala.concurrent.duration._
+val ec = scala.concurrent.ExecutionContext.global
+def r = { implicit val e: scala.concurrent.ExecutionContext = ec; for { a <- scala.concurrent.Future(1); b = a + 1; c <- scala.concurrent.Future(b * 2) if c > 1 } yield s"$a$b$c" }
+scala.concurrent.Await.result(r, 5.seconds)
+### m2-try-catch-fn
+def g(n: Int): Int = 10 / n; val h: PartialFunction[Throwable, String] = { case e: ArithmeticException => "ar" }; (try { g(0).toString } catch h) + scala.util.Try("x".toInt).toOption
+### m2-generic-bounds
+def mx[T <: Comparable[T]](a: T, b: T) = if (a.compareTo(b) > 0) a else b; mx("a", "b") + mx(Integer.valueOf(3), Integer.valueOf(2))
+### m2-import-shadow
+object X { val a = 2 }; object Y { val a = 1; def t = { import X.{a => aa}; aa + a } }; Y.t.toString
+### m2-stream
+lazy val s: LazyList[Int] = 1 #:: s.map(_ * 2); s.take(5).toList.toString + Iterator.iterate(1)(_ * 3).take(3).mkString(",")
+### m2-string-methods
+"a,b,,".split(",").length + "abc".reverse + "abc".map(_.toUpper) + "abc".map(_.toInt) + "a-b".split('-').toList + "abc".charAt(1) + "x".compare("y") + "%05.1f".format(2.55) + "abc".zipWithIndex.map { case (c, i) => c.toString * i }.mkString
+### m2-implicit-val-class
+class C { implicit val s = "imp"; def f(implicit x: String) = x + "!"; def g = f }; new C().g
+### m2-implicit-val-object
+object I { implicit val n = 5; implicit val l = List("x") }; import I._; def f(implicit x: Int, y: List[String]) = x + y.head; f
+### m2-implicit-val-block
+implicit val n = 5; def f(implicit x: Int) = x + 1; f.toString
+### m2-implicit-val-formats
+implicit val formats = org.json4s.DefaultFormats; case class P(a: Int); org.json4s.Extraction.decompose(Map("a" -> 1)).toString
+### m2-implicit-val-formats-class
+object J { implicit val formats = org.json4s.DefaultFormats; def d(x: Any) = org.json4s.Extraction.decompose(x).toString }; J.d(Map("a" -> 1))
+### m2-implicit-def-class
+class C { implicit def i2s(i: Int) = "n" + i; def t: String = 5 }; new C().t
+### m2-implicit-def-block
+implicit def i2s(i: Int) = "n" + i; val t: String = 5; t
+### m2-implicit-def-refined
+implicit def toS(i: Int) = new { def dbl = i * 2 }; 4.dbl.toString
+### m2-implicit-lazy
+object L { implicit lazy val s = "lz" }; import L._; def f(implicit x: String) = x; f
+### m2-implicit-used-before
+def f(implicit x: Int) = x + 1; object U { def g = f; implicit val n: Int = 5 }; U.g.toString
+### m2-implicit-param-list
+def f(a: Int)(implicit b: String, c: Int) = a + b + c; implicit val b = "b"; implicit val c = 3; f(1)
+### m2-name-given
+def f(given: Int) = given + 1; f(1).toString
+### m2-name-given-named
+def f(given: Int, b: Int) = given + b; f(given = 1, b = 2).toString
+### m2-name-enum
+def f(enum: String) = enum + 1; f("a") + f(enum = "b")
+### m2-name-using-first
+def f(using: Int) = using + 1; f(1).toString
+### m2-name-using-second
+def f(a: Int, using: Int) = a + using; f(1, 2) + " " + f(1, using = 2)
+### m2-name-using-arg
+val using = 3; def f(a: Int) = a + 1; f(using).toString
+### m2-name-using-class
+class C(using: Int) { def g = using }; new C(4).g.toString
+### m2-name-end
+case class E(end: Int); val e = E(3); e.end + e.copy(end = 4).toString
+### m2-name-end-block
+var end = 1
+def f() = { end += 1; end }
+f()
+end = 7
+end.toString
+### m2-name-end-statement
+val end = 5
+val x = {
+  val y = end
+  end
+}
+x.toString
+### m2-name-end-val
+var s = ""
+val end = new { def match1 = "m"; val value = 3 }
+end
+s + "done"
+### m2-name-open-call
+def open(x: Int) = x + 1
+open(3).toString
+### m2-name-infix-call
+def infix(x: Int) = x + 1; def inline(x: Int) = x * 2; def opaque(x: Int) = x; def transparent(x: Int) = x
+"" + infix(3) + inline(3) + opaque(1) + transparent(2)
+### m2-name-open-assign
+var open = 1
+open = 5
+open += 2
+open.toString
+### m2-name-infix-stat
+var infix = 1; var opaque = 1; var transparent = 2
+infix = 5
+opaque += 2
+transparent -= 1
+"" + infix + opaque + transparent
+### m2-name-extension
+def extension(x: Int) = x + 1
+extension(3).toString
+### m2-name-extension-val
+val extension = (x: Int) => x + 1
+extension(3)
+extension(4).toString
+### m2-name-derives
+class D { val derives = 2; def as(x: Int) = x }; val d = new D; "" + d.derives + d.as(3) + (d as 4)
+### m2-name-as-import
+object O { val as = 1; val x = 2 }; import O.as; import O.{x => y}; "" + as + y
+### m2-name-star
+object O { val * = 1; def +(i: Int) = i }; O.* + O.+(2) + ""
+### m2-name-question
+type ? = Int; val a: ? = 3; a.toString
+### m2-name-question-method
+class Q { def ?(x: Int) = x + 1; def | (y: Int) = y }; val q = new Q; "" + (q ? 2) + (q | 3)
+### m2-union-name
+class |[A, B](val a: A, val b: B); val v: Int | String = new |(1, "a"); v.a + v.b
+### m2-and-name
+type &[A, B] = A with B; trait T { def t = 1 }; trait U { def u = 2 }; val v: T & U = new T with U; "" + v.t + v.u
+### m2-map-plus-string
+val m = Map(1 -> "a"); m + "x" + List(1)
+### m2-set-plus-string
+val m = Set("a"); (m + "x").size + " " + (Set(1) + "x")
+### m2-list-plus-string
+List(1) + "x" + Some(1) + "y" + None + Nil
+### m2-buffer-plus-string
+val b = scala.collection.mutable.ListBuffer(1); b + "x" + Array(1).toList + "z"
+### m2-option-plus-string
+val o = Option(3); val p = o + "x"; p + o.map(_ + "y")
+### m2-case-plus-string
+case class P(a: Int); P(1) + "x" + new java.util.Date(0L).getTime + 'c' + "y"
+### m2-date-plus-string
+new java.math.BigDecimal("1.0") + "x" + BigDecimal(2) + "y" + true + "z"
+### m2-bigdecimal-plus
+BigDecimal(1) + BigDecimal(2) + "a"
+### m2-json-plus
+org.json4s.JsonAST.JInt(1) + "x"
+### m2-unicode-escapes-quote
+"""a\u0022b\u005cn""" + """\u005cu0041"""
+### m2-unicode-many
+"""\uu0041\uuu0042""" + "\u0041\u000a".length + '\u0041'
+### m2-unicode-regex
+"""[\u00c0-\u00ff]+""".r.findFirstIn("aéb").toString
+### m2-unicode-regex-escaped
+"""\\u0041""" + """\\\u0041""" + """\d\w""" + """C:\users""".length
+### m2-unicode-comment
+/* \u0041 */ val a = 1 // \u000a
+a.toString
+### m2-unicode-s-raw
+val k = 2; raw"""\u0041$k\n""" + raw"$k\u0042" + s"""${k}\u0043"""
+### m2-unicode-f
+f"""\u0041${1}%02d""" + f"\u0042${2}%d"
+### m2-strip-margin-unicode
+"""|a\u0041
+   |b""".stripMargin.replace("\n", "/")
+### m2-triple-pattern
+("aAb": Any) match { case """a\u0041b""" => "hit"; case _ => "miss" }
+### m2-vararg-empty
+def f(x: Int*) = x.toString + x.getClass.getSimpleName; f() + f(1)
+### m2-vararg-empty-match
+def f(x: Int*) = x match { case l: List[_] => "list"; case s => "seq" + s.length }; f() + f(1)
+### m2-vararg-nil
+def f(x: Int*) = x match { case Nil => "nil"; case Seq(a) => "one" + a; case Seq(a, _*) => "many" + a }; f() + f(1) + f(1, 2)
