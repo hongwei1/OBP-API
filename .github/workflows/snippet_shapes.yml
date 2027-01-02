@@ -13,9 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: scala2a, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-arrays}
-          - {name: beforea, ref: b360e6a56, set: snippets-arrays}
-          - {name: fixeda, ref: 7ed8ea2a909879987752a36bccbb32f07cb64bfa, set: snippets-arrays}
+          - {name: scala2d, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-deep}
+          - {name: fixedd, ref: 7ed8ea2a909879987752a36bccbb32f07cb64bfa, set: snippets-deep}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
