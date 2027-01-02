@@ -13,8 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: scala2c, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-cmp}
-          - {name: beforec, ref: 7ed8ea2a909879987752a36bccbb32f07cb64bfa, set: snippets-cmp}
+          - {name: fixed, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets}
+          - {name: fixedn, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-179}
+          - {name: fixedt, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-tags}
+          - {name: fixedl, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-long}
+          - {name: fixeda, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-arrays}
+          - {name: fixedd, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-deep}
+          - {name: fixedc, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-cmp}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
