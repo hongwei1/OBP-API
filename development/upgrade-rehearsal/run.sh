@@ -85,6 +85,7 @@ NULLS="${NULLS:-false}"
 AKKA="${AKKA:-false}"
 BANK_ACCOUNTS="${BANK_ACCOUNTS:-false}"
 FLOWS="${FLOWS:-false}"
+JOBS="${JOBS:-false}"
 STORED_CODE="${STORED_CODE:-false}"
 # More settings for the next start of a build, separated by spaces.
 EXTRA_PROPS=""
@@ -628,6 +629,57 @@ if [ "$WRITES" = true ]; then
     --out "$LOG_DIR/compare-stored.txt" || fail "the stored rows could not be compared"
   head -200 "$LOG_DIR/compare-stored.txt" | cut -c1-600 >> "$LOG_DIR/rehearsal.log"
   log "PASS: the write requests ran on both builds; see compare-writes.txt"
+  echo "PASS" > "$LOG_DIR/result.txt"
+  exit 0
+fi
+
+if [ "$JOBS" = true ]; then
+  [ "$DB_VENDOR" = postgres ] || fail "JOBS=true needs PostgreSQL, which can copy a database"
+  log "Booting FROM on the empty $UPGRADE_DB database"
+  boot_from "$UPGRADE_DB"
+  wait_for_root FROM "$LOG_DIR/boot-from.log" || fail "the FROM build did not start, see boot-from.log"
+  exercise seed --base "$BASE_URL" --state "$STATE" --sandbox "$SANDBOX_FILE" --consumer-key "$CONSUMER_KEY" \
+    --admin-password "$ADMIN_PASSWORD" || fail "storing data on the FROM build failed, see exercise.log"
+  populate_from
+  stop_app
+  docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d "$UPGRADE_DB" < "$HERE/jobs.sql" > "$LOG_DIR/jobs.txt" 2>&1 \
+    || { cat "$LOG_DIR/jobs.txt"; fail "the due rows could not be stored, see jobs.txt"; }
+  cat "$LOG_DIR/jobs.txt" | tee -a "$LOG_DIR/rehearsal.log"
+  docker exec "$POSTGRES_CONTAINER" createdb -U postgres -T "$UPGRADE_DB" obp_jobs || fail "could not copy the database"
+  EXTRA_PROPS="berlin_group_outdated_consents_interval_in_seconds=10 berlin_group_expired_consents_interval_in_seconds=10"
+  EXTRA_PROPS="$EXTRA_PROPS obp_expired_consents_interval_in_seconds=10 obp_unfinished_consents_interval_in_seconds=10"
+  EXTRA_PROPS="$EXTRA_PROPS uk_open_banking_expired_consents_interval_in_seconds=10 berlin_group_outdated_transactions_interval_in_seconds=10"
+  EXTRA_PROPS="$EXTRA_PROPS write_metrics=true enable_metrics_scheduler=true retain_metrics_scheduler_interval_in_seconds=15"
+  EXTRA_PROPS="$EXTRA_PROPS retain_metrics_days=100 retain_archive_metrics_days=2000 transaction_request_status_scheduler_delay=10"
+  EXTRA_PROPS="$EXTRA_PROPS database_messages_scheduler_interval=15 message_outbox.relay_interval_seconds=5 chat.email_digest_tick_seconds=15"
+  EXTRA_PROPS="$EXTRA_PROPS retention.scheduler.enabled=true retention.scheduler.interval_in_seconds=15"
+  for side in from:obp_jobs to:"$UPGRADE_DB"; do
+    docker exec "$REDIS_CONTAINER" redis-cli flushall >/dev/null
+    log "Running the scheduled jobs of ${side%%:*}"
+    "boot_${side%%:*}" "${side#*:}" "boot-${side%%:*}-jobs.log"
+    wait_for_root "${side%%:*} (jobs)" "$LOG_DIR/boot-${side%%:*}-jobs.log" || fail "the build did not start, see boot-${side%%:*}-jobs.log"
+    sleep "${JOBS_SECONDS:-90}"
+    stop_app
+    python3 "$HERE/dbtool.py" rows --container "$POSTGRES_CONTAINER" --db "${side#*:}" --out "$LOG_DIR/rows-${side%%:*}.json" \
+      || fail "could not read the rows of ${side#*:}"
+    docker exec "$POSTGRES_CONTAINER" psql -U postgres -d "${side#*:}" -At -c "
+      SELECT 'consent', mconsentid, mstatus, mvaliduntil, left(regexp_replace(mnote, '^.*GMT|^[A-Z][a-z]{2}, .{21}|\d+', '', 'g'), 120) FROM mappedconsent WHERE mstatus IS NOT NULL
+      UNION ALL SELECT 'payment', mtransactionrequestid, mstatus, NULL, NULL FROM mappedtransactionrequest WHERE mtransactionrequestid LIKE 'due-%'
+      UNION ALL SELECT 'metric', correlationid, left(url, 30), NULL, verb FROM metric WHERE date_c IS NULL OR date_c < now() - interval '12 hours'
+      UNION ALL SELECT 'archive', regexp_replace(correlationid, '(NOT_SET).*', '\1'), left(url, 30), NULL, concat_ws(' ', verb, duration, httpcode, username, length(responsebody), appname, userid) FROM metricarchive
+      UNION ALL SELECT 'lock', jobid, name, NULL, apiinstanceid FROM jobscheduler ORDER BY 1, 2, 3" \
+      > "$LOG_DIR/due-${side%%:*}.txt" || fail "could not read the due rows"
+    { echo "--- errors and warnings of ${side%%:*}"
+      grep -E ' (ERROR|WARN) ' "$LOG_DIR/boot-${side%%:*}-jobs.log" | sed -E 's/^.{0,40}(ERROR|WARN)/\1/; s/[0-9]+/N/g' | cut -c1-260 | sort | uniq -c | sort -rn | head -40
+    } >> "$LOG_DIR/job-logs.txt"
+  done
+  python3 "$HERE/dbtool.py" compare-rows --first "$LOG_DIR/rows-from.json" --new "$LOG_DIR/rows-to.json" \
+    --out "$LOG_DIR/compare-rows.txt" || fail "the rows could not be compared"
+  head -80 "$LOG_DIR/compare-rows.txt" | cut -c1-600 >> "$LOG_DIR/rehearsal.log"
+  log "What the jobs made of the due rows, older (<) and newer (>) build:"
+  diff "$LOG_DIR/due-from.txt" "$LOG_DIR/due-to.txt" > "$LOG_DIR/compare-due.txt" || true
+  cut -c1-300 "$LOG_DIR/compare-due.txt" | head -120 | tee -a "$LOG_DIR/rehearsal.log"
+  log "PASS: the jobs of both builds ran"
   echo "PASS" > "$LOG_DIR/result.txt"
   exit 0
 fi
