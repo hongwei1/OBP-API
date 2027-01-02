@@ -1,0 +1,3080 @@
+### mix-0
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = { class P; n(new P) }
+  def m1(v: String = n(new Runnable { def run() = () })): String = v
+  val m2: String = { object Q { lazy val m132860: String = { object P; n(P) } }; n(Q) }
+  val m3: String = { object Q; n(Q) }
+  def all: String = m0 + " " + m1() + " " + m2 + " " + m3
+}
+class B extends A {
+  val m20: String = List(1).map { _ => n(new Runnable { def run() = () }) }.head
+  val m21: String = n(new Runnable { def run() = () })
+  def m22: String = { class P { val (m448418, _) = ({ trait Q; n(new Q {}) }, n(new Runnable { def run() = () })) }; n(new P) }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-1
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val (m0, _) = ({ class P; n(new P) }, { case class O(k: Int); n(O(1)) + n(O) })
+  object m1 { def h: String = { object Q; n(Q) }; val w: String = { class P; n(new P) } }
+  def m2: String = 1 match { case 1 => { case class P(k: Int) { val m409623: String = List(1).map { _ => n(new Runnable { def run() = () }) }.head }; n(P(1)) + n(P) }; case _ => { class Q; n(new Q) } }
+  m2 + " " + (m1.h + "," + m1.w) + " " + m0
+}
+all
+### mix-2
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = { case class O(k: Int); n(O(1)) + n(O) }
+  object m1 { def h: String = { class O { def m46656: String = { class P; n(new P) } }; n(new O) }; val w: String = { object P; n(P) } }
+  def m2(v: String = { trait O { val m523811: String = n(new Runnable { def run() = () }) }; n(new O {}) }): String = v
+  val (m3, _) = ({ case class O(k: Int); n(O(1)) + n(O) }, n(new Runnable { def run() = () }))
+  def m4: String = { class Q; n(new Q) }
+  def m5: String = { object P; n(P) }
+  def m6: String = { case class O(k: Int); n(O(1)) + n(O) }
+  def all: String = m2() + " " + m0 + " " + m5 + " " + m4 + " " + m6 + " " + m3 + " " + (m1.h + "," + m1.w)
+}
+new A().all
+### mix-3
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { trait P; n(new P {}) } }
+  val m1: String = { class P; n(new P) }
+  lazy val m2: String = n(new Runnable { def run() = () })
+  def all: String = m0 + " " + m1 + " " + m2
+}
+new A().all
+### mix-4
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => { trait O { val m958771: String = { object P; n(P) } }; n(new O {}) }; case _ => { object P; n(P) } }
+  def m1(v: String = { class P; n(new P) }): String = v
+  def m2(v: String = n(new Runnable { def run() = () })): String = v
+  var m3: String = { class O { val m379865: String = { trait O; n(new O {}) } }; n(new O) }
+  var m4: String = n(new Runnable { def run() = () })
+  def all: String = m2() + " " + m3 + " " + m0 + " " + m4 + " " + m1()
+}
+class B extends A {
+  val (m20, _) = ({ object P { val m484106: String = n(new Runnable { def run() = () }) }; n(P) }, { object Q; n(Q) })
+  object m21 { def h: String = { class P { def m461097: String = try { { class O; n(new O) } } finally { { trait P; n(new P {}) }; () } }; n(new P) }; val w: String = n(new Runnable { def run() = () }) }
+  val m22: String = { case class Q(k: Int) { val m44402: String = List(1).map { _ => { trait O; n(new O {}) } }.head }; n(Q(1)) + n(Q) }
+  def more: String = all + " " + m20 + " " + (m21.h + "," + m21.w) + " " + m22
+}
+val b = new B
+b.more
+### mix-5
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  object m0 { def h: String = { class O; n(new O) }; val w: String = { trait O; n(new O {}) } }
+  val (m1, _) = ({ trait O { val m305740: String = List(1).map { _ => { case class O(k: Int); n(O(1)) + n(O) } }.head }; n(new O {}) }, n(new Runnable { def run() = () }))
+  def m2: String = try { n(new Runnable { def run() = () }) } finally { { class P; n(new P) }; () }
+  val m3: String = { class Q; n(new Q) }
+  def m4(v: String = { object O { val m670979: String = { case class O(k: Int); n(O(1)) + n(O) } }; n(O) }): String = v
+  def m5: String = 1 match { case 1 => { object P { var m146470: String = { trait Q; n(new Q {}) } }; n(P) }; case _ => { class Q; n(new Q) } }
+  val m6: String = n(new Runnable { def run() = () })
+  m5 + " " + (m0.h + "," + m0.w) + " " + m6 + " " + m1 + " " + m2 + " " + m3 + " " + m4()
+}
+all
+### mix-6
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  var m0: String = { class Q { def m776187: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { class P; n(new P) } } }; n(new Q) }
+  def m1: String = try { n(new Runnable { def run() = () }) } finally { n(new Runnable { def run() = () }); () }
+  def m2: String = { object P { def m290605(v: String = { class P; n(new P) }): String = v }; n(P) }
+  def all: String = m2 + " " + m0 + " " + m1
+}
+new A().all
+### mix-7
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => { object P; n(P) }; case _ => { class Q; n(new Q) } }
+  lazy val m1: String = { case class P(k: Int) { def m422430: String = 1 match { case 1 => { case class O(k: Int); n(O(1)) + n(O) }; case _ => { class P; n(new P) } } }; n(P(1)) + n(P) }
+  object m2 { def h: String = { trait P; n(new P {}) }; val w: String = { object O; n(O) } }
+  var m3: String = n(new Runnable { def run() = () })
+  def all: String = m0 + " " + m3 + " " + m1 + " " + (m2.h + "," + m2.w)
+}
+class B extends A {
+  val m20: String = { object P; n(P) }
+  def m21: String = { case class P(k: Int) { def m79260: String = { object Q; n(Q) } }; n(P(1)) + n(P) }
+  def m22: String = n(new Runnable { def run() = () })
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-8
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val (m0, _) = ({ case class O(k: Int) { val m578260: String = List(1).map { _ => { object O; n(O) } }.head }; n(O(1)) + n(O) }, n(new Runnable { def run() = () }))
+  def m1: String = 1 match { case 1 => { class P; n(new P) }; case _ => { object P; n(P) } }
+  def m2: String = try { { class Q { val m422794: String = List(1).map { _ => { trait Q; n(new Q {}) } }.head }; n(new Q) } } finally { { case class O(k: Int); n(O(1)) + n(O) }; () }
+  m0 + " " + m1 + " " + m2
+}
+all
+### mix-9
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  def m0: String = { class P { def m968684: String = 1 match { case 1 => { class P; n(new P) }; case _ => { case class P(k: Int); n(P(1)) + n(P) } } }; n(new P) }
+  def m1: String = n(new Runnable { def run() = () })
+  val m2: String = List(1).map { _ => { case class Q(k: Int) { def m961157: String = { class Q; n(new Q) } }; n(Q(1)) + n(Q) } }.head
+  val m3: String = { case class Q(k: Int); n(Q(1)) + n(Q) }
+  def m4(v: String = { class Q; n(new Q) }): String = v
+  def m5: String = { class P { lazy val m881122: String = { trait P; n(new P {}) } }; n(new P) }
+  def m6: String = { trait O { val m818886: String = { object P; n(P) } }; n(new O {}) }
+  def all: String = m3 + " " + m4() + " " + m5 + " " + m2 + " " + m0 + " " + m1 + " " + m6
+}
+A.all
+### mix-10
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  var m0: String = n(new Runnable { def run() = () })
+  def m1: String = { case class Q(k: Int) { object m918611 { def h: String = { class P; n(new P) }; val w: String = { trait P; n(new P {}) } } }; n(Q(1)) + n(Q) }
+  def m2: String = try { { class P { def m724730(v: String = n(new Runnable { def run() = () })): String = v }; n(new P) } } finally { { trait O; n(new O {}) }; () }
+  def m3: String = 1 match { case 1 => { case class O(k: Int) { def m854600: String = try { { class P; n(new P) } } finally { { trait Q; n(new Q {}) }; () } }; n(O(1)) + n(O) }; case _ => { object P; n(P) } }
+  lazy val m4: String = { trait P; n(new P {}) }
+  def all: String = m0 + " " + m4 + " " + m3 + " " + m1 + " " + m2
+}
+new A().all
+### mix-11
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  lazy val m0: String = { class Q { def m858421(v: String = { case class P(k: Int); n(P(1)) + n(P) }): String = v }; n(new Q) }
+  object m1 { def h: String = { trait P { val m979731: String = List(1).map { _ => { object P; n(P) } }.head }; n(new P {}) }; val w: String = { case class O(k: Int); n(O(1)) + n(O) } }
+  val m2: String = n(new Runnable { def run() = () })
+  (m1.h + "," + m1.w) + " " + m2 + " " + m0
+}
+all
+### mix-12
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = 1 match { case 1 => { class P; n(new P) }; case _ => { class P; n(new P) } }
+  def m1: String = 1 match { case 1 => { object P; n(P) }; case _ => { trait P; n(new P {}) } }
+  def m2(v: String = { class O; n(new O) }): String = v
+  def m3(v: String = { trait O { def m509049(v: String = { object Q; n(Q) }): String = v }; n(new O {}) }): String = v
+  m3() + " " + m1 + " " + m2() + " " + m0
+}
+all
+### mix-13
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  lazy val m0: String = { object P; n(P) }
+  var m1: String = { trait O { val m723400: String = List(1).map { _ => { class O; n(new O) } }.head }; n(new O {}) }
+  def m2: String = { object Q { def m63834: String = try { n(new Runnable { def run() = () }) } finally { { case class O(k: Int); n(O(1)) + n(O) }; () } }; n(Q) }
+  def m3: String = 1 match { case 1 => { case class P(k: Int) { lazy val m747107: String = n(new Runnable { def run() = () }) }; n(P(1)) + n(P) }; case _ => n(new Runnable { def run() = () }) }
+  val (m4, _) = ({ object P { object m497232 { def h: String = { case class Q(k: Int); n(Q(1)) + n(Q) }; val w: String = { trait O; n(new O {}) } } }; n(P) }, { class P; n(new P) })
+  def all: String = m3 + " " + m2 + " " + m1 + " " + m4 + " " + m0
+}
+new A().all
+### mix-14
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  def m0: String = 1 match { case 1 => { trait Q { def m659156: String = n(new Runnable { def run() = () }) }; n(new Q {}) }; case _ => { object P; n(P) } }
+  object m1 { def h: String = { class P; n(new P) }; val w: String = { trait P; n(new P {}) } }
+  def m2: String = n(new Runnable { def run() = () })
+  def all: String = (m1.h + "," + m1.w) + " " + m0 + " " + m2
+}
+A.all
+### mix-15
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { trait Q { val m483178: String = List(1).map { _ => { trait P; n(new P {}) } }.head }; n(new Q {}) }
+  lazy val m1: String = { class O; n(new O) }
+  lazy val m2: String = { class P { def m257340: String = { class Q; n(new Q) } }; n(new P) }
+  def m3: String = { case class O(k: Int); n(O(1)) + n(O) }
+  def m4: String = 1 match { case 1 => { case class P(k: Int) { val m948741: String = List(1).map { _ => { case class P(k: Int); n(P(1)) + n(P) } }.head }; n(P(1)) + n(P) }; case _ => n(new Runnable { def run() = () }) }
+  var m5: String = n(new Runnable { def run() = () })
+  var m6: String = { case class P(k: Int); n(P(1)) + n(P) }
+  m0 + " " + m4 + " " + m3 + " " + m6 + " " + m1 + " " + m2 + " " + m5
+}
+all
+### mix-16
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val (m0, _) = ({ object Q; n(Q) }, { class P; n(new P) })
+  val m1: String = List(1).map { _ => { case class P(k: Int); n(P(1)) + n(P) } }.head
+  val m2: String = { case class P(k: Int); n(P(1)) + n(P) }
+  def m3: String = { trait P; n(new P {}) }
+  val (m4, _) = ({ class P { def m602110: String = n(new Runnable { def run() = () }) }; n(new P) }, { trait O; n(new O {}) })
+  val m5: String = List(1).map { _ => { object Q; n(Q) } }.head
+  val m6: String = { class O { val m403321: String = { object P; n(P) } }; n(new O) }
+  def all: String = m5 + " " + m4 + " " + m2 + " " + m6 + " " + m1 + " " + m3 + " " + m0
+}
+class B extends A {
+  var m20: String = { class P; n(new P) }
+  val m21: String = { case class P(k: Int) { val m289652: String = { case class O(k: Int); n(O(1)) + n(O) } }; n(P(1)) + n(P) }
+  def m22: String = 1 match { case 1 => { class P; n(new P) }; case _ => { class Q; n(new Q) } }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-17
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = { trait O { val m597426: String = { object P; n(P) } }; n(new O {}) }
+  def m1: String = 1 match { case 1 => { class P { def m509453: String = n(new Runnable { def run() = () }) }; n(new P) }; case _ => { class P; n(new P) } }
+  var m2: String = { trait P; n(new P {}) }
+  val m3: String = { trait Q { object m578169 { def h: String = { class P; n(new P) }; val w: String = { object O; n(O) } } }; n(new Q {}) }
+  var m4: String = { case class P(k: Int); n(P(1)) + n(P) }
+  def m5: String = { object O { val (m407212, _) = ({ class Q; n(new Q) }, { object P; n(P) }) }; n(O) }
+  def all: String = m0 + " " + m2 + " " + m5 + " " + m1 + " " + m4 + " " + m3
+}
+new A().all
+### mix-18
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { case class P(k: Int) { val m227274: String = List(1).map { _ => n(new Runnable { def run() = () }) }.head }; n(P(1)) + n(P) }
+  object m1 { def h: String = { object O; n(O) }; val w: String = { class P; n(new P) } }
+  def m2(v: String = { case class O(k: Int) { val m135166: String = { object P; n(P) } }; n(O(1)) + n(O) }): String = v
+  m2() + " " + m0 + " " + (m1.h + "," + m1.w)
+}
+all
+### mix-19
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  object m0 { def h: String = { trait O; n(new O {}) }; val w: String = { object O; n(O) } }
+  val (m1, _) = ({ object Q { val m834494: String = List(1).map { _ => { trait O; n(new O {}) } }.head }; n(Q) }, n(new Runnable { def run() = () }))
+  val (m2, _) = (n(new Runnable { def run() = () }), { case class P(k: Int); n(P(1)) + n(P) })
+  def all: String = m1 + " " + m2 + " " + (m0.h + "," + m0.w)
+}
+new A().all
+### mix-20
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => { case class Q(k: Int) { val m376188: String = List(1).map { _ => { class O; n(new O) } }.head }; n(Q(1)) + n(Q) }; case _ => { trait P; n(new P {}) } }
+  def m1: String = try { { class P; n(new P) } } finally { n(new Runnable { def run() = () }); () }
+  val m2: String = { object Q { val m501333: String = { class P; n(new P) } }; n(Q) }
+  val m3: String = { class Q { object m285838 { def h: String = { trait Q; n(new Q {}) }; val w: String = n(new Runnable { def run() = () }) } }; n(new Q) }
+  object m4 { def h: String = { case class Q(k: Int) { def m938834: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { trait O; n(new O {}) } } }; n(Q(1)) + n(Q) }; val w: String = { case class P(k: Int); n(P(1)) + n(P) } }
+  object m5 { def h: String = n(new Runnable { def run() = () }); val w: String = { class Q; n(new Q) } }
+  val m6: String = n(new Runnable { def run() = () })
+  def all: String = m0 + " " + m2 + " " + m3 + " " + m1 + " " + (m5.h + "," + m5.w) + " " + m6 + " " + (m4.h + "," + m4.w)
+}
+new A().all
+### mix-21
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = List(1).map { _ => { trait P; n(new P {}) } }.head
+  val m1: String = { case class P(k: Int) { val (m533570, _) = ({ trait P; n(new P {}) }, { trait Q; n(new Q {}) }) }; n(P(1)) + n(P) }
+  val m2: String = List(1).map { _ => { class P; n(new P) } }.head
+  def m3: String = { class P { var m58091: String = { object Q; n(Q) } }; n(new P) }
+  def m4: String = { class P { def m899705: String = { class Q; n(new Q) } }; n(new P) }
+  def m5: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => n(new Runnable { def run() = () }) }
+  def all: String = m2 + " " + m0 + " " + m5 + " " + m3 + " " + m1 + " " + m4
+}
+new A().all
+### mix-22
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0(v: String = { case class P(k: Int); n(P(1)) + n(P) }): String = v
+  def m1: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { object P; n(P) } }
+  val m2: String = List(1).map { _ => { trait P { object m787521 { def h: String = { object P; n(P) }; val w: String = { trait P; n(new P {}) } } }; n(new P {}) } }.head
+  def m3(v: String = { object O; n(O) }): String = v
+  val m4: String = { class P { def m183351: String = 1 match { case 1 => { object O; n(O) }; case _ => { trait P; n(new P {}) } } }; n(new P) }
+  def all: String = m2 + " " + m4 + " " + m1 + " " + m0() + " " + m3()
+}
+new A().all
+### mix-23
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { class O; n(new O) }
+  object m1 { def h: String = { case class O(k: Int) { val m63083: String = { case class P(k: Int); n(P(1)) + n(P) } }; n(O(1)) + n(O) }; val w: String = { class O; n(new O) } }
+  def m2(v: String = n(new Runnable { def run() = () })): String = v
+  val m3: String = { class P { def m173198: String = { class Q; n(new Q) } }; n(new P) }
+  m3 + " " + (m1.h + "," + m1.w) + " " + m2() + " " + m0
+}
+all
+### mix-24
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = { class O; n(new O) }
+  def m1: String = 1 match { case 1 => { class Q; n(new Q) }; case _ => { class O; n(new O) } }
+  val m2: String = { object Q; n(Q) }
+  val (m3, _) = ({ class O; n(new O) }, { trait P; n(new P {}) })
+  def m4: String = try { { case class O(k: Int); n(O(1)) + n(O) } } finally { n(new Runnable { def run() = () }); () }
+  var m5: String = { trait P { lazy val m171249: String = { trait P; n(new P {}) } }; n(new P {}) }
+  val (m6, _) = (n(new Runnable { def run() = () }), { object O; n(O) })
+  def all: String = m3 + " " + m1 + " " + m0 + " " + m5 + " " + m6 + " " + m4 + " " + m2
+}
+new A().all
+### mix-25
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => { class Q; n(new Q) }; case _ => { object P; n(P) } }
+  var m1: String = { trait P { val m876494: String = n(new Runnable { def run() = () }) }; n(new P {}) }
+  object m2 { def h: String = { case class O(k: Int); n(O(1)) + n(O) }; val w: String = { trait P; n(new P {}) } }
+  def m3: String = { class P { val m640606: String = { trait P; n(new P {}) } }; n(new P) }
+  var m4: String = { object Q { def m669290(v: String = { trait O; n(new O {}) }): String = v }; n(Q) }
+  val (m5, _) = ({ object P; n(P) }, { trait P; n(new P {}) })
+  def m6: String = try { { object P; n(P) } } finally { { class P; n(new P) }; () }
+  def all: String = m0 + " " + m3 + " " + m1 + " " + m4 + " " + m5 + " " + m6 + " " + (m2.h + "," + m2.w)
+}
+class B extends A {
+  def m20: String = try { { class O; n(new O) } } finally { { case class O(k: Int); n(O(1)) + n(O) }; () }
+  def m21: String = { class O; n(new O) }
+  val m22: String = List(1).map { _ => { class Q; n(new Q) } }.head
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-26
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { trait P; n(new P {}) }
+  val (m1, _) = (n(new Runnable { def run() = () }), { case class Q(k: Int); n(Q(1)) + n(Q) })
+  def m2: String = 1 match { case 1 => { class Q; n(new Q) }; case _ => { class Q; n(new Q) } }
+  m0 + " " + m1 + " " + m2
+}
+all
+### mix-27
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  lazy val m0: String = { trait O; n(new O {}) }
+  lazy val m1: String = { object O; n(O) }
+  def m2: String = try { { class O; n(new O) } } finally { n(new Runnable { def run() = () }); () }
+  def all: String = m2 + " " + m0 + " " + m1
+}
+A.all
+### mix-28
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { trait Q; n(new Q {}) }
+  def m1: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { class O; n(new O) } }
+  def m2: String = n(new Runnable { def run() = () })
+  def m3: String = try { { case class P(k: Int); n(P(1)) + n(P) } } finally { { object O; n(O) }; () }
+  m3 + " " + m0 + " " + m1 + " " + m2
+}
+all
+### mix-29
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  object m0 { def h: String = { trait P; n(new P {}) }; val w: String = { object Q; n(Q) } }
+  lazy val m1: String = { case class P(k: Int); n(P(1)) + n(P) }
+  lazy val m2: String = { class P; n(new P) }
+  def m3(v: String = { trait O { def m882654: String = 1 match { case 1 => { trait P; n(new P {}) }; case _ => { case class Q(k: Int); n(Q(1)) + n(Q) } } }; n(new O {}) }): String = v
+  val m4: String = { case class O(k: Int); n(O(1)) + n(O) }
+  def all: String = m1 + " " + m3() + " " + m2 + " " + (m0.h + "," + m0.w) + " " + m4
+}
+class B extends A {
+  val (m20, _) = (n(new Runnable { def run() = () }), { class Q; n(new Q) })
+  var m21: String = { object P; n(P) }
+  def m22: String = try { n(new Runnable { def run() = () }) } finally { { object P; n(P) }; () }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-30
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = { object Q; n(Q) }
+  object m1 { def h: String = { class P { object m400959 { def h: String = { trait O; n(new O {}) }; val w: String = { object P; n(P) } } }; n(new P) }; val w: String = { class P; n(new P) } }
+  object m2 { def h: String = n(new Runnable { def run() = () }); val w: String = { class P; n(new P) } }
+  val (m3, _) = ({ case class P(k: Int); n(P(1)) + n(P) }, { trait Q; n(new Q {}) })
+  def all: String = (m2.h + "," + m2.w) + " " + m0 + " " + m3 + " " + (m1.h + "," + m1.w)
+}
+class B extends A {
+  val m20: String = { class Q { def m71773: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { case class P(k: Int); n(P(1)) + n(P) } } }; n(new Q) }
+  val m21: String = n(new Runnable { def run() = () })
+  def m22: String = { trait P { var m484470: String = { object P; n(P) } }; n(new P {}) }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-31
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  var m0: String = { class P { val m665621: String = { object P; n(P) } }; n(new P) }
+  var m1: String = { case class Q(k: Int); n(Q(1)) + n(Q) }
+  def m2: String = 1 match { case 1 => { class Q; n(new Q) }; case _ => { class P; n(new P) } }
+  val m3: String = List(1).map { _ => n(new Runnable { def run() = () }) }.head
+  val m4: String = { object P; n(P) }
+  def m5: String = { trait P { val m356907: String = { class P; n(new P) } }; n(new P {}) }
+  object m6 { def h: String = { class P; n(new P) }; val w: String = { case class P(k: Int); n(P(1)) + n(P) } }
+  def all: String = m4 + " " + m1 + " " + (m6.h + "," + m6.w) + " " + m3 + " " + m0 + " " + m5 + " " + m2
+}
+new A().all
+### mix-32
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0(v: String = { class Q; n(new Q) }): String = v
+  var m1: String = n(new Runnable { def run() = () })
+  def m2: String = try { { object P { object m870447 { def h: String = { class P; n(new P) }; val w: String = { class O; n(new O) } } }; n(P) } } finally { { trait Q; n(new Q {}) }; () }
+  def m3: String = 1 match { case 1 => { object O; n(O) }; case _ => { class P; n(new P) } }
+  def all: String = m0() + " " + m3 + " " + m1 + " " + m2
+}
+class B extends A {
+  val m20: String = n(new Runnable { def run() = () })
+  object m21 { def h: String = { class O; n(new O) }; val w: String = { trait P; n(new P {}) } }
+  def m22: String = try { { class O; n(new O) } } finally { { trait O; n(new O {}) }; () }
+  def more: String = all + " " + m20 + " " + (m21.h + "," + m21.w) + " " + m22
+}
+val b = new B
+b.more
+### mix-33
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = { class Q { val m866614: String = { class O; n(new O) } }; n(new Q) }
+  def m1: String = 1 match { case 1 => { case class P(k: Int) { val m420734: String = { class O; n(new O) } }; n(P(1)) + n(P) }; case _ => n(new Runnable { def run() = () }) }
+  val m2: String = { class O { val m116182: String = { class O; n(new O) } }; n(new O) }
+  def m3(v: String = { class P; n(new P) }): String = v
+  def all: String = m2 + " " + m0 + " " + m3() + " " + m1
+}
+new A().all
+### mix-34
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = List(1).map { _ => { class P; n(new P) } }.head
+  var m1: String = { object O { val m265984: String = List(1).map { _ => { class P; n(new P) } }.head }; n(O) }
+  val m2: String = { trait Q; n(new Q {}) }
+  def m3: String = { case class O(k: Int); n(O(1)) + n(O) }
+  val m4: String = { trait Q; n(new Q {}) }
+  def m5(v: String = { object O; n(O) }): String = v
+  def m6: String = 1 match { case 1 => { class P { object m176150 { def h: String = { object P; n(P) }; val w: String = { trait Q; n(new Q {}) } } }; n(new P) }; case _ => { class P; n(new P) } }
+  def all: String = m2 + " " + m4 + " " + m1 + " " + m5() + " " + m6 + " " + m3 + " " + m0
+}
+new A().all
+### mix-35
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = try { { class P; n(new P) } } finally { { object O; n(O) }; () }
+  def m1: String = { case class O(k: Int); n(O(1)) + n(O) }
+  lazy val m2: String = { case class Q(k: Int); n(Q(1)) + n(Q) }
+  var m3: String = n(new Runnable { def run() = () })
+  def m4(v: String = { class P { def m482066(v: String = { case class P(k: Int); n(P(1)) + n(P) }): String = v }; n(new P) }): String = v
+  val m5: String = { class Q; n(new Q) }
+  def m6: String = n(new Runnable { def run() = () })
+  def all: String = m1 + " " + m0 + " " + m2 + " " + m4() + " " + m5 + " " + m6 + " " + m3
+}
+class B extends A {
+  val m20: String = { class P; n(new P) }
+  object m21 { def h: String = { class P; n(new P) }; val w: String = { case class P(k: Int); n(P(1)) + n(P) } }
+  def m22: String = try { n(new Runnable { def run() = () }) } finally { { trait Q; n(new Q {}) }; () }
+  def more: String = all + " " + m20 + " " + (m21.h + "," + m21.w) + " " + m22
+}
+val b = new B
+b.more
+### mix-36
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = try { { class P; n(new P) } } finally { { class Q; n(new Q) }; () }
+  object m1 { def h: String = { class P; n(new P) }; val w: String = { class P; n(new P) } }
+  def m2: String = { case class P(k: Int); n(P(1)) + n(P) }
+  m0 + " " + (m1.h + "," + m1.w) + " " + m2
+}
+all
+### mix-37
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  val m0: String = { trait Q { lazy val m489764: String = n(new Runnable { def run() = () }) }; n(new Q {}) }
+  def m1: String = { trait P; n(new P {}) }
+  val m2: String = List(1).map { _ => n(new Runnable { def run() = () }) }.head
+  val (m3, _) = ({ object P { def m110737(v: String = { object P; n(P) }): String = v }; n(P) }, { trait P; n(new P {}) })
+  def m4: String = n(new Runnable { def run() = () })
+  var m5: String = { class P { def m837553: String = 1 match { case 1 => { trait O; n(new O {}) }; case _ => { trait Q; n(new Q {}) } } }; n(new P) }
+  def m6: String = 1 match { case 1 => { case class Q(k: Int); n(Q(1)) + n(Q) }; case _ => { class O; n(new O) } }
+  def all: String = m2 + " " + m5 + " " + m0 + " " + m4 + " " + m3 + " " + m1 + " " + m6
+}
+A.all
+### mix-38
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val (m0, _) = ({ class P; n(new P) }, { class P; n(new P) })
+  var m1: String = { case class P(k: Int) { def m249993(v: String = { object P; n(P) }): String = v }; n(P(1)) + n(P) }
+  object m2 { def h: String = { trait Q; n(new Q {}) }; val w: String = { case class P(k: Int); n(P(1)) + n(P) } }
+  def m3: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { class P; n(new P) } }
+  val m4: String = n(new Runnable { def run() = () })
+  m3 + " " + m1 + " " + m4 + " " + (m2.h + "," + m2.w) + " " + m0
+}
+all
+### mix-39
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0(v: String = { class P; n(new P) }): String = v
+  def m1(v: String = { trait P; n(new P {}) }): String = v
+  val (m2, _) = ({ case class Q(k: Int); n(Q(1)) + n(Q) }, { trait O; n(new O {}) })
+  def all: String = m1() + " " + m2 + " " + m0()
+}
+new A().all
+### mix-40
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  val (m0, _) = (n(new Runnable { def run() = () }), { case class Q(k: Int); n(Q(1)) + n(Q) })
+  def m1: String = { class Q; n(new Q) }
+  def m2(v: String = { object Q; n(Q) }): String = v
+  def m3: String = { trait O { var m425249: String = { class P; n(new P) } }; n(new O {}) }
+  def m4: String = { class Q; n(new Q) }
+  def m5: String = { case class O(k: Int); n(O(1)) + n(O) }
+  val m6: String = n(new Runnable { def run() = () })
+  def all: String = m0 + " " + m3 + " " + m5 + " " + m4 + " " + m1 + " " + m2() + " " + m6
+}
+A.all
+### mix-41
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  val m0: String = { trait P; n(new P {}) }
+  var m1: String = n(new Runnable { def run() = () })
+  val m2: String = n(new Runnable { def run() = () })
+  var m3: String = { class P; n(new P) }
+  val m4: String = n(new Runnable { def run() = () })
+  def all: String = m3 + " " + m4 + " " + m2 + " " + m1 + " " + m0
+}
+A.all
+### mix-42
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = { trait P { def m22491: String = try { { case class O(k: Int); n(O(1)) + n(O) } } finally { n(new Runnable { def run() = () }); () } }; n(new P {}) }
+  lazy val m1: String = n(new Runnable { def run() = () })
+  object m2 { def h: String = { class P; n(new P) }; val w: String = { class P; n(new P) } }
+  val m3: String = { class Q; n(new Q) }
+  val (m4, _) = ({ class P; n(new P) }, { trait Q; n(new Q {}) })
+  val m5: String = { trait P; n(new P {}) }
+  def all: String = (m2.h + "," + m2.w) + " " + m3 + " " + m5 + " " + m4 + " " + m0 + " " + m1
+}
+new A().all
+### mix-43
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { trait Q; n(new Q {}) }
+  def m1: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { class P; n(new P) } }
+  def m2: String = 1 match { case 1 => { trait P; n(new P {}) }; case _ => { object P; n(P) } }
+  def m3: String = { class O { def m711759: String = try { { case class O(k: Int); n(O(1)) + n(O) } } finally { { class P; n(new P) }; () } }; n(new O) }
+  var m4: String = n(new Runnable { def run() = () })
+  lazy val m5: String = { class O; n(new O) }
+  val m6: String = { object P { def m733383: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => n(new Runnable { def run() = () }) } }; n(P) }
+  m6 + " " + m0 + " " + m5 + " " + m1 + " " + m4 + " " + m2 + " " + m3
+}
+all
+### mix-44
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => { trait Q; n(new Q {}) }; case _ => { trait Q; n(new Q {}) } }
+  object m1 { def h: String = { class Q; n(new Q) }; val w: String = { object Q; n(Q) } }
+  val (m2, _) = ({ class O { val m478045: String = n(new Runnable { def run() = () }) }; n(new O) }, { class P; n(new P) })
+  val (m3, _) = ({ class P { val m12044: String = List(1).map { _ => n(new Runnable { def run() = () }) }.head }; n(new P) }, { trait Q; n(new Q {}) })
+  lazy val m4: String = { class P { def m545440(v: String = n(new Runnable { def run() = () })): String = v }; n(new P) }
+  def m5: String = 1 match { case 1 => { class Q; n(new Q) }; case _ => { class P; n(new P) } }
+  def all: String = (m1.h + "," + m1.w) + " " + m0 + " " + m5 + " " + m4 + " " + m3 + " " + m2
+}
+class B extends A {
+  def m20: String = { object P { def m456045(v: String = { trait O; n(new O {}) }): String = v }; n(P) }
+  val m21: String = { class Q; n(new Q) }
+  var m22: String = { class O { lazy val m648396: String = { case class P(k: Int); n(P(1)) + n(P) } }; n(new O) }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-45
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  lazy val m0: String = { class P; n(new P) }
+  def m1: String = { class P { def m59808: String = { class O; n(new O) } }; n(new P) }
+  def m2: String = n(new Runnable { def run() = () })
+  var m3: String = { case class Q(k: Int) { def m189094(v: String = { trait O; n(new O {}) }): String = v }; n(Q(1)) + n(Q) }
+  var m4: String = { trait O; n(new O {}) }
+  val m5: String = { class Q; n(new Q) }
+  def all: String = m0 + " " + m3 + " " + m4 + " " + m5 + " " + m1 + " " + m2
+}
+new A().all
+### mix-46
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val (m0, _) = ({ trait P; n(new P {}) }, { object O; n(O) })
+  def m1(v: String = { class O; n(new O) }): String = v
+  object m2 { def h: String = { trait O { val (m706791, _) = ({ class O; n(new O) }, { object O; n(O) }) }; n(new O {}) }; val w: String = { object P; n(P) } }
+  val (m3, _) = ({ case class P(k: Int); n(P(1)) + n(P) }, { object P; n(P) })
+  def m4: String = 1 match { case 1 => { class P { def m163455: String = n(new Runnable { def run() = () }) }; n(new P) }; case _ => { trait Q; n(new Q {}) } }
+  def m5(v: String = { class O { def m834129(v: String = n(new Runnable { def run() = () })): String = v }; n(new O) }): String = v
+  m5() + " " + m0 + " " + (m2.h + "," + m2.w) + " " + m4 + " " + m1() + " " + m3
+}
+all
+### mix-47
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => { trait P; n(new P {}) }; case _ => { case class P(k: Int); n(P(1)) + n(P) } }
+  def m1: String = 1 match { case 1 => { object P; n(P) }; case _ => { object O; n(O) } }
+  val m2: String = List(1).map { _ => { class O; n(new O) } }.head
+  lazy val m3: String = { class O { def m888711(v: String = { object Q; n(Q) }): String = v }; n(new O) }
+  def m4: String = { class O; n(new O) }
+  def all: String = m2 + " " + m3 + " " + m4 + " " + m0 + " " + m1
+}
+class B extends A {
+  val m20: String = List(1).map { _ => { class P; n(new P) } }.head
+  val m21: String = List(1).map { _ => { case class O(k: Int) { object m248508 { def h: String = { class Q; n(new Q) }; val w: String = n(new Runnable { def run() = () }) } }; n(O(1)) + n(O) } }.head
+  val m22: String = List(1).map { _ => { trait Q { val (m967165, _) = ({ trait P; n(new P {}) }, { trait O; n(new O {}) }) }; n(new Q {}) } }.head
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-48
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  def m0: String = { class O { var m291619: String = { object O; n(O) } }; n(new O) }
+  def m1: String = try { n(new Runnable { def run() = () }) } finally { n(new Runnable { def run() = () }); () }
+  object m2 { def h: String = { object Q; n(Q) }; val w: String = { object O; n(O) } }
+  def m3: String = { trait O { def m136433(v: String = { trait P; n(new P {}) }): String = v }; n(new O {}) }
+  val m4: String = { class P { def m650791: String = { trait O; n(new O {}) } }; n(new P) }
+  def all: String = (m2.h + "," + m2.w) + " " + m4 + " " + m0 + " " + m1 + " " + m3
+}
+A.all
+### mix-49
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val m0: String = { class Q; n(new Q) }
+  def m1: String = 1 match { case 1 => { object O { def m708527: String = { class P; n(new P) } }; n(O) }; case _ => { class P; n(new P) } }
+  lazy val m2: String = { class P { val m156614: String = { case class O(k: Int); n(O(1)) + n(O) } }; n(new P) }
+  m1 + " " + m0 + " " + m2
+}
+all
+### mix-50
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { class P; n(new P) }
+  val m1: String = { class Q { def m322469: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { case class Q(k: Int); n(Q(1)) + n(Q) } } }; n(new Q) }
+  val m2: String = { class Q; n(new Q) }
+  def m3(v: String = n(new Runnable { def run() = () })): String = v
+  val m4: String = { trait Q { var m756430: String = { class O; n(new O) } }; n(new Q {}) }
+  lazy val m5: String = { class P; n(new P) }
+  object m6 { def h: String = { trait Q { def m2969: String = 1 match { case 1 => { object P; n(P) }; case _ => { class Q; n(new Q) } } }; n(new Q {}) }; val w: String = { class P; n(new P) } }
+  (m6.h + "," + m6.w) + " " + m3() + " " + m0 + " " + m4 + " " + m2 + " " + m1 + " " + m5
+}
+all
+### mix-51
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = { class P { def m283462: String = 1 match { case 1 => { case class Q(k: Int); n(Q(1)) + n(Q) }; case _ => n(new Runnable { def run() = () }) } }; n(new P) }
+  val m1: String = List(1).map { _ => { trait P { val m473499: String = { case class P(k: Int); n(P(1)) + n(P) } }; n(new P {}) } }.head
+  def m2: String = { class P; n(new P) }
+  var m3: String = { class Q; n(new Q) }
+  def m4: String = { object P { lazy val m553188: String = { trait P; n(new P {}) } }; n(P) }
+  def all: String = m0 + " " + m3 + " " + m1 + " " + m4 + " " + m2
+}
+new A().all
+### mix-52
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val m0: String = List(1).map { _ => { object O { val (m280928, _) = ({ case class O(k: Int); n(O(1)) + n(O) }, { class Q; n(new Q) }) }; n(O) } }.head
+  var m1: String = { case class Q(k: Int); n(Q(1)) + n(Q) }
+  def m2: String = try { { class Q; n(new Q) } } finally { { class P; n(new P) }; () }
+  val (m3, _) = (n(new Runnable { def run() = () }), { object P; n(P) })
+  val m4: String = n(new Runnable { def run() = () })
+  m1 + " " + m4 + " " + m0 + " " + m3 + " " + m2
+}
+all
+### mix-53
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = try { { trait P { val m231799: String = { class P; n(new P) } }; n(new P {}) } } finally { { case class Q(k: Int); n(Q(1)) + n(Q) }; () }
+  def m1: String = try { { case class P(k: Int); n(P(1)) + n(P) } } finally { { object O; n(O) }; () }
+  def m2: String = 1 match { case 1 => { class O; n(new O) }; case _ => n(new Runnable { def run() = () }) }
+  object m3 { def h: String = n(new Runnable { def run() = () }); val w: String = { trait P; n(new P {}) } }
+  val m4: String = { case class P(k: Int); n(P(1)) + n(P) }
+  def m5: String = { object P; n(P) }
+  def m6(v: String = { class Q; n(new Q) }): String = v
+  def all: String = m2 + " " + m1 + " " + m4 + " " + (m3.h + "," + m3.w) + " " + m6() + " " + m5 + " " + m0
+}
+new A().all
+### mix-54
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  var m0: String = { class O { val (m126526, _) = ({ object O; n(O) }, { class P; n(new P) }) }; n(new O) }
+  def m1: String = try { { class O { object m249606 { def h: String = { object Q; n(Q) }; val w: String = n(new Runnable { def run() = () }) } }; n(new O) } } finally { { class P; n(new P) }; () }
+  def m2: String = { class O; n(new O) }
+  def m3: String = 1 match { case 1 => { class P { def m65870: String = try { { object O; n(O) } } finally { { case class P(k: Int); n(P(1)) + n(P) }; () } }; n(new P) }; case _ => { object P; n(P) } }
+  def all: String = m3 + " " + m2 + " " + m0 + " " + m1
+}
+class B extends A {
+  val m20: String = { class P { object m853112 { def h: String = { object P; n(P) }; val w: String = { trait P; n(new P {}) } } }; n(new P) }
+  def m21: String = n(new Runnable { def run() = () })
+  var m22: String = { object Q { val m394887: String = List(1).map { _ => { object P; n(P) } }.head }; n(Q) }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-55
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = { class P { def m250632(v: String = { class P; n(new P) }): String = v }; n(new P) }
+  var m1: String = { class Q; n(new Q) }
+  val (m2, _) = ({ class P; n(new P) }, { class O; n(new O) })
+  var m3: String = { trait O { var m400169: String = n(new Runnable { def run() = () }) }; n(new O {}) }
+  m1 + " " + m3 + " " + m0 + " " + m2
+}
+all
+### mix-56
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  lazy val m0: String = { class P; n(new P) }
+  lazy val m1: String = { trait P { val m129993: String = { object O; n(O) } }; n(new P {}) }
+  val m2: String = List(1).map { _ => { trait P; n(new P {}) } }.head
+  object m3 { def h: String = { trait O; n(new O {}) }; val w: String = { trait Q; n(new Q {}) } }
+  def all: String = (m3.h + "," + m3.w) + " " + m2 + " " + m0 + " " + m1
+}
+A.all
+### mix-57
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  lazy val m0: String = n(new Runnable { def run() = () })
+  val m1: String = { class Q; n(new Q) }
+  val (m2, _) = (n(new Runnable { def run() = () }), { case class P(k: Int); n(P(1)) + n(P) })
+  def m3: String = try { { object P { val m710761: String = n(new Runnable { def run() = () }) }; n(P) } } finally { { case class P(k: Int); n(P(1)) + n(P) }; () }
+  def m4: String = try { { class Q { var m249294: String = { class O; n(new O) } }; n(new Q) } } finally { n(new Runnable { def run() = () }); () }
+  def m5: String = try { { object Q { var m822178: String = n(new Runnable { def run() = () }) }; n(Q) } } finally { { class Q; n(new Q) }; () }
+  object m6 { def h: String = { class P; n(new P) }; val w: String = { case class P(k: Int); n(P(1)) + n(P) } }
+  def all: String = m1 + " " + m0 + " " + m2 + " " + m4 + " " + (m6.h + "," + m6.w) + " " + m3 + " " + m5
+}
+A.all
+### mix-58
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = try { { class P; n(new P) } } finally { n(new Runnable { def run() = () }); () }
+  val m1: String = { trait O { def m215034: String = { class P; n(new P) } }; n(new O {}) }
+  val m2: String = { trait O; n(new O {}) }
+  def m3: String = try { { object P; n(P) } } finally { { trait P; n(new P {}) }; () }
+  val m4: String = { trait P; n(new P {}) }
+  def m5: String = try { { trait Q { def m973038: String = try { { trait Q; n(new Q {}) } } finally { { class P; n(new P) }; () } }; n(new Q {}) } } finally { { case class P(k: Int); n(P(1)) + n(P) }; () }
+  def all: String = m0 + " " + m4 + " " + m1 + " " + m2 + " " + m3 + " " + m5
+}
+new A().all
+### mix-59
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  object m0 { def h: String = { trait P { def m457032: String = try { { case class P(k: Int); n(P(1)) + n(P) } } finally { { trait P; n(new P {}) }; () } }; n(new P {}) }; val w: String = { class O; n(new O) } }
+  val (m1, _) = ({ object O { val m3108: String = { case class Q(k: Int); n(Q(1)) + n(Q) } }; n(O) }, { class P; n(new P) })
+  def m2: String = n(new Runnable { def run() = () })
+  object m3 { def h: String = { class P { def m142225: String = try { { class P; n(new P) } } finally { { class P; n(new P) }; () } }; n(new P) }; val w: String = { case class P(k: Int); n(P(1)) + n(P) } }
+  def m4: String = { class P { def m4330: String = 1 match { case 1 => { case class O(k: Int); n(O(1)) + n(O) }; case _ => { case class P(k: Int); n(P(1)) + n(P) } } }; n(new P) }
+  def all: String = (m0.h + "," + m0.w) + " " + m4 + " " + (m3.h + "," + m3.w) + " " + m2 + " " + m1
+}
+new A().all
+### mix-60
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = { trait Q { val m644229: String = List(1).map { _ => { trait P; n(new P {}) } }.head }; n(new Q {}) }
+  object m1 { def h: String = { trait Q { def m737821: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { class P; n(new P) } } }; n(new Q {}) }; val w: String = { class P; n(new P) } }
+  object m2 { def h: String = n(new Runnable { def run() = () }); val w: String = { class P; n(new P) } }
+  def all: String = (m2.h + "," + m2.w) + " " + m0 + " " + (m1.h + "," + m1.w)
+}
+new A().all
+### mix-61
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0(v: String = { class P { object m517847 { def h: String = { object O; n(O) }; val w: String = { trait P; n(new P {}) } } }; n(new P) }): String = v
+  lazy val m1: String = { trait P { def m809067: String = { class P; n(new P) } }; n(new P {}) }
+  def m2: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { trait Q; n(new Q {}) } }
+  m0() + " " + m2 + " " + m1
+}
+all
+### mix-62
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val (m0, _) = ({ class Q { object m652546 { def h: String = { class Q; n(new Q) }; val w: String = { class Q; n(new Q) } } }; n(new Q) }, n(new Runnable { def run() = () }))
+  val m1: String = List(1).map { _ => { class P { lazy val m67177: String = n(new Runnable { def run() = () }) }; n(new P) } }.head
+  def m2(v: String = { class Q { val (m662357, _) = ({ class P; n(new P) }, { class P; n(new P) }) }; n(new Q) }): String = v
+  def m3: String = 1 match { case 1 => { class O { var m67667: String = n(new Runnable { def run() = () }) }; n(new O) }; case _ => { class O; n(new O) } }
+  val m4: String = { object P; n(P) }
+  def m5(v: String = n(new Runnable { def run() = () })): String = v
+  val m6: String = List(1).map { _ => { object O { def m155926: String = n(new Runnable { def run() = () }) }; n(O) } }.head
+  def all: String = m4 + " " + m5() + " " + m6 + " " + m1 + " " + m2() + " " + m0 + " " + m3
+}
+new A().all
+### mix-63
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  val m0: String = { case class O(k: Int) { val m658786: String = { class Q; n(new Q) } }; n(O(1)) + n(O) }
+  def m1: String = try { { case class Q(k: Int); n(Q(1)) + n(Q) } } finally { { object Q; n(Q) }; () }
+  val (m2, _) = ({ case class P(k: Int); n(P(1)) + n(P) }, { class Q; n(new Q) })
+  val m3: String = { object Q; n(Q) }
+  def m4: String = 1 match { case 1 => { class P { lazy val m529570: String = { object Q; n(Q) } }; n(new P) }; case _ => { case class P(k: Int); n(P(1)) + n(P) } }
+  def m5: String = try { n(new Runnable { def run() = () }) } finally { { case class O(k: Int); n(O(1)) + n(O) }; () }
+  def m6: String = try { { class P; n(new P) } } finally { { class Q; n(new Q) }; () }
+  def all: String = m1 + " " + m0 + " " + m4 + " " + m2 + " " + m5 + " " + m3 + " " + m6
+}
+A.all
+### mix-64
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = List(1).map { _ => { class P; n(new P) } }.head
+  def m1: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { trait P; n(new P {}) } }
+  val m2: String = { class P; n(new P) }
+  val (m3, _) = ({ trait O; n(new O {}) }, { object O; n(O) })
+  def m4(v: String = { trait P { lazy val m398138: String = n(new Runnable { def run() = () }) }; n(new P {}) }): String = v
+  def m5: String = n(new Runnable { def run() = () })
+  def all: String = m4() + " " + m1 + " " + m3 + " " + m5 + " " + m0 + " " + m2
+}
+class B extends A {
+  def m20: String = try { { object Q; n(Q) } } finally { { trait P; n(new P {}) }; () }
+  val m21: String = { case class Q(k: Int) { def m740673: String = { trait Q; n(new Q {}) } }; n(Q(1)) + n(Q) }
+  def m22: String = try { { class P; n(new P) } } finally { n(new Runnable { def run() = () }); () }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-65
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  object m0 { def h: String = { trait P; n(new P {}) }; val w: String = { trait Q; n(new Q {}) } }
+  lazy val m1: String = { object P; n(P) }
+  lazy val m2: String = { trait O { val m373755: String = { class O; n(new O) } }; n(new O {}) }
+  val m3: String = List(1).map { _ => { case class P(k: Int) { def m949213: String = { trait P; n(new P {}) } }; n(P(1)) + n(P) } }.head
+  def m4(v: String = n(new Runnable { def run() = () })): String = v
+  val m5: String = List(1).map { _ => { trait O; n(new O {}) } }.head
+  def all: String = m2 + " " + (m0.h + "," + m0.w) + " " + m3 + " " + m1 + " " + m4() + " " + m5
+}
+class B extends A {
+  def m20: String = { class Q; n(new Q) }
+  def m21: String = { object Q; n(Q) }
+  def m22(v: String = { object O; n(O) }): String = v
+  def more: String = all + " " + m20 + " " + m21 + " " + m22()
+}
+val b = new B
+b.more
+### mix-66
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  def m0: String = 1 match { case 1 => { class P { def m496746: String = try { { class P; n(new P) } } finally { { class P; n(new P) }; () } }; n(new P) }; case _ => { class P; n(new P) } }
+  val m1: String = { trait Q { def m206544: String = n(new Runnable { def run() = () }) }; n(new Q {}) }
+  var m2: String = { case class Q(k: Int) { val m349027: String = { class P; n(new P) } }; n(Q(1)) + n(Q) }
+  def m3: String = { class P { def m927318(v: String = n(new Runnable { def run() = () })): String = v }; n(new P) }
+  def all: String = m1 + " " + m0 + " " + m2 + " " + m3
+}
+A.all
+### mix-67
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  def m0(v: String = { class P { val (m524383, _) = ({ case class P(k: Int); n(P(1)) + n(P) }, { case class Q(k: Int); n(Q(1)) + n(Q) }) }; n(new P) }): String = v
+  def m1: String = { object P; n(P) }
+  lazy val m2: String = n(new Runnable { def run() = () })
+  def m3: String = { class P { def m284357(v: String = { trait P; n(new P {}) }): String = v }; n(new P) }
+  val m4: String = { trait P; n(new P {}) }
+  val m5: String = { trait P; n(new P {}) }
+  var m6: String = { trait O { val m30574: String = { case class Q(k: Int); n(Q(1)) + n(Q) } }; n(new O {}) }
+  def all: String = m0() + " " + m2 + " " + m4 + " " + m6 + " " + m3 + " " + m1 + " " + m5
+}
+A.all
+### mix-68
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  def m0: String = try { { case class P(k: Int); n(P(1)) + n(P) } } finally { n(new Runnable { def run() = () }); () }
+  def m1: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { class P; n(new P) } }
+  def m2(v: String = { object O; n(O) }): String = v
+  def m3: String = { trait P { lazy val m153064: String = { object Q; n(Q) } }; n(new P {}) }
+  def m4: String = { class O; n(new O) }
+  def m5: String = 1 match { case 1 => { case class Q(k: Int); n(Q(1)) + n(Q) }; case _ => n(new Runnable { def run() = () }) }
+  object m6 { def h: String = { case class Q(k: Int); n(Q(1)) + n(Q) }; val w: String = n(new Runnable { def run() = () }) }
+  (m6.h + "," + m6.w) + " " + m5 + " " + m1 + " " + m0 + " " + m2() + " " + m4 + " " + m3
+}
+all
+### mix-69
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  lazy val m0: String = { case class Q(k: Int); n(Q(1)) + n(Q) }
+  def m1(v: String = { trait O; n(new O {}) }): String = v
+  def m2: String = { class Q { var m873898: String = { trait P; n(new P {}) } }; n(new Q) }
+  object m3 { def h: String = { object P; n(P) }; val w: String = { class Q; n(new Q) } }
+  def m4: String = { case class Q(k: Int) { object m674965 { def h: String = { object P; n(P) }; val w: String = { class P; n(new P) } } }; n(Q(1)) + n(Q) }
+  def m5: String = { class Q; n(new Q) }
+  def m6: String = 1 match { case 1 => { trait P { def m963094(v: String = { trait O; n(new O {}) }): String = v }; n(new P {}) }; case _ => { case class O(k: Int); n(O(1)) + n(O) } }
+  def all: String = m5 + " " + m0 + " " + (m3.h + "," + m3.w) + " " + m4 + " " + m6 + " " + m1() + " " + m2
+}
+new A().all
+### mix-70
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => { class P; n(new P) }; case _ => { class P; n(new P) } }
+  def m1: String = { object Q; n(Q) }
+  val (m2, _) = ({ class Q; n(new Q) }, { object O; n(O) })
+  val (m3, _) = ({ class O; n(new O) }, { case class P(k: Int); n(P(1)) + n(P) })
+  def m4: String = 1 match { case 1 => { class P { val (m498118, _) = ({ class P; n(new P) }, { class Q; n(new Q) }) }; n(new P) }; case _ => { class O; n(new O) } }
+  def m5: String = { trait Q { def m682387: String = 1 match { case 1 => { class P; n(new P) }; case _ => { class P; n(new P) } } }; n(new Q {}) }
+  def all: String = m5 + " " + m4 + " " + m1 + " " + m3 + " " + m2 + " " + m0
+}
+class B extends A {
+  val m20: String = { trait P; n(new P {}) }
+  val m21: String = { class O { def m488861: String = 1 match { case 1 => { class O; n(new O) }; case _ => { class Q; n(new Q) } } }; n(new O) }
+  val m22: String = List(1).map { _ => { trait Q { val m226564: String = { class O; n(new O) } }; n(new Q {}) } }.head
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-71
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  lazy val m0: String = { trait P { def m61667: String = try { n(new Runnable { def run() = () }) } finally { { trait P; n(new P {}) }; () } }; n(new P {}) }
+  var m1: String = { trait Q; n(new Q {}) }
+  def m2: String = try { n(new Runnable { def run() = () }) } finally { { trait P; n(new P {}) }; () }
+  def all: String = m0 + " " + m1 + " " + m2
+}
+A.all
+### mix-72
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = try { { case class P(k: Int); n(P(1)) + n(P) } } finally { n(new Runnable { def run() = () }); () }
+  def m1: String = try { { case class Q(k: Int); n(Q(1)) + n(Q) } } finally { { case class P(k: Int); n(P(1)) + n(P) }; () }
+  def m2(v: String = { class Q; n(new Q) }): String = v
+  def all: String = m1 + " " + m2() + " " + m0
+}
+new A().all
+### mix-73
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = List(1).map { _ => { trait P; n(new P {}) } }.head
+  def m1: String = { object P; n(P) }
+  def m2: String = { class P; n(new P) }
+  def m3: String = { class O { def m642749(v: String = { class P; n(new P) }): String = v }; n(new O) }
+  val m4: String = { trait P { def m359165: String = 1 match { case 1 => { object P; n(P) }; case _ => n(new Runnable { def run() = () }) } }; n(new P {}) }
+  def all: String = m4 + " " + m2 + " " + m1 + " " + m3 + " " + m0
+}
+new A().all
+### mix-74
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  val m0: String = List(1).map { _ => { trait P; n(new P {}) } }.head
+  val m1: String = { class P; n(new P) }
+  lazy val m2: String = n(new Runnable { def run() = () })
+  def all: String = m1 + " " + m2 + " " + m0
+}
+A.all
+### mix-75
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = List(1).map { _ => { case class P(k: Int) { val m399066: String = { case class P(k: Int); n(P(1)) + n(P) } }; n(P(1)) + n(P) } }.head
+  val m1: String = { object Q; n(Q) }
+  def m2: String = try { { trait P; n(new P {}) } } finally { { class P; n(new P) }; () }
+  val m3: String = { case class P(k: Int) { def m125663: String = { trait P; n(new P {}) } }; n(P(1)) + n(P) }
+  def m4: String = try { { trait P; n(new P {}) } } finally { { object Q; n(Q) }; () }
+  var m5: String = n(new Runnable { def run() = () })
+  def m6: String = { trait P; n(new P {}) }
+  def all: String = m0 + " " + m6 + " " + m2 + " " + m1 + " " + m5 + " " + m3 + " " + m4
+}
+new A().all
+### mix-76
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  val m0: String = List(1).map { _ => { class P { val m352014: String = { case class P(k: Int); n(P(1)) + n(P) } }; n(new P) } }.head
+  val m1: String = { case class P(k: Int); n(P(1)) + n(P) }
+  def m2: String = n(new Runnable { def run() = () })
+  val m3: String = { class O; n(new O) }
+  def m4: String = 1 match { case 1 => { class O; n(new O) }; case _ => { class Q; n(new Q) } }
+  def all: String = m2 + " " + m3 + " " + m4 + " " + m1 + " " + m0
+}
+A.all
+### mix-77
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val m0: String = List(1).map { _ => { class P; n(new P) } }.head
+  def m1: String = try { { class O; n(new O) } } finally { { object O; n(O) }; () }
+  def m2: String = n(new Runnable { def run() = () })
+  lazy val m3: String = { object P { def m246380: String = try { { class P; n(new P) } } finally { n(new Runnable { def run() = () }); () } }; n(P) }
+  def m4(v: String = n(new Runnable { def run() = () })): String = v
+  def m5: String = try { { object Q { val m291306: String = { trait P; n(new P {}) } }; n(Q) } } finally { { trait P; n(new P {}) }; () }
+  val m6: String = { trait P; n(new P {}) }
+  m5 + " " + m6 + " " + m3 + " " + m2 + " " + m0 + " " + m1 + " " + m4()
+}
+all
+### mix-78
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  var m0: String = { class P { val (m248511, _) = ({ object O; n(O) }, { trait P; n(new P {}) }) }; n(new P) }
+  var m1: String = { case class O(k: Int); n(O(1)) + n(O) }
+  var m2: String = n(new Runnable { def run() = () })
+  def all: String = m0 + " " + m1 + " " + m2
+}
+class B extends A {
+  def m20: String = { case class P(k: Int) { val (m137651, _) = ({ class P; n(new P) }, n(new Runnable { def run() = () })) }; n(P(1)) + n(P) }
+  lazy val m21: String = { class P; n(new P) }
+  def m22(v: String = { object P; n(P) }): String = v
+  def more: String = all + " " + m20 + " " + m21 + " " + m22()
+}
+val b = new B
+b.more
+### mix-79
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => n(new Runnable { def run() = () }) }
+  val m1: String = List(1).map { _ => { object P; n(P) } }.head
+  def m2(v: String = { class Q; n(new Q) }): String = v
+  var m3: String = { class P; n(new P) }
+  def m4: String = { class P { def m103693: String = { case class P(k: Int); n(P(1)) + n(P) } }; n(new P) }
+  def m5(v: String = { case class O(k: Int); n(O(1)) + n(O) }): String = v
+  def all: String = m0 + " " + m3 + " " + m5() + " " + m1 + " " + m4 + " " + m2()
+}
+new A().all
+### mix-80
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  object m0 { def h: String = n(new Runnable { def run() = () }); val w: String = { class O; n(new O) } }
+  val (m1, _) = ({ object P; n(P) }, { object Q; n(Q) })
+  def m2(v: String = n(new Runnable { def run() = () })): String = v
+  val (m3, _) = ({ class P { def m441327: String = { case class O(k: Int); n(O(1)) + n(O) } }; n(new P) }, n(new Runnable { def run() = () }))
+  m2() + " " + (m0.h + "," + m0.w) + " " + m1 + " " + m3
+}
+all
+### mix-81
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = { class Q; n(new Q) }
+  def m1(v: String = n(new Runnable { def run() = () })): String = v
+  val m2: String = { object P { def m493867: String = n(new Runnable { def run() = () }) }; n(P) }
+  object m3 { def h: String = n(new Runnable { def run() = () }); val w: String = { trait P; n(new P {}) } }
+  def all: String = (m3.h + "," + m3.w) + " " + m0 + " " + m1() + " " + m2
+}
+class B extends A {
+  object m20 { def h: String = { class P { lazy val m359364: String = n(new Runnable { def run() = () }) }; n(new P) }; val w: String = { object P; n(P) } }
+  def m21: String = { object P; n(P) }
+  val (m22, _) = ({ class O; n(new O) }, n(new Runnable { def run() = () }))
+  def more: String = all + " " + (m20.h + "," + m20.w) + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-82
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = List(1).map { _ => { class Q { def m135806: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { case class O(k: Int); n(O(1)) + n(O) } } }; n(new Q) } }.head
+  val (m1, _) = ({ class P; n(new P) }, n(new Runnable { def run() = () }))
+  lazy val m2: String = { class Q { val m488702: String = List(1).map { _ => { class O; n(new O) } }.head }; n(new Q) }
+  def all: String = m2 + " " + m0 + " " + m1
+}
+new A().all
+### mix-83
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = { class O; n(new O) }
+  val m1: String = { class P; n(new P) }
+  object m2 { def h: String = { case class Q(k: Int); n(Q(1)) + n(Q) }; val w: String = { class P; n(new P) } }
+  object m3 { def h: String = { object P; n(P) }; val w: String = { trait O; n(new O {}) } }
+  def all: String = m1 + " " + (m2.h + "," + m2.w) + " " + m0 + " " + (m3.h + "," + m3.w)
+}
+new A().all
+### mix-84
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  val m0: String = List(1).map { _ => { case class P(k: Int) { def m522238(v: String = n(new Runnable { def run() = () })): String = v }; n(P(1)) + n(P) } }.head
+  lazy val m1: String = { case class O(k: Int); n(O(1)) + n(O) }
+  object m2 { def h: String = { case class P(k: Int); n(P(1)) + n(P) }; val w: String = { object P; n(P) } }
+  def m3: String = try { { class P; n(new P) } } finally { { class P; n(new P) }; () }
+  def m4: String = 1 match { case 1 => { case class O(k: Int); n(O(1)) + n(O) }; case _ => { object P; n(P) } }
+  def all: String = m3 + " " + m0 + " " + (m2.h + "," + m2.w) + " " + m1 + " " + m4
+}
+new A().all
+### mix-85
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  lazy val m0: String = { object O { var m61055: String = { case class P(k: Int); n(P(1)) + n(P) } }; n(O) }
+  def m1: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { class O; n(new O) } }
+  def m2: String = { trait P; n(new P {}) }
+  def all: String = m1 + " " + m2 + " " + m0
+}
+class B extends A {
+  val m20: String = n(new Runnable { def run() = () })
+  val m21: String = List(1).map { _ => { object Q; n(Q) } }.head
+  val m22: String = { trait P; n(new P {}) }
+  def more: String = all + " " + m20 + " " + m21 + " " + m22
+}
+val b = new B
+b.more
+### mix-86
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+object A {
+  lazy val m0: String = { trait O { var m746797: String = n(new Runnable { def run() = () }) }; n(new O {}) }
+  def m1: String = n(new Runnable { def run() = () })
+  object m2 { def h: String = { class O; n(new O) }; val w: String = { trait O; n(new O {}) } }
+  def all: String = m0 + " " + (m2.h + "," + m2.w) + " " + m1
+}
+A.all
+### mix-87
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+def all: String = {
+  val m0: String = { class Q; n(new Q) }
+  def m1: String = { case class P(k: Int) { def m24914: String = 1 match { case 1 => { case class P(k: Int); n(P(1)) + n(P) }; case _ => { class O; n(new O) } } }; n(P(1)) + n(P) }
+  def m2: String = { case class Q(k: Int); n(Q(1)) + n(Q) }
+  var m3: String = { class Q; n(new Q) }
+  def m4: String = { class P { val (m320365, _) = ({ trait P; n(new P {}) }, { class Q; n(new Q) }) }; n(new P) }
+  m1 + " " + m3 + " " + m0 + " " + m4 + " " + m2
+}
+all
+### mix-88
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  def m0: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { class O; n(new O) } }
+  def m1: String = 1 match { case 1 => n(new Runnable { def run() = () }); case _ => { class O; n(new O) } }
+  val m2: String = { case class Q(k: Int); n(Q(1)) + n(Q) }
+  def all: String = m1 + " " + m2 + " " + m0
+}
+class B extends A {
+  def m20(v: String = n(new Runnable { def run() = () })): String = v
+  val (m21, _) = ({ class O { object m754576 { def h: String = n(new Runnable { def run() = () }); val w: String = { class P; n(new P) } } }; n(new O) }, { trait P; n(new P {}) })
+  def m22(v: String = { class P; n(new P) }): String = v
+  def more: String = all + " " + m20() + " " + m21 + " " + m22()
+}
+val b = new B
+b.more
+### mix-89
+val ns = scala.collection.mutable.ListBuffer.empty[String]
+def n(x: Any): String = { val s = x.getClass.getName; s.replaceAll("^.*?(?=[ABOPQ]\\$|\\$anon)", "") + "/" + x.getClass.getSimpleName }
+class A {
+  var m0: String = { class O; n(new O) }
+  val m1: String = List(1).map { _ => { class P; n(new P) } }.head
+  var m2: String = { case class O(k: Int); n(O(1)) + n(O) }
+  val m3: String = { class Q; n(new Q) }
+  val m4: String = List(1).map { _ => { trait P { var m410768: String = { object P; n(P) } }; n(new P {}) } }.head
+  def all: String = m3 + " " + m4 + " " + m0 + " " + m1 + " " + m2
+}
+new A().all
+### early-trait-classargs-private-0
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int; log("T " + a) }
+trait U extends { private val ap = 3; val a = ap * 2 } with T
+{ def more = a }
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-classargs-private-1
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int; log("T " + a) }
+class C[X](h: List[X]) extends { private val ap = 3; val a = ap * 2
+  val extra = h.headOption } with B({ log("arg"); 1 }, "x") with T { log("body " + a) }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-both-typed-2
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Double; log("T " + a) }
+class C extends { val a: Double = { log("a"); 1 } } with B with T { log("body " + a) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-both-over-pat-3
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Int = 5; def b: Int; def b2: String; log("T " + a + "," + b) }
+object x extends { override val a = 7
+  val (b, b2) = (8, "t") } with B with T
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-both-pat-type-over-4
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Int; def a2: String; type Kb; def b: Int; val c: Int = 5; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { val (a, a2) = (8, "t"); type Kb = Int; val b = 9; override val c = 7; val extra = h.headOption } with B with T
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-class-varlit-plain-later-5
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: Int; def b: String; def c0: Int; def c: Int; log("P " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { var a = 1; val b = { log("b"); "sb" }; val c0 = 10; val c = c0 + 1; val extra = h + ns.sum } with P
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-classargs-type-plain-6
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { type Ka; def a: Int; val b: String; log("T " + a + "," + b) }
+class C[X](h: List[X]) extends { type Ka = Int; val a = 9
+  val b = { log("b"); "sb" }
+  val extra = h.headOption } with B({ log("arg"); 1 }, "x") with T
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-private-7
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int; log("T " + a) }
+class C(n: Int, val m: String = "dm") extends { private val ap = 3; val a = ap * 2
+  val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-classargs-typed-type-8
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Double; type Kb; def b: Int; log("T " + a + "," + b) }
+class C extends { val a: Double = { log("a"); 1 }
+  type Kb = Int; val b = 9 } with B({ log("arg"); 1 }, "x") with T { log("body " + a + "," + b) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-traits-varlit-private-9
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Boolean; val b: Int; log("T " + a + "," + b) }
+val x = new { var a = true
+  private val bp = 3; val b = bp * 2 } with T with S
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-traits-varlit-typed-pat-10
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Int; val b: Double; def c: Int; def c2: String; log("T " + a + "," + b + "," + c) }
+trait U extends { var a = 1; val b: Double = { log("b"); 1 }; val (c, c2) = (8, "t") } with T with S
+{ def more = a + "," + b + "," + c }
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-trait-over-11
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int = 5; log("T " + a) }
+val x = new { override val a = 7 } with T { log("body " + a) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-both-over-type-pat-12
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Int = 5; type Kb; def b: Int; def c: Int; def c2: String; log("T " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { override val a = 7; type Kb = Int; val b = 9; val (c, c2) = (8, "t"); val extra = h + ns.sum } with B with T
+{ def more = a + "," + b + "," + c }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-both-type-13
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { type Ka; def a: Int; log("T " + a) }
+val x = new { type Ka = Int; val a = 9 } with B with T { log("body " + a) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-classargs-later-private-typed-14
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a0: Int; val a: Int; val b: Int; val c: Double; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { val a0 = 10; val a = a0 + 1; private val bp = 3; val b = bp * 2; val c: Double = { log("c"); 1 }; val extra = h.headOption } with B({ log("arg"); 1 }, "x") with T { log("body " + a + "," + b + "," + c) }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-classargs-varlit-vartyped-pat-15
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { def a: Double; def b: Any; def c: Int; def c2: String; log("T " + a + "," + b + "," + c) }
+val x = new { var a = 1.5; var b: Any = 4; val (c, c2) = (8, "t") } with B({ log("arg"); 1 }, "x") with T
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-trait-varlit-later-type-16
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Long; val b0: Int; val b: Int; type Kc; def c: Int; log("T " + a + "," + b + "," + c) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { var a = 2L; val b0 = 10; val b = b0 + 1; type Kc = Int; val c = 9; val extra = o.max(n, 2) } with T
+{ def more = a + "," + b + "," + c }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-traits-private-type-plain-17
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: Int; type Kb; def b: Int; val c: String; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { private val ap = 3; val a = ap * 2; type Kb = Int; val b = 9; val c = { log("c"); "sc" }; val extra = h.headOption } with S with T { log("body " + a + "," + b + "," + c) }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-class-type-18
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { type Ka; def a: Int; log("P " + a) }
+object x extends { type Ka = Int; val a = 9 } with P
+{ def more = a }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-classargs-over-private-later-19
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int = 5; val b: Int; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C extends { override val a = 7
+  private val bp = 3; val b = bp * 2
+  val c0 = 10; val c = c0 + 1 } with B({ log("arg"); 1 }, "x") with T
+{ def more = a + "," + b + "," + c }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-trait-type-vartyped-20
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { type Ka; def a: Int; def b: Any; log("T " + a + "," + b) }
+class C[X](h: List[X]) extends { type Ka = Int; val a = 9
+  var b: Any = 4
+  val extra = h.headOption } with T
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-trait-over-varlit-plain-21
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int = 5; def b: Long; val c: String; log("T " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { override val a = 7
+  var b = 2L
+  val c = { log("c"); "sc" }
+  val extra = h + ns.sum } with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-trait-pat-private-22
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Int; def a2: String; val b: Int; log("T " + a + "," + b) }
+class C[X](h: List[X]) extends { val (a, a2) = (8, "t"); private val bp = 3; val b = bp * 2; val extra = h.headOption } with T
+{ def more = a + "," + b }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-both-later-typed-23
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a0: Int; val a: Int; val b: Double; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { val a0 = 10; val a = a0 + 1
+  val b: Double = { log("b"); 1 }
+  val extra = n + m.length } with B with T { log("body " + a + "," + b) }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-traits-later-24
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+class C extends { val a0 = 10; val a = a0 + 1 } with T with S
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-traits-typed-over-vartyped-25
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: Double; val b: Int = 5; def c: Any; log("T " + a + "," + b + "," + c) }
+class C extends { val a: Double = { log("a"); 1 }
+  override val b = 7
+  var c: Any = 4 } with T with S
+{ def more = a + "," + b + "," + c }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-classargs-type-private-later-26
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { type Ka; def a: Int; val b: Int; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+trait U extends { type Ka = Int; val a = 9; private val bp = 3; val b = bp * 2; val c0 = 10; val c = c0 + 1 } with T { log("body " + a + "," + b + "," + c) }
+class Z { log("Z") }
+class C extends Z with U { log("C") }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-classargs-type-over-varlit-27
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { type Ka; def a: Int; val b: Int = 5; def c: Int; log("T " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { type Ka = Int; val a = 9
+  override val b = 7
+  var c = -3
+  val extra = h + ns.sum } with B({ log("arg"); 1 }, "x") with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-later-type-28
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a0: Int; val a: Int; type Kb; def b: Int; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { val a0 = 10; val a = a0 + 1; type Kb = Int; val b = 9; val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-classargs-typed-varlit-later-29
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Double; def b: Double; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { val a: Double = { log("a"); 1 }; var b = 1.5; val c0 = 10; val c = c0 + 1; val extra = o.max(n, 2) } with B({ log("arg"); 1 }, "x") with T
+{ def more = a + "," + b + "," + c }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-trait-later-private-30
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a0: Int; val a: Int; val b: Int; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { val a0 = 10; val a = a0 + 1
+  private val bp = 3; val b = bp * 2
+  val extra = h + ns.sum } with T
+{ def more = a + "," + b }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-traits-plain-pat-31
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: String; def b: Int; def b2: String; log("T " + a + "," + b) }
+object x extends { val a = { log("a"); "sa" }
+  val (b, b2) = (8, "t") } with T with S
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-both-plain-32
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: String; log("T " + a) }
+object x extends { val a = { log("a"); "sa" } } with B with T
+{ def more = a }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-trait-over-later-private-33
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int = 5; val b0: Int; val b: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C extends { override val a = 7
+  val b0 = 10; val b = b0 + 1
+  private val cp = 3; val c = cp * 2 } with T
+{ def more = a + "," + b + "," + c }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-traits-pat-varlit-plain-34
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Int; def a2: String; def b: String; val c: String; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { val (a, a2) = (8, "t"); var b = "q"; val c = { log("c"); "sc" }; val extra = h.headOption } with T with S
+{ def more = a + "," + b + "," + c }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-plain-vartyped-35
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: String; def b: Any; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { val a = { log("a"); "sa" }; var b: Any = 4; val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T
+{ def more = a + "," + b }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-traits-varlit-vartyped-plain-36
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Boolean; def b: Any; val c: String; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { var a = true; var b: Any = 4; val c = { log("c"); "sc" }; val extra = h.headOption } with S with T
+{ def more = a + "," + b + "," + c }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-class-later-type-37
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a0: Int; def a: Int; type Kb; def b: Int; log("P " + a + "," + b) }
+class C extends { val a0 = 10; val a = a0 + 1
+  type Kb = Int; val b = 9 } with P
+{ def more = a + "," + b }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-both-typed-38
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Double; log("T " + a) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { val a: Double = { log("a"); 1 }; val extra = o.max(n, 2) } with B with T
+{ def more = a }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-both-plain-over-private-39
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: String; val b: Int = 5; val c: Int; log("T " + a + "," + b + "," + c) }
+trait U extends { val a = { log("a"); "sa" }
+  override val b = 7
+  private val cp = 3; val c = cp * 2 } with B with T
+class Z { log("Z") }
+class C extends Z with U { log("C") }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-classargs-later-40
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+trait U extends { val a0 = 10; val a = a0 + 1 } with T
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-traits-type-41
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { type Ka; def a: Int; log("T " + a) }
+class C extends { type Ka = Int; val a = 9 } with T with S { log("body " + a) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-class-plain-later-typed-42
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: String; def b0: Int; def b: Int; def c: Double; log("P " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { val a = { log("a"); "sa" }; val b0 = 10; val b = b0 + 1; val c: Double = { log("c"); 1 }; val extra = h.headOption } with P
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-both-typed-over-private-43
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Double; val b: Int = 5; val c: Int; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { val a: Double = { log("a"); 1 }; override val b = 7; private val cp = 3; val c = cp * 2; val extra = h.headOption } with B with T
+{ def more = a + "," + b + "," + c }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-trait-private-44
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int; log("T " + a) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { private val ap = 3; val a = ap * 2; val extra = o.max(n, 2) } with T { log("body " + a) }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-trait-type-varlit-45
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { type Ka; def a: Int; def b: String; log("T " + a + "," + b) }
+trait U extends { type Ka = Int; val a = 9
+  var b = "q" } with T { log("body " + a + "," + b) }
+class Z { log("Z") }
+class C extends Z with U { log("C") }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-trait-varlit-later-46
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Long; val b0: Int; val b: Int; log("T " + a + "," + b) }
+class C[X](h: List[X]) extends { var a = 2L; val b0 = 10; val b = b0 + 1; val extra = h.headOption } with T
+{ def more = a + "," + b }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-typed-47
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Double; log("T " + a) }
+class C(n: Int, val m: String = "dm") extends { val a: Double = { log("a"); 1 }
+  val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-traits-varlit-private-48
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Long; val b: Int; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { var a = 2L; private val bp = 3; val b = bp * 2; val extra = h + ns.sum } with S with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-trait-over-49
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int = 5; log("T " + a) }
+class C(n: Int, val m: String = "dm") extends { override val a = 7; val extra = n + m.length } with T { log("body " + a) }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-trait-pat-typed-50
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Int; def a2: String; val b: Double; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { val (a, a2) = (8, "t"); val b: Double = { log("b"); 1 }; val extra = h + ns.sum } with T { log("body " + a + "," + b) }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-trait-type-over-51
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { type Ka; def a: Int; val b: Int = 5; log("T " + a + "," + b) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { type Ka = Int; val a = 9
+  override val b = 7
+  val extra = o.max(n, 2) } with T { log("body " + a + "," + b) }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-both-vartyped-over-typed-52
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Any; val b: Int = 5; val c: Double; log("T " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { var a: Any = 4
+  override val b = 7
+  val c: Double = { log("c"); 1 }
+  val extra = h + ns.sum } with B with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-trait-vartyped-53
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Any; log("T " + a) }
+val x = new { var a: Any = 4 } with T { log("body " + a) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-both-later-private-54
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a0: Int; val a: Int; val b: Int; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { val a0 = 10; val a = a0 + 1; private val bp = 3; val b = bp * 2; val extra = h + ns.sum } with B with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-later-55
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+class C(n: Int, val m: String = "dm") extends { val a0 = 10; val a = a0 + 1; val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T { log("body " + a) }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-both-vartyped-56
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Any; log("T " + a) }
+trait U extends { var a: Any = 4 } with B with T
+class Z { log("Z") }
+class C extends Z with U { log("C") }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-classargs-vartyped-plain-later-57
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { def a: Any; val b: String; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+object x extends { var a: Any = 4
+  val b = { log("b"); "sb" }
+  val c0 = 10; val c = c0 + 1 } with B({ log("arg"); 1 }, "x") with T { log("body " + a + "," + b + "," + c) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-trait-over-58
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int = 5; log("T " + a) }
+val x = new { override val a = 7 } with T
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-both-typed-59
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Double; log("T " + a) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { val a: Double = { log("a"); 1 }; val extra = o.max(n, 2) } with B with T
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-traits-pat-vartyped-60
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Int; def a2: String; def b: Any; log("T " + a + "," + b) }
+class C extends { val (a, a2) = (8, "t"); var b: Any = 4 } with T with S
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-trait-type-61
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { type Ka; def a: Int; log("T " + a) }
+class C[X](h: List[X]) extends { type Ka = Int; val a = 9; val extra = h.headOption } with T
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-both-later-62
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+trait U extends { val a0 = 10; val a = a0 + 1 } with B with T
+{ def more = a }
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-classargs-vartyped-typed-63
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { def a: Any; val b: Double; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { var a: Any = 4
+  val b: Double = { log("b"); 1 }
+  val extra = h + ns.sum } with B({ log("arg"); 1 }, "x") with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-class-pat-later-type-64
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: Int; def a2: String; def b0: Int; def b: Int; type Kc; def c: Int; log("P " + a + "," + b + "," + c) }
+class C(n: Int, val m: String = "dm") extends { val (a, a2) = (8, "t")
+  val b0 = 10; val b = b0 + 1
+  type Kc = Int; val c = 9
+  val extra = n + m.length } with P
+{ def more = a + "," + b + "," + c }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-both-private-varlit-vartyped-65
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Int; def b: Int; def c: Any; log("T " + a + "," + b + "," + c) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { private val ap = 3; val a = ap * 2
+  var b = 1
+  var c: Any = 4
+  val extra = o.max(n, 2) } with B with T
+{ def more = a + "," + b + "," + c }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-both-over-type-later-66
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Int = 5; type Kb; def b: Int; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C extends { override val a = 7
+  type Kb = Int; val b = 9
+  val c0 = 10; val c = c0 + 1 } with B with T { log("body " + a + "," + b + "," + c) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-class-pat-type-varlit-67
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: Int; def a2: String; type Kb; def b: Int; def c: String; log("P " + a + "," + b + "," + c) }
+object x extends { val (a, a2) = (8, "t")
+  type Kb = Int; val b = 9
+  var c = "q" } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-traits-plain-68
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: String; log("T " + a) }
+class C[X](h: List[X]) extends { val a = { log("a"); "sa" }; val extra = h.headOption } with T with S { log("body " + a) }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-traits-varlit-69
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: String; log("T " + a) }
+trait U extends { var a = "q" } with S with T { log("body " + a) }
+val x = new U {}
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-traits-varlit-type-70
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: String; type Kb; def b: Int; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { var a = "q"
+  type Kb = Int; val b = 9
+  val extra = n + m.length } with S with T
+{ def more = a + "," + b }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-both-vartyped-pat-typed-71
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Any; def b: Int; def b2: String; val c: Double; log("T " + a + "," + b + "," + c) }
+object x extends { var a: Any = 4; val (b, b2) = (8, "t"); val c: Double = { log("c"); 1 } } with B with T
+{ def more = a + "," + b + "," + c }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-both-type-later-typed-72
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { type Ka; def a: Int; val b0: Int; val b: Int; val c: Double; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { type Ka = Int; val a = 9
+  val b0 = 10; val b = b0 + 1
+  val c: Double = { log("c"); 1 }
+  val extra = h.headOption } with B with T { log("body " + a + "," + b + "," + c) }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-both-typed-vartyped-private-73
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Double; def b: Any; val c: Int; log("T " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { val a: Double = { log("a"); 1 }
+  var b: Any = 4
+  private val cp = 3; val c = cp * 2
+  val extra = h + ns.sum } with B with T
+{ def more = a + "," + b + "," + c }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-both-type-later-74
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { type Ka; def a: Int; val b0: Int; val b: Int; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { type Ka = Int; val a = 9; val b0 = 10; val b = b0 + 1; val extra = n + m.length } with B with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-classargs-later-private-75
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a0: Int; val a: Int; val b: Int; log("T " + a + "," + b) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { val a0 = 10; val a = a0 + 1; private val bp = 3; val b = bp * 2; val extra = o.max(n, 2) } with B({ log("arg"); 1 }, "x") with T
+{ def more = a + "," + b }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-both-plain-private-76
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: String; val b: Int; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { val a = { log("a"); "sa" }; private val bp = 3; val b = bp * 2; val extra = n + m.length } with B with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-traits-plain-pat-later-77
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: String; def b: Int; def b2: String; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { val a = { log("a"); "sa" }
+  val (b, b2) = (8, "t")
+  val c0 = 10; val c = c0 + 1
+  val extra = h + ns.sum } with T with S
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-class-pat-type-78
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: Int; def a2: String; type Kb; def b: Int; log("P " + a + "," + b) }
+class C(h: String, ns: Int*) extends { val (a, a2) = (8, "t"); type Kb = Int; val b = 9; val extra = h + ns.sum } with P { log("body " + a + "," + b) }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-both-plain-later-typed-79
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: String; val b0: Int; val b: Int; val c: Double; log("T " + a + "," + b + "," + c) }
+class C(n: Int, val m: String = "dm") extends { val a = { log("a"); "sa" }
+  val b0 = 10; val b = b0 + 1
+  val c: Double = { log("c"); 1 }
+  val extra = n + m.length } with B with T
+{ def more = a + "," + b + "," + c }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-later-80
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+class C(n: Int, val m: String = "dm") extends { val a0 = 10; val a = a0 + 1; val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T
+{ def more = a }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-traits-later-81
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+object x extends { val a0 = 10; val a = a0 + 1 } with T with S
+{ def more = a }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-traits-pat-later-type-82
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Int; def a2: String; val b0: Int; val b: Int; type Kc; def c: Int; log("T " + a + "," + b + "," + c) }
+object x extends { val (a, a2) = (8, "t"); val b0 = 10; val b = b0 + 1; type Kc = Int; val c = 9 } with T with S { log("body " + a + "," + b + "," + c) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-classargs-private-83
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int; log("T " + a) }
+val x = new { private val ap = 3; val a = ap * 2 } with B({ log("arg"); 1 }, "x") with T
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-class-plain-type-typed-84
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: String; type Kb; def b: Int; def c: Double; log("P " + a + "," + b + "," + c) }
+class C(h: String, ns: Int*) extends { val a = { log("a"); "sa" }; type Kb = Int; val b = 9; val c: Double = { log("c"); 1 }; val extra = h + ns.sum } with P { log("body " + a + "," + b + "," + c) }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-both-later-85
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+val x = new { val a0 = 10; val a = a0 + 1 } with B with T { log("body " + a) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-both-typed-plain-later-86
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Double; val b: String; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C(n: Int, val m: String = "dm") extends { val a: Double = { log("a"); 1 }
+  val b = { log("b"); "sb" }
+  val c0 = 10; val c = c0 + 1
+  val extra = n + m.length } with B with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-trait-pat-vartyped-87
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Int; def a2: String; def b: Any; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { val (a, a2) = (8, "t")
+  var b: Any = 4
+  val extra = h + ns.sum } with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-trait-pat-vartyped-later-88
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Int; def a2: String; def b: Any; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { val (a, a2) = (8, "t"); var b: Any = 4; val c0 = 10; val c = c0 + 1; val extra = o.max(n, 2) } with T
+{ def more = a + "," + b + "," + c }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-class-plain-pat-89
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: String; def b: Int; def b2: String; log("P " + a + "," + b) }
+class C[X](h: List[X]) extends { val a = { log("a"); "sa" }; val (b, b2) = (8, "t"); val extra = h.headOption } with P { log("body " + a + "," + b) }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-trait-later-90
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a0: Int; val a: Int; log("T " + a) }
+class C(h: String, ns: Int*) extends { val a0 = 10; val a = a0 + 1
+  val extra = h + ns.sum } with T
+{ def more = a }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-classargs-private-later-plain-91
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int; val b0: Int; val b: Int; val c: String; log("T " + a + "," + b + "," + c) }
+object x extends { private val ap = 3; val a = ap * 2
+  val b0 = 10; val b = b0 + 1
+  val c = { log("c"); "sc" } } with B({ log("arg"); 1 }, "x") with T
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-traits-varlit-type-typed-92
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Double; type Kb; def b: Int; val c: Double; log("T " + a + "," + b + "," + c) }
+trait U extends { var a = 1.5; type Kb = Int; val b = 9; val c: Double = { log("c"); 1 } } with S with T
+class Z { log("Z") }
+class C extends Z with U { log("C") }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-both-varlit-pat-typed-93
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Int; def b: Int; def b2: String; val c: Double; log("T " + a + "," + b + "," + c) }
+class C extends { var a = 1
+  val (b, b2) = (8, "t")
+  val c: Double = { log("c"); 1 } } with B with T
+{ def more = a + "," + b + "," + c }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-classargs-plain-over-94
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: String; val b: Int = 5; log("T " + a + "," + b) }
+object x extends { val a = { log("a"); "sa" }; override val b = 7 } with B({ log("arg"); 1 }, "x") with T { log("body " + a + "," + b) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-both-later-plain-vartyped-95
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a0: Int; val a: Int; val b: String; def c: Any; log("T " + a + "," + b + "," + c) }
+class C extends { val a0 = 10; val a = a0 + 1
+  val b = { log("b"); "sb" }
+  var c: Any = 4 } with B with T
+{ def more = a + "," + b + "," + c }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-trait-over-typed-plain-96
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int = 5; val b: Double; val c: String; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { override val a = 7; val b: Double = { log("b"); 1 }; val c = { log("c"); "sc" }; val extra = h.headOption } with T
+{ def more = a + "," + b + "," + c }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-varlit-type-97
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { def a: Boolean; type Kb; def b: Int; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { var a = true; type Kb = Int; val b = 9; val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T
+{ def more = a + "," + b }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-both-private-plain-vartyped-98
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Int; val b: String; def c: Any; log("T " + a + "," + b + "," + c) }
+trait U extends { private val ap = 3; val a = ap * 2; val b = { log("b"); "sb" }; var c: Any = 4 } with B with T { log("body " + a + "," + b + "," + c) }
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-both-later-99
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a0: Int; val a: Int; log("T " + a) }
+class C extends { val a0 = 10; val a = a0 + 1 } with B with T { log("body " + a) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-both-vartyped-type-varlit-100
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Any; type Kb; def b: Int; def c: Long; log("T " + a + "," + b + "," + c) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { var a: Any = 4; type Kb = Int; val b = 9; var c = 2L; val extra = o.max(n, 2) } with B with T { log("body " + a + "," + b + "," + c) }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-classargs-pat-101
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { def a: Int; def a2: String; log("T " + a) }
+class C(h: String, ns: Int*) extends { val (a, a2) = (8, "t")
+  val extra = h + ns.sum } with B({ log("arg"); 1 }, "x") with T { log("body " + a) }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-traits-vartyped-pat-type-102
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { def a: Any; def b: Int; def b2: String; type Kc; def c: Int; log("T " + a + "," + b + "," + c) }
+class C extends { var a: Any = 4
+  val (b, b2) = (8, "t")
+  type Kc = Int; val c = 9 } with S with T { log("body " + a + "," + b + "," + c) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-trait-over-103
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int = 5; log("T " + a) }
+class C extends { override val a = 7 } with T { log("body " + a) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-both-private-plain-104
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Int; val b: String; log("T " + a + "," + b) }
+trait U extends { private val ap = 3; val a = ap * 2
+  val b = { log("b"); "sb" } } with B with T { log("body " + a + "," + b) }
+class Z { log("Z") }
+class C extends Z with U { log("C") }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-trait-pat-over-105
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Int; def a2: String; val b: Int = 5; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { val (a, a2) = (8, "t")
+  override val b = 7
+  val extra = h + ns.sum } with T
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-trait-varlit-pat-106
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Boolean; def b: Int; def b2: String; log("T " + a + "," + b) }
+val x = new { var a = true; val (b, b2) = (8, "t") } with T { log("body " + a + "," + b) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-both-plain-107
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: String; log("T " + a) }
+trait U extends { val a = { log("a"); "sa" } } with B with T
+{ def more = a }
+val x = new U {}
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-over-typed-108
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int = 5; val b: Double; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { override val a = 7
+  val b: Double = { log("b"); 1 }
+  val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T { log("body " + a + "," + b) }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-classargs-type-109
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { type Ka; def a: Int; log("T " + a) }
+class C[X](h: List[X]) extends { type Ka = Int; val a = 9
+  val extra = h.headOption } with B({ log("arg"); 1 }, "x") with T
+{ def more = a }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-both-varlit-110
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Long; log("T " + a) }
+class C extends { var a = 2L } with B with T { log("body " + a) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-class-type-later-111
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { type Ka; def a: Int; def b0: Int; def b: Int; log("P " + a + "," + b) }
+class C[X](h: List[X]) extends { type Ka = Int; val a = 9; val b0 = 10; val b = b0 + 1; val extra = h.headOption } with P { log("body " + a + "," + b) }
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-both-pat-112
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Int; def a2: String; log("T " + a) }
+trait U extends { val (a, a2) = (8, "t") } with B with T
+{ def more = a }
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-trait-private-over-later-113
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Int; val b: Int = 5; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+trait U extends { private val ap = 3; val a = ap * 2
+  override val b = 7
+  val c0 = 10; val c = c0 + 1 } with T
+{ def more = a + "," + b + "," + c }
+val x = new U {}
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-trait-vartyped-114
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { def a: Any; log("T " + a) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { var a: Any = 4; val extra = o.max(n, 2) } with T { log("body " + a) }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-generic-both-vartyped-pat-private-115
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { def a: Any; def b: Int; def b2: String; val c: Int; log("T " + a + "," + b + "," + c) }
+class C[X](h: List[X]) extends { var a: Any = 4; val (b, b2) = (8, "t"); private val cp = 3; val c = cp * 2; val extra = h.headOption } with B with T
+val x = new C(List("g"))
+log(x.extra.get.length)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-traits-typed-vartyped-116
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: Double; def b: Any; log("T " + a + "," + b) }
+trait U extends { val a: Double = { log("a"); 1 }; var b: Any = 4 } with S with T { log("body " + a + "," + b) }
+val x = new U {}
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-classargs-pat-later-117
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { def a: Int; def a2: String; val b0: Int; val b: Int; log("T " + a + "," + b) }
+class C(n: Int, val m: String = "dm") extends { val (a, a2) = (8, "t"); val b0 = 10; val b = b0 + 1; val extra = n + m.length } with B({ log("arg"); 1 }, "x") with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-implicit-class-typed-varlit-118
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: Double; def b: Long; log("P " + a + "," + b) }
+class C(n: Int)(implicit o: Ordering[Int]) extends { val a: Double = { log("a"); 1 }
+  var b = 2L
+  val extra = o.max(n, 2) } with P
+{ def more = a + "," + b }
+val x = new C(5)
+log(x.extra)
+log(new C(1)(Ordering.Int.reverse).extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-classargs-over-typed-plain-119
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Int = 5; val b: Double; val c: String; log("T " + a + "," + b + "," + c) }
+trait U extends { override val a = 7; val b: Double = { log("b"); 1 }; val c = { log("c"); "sc" } } with T
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-trait-type-vartyped-later-120
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { type Ka; def a: Int; def b: Any; val c0: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+trait U extends { type Ka = Int; val a = 9; var b: Any = 4; val c0 = 10; val c = c0 + 1 } with T
+{ def more = a + "," + b + "," + c }
+class C extends U
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-both-plain-type-private-121
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: String; type Kb; def b: Int; val c: Int; log("T " + a + "," + b + "," + c) }
+class C(n: Int, val m: String = "dm") extends { val a = { log("a"); "sa" }
+  type Kb = Int; val b = 9
+  private val cp = 3; val c = cp * 2
+  val extra = n + m.length } with B with T
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-class-plain-122
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { def a: String; log("P " + a) }
+object x extends { val a = { log("a"); "sa" } } with P
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-class-both-over-123
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { val a: Int = 5; log("T " + a) }
+class C extends { override val a = 7 } with B with T { log("body " + a) }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-varargs-traits-private-over-124
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: Int; val b: Int = 5; log("T " + a + "," + b) }
+class C(h: String, ns: Int*) extends { private val ap = 3; val a = ap * 2
+  override val b = 7
+  val extra = h + ns.sum } with T with S { log("body " + a + "," + b) }
+val x = new C("h", 1, 2)
+log(x.extra)
+log(new C("e").extra)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-new-both-type-125
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B { log("B") }
+trait T { type Ka; def a: Int; log("T " + a) }
+val x = new { type Ka = Int; val a = 9 } with B with T { log("body " + a) }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-trait-typed-type-over-126
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait T { val a: Double; type Kb; def b: Int; val c: Int = 5; log("T " + a + "," + b + "," + c) }
+class C(n: Int, val m: String = "dm") extends { val a: Double = { log("a"); 1 }
+  type Kb = Int; val b = 9
+  override val c = 7
+  val extra = n + m.length } with T
+{ def more = a + "," + b + "," + c }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-object-classargs-typed-vartyped-private-127
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+class B(k: Int, s: String) { log("B" + k + s) }
+trait T { val a: Double; def b: Any; val c: Int; log("T " + a + "," + b + "," + c) }
+object x extends { val a: Double = { log("a"); 1 }; var b: Any = 4; private val cp = 3; val c = cp * 2 } with B({ log("arg"); 1 }, "x") with T
+{ def more = a + "," + b + "," + c }
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-trait-traits-over-128
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+trait S { log("S") }
+trait T { val a: Int = 5; log("T " + a) }
+trait U extends { override val a = 7 } with S with T
+class Z { log("Z") }
+class C extends Z with U { log("C") }
+val x = new C
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### early-classargs-class-type-129
+val out = scala.collection.mutable.ListBuffer.empty[String]
+def log(s: Any): Unit = out += String.valueOf(s)
+def run: Any = {
+abstract class P { type Ka; def a: Int; log("P " + a) }
+class C(n: Int, val m: String = "dm") extends { type Ka = Int; val a = 9
+  val extra = n + m.length } with P
+{ def more = a }
+val x = new C(5)
+log(x.extra + x.m)
+x.a
+}
+val result = run
+out.mkString(",") + "->" + result
+### top-require
+def require(b: Boolean): String = "mine"
+class A { def f = require(true) }
+"" + new A().f
+### top-println
+def println(x: Any): String = "mine" + x
+class A { def f = println(1) }
+"" + new A().f
+### top-identity
+def identity(x: Int) = x + 100
+class A { def f = identity(1) }
+new A().f
+### top-ordering
+implicit val o: Ordering[Int] = Ordering.Int.reverse
+class A { def f = List(1, 3, 2).sorted }
+new A().f.toString
+### top-numeric-implicit
+implicit val s: String = "outer"
+def g(implicit t: String) = t
+class A { def f = g }
+new A().f
+### top-implicit-default
+class W(val s: String)
+def g(implicit t: W = new W("default")) = t.s
+implicit val w: W = new W("outer")
+class A { def f = g }
+new A().f
+### top-bank-example
+val bankIdExample = "mine"
+class A { def f = bankIdExample }
+"" + new A().f
+### top-parse
+def parse(s: String) = s.length
+class A { def f = parse("abc") }
+"" + new A().f
+### top-code
+val code = 5
+class A { def f = code + 1 }
+new A().f
+### top-empty
+val Empty = "mine"
+class A { def f = Empty }
+"" + new A().f
+### top-map
+val Map = "mine"
+class A { def f = Map }
+"" + new A().f
+### top-seconds
+val pi = 3
+object A { def f = pi }
+"" + A.f
+### top-type-alias
+type Date = String
+class A { def f: Date = "d" }
+new A().f
+### top-trait-user
+trait User { def u: String }
+class A extends User { def u = "u" }
+new A().u
+### top-import-later
+val a = 1
+import java.time.LocalDate
+class A { def f = LocalDate.of(2020, a, 1).toString }
+new A().f
+### top-two-types
+def g(x: Int) = x * 2
+class A { def f = g(2) }
+class B { def f = new A().f + g(1) }
+new B().f
+### top-companion
+val k = 3
+case class A(n: Int) { def f = n * k }
+object A { def of(s: String) = A(s.length) }
+A.of("abcd").f
+### top-var
+var c = 0
+class A { def up() = { c += 1; c } }
+val a = new A
+a.up(); a.up()
+c
+### top-lazy
+lazy val l = { "l" + 1 }
+class A { def f = l }
+new A().f
+### top-forward
+class A { def f = later }
+def later = "later"
+new A().f
+### top-match
+val k = 3
+case class A(n: Int) { def ok = n == k }
+(A(3): Any) match { case a @ A(n) if a.ok => "yes" + n; case _ => "no" }
+### top-sealed
+val k = 1
+sealed trait S
+case object X extends S
+case class Y(n: Int) extends S { def t = n + k }
+List[S](X, Y(2)).map { case X => 0; case y: Y => y.t }.sum
+### top-implicit-class
+val suffix = "!"
+implicit class Loud(s: String) { def loud = s.toUpperCase + suffix }
+"a".loud
+### top-generic
+def one[X](x: X) = List(x)
+class A[X](x: X) { def f: List[X] = one(x) }
+new A("q").f.mkString

@@ -13,8 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: scala2, ref: 5cf322eee41e5f5231e42101dc103079830a66f5}
-          - {name: fixed, ref: 006825f4eab08975425f8a7565aff5df5375f236}
+          # The result of Scala 2 for all older snippets is known from the last run.
+          - {name: fixed, ref: ab97b18033e18b043b3e8c4fb0ea7136a4f719c4, set: snippets}
+          - {name: scala2n, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-179}
+          - {name: fixedn, ref: ab97b18033e18b043b3e8c4fb0ea7136a4f719c4, set: snippets-179}
+          - {name: beforen, ref: 006825f4eab08975425f8a7565aff5df5375f236, set: snippets-179}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -28,7 +31,7 @@ jobs:
           mkdir -p obp-api/src/test/scala/code/api/util
           cp /tmp/bench/SnippetShapesTest.scala obp-api/src/test/scala/code/api/util/
           cp obp-api/src/main/resources/props/test.default.props.template obp-api/src/main/resources/props/test.default.props
-          export SNIPPETS=/tmp/bench/snippets.txt
+          export SNIPPETS=/tmp/bench/${{ matrix.set }}.txt
           MAVEN_OPTS="-Xmx3G -Xss2m" mvn -B -pl obp-commons,obp-api -am test -DwildcardSuites=code.api.util.SnippetShapesTest -DfailIfNoTests=false > run.log 2>&1 || true
           grep -aE "^SHAPE|^TIME|\*\*\*|Tests: |RUN ABORTED|\[ERROR\]" run.log | cut -c1-1200
           grep -q "Tests: succeeded 1, failed 0" run.log

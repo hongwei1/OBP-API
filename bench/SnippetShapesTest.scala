@@ -36,6 +36,11 @@ class SnippetShapesTest extends AnyFlatSpec {
       List("connector" -> connector, "internal" -> internal, "abac" -> abac, "endpoint" -> endpoint).foreach { case (place, outcome) =>
         println(s"SHAPE $place/$name | $outcome")
       }
+      // Code that is not put into a method or function, without and with the built-in imports before it.
+      if (name.startsWith("top-")) {
+        println(s"SHAPE raw/$name | " + outcomeOf(code)(identity))
+        println(s"SHAPE rawimports/$name | " + outcomeOf(s"$imports\n$code")(identity))
+      }
       println(s"TIME $name ${(System.nanoTime - started) / 1000000}")
     }
   }
