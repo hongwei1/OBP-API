@@ -1,0 +1,2850 @@
+### init-0
+trait T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-1
+trait T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-2
+trait T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Int = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-3
+trait T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Int = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-4
+trait T { lazy val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-5
+trait T { lazy val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-6
+trait T { def x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-7
+trait T { def x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-8
+trait T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-9
+trait T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-10
+abstract class T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-11
+abstract class T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-12
+abstract class T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Int = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-13
+abstract class T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Int = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-14
+abstract class T { lazy val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-15
+abstract class T { lazy val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-16
+abstract class T { def x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-17
+abstract class T { def x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-18
+abstract class T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-19
+abstract class T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-20
+class T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-21
+class T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-22
+class T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Int = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-23
+class T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Int = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-24
+class T { lazy val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-25
+class T { lazy val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-26
+class T { def x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-27
+class T { def x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-28
+class T { val x = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-29
+class T { val x: Int = 1; val y = x * 2; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-30
+trait T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-31
+trait T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-32
+trait T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: String = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-33
+trait T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: String = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-34
+trait T { lazy val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-35
+trait T { lazy val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-36
+trait T { def x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-37
+trait T { def x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-38
+trait T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-39
+trait T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-40
+abstract class T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-41
+abstract class T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-42
+abstract class T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: String = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-43
+abstract class T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: String = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-44
+abstract class T { lazy val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-45
+abstract class T { lazy val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-46
+abstract class T { def x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-47
+abstract class T { def x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-48
+abstract class T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-49
+abstract class T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-50
+class T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-51
+class T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-52
+class T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: String = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-53
+class T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: String = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-54
+class T { lazy val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-55
+class T { lazy val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-56
+class T { def x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-57
+class T { def x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = "c"; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-58
+class T { val x = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-59
+class T { val x: String = "t"; val y = x + "!"; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-60
+trait T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-61
+trait T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-62
+trait T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Boolean = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-63
+trait T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Boolean = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-64
+trait T { lazy val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-65
+trait T { lazy val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-66
+trait T { def x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-67
+trait T { def x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-68
+trait T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-69
+trait T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-70
+abstract class T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-71
+abstract class T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-72
+abstract class T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Boolean = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-73
+abstract class T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Boolean = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-74
+abstract class T { lazy val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-75
+abstract class T { lazy val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-76
+abstract class T { def x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-77
+abstract class T { def x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-78
+abstract class T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-79
+abstract class T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-80
+class T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-81
+class T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-82
+class T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Boolean = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-83
+class T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Boolean = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-84
+class T { lazy val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-85
+class T { lazy val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-86
+class T { def x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-87
+class T { def x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = false; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-88
+class T { val x = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-89
+class T { val x: Boolean = true; val y = !x; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-90
+trait T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-91
+trait T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-92
+trait T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Double = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-93
+trait T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Double = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-94
+trait T { lazy val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-95
+trait T { lazy val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-96
+trait T { def x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-97
+trait T { def x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-98
+trait T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-99
+trait T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-100
+abstract class T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-101
+abstract class T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-102
+abstract class T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Double = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-103
+abstract class T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Double = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-104
+abstract class T { lazy val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-105
+abstract class T { lazy val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-106
+abstract class T { def x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-107
+abstract class T { def x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-108
+abstract class T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-109
+abstract class T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-110
+class T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-111
+class T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-112
+class T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Double = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-113
+class T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Double = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-114
+class T { lazy val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-115
+class T { lazy val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-116
+class T { def x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-117
+class T { def x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = 2.5; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-118
+class T { val x = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-119
+class T { val x: Double = 1.5; val y = x + 1; def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-120
+trait T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-121
+trait T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-122
+trait T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Option[Int] = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-123
+trait T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Option[Int] = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-124
+trait T { lazy val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-125
+trait T { lazy val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-126
+trait T { def x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-127
+trait T { def x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-128
+trait T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-129
+trait T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-130
+abstract class T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-131
+abstract class T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-132
+abstract class T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Option[Int] = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-133
+abstract class T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Option[Int] = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-134
+abstract class T { lazy val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-135
+abstract class T { lazy val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-136
+abstract class T { def x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-137
+abstract class T { def x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-138
+abstract class T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-139
+abstract class T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-140
+class T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-141
+class T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-142
+class T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Option[Int] = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-143
+class T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: Option[Int] = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-144
+class T { lazy val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-145
+class T { lazy val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-146
+class T { def x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-147
+class T { def x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = None; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-148
+class T { val x = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-149
+class T { val x: Option[Int] = Some(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-150
+trait T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-151
+trait T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-152
+trait T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: List[String] = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-153
+trait T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: List[String] = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-154
+trait T { lazy val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-155
+trait T { lazy val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-156
+trait T { def x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-157
+trait T { def x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-158
+trait T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-159
+trait T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-160
+abstract class T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-161
+abstract class T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-162
+abstract class T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: List[String] = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-163
+abstract class T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: List[String] = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-164
+abstract class T { lazy val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-165
+abstract class T { lazy val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-166
+abstract class T { def x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-167
+abstract class T { def x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-168
+abstract class T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-169
+abstract class T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-170
+class T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-171
+class T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-172
+class T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: List[String] = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-173
+class T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: List[String] = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-174
+class T { lazy val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-175
+class T { lazy val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-176
+class T { def x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-177
+class T { def x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = List("c"); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-178
+class T { val x = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-179
+class T { val x: List[String] = List("t"); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-180
+trait T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-181
+trait T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-182
+trait T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: BigDecimal = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-183
+trait T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: BigDecimal = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-184
+trait T { lazy val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-185
+trait T { lazy val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-186
+trait T { def x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-187
+trait T { def x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-188
+trait T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-189
+trait T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-190
+abstract class T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-191
+abstract class T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-192
+abstract class T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: BigDecimal = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-193
+abstract class T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: BigDecimal = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-194
+abstract class T { lazy val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-195
+abstract class T { lazy val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-196
+abstract class T { def x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-197
+abstract class T { def x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-198
+abstract class T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-199
+abstract class T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T { }.y).mkString(" ")
+### init-200
+class T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-201
+class T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-202
+class T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: BigDecimal = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-203
+class T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override val x: BigDecimal = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-204
+class T { lazy val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-205
+class T { lazy val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override lazy val x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-206
+class T { def x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-207
+class T { def x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { override def x = BigDecimal(5); val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-208
+class T { val x = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### init-209
+class T { val x: BigDecimal = BigDecimal(1); val y = String.valueOf(x); def now = x; val seen = String.valueOf(x) }
+class C extends T { val z = 1; val own = String.valueOf(x) }
+val c = new C()
+List[Any](c.y, c.seen, c.x, c.now, c.own, new T().y).mkString(" ")
+### initmix-0
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x = 22; val b = x + 1; log += s"B$x " }
+trait C extends A { log += s"C$x "; override val x: Int = 65; val c = x + 4 }
+class Z extends A with C with B { override val x = 506; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-1
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x: Int = 28; val b = x + 5; log += s"B$x " }
+class Z extends A { override val x = 754; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-2
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x = 36; val b = x + 9; log += s"B$x " }
+trait C extends B { override val x = 56; val c = x + 4; log += s"C$x " }
+object Z extends A with C with B { override val x = 996; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-3
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 5; log += s"A$x " }
+trait B extends A { override val x = 31; val b = x + 3; log += s"B$x " }
+trait C extends B { override val x = 19; val c = x + 6; log += s"C$x " }
+trait D extends C { override val x: Int = 68; val d = x + 5; log += s"D$x " }
+val z = new A { override val x = 417; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-4
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 6; log += s"B$x " }
+trait C extends B { override val x: Int = 24; val c = x + 4; log += s"C$x " }
+trait D extends A { val d = x + 7; log += s"D$x " }
+object Z extends A with D with B with C { override val x = 240; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-5
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 7; log += s"B$x " }
+trait C extends A { override val x: Int = 29; val c = x + 1; log += s"C$x " }
+trait D extends C { override val x: Int = 46; val d = x + 7; log += s"D$x " }
+val z = new B with C with A { override val x = 991; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-6
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 7; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 1; override val x = 91 }
+trait C extends A { override val x: Int = 86; val c = x + 1; log += s"C$x " }
+trait D extends C { override val x: Int = 56; val d = x + 2; log += s"D$x " }
+class Z extends B with C with D with A { override val x = 585; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-7
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 8; log += s"A$x " }
+trait B extends A { override val x: Int = 20; val b = x + 6; log += s"B$x " }
+object Z extends A with B { override val x = 640; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-8
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 1; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+val z = new B with A { override val x = 328; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-9
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 6; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+trait C extends B { val c = x + 4; log += s"C$x " }
+trait D extends B { val d = x + 1; log += s"D$x " }
+object Z extends C with A with B with D { override val x = 840; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-10
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x: Int = 35; val b = x + 8; log += s"B$x " }
+trait C extends A { override val x: Int = 93; val c = x + 2; log += s"C$x " }
+object Z extends A with B with C { override val x = 751; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-11
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+object Z extends A { override val x = 704; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-12
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 8; log += s"A$x " }
+trait B extends A { override val x: Int = 80; val b = x + 1; log += s"B$x " }
+trait C extends A { log += s"C$x "; val c = x + 4; override val x: Int = 27 }
+trait D extends C { override val x = 51; val d = x + 9; log += s"D$x " }
+val z = new A with C { override val x = 569; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-13
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x: Int = 77; val b = x + 8; log += s"B$x " }
+trait C extends A { val c = x + 3; log += s"C$x " }
+trait D extends C { val d = x + 9; log += s"D$x " }
+class Z extends A { override val x = 383; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-14
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+object Z extends B { override val x = 646; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-15
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 9; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+trait C extends A { override val x = 66; val c = x + 2; log += s"C$x " }
+trait D extends B { override val x: Int = 95; val d = x + 3; log += s"D$x " }
+val z = new B with D with A { override val x = 324; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-16
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+class Z extends B with A { override val x = 426; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-17
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x = 12; val b = x + 6; log += s"B$x " }
+trait C extends B { log += s"C$x "; override val x: Int = 18; val c = x + 2 }
+trait D extends A { override val x = 64; val d = x + 7; log += s"D$x " }
+object Z extends A with B with D { override val x = 287; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-18
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 1; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+object Z extends A { override val x = 224; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-19
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 9; log += s"A$x " }
+trait B extends A { val b = x + 5; log += s"B$x " }
+object Z extends A { override val x = 265; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-20
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 4; log += s"A$x " }
+trait B extends A { val b = x + 9; log += s"B$x " }
+class Z extends B with A { override val x = 922; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-21
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 1; log += s"A$x " }
+trait B extends A { val b = x + 9; log += s"B$x " }
+trait C extends B { override val x = 23; val c = x + 8; log += s"C$x " }
+object Z extends C with B { override val x = 335; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-22
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+object Z extends A with B { override val x = 961; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-23
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x = 30; log += s"B$x "; val b = x + 8 }
+trait C extends B { log += s"C$x "; override val x = 37; val c = x + 3 }
+trait D extends B { override val x: Int = 93; val d = x + 9; log += s"D$x " }
+object Z extends C { override val x = 247; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-24
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x: Int = 90; val b = x + 9; log += s"B$x " }
+trait C extends A { val c = x + 7; log += s"C$x " }
+trait D extends C { log += s"D$x "; val d = x + 3 }
+val z = new D { override val x = 931; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-25
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 9; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 4 }
+object Z extends B { override val x = 485; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-26
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 10; val b = x + 9; log += s"B$x " }
+trait C extends A { val c = x + 2; log += s"C$x " }
+trait D extends B { override val x: Int = 19; val d = x + 4; log += s"D$x " }
+val z = new D with A with B with C { override val x = 731; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-27
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 2; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 3; override val x = 98 }
+trait C extends B { val c = x + 2; log += s"C$x " }
+trait D extends C { override val x = 46; val d = x + 8; log += s"D$x " }
+object Z extends B { override val x = 187; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-28
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 8; log += s"B$x " }
+class Z extends A with B { override val x = 192; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-29
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 5; log += s"A$x " }
+trait B extends A { override val x = 75; val b = x + 2; log += s"B$x " }
+trait C extends A { override val x: Int = 72; log += s"C$x "; val c = x + 3 }
+trait D extends B { override val x = 63; val d = x + 7; log += s"D$x " }
+class Z extends A with B with C { override val x = 222; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-30
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 5; log += s"A$x " }
+trait B extends A { override val x: Int = 60; val b = x + 6; log += s"B$x " }
+trait C extends B { val c = x + 5; log += s"C$x " }
+trait D extends C { val d = x + 4; log += s"D$x " }
+val z = new C with A with B with D { override val x = 931; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-31
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 9; log += s"A$x " }
+trait B extends A { val b = x + 1; log += s"B$x " }
+trait C extends B { val c = x + 8; override val x = 92; log += s"C$x " }
+object Z extends B { override val x = 388; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-32
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x "; override val x = 95 }
+trait C extends A { override val x: Int = 73; val c = x + 8; log += s"C$x " }
+class Z extends B with A { override val x = 349; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-33
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x: Int = 57; val b = x + 1; log += s"B$x " }
+object Z extends B with A { override val x = 315; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-34
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 1; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 2; override val x: Int = 56 }
+trait C extends B { val c = x + 7; log += s"C$x " }
+object Z extends A { override val x = 826; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-35
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x = 69; val b = x + 4; log += s"B$x " }
+trait C extends A { val c = x + 8; log += s"C$x "; override val x: Int = 76 }
+trait D extends A { override val x = 92; val d = x + 3; log += s"D$x " }
+class Z extends A with D with C with B { override val x = 696; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-36
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x = 68; val b = x + 6; log += s"B$x " }
+trait C extends A { override val x: Int = 40; val c = x + 1; log += s"C$x " }
+val z = new C with B with A { override val x = 610; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-37
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 2; log += s"A$x " }
+trait B extends A { override val x: Int = 64; log += s"B$x "; val b = x + 8 }
+trait C extends B { val c = x + 4; log += s"C$x " }
+trait D extends C { log += s"D$x "; val d = x + 2 }
+object Z extends B with A with D { override val x = 878; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-38
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 3; log += s"A$x " }
+trait B extends A { val b = x + 7; log += s"B$x "; override val x: Int = 95 }
+val z = new A with B { override val x = 560; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-39
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 2; log += s"A$x " }
+trait B extends A { override val x = 93; val b = x + 1; log += s"B$x " }
+trait C extends B { val c = x + 6; log += s"C$x " }
+object Z extends A { override val x = 182; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-40
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x: Int = 49; val b = x + 1; log += s"B$x " }
+trait C extends A { override val x = 34; val c = x + 6; log += s"C$x " }
+object Z extends A with B { override val x = 740; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-41
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 17; val b = x + 2; log += s"B$x " }
+class Z extends B with A { override val x = 731; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-42
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 5; log += s"A$x " }
+trait B extends A { override val x: Int = 86; val b = x + 1; log += s"B$x " }
+trait C extends A { override val x = 59; val c = x + 7; log += s"C$x " }
+val z = new B { override val x = 921; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-43
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 4; log += s"A$x " }
+trait B extends A { val b = x + 8; log += s"B$x " }
+trait C extends A { log += s"C$x "; val c = x + 7; override val x: Int = 60 }
+class Z extends C with B with A { override val x = 207; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-44
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x: Int = 67; val b = x + 3; log += s"B$x " }
+trait C extends A { val c = x + 2; log += s"C$x " }
+object Z extends B with C { override val x = 481; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-45
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x: Int = 41; val b = x + 5; log += s"B$x " }
+trait C extends A { override val x: Int = 60; val c = x + 9; log += s"C$x " }
+trait D extends C { val d = x + 8; log += s"D$x " }
+class Z extends A { override val x = 938; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-46
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 16; val b = x + 2; log += s"B$x " }
+trait C extends A { override val x: Int = 43; val c = x + 2; log += s"C$x " }
+class Z extends C with B with A { override val x = 448; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-47
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 5; log += s"A$x " }
+trait B extends A { override val x: Int = 93; val b = x + 6; log += s"B$x " }
+object Z extends A with B { override val x = 132; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-48
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 2; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 9; override val x: Int = 60 }
+trait C extends B { override val x = 95; val c = x + 7; log += s"C$x " }
+trait D extends B { val d = x + 6; log += s"D$x " }
+val z = new C { override val x = 500; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-49
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 1; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 7 }
+trait C extends B { val c = x + 3; override val x: Int = 56; log += s"C$x " }
+class Z extends B with A with C { override val x = 275; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-50
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 3; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+trait C extends A { override val x = 71; val c = x + 1; log += s"C$x " }
+class Z extends B with A with C { override val x = 977; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-51
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 4; log += s"A$x " }
+trait B extends A { log += s"B$x "; override val x = 15; val b = x + 9 }
+trait C extends A { override val x: Int = 34; val c = x + 6; log += s"C$x " }
+trait D extends C { val d = x + 5; log += s"D$x " }
+val z = new B with D with C { override val x = 557; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-52
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 1; log += s"A$x " }
+trait B extends A { val b = x + 8; log += s"B$x " }
+trait C extends B { val c = x + 8; log += s"C$x " }
+object Z extends B with A { override val x = 467; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-53
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 8; log += s"A$x " }
+trait B extends A { override val x = 20; val b = x + 9; log += s"B$x " }
+trait C extends A { override val x: Int = 18; log += s"C$x "; val c = x + 4 }
+class Z extends C { override val x = 326; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-54
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 3; log += s"A$x " }
+trait B extends A { val b = x + 5; log += s"B$x " }
+trait C extends B { override val x: Int = 74; val c = x + 5; log += s"C$x " }
+class Z extends B { override val x = 303; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-55
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+trait C extends B { override val x = 16; val c = x + 8; log += s"C$x " }
+object Z extends C with A with B { override val x = 744; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-56
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+trait C extends A { override val x: Int = 32; val c = x + 5; log += s"C$x " }
+trait D extends B { override val x = 94; val d = x + 1; log += s"D$x " }
+object Z extends B with D { override val x = 542; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-57
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 88; val b = x + 1; log += s"B$x " }
+trait C extends B { override val x: Int = 55; val c = x + 7; log += s"C$x " }
+trait D extends C { val d = x + 3; log += s"D$x "; override val x = 89 }
+class Z extends A with D with C with B { override val x = 370; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-58
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 6; log += s"A$x " }
+trait B extends A { val b = x + 9; log += s"B$x " }
+class Z extends A { override val x = 145; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-59
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x: Int = 17; val b = x + 9; log += s"B$x " }
+trait C extends A { override val x = 76; val c = x + 3; log += s"C$x " }
+trait D extends A { override val x: Int = 16; val d = x + 7; log += s"D$x " }
+object Z extends A with C with B with D { override val x = 207; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-60
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 2; log += s"A$x " }
+trait B extends A { val b = x + 5; log += s"B$x " }
+class Z extends B with A { override val x = 322; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-61
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 3; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+trait C extends B { override val x: Int = 59; val c = x + 7; log += s"C$x " }
+trait D extends C { val d = x + 9; log += s"D$x " }
+class Z extends A { override val x = 842; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-62
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 4; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+trait C extends A { override val x: Int = 13; val c = x + 3; log += s"C$x " }
+trait D extends A { log += s"D$x "; val d = x + 1 }
+object Z extends A { override val x = 704; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-63
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 2; log += s"A$x " }
+trait B extends A { val b = x + 1; override val x: Int = 36; log += s"B$x " }
+val z = new B with A { override val x = 910; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-64
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 6; log += s"A$x " }
+trait B extends A { override val x = 54; log += s"B$x "; val b = x + 5 }
+object Z extends B with A { override val x = 131; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-65
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 6; log += s"A$x " }
+trait B extends A { val b = x + 9; log += s"B$x " }
+trait C extends A { override val x = 31; val c = x + 1; log += s"C$x " }
+trait D extends B { val d = x + 1; log += s"D$x " }
+class Z extends D { override val x = 945; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-66
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x: Int = 30; val b = x + 4; log += s"B$x " }
+trait C extends A { val c = x + 2; log += s"C$x " }
+object Z extends C with A with B { override val x = 510; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-67
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x = 43; val b = x + 9; log += s"B$x " }
+trait C extends B { val c = x + 4; log += s"C$x " }
+trait D extends A { override val x: Int = 98; val d = x + 6; log += s"D$x " }
+class Z extends D with C { override val x = 431; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-68
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 5; log += s"A$x " }
+trait B extends A { log += s"B$x "; override val x: Int = 69; val b = x + 9 }
+trait C extends A { val c = x + 6; log += s"C$x " }
+object Z extends A with C { override val x = 293; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-69
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 3; log += s"A$x " }
+trait B extends A { override val x = 28; val b = x + 5; log += s"B$x " }
+trait C extends A { override val x: Int = 23; val c = x + 7; log += s"C$x " }
+trait D extends A { override val x: Int = 65; val d = x + 9; log += s"D$x " }
+object Z extends D with A with C { override val x = 855; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-70
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+val z = new B { override val x = 366; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-71
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+trait C extends B { override val x: Int = 89; val c = x + 6; log += s"C$x " }
+trait D extends B { log += s"D$x "; val d = x + 2 }
+val z = new B with C { override val x = 967; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-72
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x = 57; val b = x + 7; log += s"B$x " }
+trait C extends B { override val x = 33; val c = x + 9; log += s"C$x " }
+val z = new C { override val x = 464; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-73
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 5; log += s"A$x " }
+trait B extends A { override val x = 19; val b = x + 7; log += s"B$x " }
+object Z extends B with A { override val x = 859; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-74
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x: Int = 26; val b = x + 8; log += s"B$x " }
+trait C extends A { val c = x + 3; log += s"C$x " }
+trait D extends C { val d = x + 7; log += s"D$x " }
+object Z extends B with D with C { override val x = 335; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-75
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 8; log += s"B$x " }
+trait C extends B { override val x = 51; val c = x + 8; log += s"C$x " }
+trait D extends C { override val x = 29; val d = x + 7; log += s"D$x " }
+class Z extends C with D { override val x = 773; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-76
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+class Z extends B { override val x = 256; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-77
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 3; log += s"A$x " }
+trait B extends A { val b = x + 9; log += s"B$x " }
+trait C extends B { override val x: Int = 98; val c = x + 8; log += s"C$x " }
+class Z extends C { override val x = 529; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-78
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 8; log += s"A$x " }
+trait B extends A { override val x = 99; val b = x + 4; log += s"B$x " }
+val z = new A { override val x = 579; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-79
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 5; log += s"A$x " }
+trait B extends A { override val x: Int = 63; val b = x + 3; log += s"B$x " }
+trait C extends A { override val x = 97; val c = x + 2; log += s"C$x " }
+trait D extends B { val d = x + 3; log += s"D$x " }
+object Z extends C with A { override val x = 474; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-80
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x = 64; log += s"B$x "; val b = x + 9 }
+trait C extends B { val c = x + 7; log += s"C$x " }
+object Z extends C with B { override val x = 770; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-81
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 4; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+object Z extends A { override val x = 667; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-82
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x = 34; val b = x + 1; log += s"B$x " }
+trait C extends B { val c = x + 2; log += s"C$x " }
+trait D extends C { val d = x + 2; log += s"D$x " }
+class Z extends D { override val x = 771; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-83
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+trait C extends B { override val x: Int = 82; val c = x + 8; log += s"C$x " }
+val z = new A { override val x = 531; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-84
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 8; log += s"A$x " }
+trait B extends A { override val x: Int = 59; val b = x + 8; log += s"B$x " }
+trait C extends A { override val x: Int = 70; val c = x + 1; log += s"C$x " }
+trait D extends A { val d = x + 2; log += s"D$x " }
+object Z extends B { override val x = 232; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-85
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 4; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+val z = new A with B { override val x = 670; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-86
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 5; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 1 }
+trait C extends B { override val x = 31; val c = x + 1; log += s"C$x " }
+class Z extends C with B with A { override val x = 248; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-87
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x = 44; val b = x + 5; log += s"B$x " }
+trait C extends A { val c = x + 5; log += s"C$x " }
+val z = new B { override val x = 485; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-88
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 1; log += s"B$x "; override val x: Int = 44 }
+val z = new B with A { override val x = 652; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-89
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x = 96; val b = x + 8; log += s"B$x " }
+trait C extends B { log += s"C$x "; override val x = 59; val c = x + 9 }
+val z = new B { override val x = 365; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-90
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x: Int = 34; val b = x + 5; log += s"B$x " }
+trait C extends B { override val x: Int = 76; val c = x + 1; log += s"C$x " }
+class Z extends B with A { override val x = 574; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-91
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 87; val b = x + 1; log += s"B$x " }
+object Z extends B { override val x = 386; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-92
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 3; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 6 }
+object Z extends A with B { override val x = 670; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-93
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 7; log += s"B$x " }
+trait C extends A { override val x: Int = 82; val c = x + 9; log += s"C$x " }
+trait D extends B { val d = x + 6; log += s"D$x " }
+class Z extends B with A { override val x = 460; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-94
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 1; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 8 }
+trait C extends B { val c = x + 4; log += s"C$x " }
+trait D extends B { override val x: Int = 66; val d = x + 8; log += s"D$x " }
+object Z extends D with A with B { override val x = 272; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-95
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 1; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+object Z extends A { override val x = 733; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-96
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 7; log += s"B$x " }
+trait C extends A { log += s"C$x "; override val x: Int = 53; val c = x + 8 }
+trait D extends B { override val x = 33; val d = x + 9; log += s"D$x " }
+object Z extends B with D with C with A { override val x = 126; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-97
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 6; log += s"A$x " }
+trait B extends A { val b = x + 8; override val x = 50; log += s"B$x " }
+trait C extends A { override val x = 25; val c = x + 4; log += s"C$x " }
+trait D extends B { val d = x + 4; log += s"D$x " }
+class Z extends D { override val x = 266; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-98
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 3; log += s"A$x " }
+trait B extends A { override val x: Int = 74; val b = x + 8; log += s"B$x " }
+trait C extends A { override val x: Int = 15; val c = x + 5; log += s"C$x " }
+trait D extends A { val d = x + 9; log += s"D$x " }
+val z = new B with C { override val x = 189; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-99
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 5; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 5; override val x: Int = 88 }
+trait C extends A { override val x = 52; log += s"C$x "; val c = x + 8 }
+trait D extends A { val d = x + 5; log += s"D$x " }
+val z = new B { override val x = 688; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-100
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 9; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 2 }
+val z = new B with A { override val x = 210; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-101
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x: Int = 78; val b = x + 4; log += s"B$x " }
+trait C extends A { val c = x + 3; log += s"C$x " }
+class Z extends A with C with B { override val x = 856; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-102
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+trait C extends A { val c = x + 1; log += s"C$x " }
+object Z extends C with B { override val x = 224; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-103
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x = 69; val b = x + 3; log += s"B$x " }
+val z = new B { override val x = 711; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-104
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 6; log += s"B$x " }
+trait C extends B { val c = x + 6; log += s"C$x " }
+trait D extends C { override val x = 28; val d = x + 4; log += s"D$x " }
+class Z extends C { override val x = 291; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-105
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x = 60; val b = x + 1; log += s"B$x " }
+trait C extends A { override val x = 89; val c = x + 5; log += s"C$x " }
+val z = new C { override val x = 224; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-106
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x: Int = 49; val b = x + 2; log += s"B$x " }
+object Z extends B { override val x = 251; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-107
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 3; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 5 }
+val z = new B with A { override val x = 306; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-108
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 8; log += s"B$x " }
+trait C extends A { log += s"C$x "; override val x = 34; val c = x + 7 }
+trait D extends A { override val x = 72; val d = x + 5; log += s"D$x " }
+val z = new C with A { override val x = 262; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-109
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 9; override val x: Int = 66; log += s"B$x " }
+val z = new B with A { override val x = 307; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-110
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 9; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 8 }
+trait C extends B { val c = x + 1; log += s"C$x " }
+trait D extends C { override val x: Int = 73; val d = x + 7; log += s"D$x " }
+val z = new A with B with C { override val x = 394; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-111
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 6; log += s"A$x " }
+trait B extends A { override val x = 59; val b = x + 1; log += s"B$x " }
+trait C extends B { override val x = 33; val c = x + 3; log += s"C$x " }
+object Z extends C with A { override val x = 438; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-112
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 6; log += s"A$x " }
+trait B extends A { val b = x + 1; log += s"B$x " }
+trait C extends B { override val x = 49; val c = x + 9; log += s"C$x " }
+trait D extends C { val d = x + 7; log += s"D$x " }
+val z = new C { override val x = 110; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-113
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x: Int = 74; val b = x + 4; log += s"B$x " }
+object Z extends B with A { override val x = 701; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-114
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 2; log += s"A$x " }
+trait B extends A { override val x = 19; val b = x + 9; log += s"B$x " }
+trait C extends B { val c = x + 9; log += s"C$x " }
+trait D extends B { log += s"D$x "; val d = x + 9 }
+val z = new D with A { override val x = 678; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-115
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 10; val b = x + 5; log += s"B$x " }
+class Z extends A { override val x = 301; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-116
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 3; override val x: Int = 62; log += s"B$x " }
+trait C extends A { override val x = 76; val c = x + 8; log += s"C$x " }
+val z = new C { override val x = 889; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-117
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x: Int = 14; val b = x + 2; log += s"B$x " }
+trait C extends B { val c = x + 1; log += s"C$x " }
+class Z extends A with B with C { override val x = 355; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-118
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 3; log += s"A$x " }
+trait B extends A { override val x = 48; val b = x + 5; log += s"B$x " }
+val z = new A with B { override val x = 791; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-119
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 7; log += s"A$x " }
+trait B extends A { override val x: Int = 72; log += s"B$x "; val b = x + 2 }
+trait C extends A { override val x = 60; val c = x + 2; log += s"C$x " }
+trait D extends B { override val x: Int = 93; val d = x + 7; log += s"D$x " }
+class Z extends B with D with A { override val x = 452; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-120
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 2; override val x: Int = 29; log += s"B$x " }
+trait C extends B { override val x = 30; log += s"C$x "; val c = x + 6 }
+class Z extends C with A with B { override val x = 616; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-121
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 3; log += s"A$x " }
+trait B extends A { val b = x + 9; override val x = 85; log += s"B$x " }
+val z = new A { override val x = 193; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-122
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 59; val b = x + 4; log += s"B$x " }
+trait C extends A { log += s"C$x "; override val x = 74; val c = x + 4 }
+object Z extends B { override val x = 833; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-123
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+trait C extends A { override val x = 94; val c = x + 7; log += s"C$x " }
+class Z extends B { override val x = 743; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-124
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 2; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+object Z extends B { override val x = 265; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-125
+val log = new StringBuilder
+trait A { val x: Int = 5; val a = x + 3; log += s"A$x " }
+trait B extends A { val b = x + 9; log += s"B$x " }
+val z = new A { override val x = 833; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-126
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 6; log += s"A$x " }
+trait B extends A { override val x: Int = 93; val b = x + 1; log += s"B$x " }
+trait C extends A { override val x = 36; val c = x + 2; log += s"C$x " }
+object Z extends B with A with C { override val x = 457; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-127
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 9; log += s"A$x " }
+trait B extends A { override val x: Int = 96; val b = x + 7; log += s"B$x " }
+trait C extends A { override val x = 15; val c = x + 3; log += s"C$x " }
+object Z extends A with B with C { override val x = 272; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-128
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 2; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+trait C extends B { override val x = 10; val c = x + 3; log += s"C$x " }
+class Z extends C with B { override val x = 824; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-129
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 6; log += s"A$x " }
+trait B extends A { override val x: Int = 31; val b = x + 8; log += s"B$x " }
+trait C extends B { val c = x + 2; log += s"C$x " }
+trait D extends A { override val x: Int = 36; val d = x + 5; log += s"D$x " }
+class Z extends C { override val x = 215; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-130
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 8; log += s"A$x " }
+trait B extends A { override val x: Int = 81; val b = x + 1; log += s"B$x " }
+trait C extends B { override val x = 82; val c = x + 2; log += s"C$x " }
+class Z extends B with A { override val x = 429; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-131
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 5; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 2 }
+trait C extends A { log += s"C$x "; val c = x + 3 }
+object Z extends C with A with B { override val x = 950; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-132
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 7; log += s"A$x " }
+trait B extends A { val b = x + 6; log += s"B$x " }
+trait C extends B { override val x: Int = 57; val c = x + 1; log += s"C$x " }
+trait D extends A { val d = x + 8; log += s"D$x " }
+class Z extends C with D { override val x = 182; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-133
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 3; log += s"A$x " }
+trait B extends A { override val x: Int = 61; val b = x + 8; log += s"B$x " }
+trait C extends A { val c = x + 1; log += s"C$x " }
+trait D extends A { val d = x + 6; log += s"D$x "; override val x = 17 }
+val z = new D with B { override val x = 923; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-134
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 4; log += s"A$x " }
+trait B extends A { override val x = 76; val b = x + 7; log += s"B$x " }
+trait C extends A { val c = x + 2; log += s"C$x " }
+trait D extends A { val d = x + 6; log += s"D$x " }
+object Z extends D with B with C { override val x = 240; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-135
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x: Int = 67; val b = x + 3; log += s"B$x " }
+trait C extends B { override val x: Int = 63; val c = x + 8; log += s"C$x " }
+val z = new A { override val x = 307; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-136
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 4; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+trait C extends B { val c = x + 4; log += s"C$x " }
+trait D extends A { override val x: Int = 99; val d = x + 7; log += s"D$x " }
+object Z extends B with C with A with D { override val x = 802; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-137
+val log = new StringBuilder
+trait A { val x: Int = 3; val a = x + 4; log += s"A$x " }
+trait B extends A { val b = x + 3; log += s"B$x " }
+trait C extends A { override val x: Int = 16; val c = x + 1; log += s"C$x " }
+trait D extends A { override val x = 27; val d = x + 2; log += s"D$x " }
+object Z extends A with C { override val x = 272; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-138
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x = 75; val b = x + 8; log += s"B$x " }
+trait C extends A { override val x: Int = 51; val c = x + 1; log += s"C$x " }
+trait D extends C { override val x = 34; val d = x + 1; log += s"D$x " }
+class Z extends A with D with B with C { override val x = 364; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-139
+val log = new StringBuilder
+trait A { val x: Int = 9; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 5; log += s"B$x " }
+object Z extends B with A { override val x = 254; log += s"end$x" }
+val z = Z
+z.x + " " + z.a + " " + log
+### initmix-140
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 1; log += s"A$x " }
+trait B extends A { override val x = 92; val b = x + 8; log += s"B$x " }
+trait C extends B { override val x: Int = 88; val c = x + 6; log += s"C$x " }
+trait D extends A { override val x: Int = 26; log += s"D$x "; val d = x + 4 }
+val z = new D with B with C { override val x = 443; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-141
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 4; log += s"A$x " }
+trait B extends A { log += s"B$x "; override val x: Int = 87; val b = x + 3 }
+trait C extends B { override val x: Int = 83; val c = x + 1; log += s"C$x " }
+val z = new A { override val x = 748; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-142
+val log = new StringBuilder
+trait A { val x: Int = 2; val a = x + 6; log += s"A$x " }
+trait B extends A { val b = x + 4; log += s"B$x " }
+trait C extends A { val c = x + 5; log += s"C$x " }
+trait D extends B { val d = x + 9; log += s"D$x " }
+class Z extends C with D { override val x = 442; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-143
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 6; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 3; override val x = 40 }
+trait C extends B { override val x: Int = 82; val c = x + 2; log += s"C$x " }
+trait D extends B { val d = x + 9; log += s"D$x " }
+val z = new A with D with C { override val x = 411; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-144
+val log = new StringBuilder
+trait A { val x: Int = 8; val a = x + 6; log += s"A$x " }
+trait B extends A { val b = x + 2; log += s"B$x " }
+trait C extends B { val c = x + 5; log += s"C$x " }
+class Z extends A with C with B { override val x = 120; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-145
+val log = new StringBuilder
+trait A { val x: Int = 7; val a = x + 8; log += s"A$x " }
+trait B extends A { val b = x + 5; log += s"B$x " }
+class Z extends A { override val x = 158; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-146
+val log = new StringBuilder
+trait A { val x: Int = 1; val a = x + 2; log += s"A$x " }
+trait B extends A { val b = x + 6; log += s"B$x " }
+trait C extends A { override val x: Int = 78; val c = x + 6; log += s"C$x " }
+trait D extends A { override val x = 93; val d = x + 7; log += s"D$x " }
+val z = new B with A with D { override val x = 189; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-147
+val log = new StringBuilder
+trait A { val x: Int = 6; val a = x + 8; log += s"A$x " }
+trait B extends A { override val x: Int = 69; val b = x + 6; log += s"B$x " }
+trait C extends B { val c = x + 2; log += s"C$x "; override val x: Int = 88 }
+trait D extends C { val d = x + 2; log += s"D$x " }
+val z = new D with B with A { override val x = 716; log += s"end$x" }
+z.x + " " + z.a + " " + log
+### initmix-148
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 5; log += s"A$x " }
+trait B extends A { val b = x + 5; log += s"B$x " }
+trait C extends B { override val x = 76; val c = x + 3; log += s"C$x " }
+class Z extends C { override val x = 471; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### initmix-149
+val log = new StringBuilder
+trait A { val x: Int = 4; val a = x + 7; log += s"A$x " }
+trait B extends A { log += s"B$x "; val b = x + 3 }
+trait C extends A { override val x: Int = 87; val c = x + 3; log += s"C$x " }
+trait D extends A { override val x = 41; log += s"D$x "; val d = x + 8 }
+class Z extends B with D with A with C { override val x = 115; log += s"end$x" }
+val z = new Z
+z.x + " " + z.a + " " + log
+### blockclass-0-def
+val k = 7
+def make = { case class A(v: Int); A(3) }
+(make.v).toString
+### blockclass-0-val
+val k = 7
+val made = { case class A(v: Int); A(3) }
+(made.v).toString
+### blockclass-0-direct
+val k = 7
+
+({ case class A(v: Int); A(3) }.v).toString
+### blockclass-0-map
+val k = 7
+
+(List(1, 2).map { i => case class A(v: Int); A(3) }.map(_.v)).toString
+### blockclass-0-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => case class A(v: Int); A(3) }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-0-option
+val k = 7
+
+(Option(1).map { i => case class A(v: Int); A(3) }.map(_.v).getOrElse(0)).toString
+### blockclass-0-if
+val k = 7
+
+((if (k > 0) { case class A(v: Int); A(3) } else { case class A(v: Int); A(3) }).v).toString
+### blockclass-0-try
+val k = 7
+
+((try { case class A(v: Int); A(3) } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-0-match
+val k = 7
+
+((k match { case 7 => case class A(v: Int); A(3) }).v).toString
+### blockclass-0-sort
+val k = 7
+
+(List(2, 1).map { i => case class A(v: Int); A(3) }.sortBy(_.v).size).toString
+### blockclass-0-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { case class A(v: Int); A(3) }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-0-group
+val k = 7
+
+(List(1, 2).map { i => case class A(v: Int); A(3) }.groupBy(_.v).keys.toList).toString
+### blockclass-0-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => case class A(v: Int); A(3) }) yield r.v)).toString
+### blockclass-0-fn
+val k = 7
+val f = () => { case class A(v: Int); A(3) }
+(f().v).toString
+### blockclass-0-lazy
+val k = 7
+lazy val made = { case class A(v: Int); A(3) }
+(made.v).toString
+### blockclass-0-tuple
+val k = 7
+val (p, q) = { case class A(v: Int); (A(3), 1) }
+(p.v + q).toString
+### blockclass-0-toString
+val k = 7
+
+({ case class A(v: Int); A(3) }.toString.take(1)).toString
+### blockclass-1-def
+val k = 7
+def make = { class A(val v: Int) { def w = v * 2 }; new A(3) }
+(make.v).toString
+### blockclass-1-val
+val k = 7
+val made = { class A(val v: Int) { def w = v * 2 }; new A(3) }
+(made.v).toString
+### blockclass-1-direct
+val k = 7
+
+({ class A(val v: Int) { def w = v * 2 }; new A(3) }.v).toString
+### blockclass-1-map
+val k = 7
+
+(List(1, 2).map { i => class A(val v: Int) { def w = v * 2 }; new A(3) }.map(_.v)).toString
+### blockclass-1-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => class A(val v: Int) { def w = v * 2 }; new A(3) }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-1-option
+val k = 7
+
+(Option(1).map { i => class A(val v: Int) { def w = v * 2 }; new A(3) }.map(_.v).getOrElse(0)).toString
+### blockclass-1-if
+val k = 7
+
+((if (k > 0) { class A(val v: Int) { def w = v * 2 }; new A(3) } else { class A(val v: Int) { def w = v * 2 }; new A(3) }).v).toString
+### blockclass-1-try
+val k = 7
+
+((try { class A(val v: Int) { def w = v * 2 }; new A(3) } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-1-match
+val k = 7
+
+((k match { case 7 => class A(val v: Int) { def w = v * 2 }; new A(3) }).v).toString
+### blockclass-1-sort
+val k = 7
+
+(List(2, 1).map { i => class A(val v: Int) { def w = v * 2 }; new A(3) }.sortBy(_.v).size).toString
+### blockclass-1-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { class A(val v: Int) { def w = v * 2 }; new A(3) }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-1-group
+val k = 7
+
+(List(1, 2).map { i => class A(val v: Int) { def w = v * 2 }; new A(3) }.groupBy(_.v).keys.toList).toString
+### blockclass-1-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => class A(val v: Int) { def w = v * 2 }; new A(3) }) yield r.v)).toString
+### blockclass-1-fn
+val k = 7
+val f = () => { class A(val v: Int) { def w = v * 2 }; new A(3) }
+(f().v).toString
+### blockclass-1-lazy
+val k = 7
+lazy val made = { class A(val v: Int) { def w = v * 2 }; new A(3) }
+(made.v).toString
+### blockclass-1-tuple
+val k = 7
+val (p, q) = { class A(val v: Int) { def w = v * 2 }; (new A(3), 1) }
+(p.v + q).toString
+### blockclass-1-toString
+val k = 7
+
+({ class A(val v: Int) { def w = v * 2 }; new A(3) }.toString.take(1)).toString
+### blockclass-2-def
+val k = 7
+def make = { trait B { def v = 3 }; class A extends B; new A }
+(make.v).toString
+### blockclass-2-val
+val k = 7
+val made = { trait B { def v = 3 }; class A extends B; new A }
+(made.v).toString
+### blockclass-2-direct
+val k = 7
+
+({ trait B { def v = 3 }; class A extends B; new A }.v).toString
+### blockclass-2-map
+val k = 7
+
+(List(1, 2).map { i => trait B { def v = 3 }; class A extends B; new A }.map(_.v)).toString
+### blockclass-2-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => trait B { def v = 3 }; class A extends B; new A }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-2-option
+val k = 7
+
+(Option(1).map { i => trait B { def v = 3 }; class A extends B; new A }.map(_.v).getOrElse(0)).toString
+### blockclass-2-if
+val k = 7
+
+((if (k > 0) { trait B { def v = 3 }; class A extends B; new A } else { trait B { def v = 3 }; class A extends B; new A }).v).toString
+### blockclass-2-try
+val k = 7
+
+((try { trait B { def v = 3 }; class A extends B; new A } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-2-match
+val k = 7
+
+((k match { case 7 => trait B { def v = 3 }; class A extends B; new A }).v).toString
+### blockclass-2-sort
+val k = 7
+
+(List(2, 1).map { i => trait B { def v = 3 }; class A extends B; new A }.sortBy(_.v).size).toString
+### blockclass-2-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { trait B { def v = 3 }; class A extends B; new A }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-2-group
+val k = 7
+
+(List(1, 2).map { i => trait B { def v = 3 }; class A extends B; new A }.groupBy(_.v).keys.toList).toString
+### blockclass-2-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => trait B { def v = 3 }; class A extends B; new A }) yield r.v)).toString
+### blockclass-2-fn
+val k = 7
+val f = () => { trait B { def v = 3 }; class A extends B; new A }
+(f().v).toString
+### blockclass-2-lazy
+val k = 7
+lazy val made = { trait B { def v = 3 }; class A extends B; new A }
+(made.v).toString
+### blockclass-2-tuple
+val k = 7
+val (p, q) = { trait B { def v = 3 }; class A extends B; (new A, 1) }
+(p.v + q).toString
+### blockclass-2-toString
+val k = 7
+
+({ trait B { def v = 3 }; class A extends B; new A }.toString.take(1)).toString
+### blockclass-3-def
+val k = 7
+def make = { case class A(v: Int, n: String = "k"); A(3) }
+(make.v).toString
+### blockclass-3-val
+val k = 7
+val made = { case class A(v: Int, n: String = "k"); A(3) }
+(made.v).toString
+### blockclass-3-direct
+val k = 7
+
+({ case class A(v: Int, n: String = "k"); A(3) }.v).toString
+### blockclass-3-map
+val k = 7
+
+(List(1, 2).map { i => case class A(v: Int, n: String = "k"); A(3) }.map(_.v)).toString
+### blockclass-3-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => case class A(v: Int, n: String = "k"); A(3) }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-3-option
+val k = 7
+
+(Option(1).map { i => case class A(v: Int, n: String = "k"); A(3) }.map(_.v).getOrElse(0)).toString
+### blockclass-3-if
+val k = 7
+
+((if (k > 0) { case class A(v: Int, n: String = "k"); A(3) } else { case class A(v: Int, n: String = "k"); A(3) }).v).toString
+### blockclass-3-try
+val k = 7
+
+((try { case class A(v: Int, n: String = "k"); A(3) } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-3-match
+val k = 7
+
+((k match { case 7 => case class A(v: Int, n: String = "k"); A(3) }).v).toString
+### blockclass-3-sort
+val k = 7
+
+(List(2, 1).map { i => case class A(v: Int, n: String = "k"); A(3) }.sortBy(_.v).size).toString
+### blockclass-3-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { case class A(v: Int, n: String = "k"); A(3) }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-3-group
+val k = 7
+
+(List(1, 2).map { i => case class A(v: Int, n: String = "k"); A(3) }.groupBy(_.v).keys.toList).toString
+### blockclass-3-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => case class A(v: Int, n: String = "k"); A(3) }) yield r.v)).toString
+### blockclass-3-fn
+val k = 7
+val f = () => { case class A(v: Int, n: String = "k"); A(3) }
+(f().v).toString
+### blockclass-3-lazy
+val k = 7
+lazy val made = { case class A(v: Int, n: String = "k"); A(3) }
+(made.v).toString
+### blockclass-3-tuple
+val k = 7
+val (p, q) = { case class A(v: Int, n: String = "k"); (A(3), 1) }
+(p.v + q).toString
+### blockclass-3-toString
+val k = 7
+
+({ case class A(v: Int, n: String = "k"); A(3) }.toString.take(1)).toString
+### blockclass-4-def
+val k = 7
+def make = { class A { val v = 3; class In { val q = 1 } }; new A }
+(make.v).toString
+### blockclass-4-val
+val k = 7
+val made = { class A { val v = 3; class In { val q = 1 } }; new A }
+(made.v).toString
+### blockclass-4-direct
+val k = 7
+
+({ class A { val v = 3; class In { val q = 1 } }; new A }.v).toString
+### blockclass-4-map
+val k = 7
+
+(List(1, 2).map { i => class A { val v = 3; class In { val q = 1 } }; new A }.map(_.v)).toString
+### blockclass-4-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => class A { val v = 3; class In { val q = 1 } }; new A }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-4-option
+val k = 7
+
+(Option(1).map { i => class A { val v = 3; class In { val q = 1 } }; new A }.map(_.v).getOrElse(0)).toString
+### blockclass-4-if
+val k = 7
+
+((if (k > 0) { class A { val v = 3; class In { val q = 1 } }; new A } else { class A { val v = 3; class In { val q = 1 } }; new A }).v).toString
+### blockclass-4-try
+val k = 7
+
+((try { class A { val v = 3; class In { val q = 1 } }; new A } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-4-match
+val k = 7
+
+((k match { case 7 => class A { val v = 3; class In { val q = 1 } }; new A }).v).toString
+### blockclass-4-sort
+val k = 7
+
+(List(2, 1).map { i => class A { val v = 3; class In { val q = 1 } }; new A }.sortBy(_.v).size).toString
+### blockclass-4-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { class A { val v = 3; class In { val q = 1 } }; new A }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-4-group
+val k = 7
+
+(List(1, 2).map { i => class A { val v = 3; class In { val q = 1 } }; new A }.groupBy(_.v).keys.toList).toString
+### blockclass-4-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => class A { val v = 3; class In { val q = 1 } }; new A }) yield r.v)).toString
+### blockclass-4-fn
+val k = 7
+val f = () => { class A { val v = 3; class In { val q = 1 } }; new A }
+(f().v).toString
+### blockclass-4-lazy
+val k = 7
+lazy val made = { class A { val v = 3; class In { val q = 1 } }; new A }
+(made.v).toString
+### blockclass-4-tuple
+val k = 7
+val (p, q) = { class A { val v = 3; class In { val q = 1 } }; (new A, 1) }
+(p.v + q).toString
+### blockclass-4-toString
+val k = 7
+
+({ class A { val v = 3; class In { val q = 1 } }; new A }.toString.take(1)).toString
+### blockclass-5-def
+val k = 7
+def make = { case class A[T](v: T); A(3) }
+(make.v).toString
+### blockclass-5-val
+val k = 7
+val made = { case class A[T](v: T); A(3) }
+(made.v).toString
+### blockclass-5-direct
+val k = 7
+
+({ case class A[T](v: T); A(3) }.v).toString
+### blockclass-5-map
+val k = 7
+
+(List(1, 2).map { i => case class A[T](v: T); A(3) }.map(_.v)).toString
+### blockclass-5-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => case class A[T](v: T); A(3) }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-5-option
+val k = 7
+
+(Option(1).map { i => case class A[T](v: T); A(3) }.map(_.v).getOrElse(0)).toString
+### blockclass-5-if
+val k = 7
+
+((if (k > 0) { case class A[T](v: T); A(3) } else { case class A[T](v: T); A(3) }).v).toString
+### blockclass-5-try
+val k = 7
+
+((try { case class A[T](v: T); A(3) } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-5-match
+val k = 7
+
+((k match { case 7 => case class A[T](v: T); A(3) }).v).toString
+### blockclass-5-sort
+val k = 7
+
+(List(2, 1).map { i => case class A[T](v: T); A(3) }.sortBy(_.v).size).toString
+### blockclass-5-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { case class A[T](v: T); A(3) }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-5-group
+val k = 7
+
+(List(1, 2).map { i => case class A[T](v: T); A(3) }.groupBy(_.v).keys.toList).toString
+### blockclass-5-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => case class A[T](v: T); A(3) }) yield r.v)).toString
+### blockclass-5-fn
+val k = 7
+val f = () => { case class A[T](v: T); A(3) }
+(f().v).toString
+### blockclass-5-lazy
+val k = 7
+lazy val made = { case class A[T](v: T); A(3) }
+(made.v).toString
+### blockclass-5-tuple
+val k = 7
+val (p, q) = { case class A[T](v: T); (A(3), 1) }
+(p.v + q).toString
+### blockclass-5-toString
+val k = 7
+
+({ case class A[T](v: T); A(3) }.toString.take(1)).toString
+### blockclass-6-def
+val k = 7
+def make = { object A { val v = 3 }; A }
+(make.v).toString
+### blockclass-6-val
+val k = 7
+val made = { object A { val v = 3 }; A }
+(made.v).toString
+### blockclass-6-direct
+val k = 7
+
+({ object A { val v = 3 }; A }.v).toString
+### blockclass-6-map
+val k = 7
+
+(List(1, 2).map { i => object A { val v = 3 }; A }.map(_.v)).toString
+### blockclass-6-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => object A { val v = 3 }; A }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-6-option
+val k = 7
+
+(Option(1).map { i => object A { val v = 3 }; A }.map(_.v).getOrElse(0)).toString
+### blockclass-6-if
+val k = 7
+
+((if (k > 0) { object A { val v = 3 }; A } else { object A { val v = 3 }; A }).v).toString
+### blockclass-6-try
+val k = 7
+
+((try { object A { val v = 3 }; A } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-6-match
+val k = 7
+
+((k match { case 7 => object A { val v = 3 }; A }).v).toString
+### blockclass-6-sort
+val k = 7
+
+(List(2, 1).map { i => object A { val v = 3 }; A }.sortBy(_.v).size).toString
+### blockclass-6-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { object A { val v = 3 }; A }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-6-group
+val k = 7
+
+(List(1, 2).map { i => object A { val v = 3 }; A }.groupBy(_.v).keys.toList).toString
+### blockclass-6-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => object A { val v = 3 }; A }) yield r.v)).toString
+### blockclass-6-fn
+val k = 7
+val f = () => { object A { val v = 3 }; A }
+(f().v).toString
+### blockclass-6-lazy
+val k = 7
+lazy val made = { object A { val v = 3 }; A }
+(made.v).toString
+### blockclass-6-tuple
+val k = 7
+val (p, q) = { object A { val v = 3 }; (A, 1) }
+(p.v + q).toString
+### blockclass-6-toString
+val k = 7
+
+({ object A { val v = 3 }; A }.toString.take(1)).toString
+### blockclass-7-def
+val k = 7
+def make = { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }
+(make.v).toString
+### blockclass-7-val
+val k = 7
+val made = { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }
+(made.v).toString
+### blockclass-7-direct
+val k = 7
+
+({ sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }.v).toString
+### blockclass-7-map
+val k = 7
+
+(List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }.map(_.v)).toString
+### blockclass-7-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-7-option
+val k = 7
+
+(Option(1).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }.map(_.v).getOrElse(0)).toString
+### blockclass-7-if
+val k = 7
+
+((if (k > 0) { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) } else { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }).v).toString
+### blockclass-7-try
+val k = 7
+
+((try { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-7-match
+val k = 7
+
+((k match { case 7 => sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }).v).toString
+### blockclass-7-sort
+val k = 7
+
+(List(2, 1).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }.sortBy(_.v).size).toString
+### blockclass-7-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-7-group
+val k = 7
+
+(List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }.groupBy(_.v).keys.toList).toString
+### blockclass-7-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }) yield r.v)).toString
+### blockclass-7-fn
+val k = 7
+val f = () => { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }
+(f().v).toString
+### blockclass-7-lazy
+val k = 7
+lazy val made = { sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }
+(made.v).toString
+### blockclass-7-tuple
+val k = 7
+val (p, q) = { sealed trait S { def v: Int }; case class A(v: Int) extends S; (A(3), 1) }
+(p.v + q).toString
+### blockclass-7-toString
+val k = 7
+
+({ sealed trait S { def v: Int }; case class A(v: Int) extends S; A(3) }.toString.take(1)).toString
+### blockclass-8-def
+val k = 7
+def make = { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }
+(make.v).toString
+### blockclass-8-val
+val k = 7
+val made = { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }
+(made.v).toString
+### blockclass-8-direct
+val k = 7
+
+({ sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }.v).toString
+### blockclass-8-map
+val k = 7
+
+(List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }.map(_.v)).toString
+### blockclass-8-foreach
+val k = 7
+val b = new StringBuilder
+({ List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }.foreach(a => b.append(a.v)); b.toString }).toString
+### blockclass-8-option
+val k = 7
+
+(Option(1).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }.map(_.v).getOrElse(0)).toString
+### blockclass-8-if
+val k = 7
+
+((if (k > 0) { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) } else { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }).v).toString
+### blockclass-8-try
+val k = 7
+
+((try { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) } catch { case e: RuntimeException => throw e }).v).toString
+### blockclass-8-match
+val k = 7
+
+((k match { case 7 => sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }).v).toString
+### blockclass-8-sort
+val k = 7
+
+(List(2, 1).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }.sortBy(_.v).size).toString
+### blockclass-8-future
+val k = 7
+
+(scala.concurrent.Await.result(scala.concurrent.Future { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }(scala.concurrent.ExecutionContext.global), scala.concurrent.duration.Duration(5, "s")).v).toString
+### blockclass-8-group
+val k = 7
+
+(List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }.groupBy(_.v).keys.toList).toString
+### blockclass-8-for
+val k = 7
+
+((for (r <- List(1, 2).map { i => sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }) yield r.v)).toString
+### blockclass-8-fn
+val k = 7
+val f = () => { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }
+(f().v).toString
+### blockclass-8-lazy
+val k = 7
+lazy val made = { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }
+(made.v).toString
+### blockclass-8-tuple
+val k = 7
+val (p, q) = { sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; (if (k > 0) A(3) else D(4), 1) }
+(p.v + q).toString
+### blockclass-8-toString
+val k = 7
+
+({ sealed trait S { def v: Int }; case class A(v: Int) extends S; case class D(v: Int) extends S; if (k > 0) A(3) else D(4) }.toString.take(1)).toString
+### blockclass-param
+val k = 7
+def make = { case class A(v: Int); A(3) }
+make.copy(v = 9).v.toString
+### blockclass-method
+def make = { class A { def f(x: Int) = x + 1; def g[T](t: T) = List(t) }; new A }
+make.f(2) + make.g("a").head
+### blockclass-var
+def make = { class A { var v = 3 }; new A }
+val m = make
+m.v = 8
+m.v.toString
+### blockclass-anon
+def make = new { def v = 3; val w = 4 }
+make.v.toString + make.w
+### blockclass-anon-list
+List(1, 2).map(i => new { val a = i; def b = i * 2 }).map(x => x.a + x.b).sum.toString
