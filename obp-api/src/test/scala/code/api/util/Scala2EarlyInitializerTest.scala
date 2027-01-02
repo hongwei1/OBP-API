@@ -165,4 +165,72 @@ class Scala2EarlyInitializerTest extends AnyFlatSpec with Matchers {
         |x.a + y.a
         |""".stripMargin) shouldBe "T 1,T 2->3"
   }
+
+  it should "run ofClass as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def a: Int; log("P " + a) }
+        |class C extends { val a = 1 } with P
+        |new C().a
+        |""".stripMargin) shouldBe "P 1->1"
+  }
+
+  it should "run ofClassArgs as Scala 2 did" in {
+    resultOf(
+      """|abstract class P(n: Int) { def a: Int; def b: Int; log("P " + n + " " + a + " " + b) }
+        |trait T { val a: Int; log("T " + a) }
+        |class C(x: Int) extends { val a = { log("a"); x + 1 }; val b = { log("b"); a * 2 } } with P({ log("arg"); x * 10 }) with T { log("body " + b) }
+        |val c = new C(1)
+        |val d = new C(2)
+        |c.a + " " + c.b + " " + d.a + " " + d.b
+        |""".stripMargin) shouldBe "a,b,arg,P 10 2 4,T 2,body 4,a,b,arg,P 20 3 6,T 3,body 6->2 4 3 6"
+  }
+
+  it should "run ofClassOverride as Scala 2 did" in {
+    resultOf(
+      """|trait T { val a: Int = 5; log("T " + a) }
+        |class C extends { override val a = 1 } with T
+        |new C().a
+        |""".stripMargin) shouldBe "T 1->1"
+  }
+
+  it should "run ofClassGeneric as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def size: Int; log("P " + size) }
+        |class C[X](x: X, more: Int = 2) extends { val items: List[X] = List.fill(more)(x); val size = items.size } with P
+        |val c = new C("u")
+        |c.items.mkString + c.size + new C(1, more = 3).items.sum
+        |""".stripMargin) shouldBe "P 2,P 3->uu23"
+  }
+
+  it should "run ofClassLists as Scala 2 did" in {
+    resultOf(
+      """|abstract class P(s: String) { def a: String; log(s + " " + a) }
+        |class C(val n: Int)(m: String, k: => Int) extends { val a = m + n + k } with P(m)
+        |val c = new C(3)("v", 4)
+        |c.a + c.n
+        |""".stripMargin) shouldBe "v v34->v343"
+  }
+
+  it should "run ofClassVariable as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { var a: Int; log("P " + a) }
+        |class C(start: Int) extends { var a: Int = start } with P
+        |val c = new C(1)
+        |c.a += 1
+        |c.a
+        |""".stripMargin) shouldBe "P 1->2"
+  }
+
+  it should "run ofClassSubclass as Scala 2 did" in {
+    resultOf(
+      """|class B { def hello = "b" }
+        |trait T { val name: String; val greeting = "hi " + name }
+        |class C(who: String) extends { val name = who.toUpperCase } with B with T
+        |class D extends C("d")
+        |case class E(k: Int) extends { val name = "e" + k } with B with T
+        |object F extends C("f")
+        |def show(c: C) = c.greeting + c.hello
+        |show(new C("c")) + show(new D) + E(1).greeting + E(1) + show(F)
+        |""".stripMargin) shouldBe "->hi Cbhi Dbhi e1E(1)hi Fb"
+  }
 }

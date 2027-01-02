@@ -742,8 +742,8 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
   }
 
   "Code with an early initializer that no class can stand in for" should "be refused with a message that says to rewrite it" in {
-    // The values would have to be parameters of `C`, which would change how it is constructed.
-    val code = "class P; class C extends { val a = 5 } with P; new C().a == 5"
+    // A parent that is a class needs the values as parameters, and a type cannot be one.
+    val code = "class P; class C extends { type N = Int; val a: N = 5 } with P; new C().a == 5"
 
     DotcScalaCompiler.check(code).map(_.message).mkString should include("early initializer")
     DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")

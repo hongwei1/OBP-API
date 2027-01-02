@@ -147,12 +147,17 @@ private[dynamiccompiler] object ScalaSourceText {
     def names: List[String] = typeNames ++ lists.flatMap(_._2.map(_._1))
 
     // The variance stays: a class with a covariant parameter cannot extend one where it is invariant.
-    def declared: String = types + lists.map((isImplicit, parameters) =>
+    def declaredLists: String = lists.map((isImplicit, parameters) =>
       parameters.map((name, declaredType) => name + ": " + declaredType)
         .mkString(if (isImplicit) "(implicit " else "(", ", ", ")")).mkString
 
-    def passed: String = (if (typeNames.isEmpty) "" else typeNames.mkString("[", ", ", "]")) +
-      lists.map((_, parameters) => parameters.map(_._1).mkString("(", ", ", ")")).mkString
+    def declared: String = types + declaredLists
+
+    def typeArguments: String = if (typeNames.isEmpty) "" else typeNames.mkString("[", ", ", "]")
+
+    def arguments: String = lists.map((_, parameters) => parameters.map(_._1).mkString("(", ", ", ")")).mkString
+
+    def passed: String = typeArguments + arguments
   }
 
   // The constructor of the class whose name stands at `from` and whose parents start at `to`.
@@ -209,13 +214,24 @@ private[dynamiccompiler] object ScalaSourceText {
     afterType(code, from).flatMap(end => after(code, With, end).fold(Option(end))(endOfTypes(code, _)))
 
   /**
-   * An early block written as an object that holds its values, and a class that takes them as parameters.
-   * A parameter is set before the constructor of the superclass runs, so the parents can be a class, and a
-   * value can override one that a trait sets. The result is the two definitions, how an instance of the
-   * class is named, and where the parents end.
+   * The values of an early block as the parameters of a class, which are set before the constructor of its
+   * superclass runs, so that the parents can be a class and a value can override one that a trait sets.
+   *
+   * @param block      the early block without its `override`s, to be the body of what holds the values
+   * @param names      the names of the values
+   * @param parameters their parameter declarations
+   * @param parents    the parents of the class that is defined, which become those of the class with the parameters
+   * @param typesEnd   where the parents end
    */
-  private def valuesAsParameters(source: String, code: String, open: Int, close: Int, parents: Int,
-                                 name: String): Option[(String, String, Int)] = {
+  private case class EarlyValues(block: String, names: List[String], parameters: List[String], parents: String,
+                                 typesEnd: Int) {
+    def taken: String = parameters.mkString("(", ", ", ")")
+    def readFrom(holder: String): String = names.map(value => s"$holder.$value").mkString("(", ", ", ")")
+  }
+
+  // `holder` names the object or the instance that holds the values, in the type of a value that has none.
+  private def earlyValues(source: String, code: String, open: Int, close: Int, parents: Int,
+                          holder: String): Option[EarlyValues] = {
     val inside = outermost(code.substring(open + 1, close - 1))
     val values = EarlyValue.findAllMatchIn(inside).toList
     // A declaration that is not read here, such as a type or a pattern, cannot become a parameter.
@@ -229,19 +245,52 @@ private[dynamiccompiler] object ScalaSourceText {
         val modifier = Option(found.group(1)).fold("")(_ => "override ") + found.group(2)
         // The type of a `var` cannot be the one of the value that it starts with.
         if (found.group(2) == "var") declaredType.map(declared => s"$modifier $value: $declared")
-        else Some(s"$modifier $value: ${declaredType.getOrElse(s"$name.$value.type")}")
+        else Some(s"$modifier $value: ${declaredType.getOrElse(s"$holder.$value.type")}")
       }
       // Scala 2 gave the arguments of a parent no sight of the early values, which a parameter has.
       val seenByParents = values.exists(found => mentions(code.substring(parents, typesEnd), found.group(3)))
       if (seenByParents || parameters.exists(_.isEmpty)) None
       else {
-        // The object has no parent, so nothing there can be an override.
+        // What holds the values has no parent, so nothing there can be an override.
         val block = values.reverse.filter(_.group(1) != null).foldLeft(source.substring(open, close)) { (text, found) =>
           text.substring(0, 1 + found.start(1)) + text.substring(1 + found.end(1))
         }
-        val definitions = s"object $name $block; class ${name}Of${parameters.flatten.mkString("(", ", ", ")")} extends " +
-          source.substring(parents, typesEnd)
-        Some((definitions, s"${name}Of${values.map(found => s"$name.${found.group(3)}").mkString("(", ", ", ")")}", typesEnd))
+        Some(EarlyValues(block, values.map(_.group(3)), parameters.flatten, source.substring(parents, typesEnd), typesEnd))
+      }
+    }
+  }
+
+  /**
+   * An early block of a `new` or an `object`, written as an object that holds its values and a class that
+   * takes them as parameters. The result is the two definitions, how an instance of the class is named, and
+   * where the parents end.
+   */
+  private def valuesAsParameters(source: String, code: String, open: Int, close: Int, parents: Int,
+                                 name: String): Option[(String, String, Int)] =
+    earlyValues(source, code, open, close, parents, name).map { early =>
+      (s"object $name ${early.block}; class ${name}Of${early.taken} extends ${early.parents}",
+        s"${name}Of${early.readFrom(name)}", early.typesEnd)
+    }
+
+  /**
+   * An early block of a class. The values are held by an instance of a class that has the constructor of the
+   * class that is defined, as far as they or its parents use it. The class with the parameters is made from
+   * that instance by a second constructor, and the result is as for `valuesAsParameters`.
+   */
+  private def classValuesAsParameters(source: String, code: String, open: Int, close: Int, parents: Int,
+                                      name: String, constructor: Option[Constructor]): Option[(String, String, Int)] = {
+    val holder = name + "Held"
+    earlyValues(source, code, open, close, parents, holder).flatMap { early =>
+      val used = constructor.filter(_.names.exists(mentions(code.substring(open, early.typesEnd), _)))
+      // Nothing can follow an implicit list.
+      Option.unless(used.exists(_.lists.exists(_._1))) {
+        def of(text: Constructor => String): String = used.fold("")(text)
+        val held = s"$holder: $name${of(_.typeArguments)}"
+        val definitions = s"class $name${of(_.declared)} ${early.block}; " +
+          s"class ${name}Of${of(_.declared)}(val $held)${early.taken} extends ${early.parents} { " +
+          s"def this${if (used.exists(_.lists.nonEmpty)) of(_.declaredLists) else ""}($held, ${holder}Mark: Unit) = " +
+          s"this${of(_.arguments)}($holder)${early.readFrom(holder)} }"
+        (definitions, s"${name}Of${of(_.passed)}(new $name${of(_.passed)}, ())", early.typesEnd)
       }
     }
   }
@@ -277,16 +326,21 @@ private[dynamiccompiler] object ScalaSourceText {
             "new " + name + source.substring(close, end), end))
         }
         else lastDefinition.flatMap { definition =>
-          if (asParameters) Option.when(definition.matched.endsWith("object"))(()).flatMap { _ =>
-            valuesAsParameters(source, code, open, close, parents, name).map { case (definitions, made, typesEnd) =>
+          def constructor = constructorBetween(source, code, definition.end, found.start)
+          if (asParameters) {
+            val written =
+              if (definition.matched.endsWith("object")) valuesAsParameters(source, code, open, close, parents, name)
+              else if (definition.matched.endsWith("class"))
+                classValuesAsParameters(source, code, open, close, parents, name, constructor)
+              else None
+            written.map { case (definitions, made, typesEnd) =>
               source.substring(0, definition.start) + definitions + "; " +
                 source.substring(definition.start, found.start) + "extends " + made + source.substring(typesEnd)
             }
           }
           else {
             // Values that use a parameter of the class get the same parameters.
-            val used = constructorBetween(source, code, definition.end, found.start)
-              .filter(_.names.exists(mentions(code.substring(open, close), _)))
+            val used = constructor.filter(_.names.exists(mentions(code.substring(open, close), _)))
             Some(source.substring(0, definition.start) + "class " + name + used.fold("")(_.declared) + " " +
               source.substring(open, close) + "; " + source.substring(definition.start, found.start) +
               "extends " + name + used.fold("")(_.passed) + source.substring(close))
