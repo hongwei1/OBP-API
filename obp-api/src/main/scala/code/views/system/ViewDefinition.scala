@@ -438,12 +438,12 @@ object ViewDefinition {
   /** Writes what differs between `row` and `before`, the row as it was read, with the same validation as insert. */
   def update(before: ViewDefinition, row: ViewDefinition): ViewDefinition = {
     validateBeforeSave(row)
-    val compositeUniqueKey = getUniqueKey(row.bank_id, row.account_id, row.view_id)
+    val keyed = row.copy(composite_unique_key = getUniqueKey(row.bank_id, row.account_id, row.view_id))
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    ChangedColumns.assignments(before, row, fr"updatedat = $now")(columns).foreach { set =>
+    ChangedColumns.assignments(before, keyed, fr"updatedat = $now")(columns).foreach { set =>
       DoobieUtil.runUpdate((fr"UPDATE viewdefinition SET" ++ set ++ fr"WHERE id_ = ${before.viewPrimaryKey}").update.run)
     }
-    row.copy(composite_unique_key = compositeUniqueKey)
+    keyed
   }
 
   private def columns(row: ViewDefinition): List[ChangedColumns.Column] = {
@@ -452,7 +452,7 @@ object ViewDefinition {
       column("name_", opt(row.name_)), column("description_", opt(row.description_)),
       column("bank_id", opt(row.bank_id)), column("account_id", opt(row.account_id)),
       column("view_id", opt(row.view_id)),
-      column("composite_unique_key", opt(getUniqueKey(row.bank_id, row.account_id, row.view_id))),
+      column("composite_unique_key", opt(row.composite_unique_key)),
       column("metadataview_", opt(row.metadataView_)), column("issystem_", row.isSystem_),
       column("ispublic_", row.isPublic_), column("isfirehose_", row.isFirehose_),
       column("useprivatealiasifoneexists_", row.usePrivateAliasIfOneExists_),
