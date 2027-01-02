@@ -566,14 +566,8 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("t(if (n > 0) n else x)", "1,Any")
     gives("t(if (n > 0) n else ())", "1,AnyVal")
     gives("t(if (n > 0) n else true)", "1,AnyVal")
-    gives("t(if (n > 0) x else List(1))", "x,Object")
     gives("t(if (n > 0) n else null)", "1,Any")
-    gives("t(if (n > 0) x else new java.math.BigDecimal(1))", "x,Object")
-    gives("t(if (n > 0) Some(1) else x)", "Some(1),Object")
-    gives("t(if (n > 0) List(1) else Set(1))", "List(1),scala.collection.immutable.Iterable")
     gives("t(if (n > 0) List(1) else Vector(1))", "List(1),scala.collection.immutable.AbstractSeq")
-    gives("t(if (n > 0) BigDecimal(1) else BigInt(1))", "1,scala.math.ScalaNumericConversions")
-    gives("case class H(a: Int); case class I(a: Int)\nt(if (n > 0) H(1) else I(1))", "H(1),Object")
     gives("t(if (n > 0) Some(1) else None)", "Some(1),scala.Option")
     gives("t(n match { case 1 => n; case 2 => x; case _ => () })", "1,Any")
     gives("t(n match { case 1 => n; case _ => () })", "1,AnyVal")
@@ -952,5 +946,45 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     val text = "x" * 20000
     DotcScalaCompiler.compile("class P\ntrait T { def s: String; val size = s.length }\n" +
       "(new { var s = \"" + text + "\" } with P with T).size") shouldBe Right(20000)
+  }
+
+  // The compiler puts a cast to an array of what the element type erases to after the call, so the array that the
+  // ClassTag makes has to be one of that class.
+  "An array of values of unrelated types" should "be made, read and written" in {
+    val types = "case class Q(a: Int)\nclass S2 extends Serializable { override def toString = \"S2\" }\n"
+    val pairs = List("Q(2)" -> "Integer.valueOf(3)", "new RuntimeException(\"x\").getMessage" -> "Q(2)",
+      "new S2" -> "Q(2)", "\"a\"" -> "Q(2)", "\"a\"" -> "Integer.valueOf(3)", "BigDecimal(1)" -> "\"a\"",
+      "\"a\"" -> "List(1)", "Q(2)" -> "List(1)", "Some(1)" -> "\"a\"", "List(1)" -> "Set(1)", "Q(2)" -> "1", "1" -> "\"a\"",
+      "1" -> "true", "new java.util.Date(0L).getTime" -> "\"a\"", "java.time.LocalDate.of(2020, 1, 2)" -> "\"a\"",
+      "new java.util.UUID(1L, 2L)" -> "Q(2)", "Array(1).length" -> "Array(\"a\").toList")
+    for ((a, b) <- pairs) withClue(s"$a and $b: ") {
+      val code = types + s"val n = \"1\".toInt\nval x = $a\nval y = $b\n" +
+        """val made = Array(x, y)
+          |made(0) = y
+          |val more = made ++ Array(x)
+          |def first[T: scala.reflect.ClassTag](a: T, b: T): Array[T] = Array(a, b).take(1)
+          |List(made.length, made.map(_.toString).mkString(","), more.length, List(x, y).toArray.length, Seq(x, y).toArray.last,
+          |  Array.fill(2)(if (n > 0) x else y).length, Option(if (n > 0) x else y).toArray.head, first(x, y).length,
+          |  made.reverse.head, made.filter(_ != null).length, made.toList.size, Array.tabulate(2)(i => if (i > 0) x else y).last)
+          |  .mkString("|")""".stripMargin
+      val shown = DotcScalaCompiler.compile(types + s"val x = $a\nval y = $b\nList(x.toString, y.toString)") match {
+        case Right(List(x: String, y: String)) => (x, y)
+        case other => fail(other.toString)
+      }
+      val (x, y) = shown
+      DotcScalaCompiler.compile(code) shouldBe Right(s"2|$y,$y|3|2|$y|2|$x|1|$y|2|2|$x")
+    }
+  }
+
+  it should "be made where no value says what the elements are" in {
+    def gives(code: String, expected: Any) = withClue(code)(DotcScalaCompiler.compile(code) shouldBe Right(expected))
+    gives("Array().length + List().toArray.length + Array.empty.length + Option(null).toArray.length", 0)
+    gives("List(null).toArray.length + Array(None, null).length", 3)
+    gives("def f(x: Array[String]) = x.getClass.getSimpleName\nf(Array()) + f(List().toArray) + f(Array.empty)",
+      "String[]String[]String[]")
+    gives("val a: Array[String] = Array()\nval b: Array[Int] = Array.empty\na.getClass.getSimpleName + b.getClass.getSimpleName",
+      "String[]int[]")
+    gives("def g[T: scala.reflect.ClassTag](x: T*): Int = x.toArray.length\ng() + g(1, \"a\")", 2)
+    gives("val a = Array.ofDim[Int](2, 2)\na(0)(1) + Array.concat(Array(1), Array(2)).sum", 3)
   }
 }

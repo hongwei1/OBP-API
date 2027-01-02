@@ -4,7 +4,7 @@ import dotty.tools.dotc.{Compiler, Run}
 import dotty.tools.dotc.ast.{tpd, untpd}
 import dotty.tools.dotc.ast.tpd.TreeOps
 import dotty.tools.dotc.core.Constants.Constant
-import dotty.tools.dotc.core.TypeComparer
+import dotty.tools.dotc.core.{TypeComparer, TypeErasure}
 import dotty.tools.dotc.core.Contexts.{Context, ctx, inContext}
 import dotty.tools.dotc.core.Flags
 import dotty.tools.dotc.core.Mode
@@ -587,6 +587,7 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     val isTypeTag = !ctx.isAfterTyper && Scala2TypeTags.isWanted(formal)
     // The `T` of `name[T: TypeTag](x: T)` is what the values gave before the tag for it is made, as for a ClassTag.
     if (isTypeTag) Inferencing.isFullyDefined(formal, ForceDegree.failBottom)
+    if (!ctx.isAfterTyper && formal.isRef(defn.ClassTagClass)) takeObjectWhereUnknown(formal)
     val found = super.inferImplicitArg(formal, span)
     if (isTypeTag && found.tpe.isError && Inferencing.isFullyDefined(formal, ForceDegree.all))
       Scala2TypeTags.make(formal, span) { parameter =>
@@ -596,29 +597,45 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     else asScala2ClassTag(formal, span, found)
   }
 
+  // `Array()` and `Array(null)` have no value that says what their elements are. Scala 2 had a ClassTag for them, and
+  // Scala 3 has none. As an array of `Object` they have one, and what is made with it has the class that it needs.
+  private def takeObjectWhereUnknown(formal: Type)(using Context): Unit = formal.argInfos match {
+    case List(element: TypeVar) if !element.isInstantiated =>
+      val least = TypeComparer.bounds(element.origin).lo
+      if (least.isRef(defn.NothingClass) || least.isRef(defn.NullClass)) element =:= defn.ObjectType
+    case _ =>
+  }
+
   private def asScala2ClassTag(formal: Type, span: Span, found: tpd.Tree)(using Context): tpd.Tree = {
     // What the branches gave, or what Scala 3 already made of it: all that their types have in common.
     def parts(tp: Type): List[Type] = tp.widen.dealias match {
       case OrType(left, right) => parts(left) ++ parts(right)
       case single => List(single)
     }
-    def tagFor(types: List[Type]): Option[tpd.Tree] = {
+    // The tag of Scala 2 and its class.
+    def tagFor(types: List[Type]): Option[(tpd.Tree, Symbol)] = {
       val values = types.count(_.derivesFrom(defn.AnyValClass))
-      def known(name: String) = tpd.ref(defn.ClassTagModule).select(termName(name))
+      def known(name: String) = (tpd.ref(defn.ClassTagModule).select(termName(name)), defn.ObjectClass)
       if (values == types.length) Some(known("AnyVal"))
       else if (values > 0) Some(known("Any"))
       else sharedTrait(types).map {
         case None => known("Object")
         case Some(shared) =>
           val tpe = if (shared.typeParams.isEmpty) shared.typeRef else shared.typeRef.appliedTo(shared.typeParams.map(_ => TypeBounds.empty))
-          tpd.ref(defn.ClassTagModule).select(termName("apply")).appliedToType(tpe).appliedTo(tpd.clsOf(shared.typeRef))
+          (tpd.ref(defn.ClassTagModule).select(termName("apply")).appliedToType(tpe).appliedTo(tpd.clsOf(shared.typeRef)), shared)
       }
+    }
+    // An array that is made with the tag is cast to an array of what its element type erases to. That fails for an
+    // `Object[]` where the type erases to `Serializable`, so there the tag of Scala 3 stays.
+    def holds(element: Type, tagged: Symbol): Boolean = {
+      val erased = TypeErasure.erasure(element).classSymbol
+      erased == defn.ObjectClass || (erased.exists && tagged.derivesFrom(erased))
     }
     if (ctx.isAfterTyper || !formal.isRef(defn.ClassTagClass) || found.tpe.isError) found
     else {
       val tag = formal.argInfos.map(arg => (arg.dealias, parts(arg))) match {
-        case List((_, types)) if types.sizeIs > 1 => tagFor(types)
-        case List((_: AndType, types)) => tagFor(types)
+        case List((element, types)) if types.sizeIs > 1 || element.isInstanceOf[AndType] =>
+          tagFor(types).collect { case (tag, tagged) if holds(element, tagged) => tag }
         case _ => None
       }
       tag.fold(found)(_.asInstance(formal).withSpan(span))
