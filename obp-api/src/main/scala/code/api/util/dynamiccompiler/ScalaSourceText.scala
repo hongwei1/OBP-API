@@ -310,10 +310,10 @@ private[dynamiccompiler] object ScalaSourceText {
    * where the parents end.
    */
   private def valuesAsParameters(source: String, code: String, open: Int, close: Int, parents: Int,
-                                 name: String): Option[(String, String, Int)] =
+                                 name: String, modifier: String = ""): Option[(String, String, Int)] =
     earlyValues(source, code, open, close, parents, name).map { early =>
       val (typesTrait, mixed) = typeMembers(early, name)
-      (s"object $name ${early.block}; ${typesTrait}class ${name}Of${early.taken} extends ${early.parents.trim}$mixed",
+      (s"object $name ${early.block}; $typesTrait${modifier}class ${name}Of${early.taken} extends ${early.parents.trim}$mixed",
         s"${name}Of${early.readFrom(name)}", early.typesEnd)
     }
 
@@ -334,12 +334,12 @@ private[dynamiccompiler] object ScalaSourceText {
       val parentsOf = s"extends ${early.parents.trim}$mixed"
       // Nothing can follow an implicit list, so with one the values come first.
       if (used.exists(_.lists.exists(_._1)))
-        (own + s"class ${name}Of${of(_.types)}(val $held)${early.taken}${of(_.declaredLists)} $parentsOf { " +
+        (own + s"abstract class ${name}Of${of(_.types)}(val $held)${early.taken}${of(_.declaredLists)} $parentsOf { " +
           s"def this($held, ${holder}Mark: Unit)${of(_.declaredLists)} = " +
           s"this($holder)${early.readFrom(holder)}${of(_.arguments)} }",
           s"${name}Of${of(_.typeArguments)}(new $name${of(_.passed)}, ())${of(_.arguments)}", early.typesEnd)
       else
-        (own + s"class ${name}Of${of(_.declared)}(val $held)${early.taken} $parentsOf { " +
+        (own + s"abstract class ${name}Of${of(_.declared)}(val $held)${early.taken} $parentsOf { " +
           s"def this${if (used.exists(_.lists.nonEmpty)) of(_.declaredLists) else ""}($held, ${holder}Mark: Unit) = " +
           s"this${of(_.arguments)}($holder)${early.readFrom(holder)} }",
           s"${name}Of${of(_.passed)}(new $name${of(_.passed)}, ())", early.typesEnd)
@@ -398,8 +398,10 @@ private[dynamiccompiler] object ScalaSourceText {
         else lastDefinition.flatMap { definition =>
           def constructor = constructorBetween(source, code, definition.end, found.start)
           if (asParameters) {
+            // The body of what is defined can have members that its parents declare, so the class under it is abstract.
             val written =
-              if (definition.matched.endsWith("object")) valuesAsParameters(source, code, open, close, parents, name)
+              if (definition.matched.endsWith("object"))
+                valuesAsParameters(source, code, open, close, parents, name, "abstract ")
               else if (definition.matched.endsWith("class"))
                 classValuesAsParameters(source, code, open, close, parents, name, constructor)
               else None

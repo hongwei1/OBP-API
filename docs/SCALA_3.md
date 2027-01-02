@@ -63,7 +63,7 @@ An `if`, `match` or `try` that an `Any` or an `AnyVal` is expected of has that t
 
 Where the call cannot be typed that way, Scala 2 typed it again without the expected type, and so does stored code: there is no `Numeric[Any]` for `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T)(implicit m: Numeric[T])`, so the `n` becomes `1.0`.
 
-The numbers stay as they are where another argument has already said what the type parameter holds, as `List(n)` does in `f(List(n), n, 2.5)` with `def f[T](a: List[T], b: T, c: T)`.
+The numbers stay as they are where another argument has already said what the type parameter holds, as `List(n)` does in `f(List(n), n, 2.5)` with `def f[T](a: List[T], b: T, c: T)`. Where a function with a written parameter type says it, as in `f(n, 2.5, (x: Double) => x)` with `def f[T](a: T, b: T, g: T => T)`, the code is refused: write `n.toDouble`.
 
 Of an overloaded method, Scala 2 took the expected type into the arguments only where one of the methods was left: one that takes as many arguments, with a function where one is written, and gives what can be what is expected. Stored code does the same. The `n` stays `1` in `val m: Map[String, Any] = other ++ Map("a" -> (if (c) n else 2.5))`, and it becomes `1.0` on both in `val l: java.util.List[Any] = java.util.List.of(if (c) n else 2.5)`, as several methods of `List.of` take one argument. With no type expected of them, branches of unrelated types give a `ClassTag` of `Object` where Scala 2 gave `Any` or `AnyVal`.
 

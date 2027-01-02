@@ -355,4 +355,52 @@ class Scala2EarlyInitializerTest extends AnyFlatSpec with Matchers {
         |new C().a
         |""".stripMargin) shouldBe "T 0->1"
   }
+
+  it should "run a class whose body has a member that its parent declares as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def a: Int; def b: Int; log("P " + b) }
+        |class C(x: Int) extends { val b = x } with P { def a = b + 1 }
+        |new C(1).a
+        |""".stripMargin) shouldBe "P 1->2"
+  }
+
+  it should "run an instance whose body has one as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def a: Int; def b: Int; log("P " + b) }
+        |val c = new { val b = 2 } with P { def a = b + 1 }
+        |c.a
+        |""".stripMargin) shouldBe "P 2->3"
+  }
+
+  it should "run an object whose body has one as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def a: Int; def b: Int; log("P " + b) }
+        |object O extends { val b = 3 } with P { def a = b + 1 }
+        |O.a
+        |""".stripMargin) shouldBe "P 3->4"
+  }
+
+  it should "run a class with an implicit parameter whose body has one as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def a: Int; def b: Int; log("P " + b) }
+        |class C(x: Int)(implicit s: String) extends { val b = x + s.length } with P { def a = b + 1 }
+        |implicit val s: String = "xx"
+        |new C(1).a
+        |""".stripMargin) shouldBe "P 3->4"
+  }
+
+  it should "run a class whose body has one that a trait declares as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def b: Int; log("P " + b) }; trait T { def a: Int }
+        |class C(x: Int) extends { val b = x } with P with T { def a = b + 1 }
+        |new C(4).a
+        |""".stripMargin) shouldBe "P 4->5"
+  }
+
+  it should "run an instance without a body as Scala 2 did" in {
+    resultOf(
+      """|abstract class P { def b: Int; log("P " + b) }
+        |(new { val b = 5 } with P).b
+        |""".stripMargin) shouldBe "P 5->5"
+  }
 }
