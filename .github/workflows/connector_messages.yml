@@ -15,7 +15,7 @@ jobs:
         include:
           - {name: scala2, ref: 5cf322eee41e5f5231e42101dc103079830a66f5}
           - {name: fixed, ref: 63de8598036ca17dd14d8eec89e5913f24373ae2}
-          - {name: merged, ref: 9e4d3c0c02fdc2862c6fc16edcab0441dced70bc}
+          - {name: merged, ref: 5b5e5834fd5ad23519f0cf2dd4e8396af0ada5e5}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
