@@ -121,6 +121,12 @@ Entries that come from the database now have the field `web_ui_props_id`. A Scal
 
 The settings `account_id.length`, `uuid_string.length`, `medium_string.length` and `time_string.length` are no longer read. The database changelog now sets the width of each column. An upgraded database keeps the widths it already has. New tables and new installations use the widths in the changelog.
 
+## Messages in Java serialisation
+
+Two messages go on a RabbitMQ queue as serialised Java objects, `CreateBankAccount` and `UpdateBankAccount`. Both keep the serial version that the Scala 2 build gave them, so messages that are in a queue at the upgrade are still read, and a consumer built with the Scala 2 classes keeps working.
+
+The Akka (Pekko) connector, `akka_vDec2018`, sends its messages the same way: every `OutBound...` and `InBound...` class and the classes inside them. Their serial versions differ between a Scala 2 and a Scala 3 build, so an adapter for this connector must be built with the Scala 3 `obp-commons` and upgraded at the same time as OBP-API.
+
 ## What stood in the way
 
 OBP-API used two Scala 2 features that Scala 3 does not have, and one library that needed porting.

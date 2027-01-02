@@ -75,6 +75,8 @@ Date          Commit        Action
                             3. The first start also removes rows that repeat a key which must be unique, keeping the
                                oldest row, so that the unique index can be created. These are the clean-ups that
                                earlier code migrations did on some databases.
+                            4. With the Akka (Pekko) connector, upgrade the adapter at the same time, built with the
+                               Scala 3 obp-commons: its messages are serialised Java objects. See docs/SCALA_3.md.
                             Liquibase records each step in the table DATABASECHANGELOG, and whether it ran or found
                             its object already there. When several instances start against one database, one of them
                             changes the tables while the others wait, using DATABASECHANGELOGLOCK. If a start is killed

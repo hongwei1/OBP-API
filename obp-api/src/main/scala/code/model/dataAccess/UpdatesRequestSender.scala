@@ -32,6 +32,9 @@ TESOBE (http://www.tesobe.com/)
 * get refreshed in the database
 */
 package com.tesobe.model{
+  // This goes on a message queue with Java serialisation. The number is the one the Scala 2 build computed, so that
+  // messages and consumers of that build still match; the Scala 3 compiler would compute another one.
+  @SerialVersionUID(-2352982517682553298L)
   case class UpdateBankAccount(
     val accountNumber : String,
     val bankNationalIdentifier : String
