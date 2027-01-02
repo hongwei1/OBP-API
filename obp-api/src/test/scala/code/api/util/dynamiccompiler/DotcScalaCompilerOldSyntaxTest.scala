@@ -723,6 +723,10 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     def gives(code: String, expected: Any) =
       givesAsOnScala2(inMethodBody("trait T { val a: Int; val b = a + 1 }\n" + code), expected)
     gives("val x = new { val a = 5 } with T\nx.b", 6)
+    // The values may use the parameters of the class that is defined, as early initializers mostly did.
+    gives("class B(k: Int) extends { val a = k * 2 } with T { def t = b }\nnew B(3).t", 7)
+    gives("class B(val k: Int, names: Map[String, Int]) extends { val a = k + names(\"x\"); val c = a } with T\n" +
+      "new B(1, Map(\"x\" -> 2)).b", 4)
     gives("val x = new { val a = 5; val e = 9 } with T\nx.e", 9)
     gives("val k = 7\nval x = new {\n  val a = k * 2\n} with T\nx.b", 15)
     gives("def f(k: Int) = (new { val a = k } with T).b\nf(2)", 3)
@@ -750,6 +754,26 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
     gives("val r: Any = Option(0).fold(2.5)(x => n)\nr.toString", "1.0")
     gives("val r: List[Any] = Option(1).fold(List(2.5))(x => List(MIX))\nr.toString", "List(1.0)")
     gives(two + "val r: List[Any] = f(\"a\": Any)(MIX)\nr.toString", "List(a, 1)")
+  }
+
+  // Scala 2 widened the numbers of any argument list, and of a call that takes a default value where the default
+  // is of the larger type, or of the type parameter.
+  "Numbers of later argument lists and beside default values" should "become what they became on Scala 2" in {
+    def gives(code: String, expected: String) = givesAsOnScala2(withNumbers(code), expected)
+    val later = "def f[T](s: String = \"x\")(xs: T*) = xs.mkString(\"|\")\n"
+    gives(later + "f()(n, 2.5)", "1.0|2.5")
+    gives(later + "f(\"y\")(n, 2.5)", "1.0|2.5")
+    gives(later + "f()('a', n)", "97|1")
+    gives("def f[T](s: String)(a: T, b: T) = List[Any](a, b).mkString(\"|\")\nf(\"y\")(n, 2.5)", "1.0|2.5")
+    def same(default: String) = s"def f[T](a: T, b: T, d: T = $default) = List[Any](a, b, d).mkString(\"|\")\n"
+    gives(same("9.5") + "f(n, 2.5)", "1.0|2.5|9.5")
+    gives(same("null.asInstanceOf[T]") + "f(n, 2.5)", "1.0|2.5|null")
+    gives(same("9") + "f(n, 2.5)", "1|2.5|9")
+    gives(same("9.5") + "f(n, 2)", "1|2|9.5")
+    val named = "def f[T, U](a: T, b: T, u: U = \"u\", k: Long = 5) = List[Any](a, b, u, k).mkString(\"|\")\n"
+    gives(named + "f(n, 2.5, k = n)", "1.0|2.5|u|1")
+    val overloaded = "class K {\n  def f[T](a: T, b: T, s: String = \"x\") = List[Any](a, b).mkString(\"|\")\n  def f(a: String) = a\n}\n"
+    gives(overloaded + "new K().f(n, 2.5)", "1.0|2.5")
   }
 
   // Typing such a call again because of its numbers, although it has an error, doubles the time for every level.

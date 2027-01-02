@@ -669,79 +669,126 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
     value.symbol.exists && value.symbol.name.is(NameKinds.DefaultGetterName) &&
       !value.symbol.name.toString.startsWith("copy$default$")
 
-  // Gives the arguments that share a type parameter of the method the largest of their number types, and the
-  // type parameter that type.
-  private def widenArguments(typed: tpd.Tree, pt: Type)(using Context): tpd.Tree = typed match {
-    // Where the object that is copied is not a `val`, `copy` is a block that keeps it in one first.
-    case tpd.Block(stats, call @ tpd.Apply(_, args)) if args.exists(isKept) =>
-      val widened = widenArguments(call, pt)
-      if (widened eq call) typed else tpd.Block(stats, widened).withSpan(typed.span)
-    case apply @ tpd.Apply(tpd.TypeApply(fun, targs), args) =>
-      fun.tpe.widen match {
-        case poly: PolyType => poly.resultType match {
-          case method: MethodType if method.paramInfos.sizeCompare(args) == 0 =>
-            // The number of the type parameter that an argument is taken as, if it is taken as one.
-            val takenAs: List[Option[Int]] = method.paramInfos.map { formal =>
-              val value = if (formal.isRepeatedParam) formal.argInfos.head else formal.widenExpr
-              value match {
-                case ref: TypeParamRef if ref.binder eq poly => Some(ref.paramNum)
-                case _ => None
-              }
-            }
-            def valuesOf(arg: tpd.Tree, formal: Type): List[tpd.Tree] = arg match {
-              case tpd.Typed(sequence: tpd.SeqLiteral, _) if formal.isRepeatedParam => sequence.elems
-              case _ if formal.isRepeatedParam => Nil
-              case value => List(value)
-            }
-            // Scala 2 did not convert the numbers of a type parameter that a default value is taken as, as the
-            // `v` in `f(w = 2.5)` with `def f[T](v: T = 1, w: T = 2)`.
-            val fromDefault = args.lazyZip(takenAs).toList.collect {
-              case (arg, Some(parameter)) if isDefaultValue(arg) => parameter
-            }.toSet
-            val numbers: Map[Int, Symbol] = takenAs.flatten.distinct.filterNot(fromDefault).flatMap { parameter =>
-              val values = args.map(asKept).lazyZip(method.paramInfos).lazyZip(takenAs).toList.flatMap {
-                case (arg, formal, Some(`parameter`)) => valuesOf(arg, formal)
-                case _ => Nil
-              }
-              largestNumber(values).filter(number => poly.paramInfos(parameter).contains(number.typeRef))
-                .map(parameter -> _)
-            }.toMap
+  // Whether a default value is of a number type, or of the type parameter itself, as `null.asInstanceOf[T]` is.
+  private def isOf(default: tpd.Tree, number: Symbol)(using Context): Boolean =
+    default.symbol.info.finalResultType.widenExpr.stripped match {
+      case _: TypeParamRef => true
+      case result => result.classSymbol == number
+    }
 
-            if (numbers.isEmpty) apply
-            else {
-              val newArgs = args.lazyZip(method.paramInfos).lazyZip(takenAs).toList.map { (arg, formal, parameter) =>
-                parameter.flatMap(numbers.get) match {
-                  case None => arg
-                  case Some(number) => arg match {
-                    case tpd.Typed(sequence: tpd.SeqLiteral, _) if formal.isRepeatedParam =>
-                      val elements = sequence.elems.map(toNumber(_, number))
-                      val literal = tpd.SeqLiteral(elements, tpd.TypeTree(number.typeRef)).withSpan(sequence.span)
-                      tpd.Typed(literal, tpd.TypeTree(defn.RepeatedParamType.appliedTo(number.typeRef))).withSpan(arg.span)
-                    case _ if formal.isRepeatedParam => arg
-                    case value => toNumber(asKept(value), number)
-                  }
-                }
-              }
-              val newTargs = targs.zipWithIndex.map { (targ, i) =>
-                numbers.get(i).fold(targ)(number => tpd.TypeTree(number.typeRef).withSpan(targ.span))
-              }
-              val widened = (fun match {
-                // The type that `new` makes carries the type parameters too.
-                case tpd.Select(made: tpd.New, _) =>
-                  val classType = made.tpt.tpe.typeConstructor.appliedTo(newTargs.map(_.tpe))
-                  tpd.New(classType, fun.symbol.asTerm, newArgs)
-                case method => tpd.Apply(method.appliedToTypeTrees(newTargs), newArgs)
-              }).withSpan(apply.span)
-              // Not where the expected type has already said what the type parameter is, as `Box[Any]` does.
-              def fits = pt.isInstanceOf[ProtoType] ||
-                inContext(ctx.fresh.setExploreTyperState())(widened.tpe.widen <:< pt)
-              if (stillHolds(poly, method, numbers.keySet, args, newTargs.map(_.tpe)) && fits) widened else apply
+  private def boundTo(arg: tpd.Tree, bound: Map[Symbol, tpd.Tree])(using Context): tpd.Tree =
+    if (arg.symbol.exists) bound.getOrElse(arg.symbol, arg) else arg
+
+  // The lists of arguments of a call of a generic method, the first of them first.
+  private def argumentLists(call: tpd.Tree)(using Context): Option[(tpd.Tree, List[tpd.Tree], List[List[tpd.Tree]])] =
+    call match {
+      case tpd.Apply(tpd.TypeApply(fun, targs), args) => Some((fun, targs, List(args)))
+      case tpd.Apply(inner: tpd.Apply, args) =>
+        argumentLists(inner).map((fun, targs, lists) => (fun, targs, lists :+ args))
+      case _ => None
+    }
+
+  // Gives the arguments that share a type parameter of the method the largest of their number types, and the
+  // type parameter that type. Scala 3 keeps some arguments in a `val` before the call, as it does for `new C().f`
+  // where a default value is taken, and `bound` has what those are.
+  private def widenArguments(typed: tpd.Tree, pt: Type, bound: Map[Symbol, tpd.Tree] = Map.empty)(
+      using Context): tpd.Tree = typed match {
+    case tpd.Block(stats, call: tpd.Apply) if stats.forall(_.isInstanceOf[tpd.ValDef]) =>
+      val values = stats.collect { case value: tpd.ValDef @unchecked => value.symbol -> value.rhs }.toMap
+      val widened = widenArguments(call, pt, values)
+      if (widened eq call) typed else tpd.Block(stats, widened).withSpan(typed.span)
+    case apply: tpd.Apply =>
+      argumentLists(apply) match {
+        case Some((fun, targs, lists)) => fun.tpe.widen match {
+          case poly: PolyType =>
+            // The parameters of each list that is written.
+            val methods = List.unfold((poly.resultType, lists.length)) {
+              case (method: MethodType, left) if left > 0 => Some((method, (method.resType, left - 1)))
+              case _ => None
             }
+            if (methods.length != lists.length || methods.last.paramInfos.sizeCompare(lists.last) != 0) apply
+            else widenLast(apply, poly, methods.init, methods.last, fun, targs, lists, pt, bound)
           case _ => apply
         }
-        case _ => apply
+        case None => apply
       }
     case _ => typed
+  }
+
+  // Widens the arguments of the last list of a call. The type parameters that an earlier list has are as they were
+  // widened there.
+  private def widenLast(apply: tpd.Apply, poly: PolyType, before: List[MethodType], method: MethodType,
+      fun: tpd.Tree, targs: List[tpd.Tree], lists: List[List[tpd.Tree]], pt: Type,
+      bound: Map[Symbol, tpd.Tree])(using Context): tpd.Tree = {
+    val args = lists.last
+    // Scala 2 knew what a type parameter was after the first list that has it.
+    def isOfEarlierList(parameter: Int): Boolean = before.exists(_.paramInfos.exists(_.existsPart {
+      case ref: TypeParamRef => (ref.binder eq poly) && ref.paramNum == parameter
+      case _ => false
+    }))
+    // The number of the type parameter that an argument is taken as, if it is taken as one.
+    val takenAs: List[Option[Int]] = method.paramInfos.map { formal =>
+      val value = if (formal.isRepeatedParam) formal.argInfos.head else formal.widenExpr
+      value match {
+        case ref: TypeParamRef if ref.binder eq poly => Some(ref.paramNum)
+        case _ => None
+      }
+    }
+    def valuesOf(arg: tpd.Tree, formal: Type): List[tpd.Tree] = arg match {
+      case tpd.Typed(sequence: tpd.SeqLiteral, _) if formal.isRepeatedParam => sequence.elems
+      case _ if formal.isRepeatedParam => Nil
+      case value => List(value)
+    }
+    val defaults: Map[Int, List[tpd.Tree]] = args.lazyZip(takenAs).toList.collect {
+      case (arg, Some(parameter)) if isDefaultValue(boundTo(arg, bound)) => parameter -> boundTo(arg, bound)
+    }.groupMap(_._1)(_._2)
+    val numbers: Map[Int, Symbol] = takenAs.flatten.distinct.filterNot(isOfEarlierList).flatMap { parameter =>
+      val values = args.map(asKept).lazyZip(method.paramInfos).lazyZip(takenAs).toList.flatMap {
+        // The number is the largest of those that are written.
+    case (arg, formal, Some(`parameter`)) if !isDefaultValue(boundTo(arg, bound)) => valuesOf(arg, formal)
+        case _ => Nil
+      }
+      largestNumber(values).filter(number => poly.paramInfos(parameter).contains(number.typeRef))
+        // Not where a default value is taken that is not of this type, as the `1` in `f(w = 2.5)` with
+        // `def f[T](v: T = 1, w: T = 2)`: Scala 2 did not convert the numbers then.
+        .filter(number => defaults.getOrElse(parameter, Nil).forall(isOf(_, number)))
+        .map(parameter -> _)
+    }.toMap
+
+    if (numbers.isEmpty) apply
+    else {
+      val newArgs = args.lazyZip(method.paramInfos).lazyZip(takenAs).toList.map { (arg, formal, parameter) =>
+        parameter.flatMap(numbers.get) match {
+          case None => arg
+          // A default value is of this type already.
+          case Some(number) if isDefaultValue(boundTo(arg, bound)) => arg
+          case Some(number) => arg match {
+            case tpd.Typed(sequence: tpd.SeqLiteral, _) if formal.isRepeatedParam =>
+              val elements = sequence.elems.map(toNumber(_, number))
+              val literal = tpd.SeqLiteral(elements, tpd.TypeTree(number.typeRef)).withSpan(sequence.span)
+              tpd.Typed(literal, tpd.TypeTree(defn.RepeatedParamType.appliedTo(number.typeRef))).withSpan(arg.span)
+            case _ if formal.isRepeatedParam => arg
+            case value => toNumber(asKept(value), number)
+          }
+        }
+      }
+      val newTargs = targs.zipWithIndex.map { (targ, i) =>
+        numbers.get(i).fold(targ)(number => tpd.TypeTree(number.typeRef).withSpan(targ.span))
+      }
+      val widened = (fun match {
+        // The type that `new` makes carries the type parameters too.
+        case tpd.Select(made: tpd.New, _) if lists.length == 1 =>
+          val classType = made.tpt.tpe.typeConstructor.appliedTo(newTargs.map(_.tpe))
+          tpd.New(classType, fun.symbol.asTerm, newArgs)
+        case tpd.Select(_: tpd.New, _) => apply
+        case method => lists.init.foldLeft(method.appliedToTypeTrees(newTargs))(tpd.Apply(_, _))
+          .appliedToTermArgs(newArgs)
+      }).withSpan(apply.span)
+      // Not where the expected type has already said what the type parameter is, as `Box[Any]` does.
+      def fits = pt.isInstanceOf[ProtoType] ||
+        inContext(ctx.fresh.setExploreTyperState())(widened.tpe.widen <:< pt)
+      if (stillHolds(poly, method, numbers.keySet, args, newTargs.map(_.tpe)) && fits) widened else apply
+    }
   }
 
   // Whether what was not widened still fits with the new type arguments: the arguments of a parameter that only

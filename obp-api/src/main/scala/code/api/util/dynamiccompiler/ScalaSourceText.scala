@@ -115,6 +115,30 @@ private[dynamiccompiler] object ScalaSourceText {
     }
   }
 
+  private val NameAndList: Regex = "\\s*[\\w$]+\\s*\\(".r
+  private val Parameter: Regex = "\\s*(?:val\\s+)?([\\w$]+)\\s*:([^=]+?)(?:=[^>].*)?".r
+
+  // The names and types of the parameters between `from` and `to`, where that is a class with one list of them.
+  private def parametersBetween(source: String, code: String, from: Int, to: Int): Option[List[(String, String)]] =
+    for {
+      open <- after(code, NameAndList, from).map(_ - 1)
+      close <- closing(code, open) if close <= to && code.substring(close, to).trim.isEmpty
+      // The commas that stand between two parameters, not inside the type of one.
+      commas = (open + 1 until close - 1).filter(index => code.charAt(index) == ',' && {
+        val before = code.substring(open + 1, index)
+        before.count("([".contains(_)) == before.count(")]".contains(_))
+      })
+      parameters = (open +: commas).zip(commas :+ (close - 1)).toList.map((start, end) =>
+        source.substring(start + 1, end).trim match {
+          case Parameter(parameter, declared) => Some(parameter -> declared.trim)
+          case _ => None
+        })
+      if parameters.forall(_.isDefined)
+    } yield parameters.flatten
+
+  private def mentions(code: String, name: String): Boolean =
+    ("(?<![\\w.$`])" + Regex.quote(name) + "(?![\\w$`])").r.findFirstIn(code).isDefined
+
   // The first early initializer written as a class of its own, named `name`, if it can be written that way.
   private def liftEarlyInitializer(source: String, name: String): Option[String] = {
     val code = blanked(source)
@@ -137,8 +161,13 @@ private[dynamiccompiler] object ScalaSourceText {
             case None => source.substring(0, found.start) + "{ " + definition + made + " }" + source.substring(end)
           }
         } else Definition.findAllMatchIn(code.substring(0, found.start)).toList.lastOption.map { definition =>
-          source.substring(0, definition.start) + "class " + name + " " + source.substring(open, close) + "; " +
-            source.substring(definition.start, found.start) + "extends " + name + source.substring(close)
+          // Values that use a parameter of the class get the same parameters.
+          val used = parametersBetween(source, code, definition.end, found.start)
+            .filter(_.exists((parameter, _) => mentions(code.substring(open, close), parameter)))
+          val taken = used.fold("")(_.map((parameter, declared) => parameter + ": " + declared).mkString("(", ", ", ")"))
+          val passed = used.fold("")(_.map((parameter, _) => parameter).mkString("(", ", ", ")"))
+          source.substring(0, definition.start) + "class " + name + taken + " " + source.substring(open, close) + "; " +
+            source.substring(definition.start, found.start) + "extends " + name + passed + source.substring(close)
         }
       } yield lifted
     }.nextOption()
@@ -147,8 +176,8 @@ private[dynamiccompiler] object ScalaSourceText {
   /**
    * Writes `new { val a = 1 } with T` as `{ class E { val a = 1 }; new E with T }`, and the same after
    * `extends`. The class is constructed before the traits, so its values are set when a trait reads them,
-   * as Scala 2 set them. Where a parent is a class, or the values use the parameters of the class that is
-   * defined, the result does not compile.
+   * as Scala 2 set them. Where the values use the parameters of the class that is defined, the class of
+   * the values gets the same ones. Where a parent is a class, the result does not compile.
    */
   @scala.annotation.tailrec
   private def liftEarlyInitializers(source: String, count: Int = 1): String =
