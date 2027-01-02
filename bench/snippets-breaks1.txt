@@ -1,0 +1,5815 @@
+### br-plus-0n
+val a = 3; val b = 4
+val
+x = a + b - 1
+x.toString
+### br-plus-0nn
+val a = 3; val b = 4
+val
+
+x = a + b - 1
+x.toString
+### br-plus-0i
+val a = 3; val b = 4
+val
+    x = a + b - 1
+x.toString
+### br-plus-0c
+val a = 3; val b = 4
+val
+  // note
+  x = a + b - 1
+x.toString
+### br-plus-0t
+val a = 3; val b = 4
+val // note
+x = a + b - 1
+x.toString
+### br-plus-1n
+val a = 3; val b = 4
+val x
+= a + b - 1
+x.toString
+### br-plus-1nn
+val a = 3; val b = 4
+val x
+
+= a + b - 1
+x.toString
+### br-plus-1i
+val a = 3; val b = 4
+val x
+    = a + b - 1
+x.toString
+### br-plus-1c
+val a = 3; val b = 4
+val x
+  // note
+  = a + b - 1
+x.toString
+### br-plus-1t
+val a = 3; val b = 4
+val x // note
+= a + b - 1
+x.toString
+### br-plus-2n
+val a = 3; val b = 4
+val x =
+a + b - 1
+x.toString
+### br-plus-2nn
+val a = 3; val b = 4
+val x =
+
+a + b - 1
+x.toString
+### br-plus-2i
+val a = 3; val b = 4
+val x =
+    a + b - 1
+x.toString
+### br-plus-2c
+val a = 3; val b = 4
+val x =
+  // note
+  a + b - 1
+x.toString
+### br-plus-2t
+val a = 3; val b = 4
+val x = // note
+a + b - 1
+x.toString
+### br-plus-3n
+val a = 3; val b = 4
+val x = a
++ b - 1
+x.toString
+### br-plus-3nn
+val a = 3; val b = 4
+val x = a
+
++ b - 1
+x.toString
+### br-plus-3i
+val a = 3; val b = 4
+val x = a
+    + b - 1
+x.toString
+### br-plus-3c
+val a = 3; val b = 4
+val x = a
+  // note
+  + b - 1
+x.toString
+### br-plus-3t
+val a = 3; val b = 4
+val x = a // note
++ b - 1
+x.toString
+### br-plus-4n
+val a = 3; val b = 4
+val x = a +
+b - 1
+x.toString
+### br-plus-4nn
+val a = 3; val b = 4
+val x = a +
+
+b - 1
+x.toString
+### br-plus-4i
+val a = 3; val b = 4
+val x = a +
+    b - 1
+x.toString
+### br-plus-4c
+val a = 3; val b = 4
+val x = a +
+  // note
+  b - 1
+x.toString
+### br-plus-4t
+val a = 3; val b = 4
+val x = a + // note
+b - 1
+x.toString
+### br-plus-5n
+val a = 3; val b = 4
+val x = a + b
+- 1
+x.toString
+### br-plus-5nn
+val a = 3; val b = 4
+val x = a + b
+
+- 1
+x.toString
+### br-plus-5i
+val a = 3; val b = 4
+val x = a + b
+    - 1
+x.toString
+### br-plus-5c
+val a = 3; val b = 4
+val x = a + b
+  // note
+  - 1
+x.toString
+### br-plus-5t
+val a = 3; val b = 4
+val x = a + b // note
+- 1
+x.toString
+### br-plus-6n
+val a = 3; val b = 4
+val x = a + b -
+1
+x.toString
+### br-plus-6nn
+val a = 3; val b = 4
+val x = a + b -
+
+1
+x.toString
+### br-plus-6i
+val a = 3; val b = 4
+val x = a + b -
+    1
+x.toString
+### br-plus-6c
+val a = 3; val b = 4
+val x = a + b -
+  // note
+  1
+x.toString
+### br-plus-6t
+val a = 3; val b = 4
+val x = a + b - // note
+1
+x.toString
+### br-eq-0n
+val a = 1
+val
+x = a == 1 && a != 2
+x.toString
+### br-eq-0nn
+val a = 1
+val
+
+x = a == 1 && a != 2
+x.toString
+### br-eq-0i
+val a = 1
+val
+    x = a == 1 && a != 2
+x.toString
+### br-eq-0c
+val a = 1
+val
+  // note
+  x = a == 1 && a != 2
+x.toString
+### br-eq-0t
+val a = 1
+val // note
+x = a == 1 && a != 2
+x.toString
+### br-eq-1n
+val a = 1
+val x
+= a == 1 && a != 2
+x.toString
+### br-eq-1nn
+val a = 1
+val x
+
+= a == 1 && a != 2
+x.toString
+### br-eq-1i
+val a = 1
+val x
+    = a == 1 && a != 2
+x.toString
+### br-eq-1c
+val a = 1
+val x
+  // note
+  = a == 1 && a != 2
+x.toString
+### br-eq-1t
+val a = 1
+val x // note
+= a == 1 && a != 2
+x.toString
+### br-eq-2n
+val a = 1
+val x =
+a == 1 && a != 2
+x.toString
+### br-eq-2nn
+val a = 1
+val x =
+
+a == 1 && a != 2
+x.toString
+### br-eq-2i
+val a = 1
+val x =
+    a == 1 && a != 2
+x.toString
+### br-eq-2c
+val a = 1
+val x =
+  // note
+  a == 1 && a != 2
+x.toString
+### br-eq-2t
+val a = 1
+val x = // note
+a == 1 && a != 2
+x.toString
+### br-eq-3n
+val a = 1
+val x = a
+== 1 && a != 2
+x.toString
+### br-eq-3nn
+val a = 1
+val x = a
+
+== 1 && a != 2
+x.toString
+### br-eq-3i
+val a = 1
+val x = a
+    == 1 && a != 2
+x.toString
+### br-eq-3c
+val a = 1
+val x = a
+  // note
+  == 1 && a != 2
+x.toString
+### br-eq-3t
+val a = 1
+val x = a // note
+== 1 && a != 2
+x.toString
+### br-eq-4n
+val a = 1
+val x = a ==
+1 && a != 2
+x.toString
+### br-eq-4nn
+val a = 1
+val x = a ==
+
+1 && a != 2
+x.toString
+### br-eq-4i
+val a = 1
+val x = a ==
+    1 && a != 2
+x.toString
+### br-eq-4c
+val a = 1
+val x = a ==
+  // note
+  1 && a != 2
+x.toString
+### br-eq-4t
+val a = 1
+val x = a == // note
+1 && a != 2
+x.toString
+### br-eq-5n
+val a = 1
+val x = a == 1
+&& a != 2
+x.toString
+### br-eq-5nn
+val a = 1
+val x = a == 1
+
+&& a != 2
+x.toString
+### br-eq-5i
+val a = 1
+val x = a == 1
+    && a != 2
+x.toString
+### br-eq-5c
+val a = 1
+val x = a == 1
+  // note
+  && a != 2
+x.toString
+### br-eq-5t
+val a = 1
+val x = a == 1 // note
+&& a != 2
+x.toString
+### br-eq-6n
+val a = 1
+val x = a == 1 &&
+a != 2
+x.toString
+### br-eq-6nn
+val a = 1
+val x = a == 1 &&
+
+a != 2
+x.toString
+### br-eq-6i
+val a = 1
+val x = a == 1 &&
+    a != 2
+x.toString
+### br-eq-6c
+val a = 1
+val x = a == 1 &&
+  // note
+  a != 2
+x.toString
+### br-eq-6t
+val a = 1
+val x = a == 1 && // note
+a != 2
+x.toString
+### br-eq-7n
+val a = 1
+val x = a == 1 && a
+!= 2
+x.toString
+### br-eq-7nn
+val a = 1
+val x = a == 1 && a
+
+!= 2
+x.toString
+### br-eq-7i
+val a = 1
+val x = a == 1 && a
+    != 2
+x.toString
+### br-eq-7c
+val a = 1
+val x = a == 1 && a
+  // note
+  != 2
+x.toString
+### br-eq-7t
+val a = 1
+val x = a == 1 && a // note
+!= 2
+x.toString
+### br-eq-8n
+val a = 1
+val x = a == 1 && a !=
+2
+x.toString
+### br-eq-8nn
+val a = 1
+val x = a == 1 && a !=
+
+2
+x.toString
+### br-eq-8i
+val a = 1
+val x = a == 1 && a !=
+    2
+x.toString
+### br-eq-8c
+val a = 1
+val x = a == 1 && a !=
+  // note
+  2
+x.toString
+### br-eq-8t
+val a = 1
+val x = a == 1 && a != // note
+2
+x.toString
+### br-dots-0n
+val
+x = List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-0nn
+val
+
+x = List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-0i
+val
+    x = List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-0c
+val
+  // note
+  x = List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-0t
+val // note
+x = List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-1n
+val x
+= List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-1nn
+val x
+
+= List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-1i
+val x
+    = List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-1c
+val x
+  // note
+  = List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-1t
+val x // note
+= List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-2n
+val x =
+List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-2nn
+val x =
+
+List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-2i
+val x =
+    List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-2c
+val x =
+  // note
+  List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-2t
+val x = // note
+List(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-3n
+val x = List
+(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-3nn
+val x = List
+
+(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-3i
+val x = List
+    (3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-3c
+val x = List
+  // note
+  (3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-3t
+val x = List // note
+(3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-4n
+val x = List(
+3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-4nn
+val x = List(
+
+3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-4i
+val x = List(
+    3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-4c
+val x = List(
+  // note
+  3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-4t
+val x = List( // note
+3, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-5n
+val x = List(3
+, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-5nn
+val x = List(3
+
+, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-5i
+val x = List(3
+    , 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-5c
+val x = List(3
+  // note
+  , 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-5t
+val x = List(3 // note
+, 1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-6n
+val x = List(3,
+1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-6nn
+val x = List(3,
+
+1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-6i
+val x = List(3,
+    1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-6c
+val x = List(3,
+  // note
+  1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-6t
+val x = List(3, // note
+1, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-7n
+val x = List(3, 1
+, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-7nn
+val x = List(3, 1
+
+, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-7i
+val x = List(3, 1
+    , 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-7c
+val x = List(3, 1
+  // note
+  , 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-7t
+val x = List(3, 1 // note
+, 2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-8n
+val x = List(3, 1,
+2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-8nn
+val x = List(3, 1,
+
+2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-8i
+val x = List(3, 1,
+    2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-8c
+val x = List(3, 1,
+  // note
+  2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-8t
+val x = List(3, 1, // note
+2).sorted.map(_ * 2).sum
+x.toString
+### br-dots-9n
+val x = List(3, 1, 2
+).sorted.map(_ * 2).sum
+x.toString
+### br-dots-9nn
+val x = List(3, 1, 2
+
+).sorted.map(_ * 2).sum
+x.toString
+### br-dots-9i
+val x = List(3, 1, 2
+    ).sorted.map(_ * 2).sum
+x.toString
+### br-dots-9c
+val x = List(3, 1, 2
+  // note
+  ).sorted.map(_ * 2).sum
+x.toString
+### br-dots-9t
+val x = List(3, 1, 2 // note
+).sorted.map(_ * 2).sum
+x.toString
+### br-dots-10n
+val x = List(3, 1, 2)
+.sorted.map(_ * 2).sum
+x.toString
+### br-dots-10nn
+val x = List(3, 1, 2)
+
+.sorted.map(_ * 2).sum
+x.toString
+### br-dots-10i
+val x = List(3, 1, 2)
+    .sorted.map(_ * 2).sum
+x.toString
+### br-dots-10c
+val x = List(3, 1, 2)
+  // note
+  .sorted.map(_ * 2).sum
+x.toString
+### br-dots-10t
+val x = List(3, 1, 2) // note
+.sorted.map(_ * 2).sum
+x.toString
+### br-dots-11n
+val x = List(3, 1, 2).
+sorted.map(_ * 2).sum
+x.toString
+### br-dots-11nn
+val x = List(3, 1, 2).
+
+sorted.map(_ * 2).sum
+x.toString
+### br-dots-11i
+val x = List(3, 1, 2).
+    sorted.map(_ * 2).sum
+x.toString
+### br-dots-11c
+val x = List(3, 1, 2).
+  // note
+  sorted.map(_ * 2).sum
+x.toString
+### br-dots-11t
+val x = List(3, 1, 2). // note
+sorted.map(_ * 2).sum
+x.toString
+### br-dots-12n
+val x = List(3, 1, 2).sorted
+.map(_ * 2).sum
+x.toString
+### br-dots-12nn
+val x = List(3, 1, 2).sorted
+
+.map(_ * 2).sum
+x.toString
+### br-dots-12i
+val x = List(3, 1, 2).sorted
+    .map(_ * 2).sum
+x.toString
+### br-dots-12c
+val x = List(3, 1, 2).sorted
+  // note
+  .map(_ * 2).sum
+x.toString
+### br-dots-12t
+val x = List(3, 1, 2).sorted // note
+.map(_ * 2).sum
+x.toString
+### br-dots-13n
+val x = List(3, 1, 2).sorted.
+map(_ * 2).sum
+x.toString
+### br-dots-13nn
+val x = List(3, 1, 2).sorted.
+
+map(_ * 2).sum
+x.toString
+### br-dots-13i
+val x = List(3, 1, 2).sorted.
+    map(_ * 2).sum
+x.toString
+### br-dots-13c
+val x = List(3, 1, 2).sorted.
+  // note
+  map(_ * 2).sum
+x.toString
+### br-dots-13t
+val x = List(3, 1, 2).sorted. // note
+map(_ * 2).sum
+x.toString
+### br-dots-14n
+val x = List(3, 1, 2).sorted.map
+(_ * 2).sum
+x.toString
+### br-dots-14nn
+val x = List(3, 1, 2).sorted.map
+
+(_ * 2).sum
+x.toString
+### br-dots-14i
+val x = List(3, 1, 2).sorted.map
+    (_ * 2).sum
+x.toString
+### br-dots-14c
+val x = List(3, 1, 2).sorted.map
+  // note
+  (_ * 2).sum
+x.toString
+### br-dots-14t
+val x = List(3, 1, 2).sorted.map // note
+(_ * 2).sum
+x.toString
+### br-dots-15n
+val x = List(3, 1, 2).sorted.map(
+_ * 2).sum
+x.toString
+### br-dots-15nn
+val x = List(3, 1, 2).sorted.map(
+
+_ * 2).sum
+x.toString
+### br-dots-15i
+val x = List(3, 1, 2).sorted.map(
+    _ * 2).sum
+x.toString
+### br-dots-15c
+val x = List(3, 1, 2).sorted.map(
+  // note
+  _ * 2).sum
+x.toString
+### br-dots-15t
+val x = List(3, 1, 2).sorted.map( // note
+_ * 2).sum
+x.toString
+### br-dots-16n
+val x = List(3, 1, 2).sorted.map(_
+* 2).sum
+x.toString
+### br-dots-16nn
+val x = List(3, 1, 2).sorted.map(_
+
+* 2).sum
+x.toString
+### br-dots-16i
+val x = List(3, 1, 2).sorted.map(_
+    * 2).sum
+x.toString
+### br-dots-16c
+val x = List(3, 1, 2).sorted.map(_
+  // note
+  * 2).sum
+x.toString
+### br-dots-16t
+val x = List(3, 1, 2).sorted.map(_ // note
+* 2).sum
+x.toString
+### br-dots-17n
+val x = List(3, 1, 2).sorted.map(_ *
+2).sum
+x.toString
+### br-dots-17nn
+val x = List(3, 1, 2).sorted.map(_ *
+
+2).sum
+x.toString
+### br-dots-17i
+val x = List(3, 1, 2).sorted.map(_ *
+    2).sum
+x.toString
+### br-dots-17c
+val x = List(3, 1, 2).sorted.map(_ *
+  // note
+  2).sum
+x.toString
+### br-dots-17t
+val x = List(3, 1, 2).sorted.map(_ * // note
+2).sum
+x.toString
+### br-dots-18n
+val x = List(3, 1, 2).sorted.map(_ * 2
+).sum
+x.toString
+### br-dots-18nn
+val x = List(3, 1, 2).sorted.map(_ * 2
+
+).sum
+x.toString
+### br-dots-18i
+val x = List(3, 1, 2).sorted.map(_ * 2
+    ).sum
+x.toString
+### br-dots-18c
+val x = List(3, 1, 2).sorted.map(_ * 2
+  // note
+  ).sum
+x.toString
+### br-dots-18t
+val x = List(3, 1, 2).sorted.map(_ * 2 // note
+).sum
+x.toString
+### br-dots-19n
+val x = List(3, 1, 2).sorted.map(_ * 2)
+.sum
+x.toString
+### br-dots-19nn
+val x = List(3, 1, 2).sorted.map(_ * 2)
+
+.sum
+x.toString
+### br-dots-19i
+val x = List(3, 1, 2).sorted.map(_ * 2)
+    .sum
+x.toString
+### br-dots-19c
+val x = List(3, 1, 2).sorted.map(_ * 2)
+  // note
+  .sum
+x.toString
+### br-dots-19t
+val x = List(3, 1, 2).sorted.map(_ * 2) // note
+.sum
+x.toString
+### br-dots-20n
+val x = List(3, 1, 2).sorted.map(_ * 2).
+sum
+x.toString
+### br-dots-20nn
+val x = List(3, 1, 2).sorted.map(_ * 2).
+
+sum
+x.toString
+### br-dots-20i
+val x = List(3, 1, 2).sorted.map(_ * 2).
+    sum
+x.toString
+### br-dots-20c
+val x = List(3, 1, 2).sorted.map(_ * 2).
+  // note
+  sum
+x.toString
+### br-dots-20t
+val x = List(3, 1, 2).sorted.map(_ * 2). // note
+sum
+x.toString
+### br-new-block-0n
+trait T { def v: Int }
+val
+x = new T { def v = 3 }
+x.v.toString
+### br-new-block-0nn
+trait T { def v: Int }
+val
+
+x = new T { def v = 3 }
+x.v.toString
+### br-new-block-0i
+trait T { def v: Int }
+val
+    x = new T { def v = 3 }
+x.v.toString
+### br-new-block-0c
+trait T { def v: Int }
+val
+  // note
+  x = new T { def v = 3 }
+x.v.toString
+### br-new-block-0t
+trait T { def v: Int }
+val // note
+x = new T { def v = 3 }
+x.v.toString
+### br-new-block-1n
+trait T { def v: Int }
+val x
+= new T { def v = 3 }
+x.v.toString
+### br-new-block-1nn
+trait T { def v: Int }
+val x
+
+= new T { def v = 3 }
+x.v.toString
+### br-new-block-1i
+trait T { def v: Int }
+val x
+    = new T { def v = 3 }
+x.v.toString
+### br-new-block-1c
+trait T { def v: Int }
+val x
+  // note
+  = new T { def v = 3 }
+x.v.toString
+### br-new-block-1t
+trait T { def v: Int }
+val x // note
+= new T { def v = 3 }
+x.v.toString
+### br-new-block-2n
+trait T { def v: Int }
+val x =
+new T { def v = 3 }
+x.v.toString
+### br-new-block-2nn
+trait T { def v: Int }
+val x =
+
+new T { def v = 3 }
+x.v.toString
+### br-new-block-2i
+trait T { def v: Int }
+val x =
+    new T { def v = 3 }
+x.v.toString
+### br-new-block-2c
+trait T { def v: Int }
+val x =
+  // note
+  new T { def v = 3 }
+x.v.toString
+### br-new-block-2t
+trait T { def v: Int }
+val x = // note
+new T { def v = 3 }
+x.v.toString
+### br-new-block-3n
+trait T { def v: Int }
+val x = new
+T { def v = 3 }
+x.v.toString
+### br-new-block-3nn
+trait T { def v: Int }
+val x = new
+
+T { def v = 3 }
+x.v.toString
+### br-new-block-3i
+trait T { def v: Int }
+val x = new
+    T { def v = 3 }
+x.v.toString
+### br-new-block-3c
+trait T { def v: Int }
+val x = new
+  // note
+  T { def v = 3 }
+x.v.toString
+### br-new-block-3t
+trait T { def v: Int }
+val x = new // note
+T { def v = 3 }
+x.v.toString
+### br-new-block-4n
+trait T { def v: Int }
+val x = new T
+{ def v = 3 }
+x.v.toString
+### br-new-block-4nn
+trait T { def v: Int }
+val x = new T
+
+{ def v = 3 }
+x.v.toString
+### br-new-block-4i
+trait T { def v: Int }
+val x = new T
+    { def v = 3 }
+x.v.toString
+### br-new-block-4c
+trait T { def v: Int }
+val x = new T
+  // note
+  { def v = 3 }
+x.v.toString
+### br-new-block-4t
+trait T { def v: Int }
+val x = new T // note
+{ def v = 3 }
+x.v.toString
+### br-new-block-5n
+trait T { def v: Int }
+val x = new T {
+def v = 3 }
+x.v.toString
+### br-new-block-5nn
+trait T { def v: Int }
+val x = new T {
+
+def v = 3 }
+x.v.toString
+### br-new-block-5i
+trait T { def v: Int }
+val x = new T {
+    def v = 3 }
+x.v.toString
+### br-new-block-5c
+trait T { def v: Int }
+val x = new T {
+  // note
+  def v = 3 }
+x.v.toString
+### br-new-block-5t
+trait T { def v: Int }
+val x = new T { // note
+def v = 3 }
+x.v.toString
+### br-new-block-6n
+trait T { def v: Int }
+val x = new T { def
+v = 3 }
+x.v.toString
+### br-new-block-6nn
+trait T { def v: Int }
+val x = new T { def
+
+v = 3 }
+x.v.toString
+### br-new-block-6i
+trait T { def v: Int }
+val x = new T { def
+    v = 3 }
+x.v.toString
+### br-new-block-6c
+trait T { def v: Int }
+val x = new T { def
+  // note
+  v = 3 }
+x.v.toString
+### br-new-block-6t
+trait T { def v: Int }
+val x = new T { def // note
+v = 3 }
+x.v.toString
+### br-new-block-7n
+trait T { def v: Int }
+val x = new T { def v
+= 3 }
+x.v.toString
+### br-new-block-7nn
+trait T { def v: Int }
+val x = new T { def v
+
+= 3 }
+x.v.toString
+### br-new-block-7i
+trait T { def v: Int }
+val x = new T { def v
+    = 3 }
+x.v.toString
+### br-new-block-7c
+trait T { def v: Int }
+val x = new T { def v
+  // note
+  = 3 }
+x.v.toString
+### br-new-block-7t
+trait T { def v: Int }
+val x = new T { def v // note
+= 3 }
+x.v.toString
+### br-new-block-8n
+trait T { def v: Int }
+val x = new T { def v =
+3 }
+x.v.toString
+### br-new-block-8nn
+trait T { def v: Int }
+val x = new T { def v =
+
+3 }
+x.v.toString
+### br-new-block-8i
+trait T { def v: Int }
+val x = new T { def v =
+    3 }
+x.v.toString
+### br-new-block-8c
+trait T { def v: Int }
+val x = new T { def v =
+  // note
+  3 }
+x.v.toString
+### br-new-block-8t
+trait T { def v: Int }
+val x = new T { def v = // note
+3 }
+x.v.toString
+### br-new-block-9n
+trait T { def v: Int }
+val x = new T { def v = 3
+}
+x.v.toString
+### br-new-block-9nn
+trait T { def v: Int }
+val x = new T { def v = 3
+
+}
+x.v.toString
+### br-new-block-9i
+trait T { def v: Int }
+val x = new T { def v = 3
+    }
+x.v.toString
+### br-new-block-9c
+trait T { def v: Int }
+val x = new T { def v = 3
+  // note
+  }
+x.v.toString
+### br-new-block-9t
+trait T { def v: Int }
+val x = new T { def v = 3 // note
+}
+x.v.toString
+### br-if-stat-0n
+var s = 0; val k = 1
+if
+(k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-0nn
+var s = 0; val k = 1
+if
+
+(k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-0i
+var s = 0; val k = 1
+if
+    (k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-0c
+var s = 0; val k = 1
+if
+  // note
+  (k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-0t
+var s = 0; val k = 1
+if // note
+(k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-1n
+var s = 0; val k = 1
+if (
+k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-1nn
+var s = 0; val k = 1
+if (
+
+k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-1i
+var s = 0; val k = 1
+if (
+    k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-1c
+var s = 0; val k = 1
+if (
+  // note
+  k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-1t
+var s = 0; val k = 1
+if ( // note
+k > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-2n
+var s = 0; val k = 1
+if (k
+> 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-2nn
+var s = 0; val k = 1
+if (k
+
+> 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-2i
+var s = 0; val k = 1
+if (k
+    > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-2c
+var s = 0; val k = 1
+if (k
+  // note
+  > 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-2t
+var s = 0; val k = 1
+if (k // note
+> 0) s += 5 else s -= 1
+s.toString
+### br-if-stat-3n
+var s = 0; val k = 1
+if (k >
+0) s += 5 else s -= 1
+s.toString
+### br-if-stat-3nn
+var s = 0; val k = 1
+if (k >
+
+0) s += 5 else s -= 1
+s.toString
+### br-if-stat-3i
+var s = 0; val k = 1
+if (k >
+    0) s += 5 else s -= 1
+s.toString
+### br-if-stat-3c
+var s = 0; val k = 1
+if (k >
+  // note
+  0) s += 5 else s -= 1
+s.toString
+### br-if-stat-3t
+var s = 0; val k = 1
+if (k > // note
+0) s += 5 else s -= 1
+s.toString
+### br-if-stat-4n
+var s = 0; val k = 1
+if (k > 0
+) s += 5 else s -= 1
+s.toString
+### br-if-stat-4nn
+var s = 0; val k = 1
+if (k > 0
+
+) s += 5 else s -= 1
+s.toString
+### br-if-stat-4i
+var s = 0; val k = 1
+if (k > 0
+    ) s += 5 else s -= 1
+s.toString
+### br-if-stat-4c
+var s = 0; val k = 1
+if (k > 0
+  // note
+  ) s += 5 else s -= 1
+s.toString
+### br-if-stat-4t
+var s = 0; val k = 1
+if (k > 0 // note
+) s += 5 else s -= 1
+s.toString
+### br-if-stat-5n
+var s = 0; val k = 1
+if (k > 0)
+s += 5 else s -= 1
+s.toString
+### br-if-stat-5nn
+var s = 0; val k = 1
+if (k > 0)
+
+s += 5 else s -= 1
+s.toString
+### br-if-stat-5i
+var s = 0; val k = 1
+if (k > 0)
+    s += 5 else s -= 1
+s.toString
+### br-if-stat-5c
+var s = 0; val k = 1
+if (k > 0)
+  // note
+  s += 5 else s -= 1
+s.toString
+### br-if-stat-5t
+var s = 0; val k = 1
+if (k > 0) // note
+s += 5 else s -= 1
+s.toString
+### br-if-stat-6n
+var s = 0; val k = 1
+if (k > 0) s
++= 5 else s -= 1
+s.toString
+### br-if-stat-6nn
+var s = 0; val k = 1
+if (k > 0) s
+
++= 5 else s -= 1
+s.toString
+### br-if-stat-6i
+var s = 0; val k = 1
+if (k > 0) s
+    += 5 else s -= 1
+s.toString
+### br-if-stat-6c
+var s = 0; val k = 1
+if (k > 0) s
+  // note
+  += 5 else s -= 1
+s.toString
+### br-if-stat-6t
+var s = 0; val k = 1
+if (k > 0) s // note
++= 5 else s -= 1
+s.toString
+### br-if-stat-7n
+var s = 0; val k = 1
+if (k > 0) s +=
+5 else s -= 1
+s.toString
+### br-if-stat-7nn
+var s = 0; val k = 1
+if (k > 0) s +=
+
+5 else s -= 1
+s.toString
+### br-if-stat-7i
+var s = 0; val k = 1
+if (k > 0) s +=
+    5 else s -= 1
+s.toString
+### br-if-stat-7c
+var s = 0; val k = 1
+if (k > 0) s +=
+  // note
+  5 else s -= 1
+s.toString
+### br-if-stat-7t
+var s = 0; val k = 1
+if (k > 0) s += // note
+5 else s -= 1
+s.toString
+### br-if-stat-8n
+var s = 0; val k = 1
+if (k > 0) s += 5
+else s -= 1
+s.toString
+### br-if-stat-8nn
+var s = 0; val k = 1
+if (k > 0) s += 5
+
+else s -= 1
+s.toString
+### br-if-stat-8i
+var s = 0; val k = 1
+if (k > 0) s += 5
+    else s -= 1
+s.toString
+### br-if-stat-8c
+var s = 0; val k = 1
+if (k > 0) s += 5
+  // note
+  else s -= 1
+s.toString
+### br-if-stat-8t
+var s = 0; val k = 1
+if (k > 0) s += 5 // note
+else s -= 1
+s.toString
+### br-if-stat-9n
+var s = 0; val k = 1
+if (k > 0) s += 5 else
+s -= 1
+s.toString
+### br-if-stat-9nn
+var s = 0; val k = 1
+if (k > 0) s += 5 else
+
+s -= 1
+s.toString
+### br-if-stat-9i
+var s = 0; val k = 1
+if (k > 0) s += 5 else
+    s -= 1
+s.toString
+### br-if-stat-9c
+var s = 0; val k = 1
+if (k > 0) s += 5 else
+  // note
+  s -= 1
+s.toString
+### br-if-stat-9t
+var s = 0; val k = 1
+if (k > 0) s += 5 else // note
+s -= 1
+s.toString
+### br-if-stat-10n
+var s = 0; val k = 1
+if (k > 0) s += 5 else s
+-= 1
+s.toString
+### br-if-stat-10nn
+var s = 0; val k = 1
+if (k > 0) s += 5 else s
+
+-= 1
+s.toString
+### br-if-stat-10i
+var s = 0; val k = 1
+if (k > 0) s += 5 else s
+    -= 1
+s.toString
+### br-if-stat-10c
+var s = 0; val k = 1
+if (k > 0) s += 5 else s
+  // note
+  -= 1
+s.toString
+### br-if-stat-10t
+var s = 0; val k = 1
+if (k > 0) s += 5 else s // note
+-= 1
+s.toString
+### br-if-stat-11n
+var s = 0; val k = 1
+if (k > 0) s += 5 else s -=
+1
+s.toString
+### br-if-stat-11nn
+var s = 0; val k = 1
+if (k > 0) s += 5 else s -=
+
+1
+s.toString
+### br-if-stat-11i
+var s = 0; val k = 1
+if (k > 0) s += 5 else s -=
+    1
+s.toString
+### br-if-stat-11c
+var s = 0; val k = 1
+if (k > 0) s += 5 else s -=
+  // note
+  1
+s.toString
+### br-if-stat-11t
+var s = 0; val k = 1
+if (k > 0) s += 5 else s -= // note
+1
+s.toString
+### br-for-0n
+var s = 0
+for
+(i <- 1 to 3) { s += i }
+s.toString
+### br-for-0nn
+var s = 0
+for
+
+(i <- 1 to 3) { s += i }
+s.toString
+### br-for-0i
+var s = 0
+for
+    (i <- 1 to 3) { s += i }
+s.toString
+### br-for-0c
+var s = 0
+for
+  // note
+  (i <- 1 to 3) { s += i }
+s.toString
+### br-for-0t
+var s = 0
+for // note
+(i <- 1 to 3) { s += i }
+s.toString
+### br-for-1n
+var s = 0
+for (
+i <- 1 to 3) { s += i }
+s.toString
+### br-for-1nn
+var s = 0
+for (
+
+i <- 1 to 3) { s += i }
+s.toString
+### br-for-1i
+var s = 0
+for (
+    i <- 1 to 3) { s += i }
+s.toString
+### br-for-1c
+var s = 0
+for (
+  // note
+  i <- 1 to 3) { s += i }
+s.toString
+### br-for-1t
+var s = 0
+for ( // note
+i <- 1 to 3) { s += i }
+s.toString
+### br-for-2n
+var s = 0
+for (i
+<- 1 to 3) { s += i }
+s.toString
+### br-for-2nn
+var s = 0
+for (i
+
+<- 1 to 3) { s += i }
+s.toString
+### br-for-2i
+var s = 0
+for (i
+    <- 1 to 3) { s += i }
+s.toString
+### br-for-2c
+var s = 0
+for (i
+  // note
+  <- 1 to 3) { s += i }
+s.toString
+### br-for-2t
+var s = 0
+for (i // note
+<- 1 to 3) { s += i }
+s.toString
+### br-for-3n
+var s = 0
+for (i <-
+1 to 3) { s += i }
+s.toString
+### br-for-3nn
+var s = 0
+for (i <-
+
+1 to 3) { s += i }
+s.toString
+### br-for-3i
+var s = 0
+for (i <-
+    1 to 3) { s += i }
+s.toString
+### br-for-3c
+var s = 0
+for (i <-
+  // note
+  1 to 3) { s += i }
+s.toString
+### br-for-3t
+var s = 0
+for (i <- // note
+1 to 3) { s += i }
+s.toString
+### br-for-4n
+var s = 0
+for (i <- 1
+to 3) { s += i }
+s.toString
+### br-for-4nn
+var s = 0
+for (i <- 1
+
+to 3) { s += i }
+s.toString
+### br-for-4i
+var s = 0
+for (i <- 1
+    to 3) { s += i }
+s.toString
+### br-for-4c
+var s = 0
+for (i <- 1
+  // note
+  to 3) { s += i }
+s.toString
+### br-for-4t
+var s = 0
+for (i <- 1 // note
+to 3) { s += i }
+s.toString
+### br-for-5n
+var s = 0
+for (i <- 1 to
+3) { s += i }
+s.toString
+### br-for-5nn
+var s = 0
+for (i <- 1 to
+
+3) { s += i }
+s.toString
+### br-for-5i
+var s = 0
+for (i <- 1 to
+    3) { s += i }
+s.toString
+### br-for-5c
+var s = 0
+for (i <- 1 to
+  // note
+  3) { s += i }
+s.toString
+### br-for-5t
+var s = 0
+for (i <- 1 to // note
+3) { s += i }
+s.toString
+### br-for-6n
+var s = 0
+for (i <- 1 to 3
+) { s += i }
+s.toString
+### br-for-6nn
+var s = 0
+for (i <- 1 to 3
+
+) { s += i }
+s.toString
+### br-for-6i
+var s = 0
+for (i <- 1 to 3
+    ) { s += i }
+s.toString
+### br-for-6c
+var s = 0
+for (i <- 1 to 3
+  // note
+  ) { s += i }
+s.toString
+### br-for-6t
+var s = 0
+for (i <- 1 to 3 // note
+) { s += i }
+s.toString
+### br-for-7n
+var s = 0
+for (i <- 1 to 3)
+{ s += i }
+s.toString
+### br-for-7nn
+var s = 0
+for (i <- 1 to 3)
+
+{ s += i }
+s.toString
+### br-for-7i
+var s = 0
+for (i <- 1 to 3)
+    { s += i }
+s.toString
+### br-for-7c
+var s = 0
+for (i <- 1 to 3)
+  // note
+  { s += i }
+s.toString
+### br-for-7t
+var s = 0
+for (i <- 1 to 3) // note
+{ s += i }
+s.toString
+### br-for-8n
+var s = 0
+for (i <- 1 to 3) {
+s += i }
+s.toString
+### br-for-8nn
+var s = 0
+for (i <- 1 to 3) {
+
+s += i }
+s.toString
+### br-for-8i
+var s = 0
+for (i <- 1 to 3) {
+    s += i }
+s.toString
+### br-for-8c
+var s = 0
+for (i <- 1 to 3) {
+  // note
+  s += i }
+s.toString
+### br-for-8t
+var s = 0
+for (i <- 1 to 3) { // note
+s += i }
+s.toString
+### br-for-9n
+var s = 0
+for (i <- 1 to 3) { s
++= i }
+s.toString
+### br-for-9nn
+var s = 0
+for (i <- 1 to 3) { s
+
++= i }
+s.toString
+### br-for-9i
+var s = 0
+for (i <- 1 to 3) { s
+    += i }
+s.toString
+### br-for-9c
+var s = 0
+for (i <- 1 to 3) { s
+  // note
+  += i }
+s.toString
+### br-for-9t
+var s = 0
+for (i <- 1 to 3) { s // note
++= i }
+s.toString
+### br-for-10n
+var s = 0
+for (i <- 1 to 3) { s +=
+i }
+s.toString
+### br-for-10nn
+var s = 0
+for (i <- 1 to 3) { s +=
+
+i }
+s.toString
+### br-for-10i
+var s = 0
+for (i <- 1 to 3) { s +=
+    i }
+s.toString
+### br-for-10c
+var s = 0
+for (i <- 1 to 3) { s +=
+  // note
+  i }
+s.toString
+### br-for-10t
+var s = 0
+for (i <- 1 to 3) { s += // note
+i }
+s.toString
+### br-for-11n
+var s = 0
+for (i <- 1 to 3) { s += i
+}
+s.toString
+### br-for-11nn
+var s = 0
+for (i <- 1 to 3) { s += i
+
+}
+s.toString
+### br-for-11i
+var s = 0
+for (i <- 1 to 3) { s += i
+    }
+s.toString
+### br-for-11c
+var s = 0
+for (i <- 1 to 3) { s += i
+  // note
+  }
+s.toString
+### br-for-11t
+var s = 0
+for (i <- 1 to 3) { s += i // note
+}
+s.toString
+### br-match-0n
+val k = 2
+val
+x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-0nn
+val k = 2
+val
+
+x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-0i
+val k = 2
+val
+    x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-0c
+val k = 2
+val
+  // note
+  x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-0t
+val k = 2
+val // note
+x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-1n
+val k = 2
+val x
+= k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-1nn
+val k = 2
+val x
+
+= k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-1i
+val k = 2
+val x
+    = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-1c
+val k = 2
+val x
+  // note
+  = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-1t
+val k = 2
+val x // note
+= k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-2n
+val k = 2
+val x =
+k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-2nn
+val k = 2
+val x =
+
+k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-2i
+val k = 2
+val x =
+    k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-2c
+val k = 2
+val x =
+  // note
+  k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-2t
+val k = 2
+val x = // note
+k match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-3n
+val k = 2
+val x = k
+match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-3nn
+val k = 2
+val x = k
+
+match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-3i
+val k = 2
+val x = k
+    match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-3c
+val k = 2
+val x = k
+  // note
+  match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-3t
+val k = 2
+val x = k // note
+match { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-4n
+val k = 2
+val x = k match
+{ case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-4nn
+val k = 2
+val x = k match
+
+{ case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-4i
+val k = 2
+val x = k match
+    { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-4c
+val k = 2
+val x = k match
+  // note
+  { case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-4t
+val k = 2
+val x = k match // note
+{ case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-5n
+val k = 2
+val x = k match {
+case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-5nn
+val k = 2
+val x = k match {
+
+case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-5i
+val k = 2
+val x = k match {
+    case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-5c
+val k = 2
+val x = k match {
+  // note
+  case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-5t
+val k = 2
+val x = k match { // note
+case 1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-6n
+val k = 2
+val x = k match { case
+1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-6nn
+val k = 2
+val x = k match { case
+
+1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-6i
+val k = 2
+val x = k match { case
+    1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-6c
+val k = 2
+val x = k match { case
+  // note
+  1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-6t
+val k = 2
+val x = k match { case // note
+1 | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-7n
+val k = 2
+val x = k match { case 1
+| 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-7nn
+val k = 2
+val x = k match { case 1
+
+| 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-7i
+val k = 2
+val x = k match { case 1
+    | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-7c
+val k = 2
+val x = k match { case 1
+  // note
+  | 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-7t
+val k = 2
+val x = k match { case 1 // note
+| 2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-8n
+val k = 2
+val x = k match { case 1 |
+2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-8nn
+val k = 2
+val x = k match { case 1 |
+
+2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-8i
+val k = 2
+val x = k match { case 1 |
+    2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-8c
+val k = 2
+val x = k match { case 1 |
+  // note
+  2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-8t
+val k = 2
+val x = k match { case 1 | // note
+2 if k > 1 => "a"; case _ => "b" }
+x
+### br-match-9n
+val k = 2
+val x = k match { case 1 | 2
+if k > 1 => "a"; case _ => "b" }
+x
+### br-match-9nn
+val k = 2
+val x = k match { case 1 | 2
+
+if k > 1 => "a"; case _ => "b" }
+x
+### br-match-9i
+val k = 2
+val x = k match { case 1 | 2
+    if k > 1 => "a"; case _ => "b" }
+x
+### br-match-9c
+val k = 2
+val x = k match { case 1 | 2
+  // note
+  if k > 1 => "a"; case _ => "b" }
+x
+### br-match-9t
+val k = 2
+val x = k match { case 1 | 2 // note
+if k > 1 => "a"; case _ => "b" }
+x
+### br-match-10n
+val k = 2
+val x = k match { case 1 | 2 if
+k > 1 => "a"; case _ => "b" }
+x
+### br-match-10nn
+val k = 2
+val x = k match { case 1 | 2 if
+
+k > 1 => "a"; case _ => "b" }
+x
+### br-match-10i
+val k = 2
+val x = k match { case 1 | 2 if
+    k > 1 => "a"; case _ => "b" }
+x
+### br-match-10c
+val k = 2
+val x = k match { case 1 | 2 if
+  // note
+  k > 1 => "a"; case _ => "b" }
+x
+### br-match-10t
+val k = 2
+val x = k match { case 1 | 2 if // note
+k > 1 => "a"; case _ => "b" }
+x
+### br-match-11n
+val k = 2
+val x = k match { case 1 | 2 if k
+> 1 => "a"; case _ => "b" }
+x
+### br-match-11nn
+val k = 2
+val x = k match { case 1 | 2 if k
+
+> 1 => "a"; case _ => "b" }
+x
+### br-match-11i
+val k = 2
+val x = k match { case 1 | 2 if k
+    > 1 => "a"; case _ => "b" }
+x
+### br-match-11c
+val k = 2
+val x = k match { case 1 | 2 if k
+  // note
+  > 1 => "a"; case _ => "b" }
+x
+### br-match-11t
+val k = 2
+val x = k match { case 1 | 2 if k // note
+> 1 => "a"; case _ => "b" }
+x
+### br-match-12n
+val k = 2
+val x = k match { case 1 | 2 if k >
+1 => "a"; case _ => "b" }
+x
+### br-match-12nn
+val k = 2
+val x = k match { case 1 | 2 if k >
+
+1 => "a"; case _ => "b" }
+x
+### br-match-12i
+val k = 2
+val x = k match { case 1 | 2 if k >
+    1 => "a"; case _ => "b" }
+x
+### br-match-12c
+val k = 2
+val x = k match { case 1 | 2 if k >
+  // note
+  1 => "a"; case _ => "b" }
+x
+### br-match-12t
+val k = 2
+val x = k match { case 1 | 2 if k > // note
+1 => "a"; case _ => "b" }
+x
+### br-match-13n
+val k = 2
+val x = k match { case 1 | 2 if k > 1
+=> "a"; case _ => "b" }
+x
+### br-match-13nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1
+
+=> "a"; case _ => "b" }
+x
+### br-match-13i
+val k = 2
+val x = k match { case 1 | 2 if k > 1
+    => "a"; case _ => "b" }
+x
+### br-match-13c
+val k = 2
+val x = k match { case 1 | 2 if k > 1
+  // note
+  => "a"; case _ => "b" }
+x
+### br-match-13t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 // note
+=> "a"; case _ => "b" }
+x
+### br-match-14n
+val k = 2
+val x = k match { case 1 | 2 if k > 1 =>
+"a"; case _ => "b" }
+x
+### br-match-14nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1 =>
+
+"a"; case _ => "b" }
+x
+### br-match-14i
+val k = 2
+val x = k match { case 1 | 2 if k > 1 =>
+    "a"; case _ => "b" }
+x
+### br-match-14c
+val k = 2
+val x = k match { case 1 | 2 if k > 1 =>
+  // note
+  "a"; case _ => "b" }
+x
+### br-match-14t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => // note
+"a"; case _ => "b" }
+x
+### br-match-15n
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"
+; case _ => "b" }
+x
+### br-match-15nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"
+
+; case _ => "b" }
+x
+### br-match-15i
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"
+    ; case _ => "b" }
+x
+### br-match-15c
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"
+  // note
+  ; case _ => "b" }
+x
+### br-match-15t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a" // note
+; case _ => "b" }
+x
+### br-match-16n
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a";
+case _ => "b" }
+x
+### br-match-16nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a";
+
+case _ => "b" }
+x
+### br-match-16i
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a";
+    case _ => "b" }
+x
+### br-match-16c
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a";
+  // note
+  case _ => "b" }
+x
+### br-match-16t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; // note
+case _ => "b" }
+x
+### br-match-17n
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case
+_ => "b" }
+x
+### br-match-17nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case
+
+_ => "b" }
+x
+### br-match-17i
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case
+    _ => "b" }
+x
+### br-match-17c
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case
+  // note
+  _ => "b" }
+x
+### br-match-17t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case // note
+_ => "b" }
+x
+### br-match-18n
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _
+=> "b" }
+x
+### br-match-18nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _
+
+=> "b" }
+x
+### br-match-18i
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _
+    => "b" }
+x
+### br-match-18c
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _
+  // note
+  => "b" }
+x
+### br-match-18t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ // note
+=> "b" }
+x
+### br-match-19n
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ =>
+"b" }
+x
+### br-match-19nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ =>
+
+"b" }
+x
+### br-match-19i
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ =>
+    "b" }
+x
+### br-match-19c
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ =>
+  // note
+  "b" }
+x
+### br-match-19t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ => // note
+"b" }
+x
+### br-match-20n
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b"
+}
+x
+### br-match-20nn
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b"
+
+}
+x
+### br-match-20i
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b"
+    }
+x
+### br-match-20c
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b"
+  // note
+  }
+x
+### br-match-20t
+val k = 2
+val x = k match { case 1 | 2 if k > 1 => "a"; case _ => "b" // note
+}
+x
+### br-lambda-typed-0n
+val
+x: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-0nn
+val
+
+x: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-0i
+val
+    x: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-0c
+val
+  // note
+  x: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-0t
+val // note
+x: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-1n
+val x
+: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-1nn
+val x
+
+: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-1i
+val x
+    : Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-1c
+val x
+  // note
+  : Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-1t
+val x // note
+: Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-2n
+val x:
+Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-2nn
+val x:
+
+Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-2i
+val x:
+    Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-2c
+val x:
+  // note
+  Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-2t
+val x: // note
+Int => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-3n
+val x: Int
+=> Int = a => a + 1
+x(1).toString
+### br-lambda-typed-3nn
+val x: Int
+
+=> Int = a => a + 1
+x(1).toString
+### br-lambda-typed-3i
+val x: Int
+    => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-3c
+val x: Int
+  // note
+  => Int = a => a + 1
+x(1).toString
+### br-lambda-typed-3t
+val x: Int // note
+=> Int = a => a + 1
+x(1).toString
+### br-lambda-typed-4n
+val x: Int =>
+Int = a => a + 1
+x(1).toString
+### br-lambda-typed-4nn
+val x: Int =>
+
+Int = a => a + 1
+x(1).toString
+### br-lambda-typed-4i
+val x: Int =>
+    Int = a => a + 1
+x(1).toString
+### br-lambda-typed-4c
+val x: Int =>
+  // note
+  Int = a => a + 1
+x(1).toString
+### br-lambda-typed-4t
+val x: Int => // note
+Int = a => a + 1
+x(1).toString
+### br-lambda-typed-5n
+val x: Int => Int
+= a => a + 1
+x(1).toString
+### br-lambda-typed-5nn
+val x: Int => Int
+
+= a => a + 1
+x(1).toString
+### br-lambda-typed-5i
+val x: Int => Int
+    = a => a + 1
+x(1).toString
+### br-lambda-typed-5c
+val x: Int => Int
+  // note
+  = a => a + 1
+x(1).toString
+### br-lambda-typed-5t
+val x: Int => Int // note
+= a => a + 1
+x(1).toString
+### br-lambda-typed-6n
+val x: Int => Int =
+a => a + 1
+x(1).toString
+### br-lambda-typed-6nn
+val x: Int => Int =
+
+a => a + 1
+x(1).toString
+### br-lambda-typed-6i
+val x: Int => Int =
+    a => a + 1
+x(1).toString
+### br-lambda-typed-6c
+val x: Int => Int =
+  // note
+  a => a + 1
+x(1).toString
+### br-lambda-typed-6t
+val x: Int => Int = // note
+a => a + 1
+x(1).toString
+### br-lambda-typed-7n
+val x: Int => Int = a
+=> a + 1
+x(1).toString
+### br-lambda-typed-7nn
+val x: Int => Int = a
+
+=> a + 1
+x(1).toString
+### br-lambda-typed-7i
+val x: Int => Int = a
+    => a + 1
+x(1).toString
+### br-lambda-typed-7c
+val x: Int => Int = a
+  // note
+  => a + 1
+x(1).toString
+### br-lambda-typed-7t
+val x: Int => Int = a // note
+=> a + 1
+x(1).toString
+### br-lambda-typed-8n
+val x: Int => Int = a =>
+a + 1
+x(1).toString
+### br-lambda-typed-8nn
+val x: Int => Int = a =>
+
+a + 1
+x(1).toString
+### br-lambda-typed-8i
+val x: Int => Int = a =>
+    a + 1
+x(1).toString
+### br-lambda-typed-8c
+val x: Int => Int = a =>
+  // note
+  a + 1
+x(1).toString
+### br-lambda-typed-8t
+val x: Int => Int = a => // note
+a + 1
+x(1).toString
+### br-lambda-typed-9n
+val x: Int => Int = a => a
++ 1
+x(1).toString
+### br-lambda-typed-9nn
+val x: Int => Int = a => a
+
++ 1
+x(1).toString
+### br-lambda-typed-9i
+val x: Int => Int = a => a
+    + 1
+x(1).toString
+### br-lambda-typed-9c
+val x: Int => Int = a => a
+  // note
+  + 1
+x(1).toString
+### br-lambda-typed-9t
+val x: Int => Int = a => a // note
++ 1
+x(1).toString
+### br-lambda-typed-10n
+val x: Int => Int = a => a +
+1
+x(1).toString
+### br-lambda-typed-10nn
+val x: Int => Int = a => a +
+
+1
+x(1).toString
+### br-lambda-typed-10i
+val x: Int => Int = a => a +
+    1
+x(1).toString
+### br-lambda-typed-10c
+val x: Int => Int = a => a +
+  // note
+  1
+x(1).toString
+### br-lambda-typed-10t
+val x: Int => Int = a => a + // note
+1
+x(1).toString
+### br-def-curried-0n
+def
+f(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-0nn
+def
+
+f(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-0i
+def
+    f(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-0c
+def
+  // note
+  f(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-0t
+def // note
+f(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-1n
+def f
+(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-1nn
+def f
+
+(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-1i
+def f
+    (a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-1c
+def f
+  // note
+  (a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-1t
+def f // note
+(a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-2n
+def f(
+a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-2nn
+def f(
+
+a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-2i
+def f(
+    a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-2c
+def f(
+  // note
+  a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-2t
+def f( // note
+a: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-3n
+def f(a
+: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-3nn
+def f(a
+
+: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-3i
+def f(a
+    : Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-3c
+def f(a
+  // note
+  : Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-3t
+def f(a // note
+: Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-4n
+def f(a:
+Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-4nn
+def f(a:
+
+Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-4i
+def f(a:
+    Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-4c
+def f(a:
+  // note
+  Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-4t
+def f(a: // note
+Int)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-5n
+def f(a: Int
+)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-5nn
+def f(a: Int
+
+)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-5i
+def f(a: Int
+    )(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-5c
+def f(a: Int
+  // note
+  )(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-5t
+def f(a: Int // note
+)(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-6n
+def f(a: Int)
+(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-6nn
+def f(a: Int)
+
+(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-6i
+def f(a: Int)
+    (b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-6c
+def f(a: Int)
+  // note
+  (b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-6t
+def f(a: Int) // note
+(b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-7n
+def f(a: Int)(
+b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-7nn
+def f(a: Int)(
+
+b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-7i
+def f(a: Int)(
+    b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-7c
+def f(a: Int)(
+  // note
+  b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-7t
+def f(a: Int)( // note
+b: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-8n
+def f(a: Int)(b
+: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-8nn
+def f(a: Int)(b
+
+: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-8i
+def f(a: Int)(b
+    : Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-8c
+def f(a: Int)(b
+  // note
+  : Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-8t
+def f(a: Int)(b // note
+: Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-9n
+def f(a: Int)(b:
+Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-9nn
+def f(a: Int)(b:
+
+Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-9i
+def f(a: Int)(b:
+    Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-9c
+def f(a: Int)(b:
+  // note
+  Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-9t
+def f(a: Int)(b: // note
+Int): Int = a + b
+f(1)(2).toString
+### br-def-curried-10n
+def f(a: Int)(b: Int
+): Int = a + b
+f(1)(2).toString
+### br-def-curried-10nn
+def f(a: Int)(b: Int
+
+): Int = a + b
+f(1)(2).toString
+### br-def-curried-10i
+def f(a: Int)(b: Int
+    ): Int = a + b
+f(1)(2).toString
+### br-def-curried-10c
+def f(a: Int)(b: Int
+  // note
+  ): Int = a + b
+f(1)(2).toString
+### br-def-curried-10t
+def f(a: Int)(b: Int // note
+): Int = a + b
+f(1)(2).toString
+### br-def-curried-11n
+def f(a: Int)(b: Int)
+: Int = a + b
+f(1)(2).toString
+### br-def-curried-11nn
+def f(a: Int)(b: Int)
+
+: Int = a + b
+f(1)(2).toString
+### br-def-curried-11i
+def f(a: Int)(b: Int)
+    : Int = a + b
+f(1)(2).toString
+### br-def-curried-11c
+def f(a: Int)(b: Int)
+  // note
+  : Int = a + b
+f(1)(2).toString
+### br-def-curried-11t
+def f(a: Int)(b: Int) // note
+: Int = a + b
+f(1)(2).toString
+### br-def-curried-12n
+def f(a: Int)(b: Int):
+Int = a + b
+f(1)(2).toString
+### br-def-curried-12nn
+def f(a: Int)(b: Int):
+
+Int = a + b
+f(1)(2).toString
+### br-def-curried-12i
+def f(a: Int)(b: Int):
+    Int = a + b
+f(1)(2).toString
+### br-def-curried-12c
+def f(a: Int)(b: Int):
+  // note
+  Int = a + b
+f(1)(2).toString
+### br-def-curried-12t
+def f(a: Int)(b: Int): // note
+Int = a + b
+f(1)(2).toString
+### br-def-curried-13n
+def f(a: Int)(b: Int): Int
+= a + b
+f(1)(2).toString
+### br-def-curried-13nn
+def f(a: Int)(b: Int): Int
+
+= a + b
+f(1)(2).toString
+### br-def-curried-13i
+def f(a: Int)(b: Int): Int
+    = a + b
+f(1)(2).toString
+### br-def-curried-13c
+def f(a: Int)(b: Int): Int
+  // note
+  = a + b
+f(1)(2).toString
+### br-def-curried-13t
+def f(a: Int)(b: Int): Int // note
+= a + b
+f(1)(2).toString
+### br-def-curried-14n
+def f(a: Int)(b: Int): Int =
+a + b
+f(1)(2).toString
+### br-def-curried-14nn
+def f(a: Int)(b: Int): Int =
+
+a + b
+f(1)(2).toString
+### br-def-curried-14i
+def f(a: Int)(b: Int): Int =
+    a + b
+f(1)(2).toString
+### br-def-curried-14c
+def f(a: Int)(b: Int): Int =
+  // note
+  a + b
+f(1)(2).toString
+### br-def-curried-14t
+def f(a: Int)(b: Int): Int = // note
+a + b
+f(1)(2).toString
+### br-def-curried-15n
+def f(a: Int)(b: Int): Int = a
++ b
+f(1)(2).toString
+### br-def-curried-15nn
+def f(a: Int)(b: Int): Int = a
+
++ b
+f(1)(2).toString
+### br-def-curried-15i
+def f(a: Int)(b: Int): Int = a
+    + b
+f(1)(2).toString
+### br-def-curried-15c
+def f(a: Int)(b: Int): Int = a
+  // note
+  + b
+f(1)(2).toString
+### br-def-curried-15t
+def f(a: Int)(b: Int): Int = a // note
++ b
+f(1)(2).toString
+### br-def-curried-16n
+def f(a: Int)(b: Int): Int = a +
+b
+f(1)(2).toString
+### br-def-curried-16nn
+def f(a: Int)(b: Int): Int = a +
+
+b
+f(1)(2).toString
+### br-def-curried-16i
+def f(a: Int)(b: Int): Int = a +
+    b
+f(1)(2).toString
+### br-def-curried-16c
+def f(a: Int)(b: Int): Int = a +
+  // note
+  b
+f(1)(2).toString
+### br-def-curried-16t
+def f(a: Int)(b: Int): Int = a + // note
+b
+f(1)(2).toString
+### br-def-proc-0n
+var s = 0
+def
+f(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-0nn
+var s = 0
+def
+
+f(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-0i
+var s = 0
+def
+    f(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-0c
+var s = 0
+def
+  // note
+  f(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-0t
+var s = 0
+def // note
+f(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-1n
+var s = 0
+def f
+(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-1nn
+var s = 0
+def f
+
+(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-1i
+var s = 0
+def f
+    (a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-1c
+var s = 0
+def f
+  // note
+  (a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-1t
+var s = 0
+def f // note
+(a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-2n
+var s = 0
+def f(
+a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-2nn
+var s = 0
+def f(
+
+a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-2i
+var s = 0
+def f(
+    a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-2c
+var s = 0
+def f(
+  // note
+  a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-2t
+var s = 0
+def f( // note
+a: Int) { s += a }
+f(4); s.toString
+### br-def-proc-3n
+var s = 0
+def f(a
+: Int) { s += a }
+f(4); s.toString
+### br-def-proc-3nn
+var s = 0
+def f(a
+
+: Int) { s += a }
+f(4); s.toString
+### br-def-proc-3i
+var s = 0
+def f(a
+    : Int) { s += a }
+f(4); s.toString
+### br-def-proc-3c
+var s = 0
+def f(a
+  // note
+  : Int) { s += a }
+f(4); s.toString
+### br-def-proc-3t
+var s = 0
+def f(a // note
+: Int) { s += a }
+f(4); s.toString
+### br-def-proc-4n
+var s = 0
+def f(a:
+Int) { s += a }
+f(4); s.toString
+### br-def-proc-4nn
+var s = 0
+def f(a:
+
+Int) { s += a }
+f(4); s.toString
+### br-def-proc-4i
+var s = 0
+def f(a:
+    Int) { s += a }
+f(4); s.toString
+### br-def-proc-4c
+var s = 0
+def f(a:
+  // note
+  Int) { s += a }
+f(4); s.toString
+### br-def-proc-4t
+var s = 0
+def f(a: // note
+Int) { s += a }
+f(4); s.toString
+### br-def-proc-5n
+var s = 0
+def f(a: Int
+) { s += a }
+f(4); s.toString
+### br-def-proc-5nn
+var s = 0
+def f(a: Int
+
+) { s += a }
+f(4); s.toString
+### br-def-proc-5i
+var s = 0
+def f(a: Int
+    ) { s += a }
+f(4); s.toString
+### br-def-proc-5c
+var s = 0
+def f(a: Int
+  // note
+  ) { s += a }
+f(4); s.toString
+### br-def-proc-5t
+var s = 0
+def f(a: Int // note
+) { s += a }
+f(4); s.toString
+### br-def-proc-6n
+var s = 0
+def f(a: Int)
+{ s += a }
+f(4); s.toString
+### br-def-proc-6nn
+var s = 0
+def f(a: Int)
+
+{ s += a }
+f(4); s.toString
+### br-def-proc-6i
+var s = 0
+def f(a: Int)
+    { s += a }
+f(4); s.toString
+### br-def-proc-6c
+var s = 0
+def f(a: Int)
+  // note
+  { s += a }
+f(4); s.toString
+### br-def-proc-6t
+var s = 0
+def f(a: Int) // note
+{ s += a }
+f(4); s.toString
+### br-def-proc-7n
+var s = 0
+def f(a: Int) {
+s += a }
+f(4); s.toString
+### br-def-proc-7nn
+var s = 0
+def f(a: Int) {
+
+s += a }
+f(4); s.toString
+### br-def-proc-7i
+var s = 0
+def f(a: Int) {
+    s += a }
+f(4); s.toString
+### br-def-proc-7c
+var s = 0
+def f(a: Int) {
+  // note
+  s += a }
+f(4); s.toString
+### br-def-proc-7t
+var s = 0
+def f(a: Int) { // note
+s += a }
+f(4); s.toString
+### br-def-proc-8n
+var s = 0
+def f(a: Int) { s
++= a }
+f(4); s.toString
+### br-def-proc-8nn
+var s = 0
+def f(a: Int) { s
+
++= a }
+f(4); s.toString
+### br-def-proc-8i
+var s = 0
+def f(a: Int) { s
+    += a }
+f(4); s.toString
+### br-def-proc-8c
+var s = 0
+def f(a: Int) { s
+  // note
+  += a }
+f(4); s.toString
+### br-def-proc-8t
+var s = 0
+def f(a: Int) { s // note
++= a }
+f(4); s.toString
+### br-def-proc-9n
+var s = 0
+def f(a: Int) { s +=
+a }
+f(4); s.toString
+### br-def-proc-9nn
+var s = 0
+def f(a: Int) { s +=
+
+a }
+f(4); s.toString
+### br-def-proc-9i
+var s = 0
+def f(a: Int) { s +=
+    a }
+f(4); s.toString
+### br-def-proc-9c
+var s = 0
+def f(a: Int) { s +=
+  // note
+  a }
+f(4); s.toString
+### br-def-proc-9t
+var s = 0
+def f(a: Int) { s += // note
+a }
+f(4); s.toString
+### br-def-proc-10n
+var s = 0
+def f(a: Int) { s += a
+}
+f(4); s.toString
+### br-def-proc-10nn
+var s = 0
+def f(a: Int) { s += a
+
+}
+f(4); s.toString
+### br-def-proc-10i
+var s = 0
+def f(a: Int) { s += a
+    }
+f(4); s.toString
+### br-def-proc-10c
+var s = 0
+def f(a: Int) { s += a
+  // note
+  }
+f(4); s.toString
+### br-def-proc-10t
+var s = 0
+def f(a: Int) { s += a // note
+}
+f(4); s.toString
+### br-class-curried-0n
+class
+C(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-0nn
+class
+
+C(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-0i
+class
+    C(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-0c
+class
+  // note
+  C(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-0t
+class // note
+C(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-1n
+class C
+(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-1nn
+class C
+
+(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-1i
+class C
+    (a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-1c
+class C
+  // note
+  (a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-1t
+class C // note
+(a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-2n
+class C(
+a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-2nn
+class C(
+
+a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-2i
+class C(
+    a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-2c
+class C(
+  // note
+  a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-2t
+class C( // note
+a: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-3n
+class C(a
+: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-3nn
+class C(a
+
+: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-3i
+class C(a
+    : Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-3c
+class C(a
+  // note
+  : Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-3t
+class C(a // note
+: Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-4n
+class C(a:
+Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-4nn
+class C(a:
+
+Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-4i
+class C(a:
+    Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-4c
+class C(a:
+  // note
+  Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-4t
+class C(a: // note
+Int)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-5n
+class C(a: Int
+)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-5nn
+class C(a: Int
+
+)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-5i
+class C(a: Int
+    )(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-5c
+class C(a: Int
+  // note
+  )(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-5t
+class C(a: Int // note
+)(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-6n
+class C(a: Int)
+(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-6nn
+class C(a: Int)
+
+(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-6i
+class C(a: Int)
+    (b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-6c
+class C(a: Int)
+  // note
+  (b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-6t
+class C(a: Int) // note
+(b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-7n
+class C(a: Int)(
+b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-7nn
+class C(a: Int)(
+
+b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-7i
+class C(a: Int)(
+    b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-7c
+class C(a: Int)(
+  // note
+  b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-7t
+class C(a: Int)( // note
+b: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-8n
+class C(a: Int)(b
+: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-8nn
+class C(a: Int)(b
+
+: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-8i
+class C(a: Int)(b
+    : Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-8c
+class C(a: Int)(b
+  // note
+  : Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-8t
+class C(a: Int)(b // note
+: Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-9n
+class C(a: Int)(b:
+Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-9nn
+class C(a: Int)(b:
+
+Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-9i
+class C(a: Int)(b:
+    Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-9c
+class C(a: Int)(b:
+  // note
+  Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-9t
+class C(a: Int)(b: // note
+Int) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-10n
+class C(a: Int)(b: Int
+) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-10nn
+class C(a: Int)(b: Int
+
+) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-10i
+class C(a: Int)(b: Int
+    ) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-10c
+class C(a: Int)(b: Int
+  // note
+  ) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-10t
+class C(a: Int)(b: Int // note
+) { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-11n
+class C(a: Int)(b: Int)
+{ def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-11nn
+class C(a: Int)(b: Int)
+
+{ def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-11i
+class C(a: Int)(b: Int)
+    { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-11c
+class C(a: Int)(b: Int)
+  // note
+  { def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-11t
+class C(a: Int)(b: Int) // note
+{ def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-12n
+class C(a: Int)(b: Int) {
+def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-12nn
+class C(a: Int)(b: Int) {
+
+def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-12i
+class C(a: Int)(b: Int) {
+    def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-12c
+class C(a: Int)(b: Int) {
+  // note
+  def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-12t
+class C(a: Int)(b: Int) { // note
+def c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-13n
+class C(a: Int)(b: Int) { def
+c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-13nn
+class C(a: Int)(b: Int) { def
+
+c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-13i
+class C(a: Int)(b: Int) { def
+    c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-13c
+class C(a: Int)(b: Int) { def
+  // note
+  c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-13t
+class C(a: Int)(b: Int) { def // note
+c = a + b }
+new C(1)(2).c.toString
+### br-class-curried-14n
+class C(a: Int)(b: Int) { def c
+= a + b }
+new C(1)(2).c.toString
+### br-class-curried-14nn
+class C(a: Int)(b: Int) { def c
+
+= a + b }
+new C(1)(2).c.toString
+### br-class-curried-14i
+class C(a: Int)(b: Int) { def c
+    = a + b }
+new C(1)(2).c.toString
+### br-class-curried-14c
+class C(a: Int)(b: Int) { def c
+  // note
+  = a + b }
+new C(1)(2).c.toString
+### br-class-curried-14t
+class C(a: Int)(b: Int) { def c // note
+= a + b }
+new C(1)(2).c.toString
+### br-class-curried-15n
+class C(a: Int)(b: Int) { def c =
+a + b }
+new C(1)(2).c.toString
+### br-class-curried-15nn
+class C(a: Int)(b: Int) { def c =
+
+a + b }
+new C(1)(2).c.toString
+### br-class-curried-15i
+class C(a: Int)(b: Int) { def c =
+    a + b }
+new C(1)(2).c.toString
+### br-class-curried-15c
+class C(a: Int)(b: Int) { def c =
+  // note
+  a + b }
+new C(1)(2).c.toString
+### br-class-curried-15t
+class C(a: Int)(b: Int) { def c = // note
+a + b }
+new C(1)(2).c.toString
+### br-class-curried-16n
+class C(a: Int)(b: Int) { def c = a
++ b }
+new C(1)(2).c.toString
+### br-class-curried-16nn
+class C(a: Int)(b: Int) { def c = a
+
++ b }
+new C(1)(2).c.toString
+### br-class-curried-16i
+class C(a: Int)(b: Int) { def c = a
+    + b }
+new C(1)(2).c.toString
+### br-class-curried-16c
+class C(a: Int)(b: Int) { def c = a
+  // note
+  + b }
+new C(1)(2).c.toString
+### br-class-curried-16t
+class C(a: Int)(b: Int) { def c = a // note
++ b }
+new C(1)(2).c.toString
+### br-class-curried-17n
+class C(a: Int)(b: Int) { def c = a +
+b }
+new C(1)(2).c.toString
+### br-class-curried-17nn
+class C(a: Int)(b: Int) { def c = a +
+
+b }
+new C(1)(2).c.toString
+### br-class-curried-17i
+class C(a: Int)(b: Int) { def c = a +
+    b }
+new C(1)(2).c.toString
+### br-class-curried-17c
+class C(a: Int)(b: Int) { def c = a +
+  // note
+  b }
+new C(1)(2).c.toString
+### br-class-curried-17t
+class C(a: Int)(b: Int) { def c = a + // note
+b }
+new C(1)(2).c.toString
+### br-class-curried-18n
+class C(a: Int)(b: Int) { def c = a + b
+}
+new C(1)(2).c.toString
+### br-class-curried-18nn
+class C(a: Int)(b: Int) { def c = a + b
+
+}
+new C(1)(2).c.toString
+### br-class-curried-18i
+class C(a: Int)(b: Int) { def c = a + b
+    }
+new C(1)(2).c.toString
+### br-class-curried-18c
+class C(a: Int)(b: Int) { def c = a + b
+  // note
+  }
+new C(1)(2).c.toString
+### br-class-curried-18t
+class C(a: Int)(b: Int) { def c = a + b // note
+}
+new C(1)(2).c.toString
+### br-case-class-ext-0n
+trait T { def t = 1 }
+final
+case class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-0nn
+trait T { def t = 1 }
+final
+
+case class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-0i
+trait T { def t = 1 }
+final
+    case class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-0c
+trait T { def t = 1 }
+final
+  // note
+  case class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-0t
+trait T { def t = 1 }
+final // note
+case class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-1n
+trait T { def t = 1 }
+final case
+class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-1nn
+trait T { def t = 1 }
+final case
+
+class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-1i
+trait T { def t = 1 }
+final case
+    class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-1c
+trait T { def t = 1 }
+final case
+  // note
+  class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-1t
+trait T { def t = 1 }
+final case // note
+class C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-2n
+trait T { def t = 1 }
+final case class
+C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-2nn
+trait T { def t = 1 }
+final case class
+
+C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-2i
+trait T { def t = 1 }
+final case class
+    C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-2c
+trait T { def t = 1 }
+final case class
+  // note
+  C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-2t
+trait T { def t = 1 }
+final case class // note
+C(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-3n
+trait T { def t = 1 }
+final case class C
+(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-3nn
+trait T { def t = 1 }
+final case class C
+
+(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-3i
+trait T { def t = 1 }
+final case class C
+    (a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-3c
+trait T { def t = 1 }
+final case class C
+  // note
+  (a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-3t
+trait T { def t = 1 }
+final case class C // note
+(a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-4n
+trait T { def t = 1 }
+final case class C(
+a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-4nn
+trait T { def t = 1 }
+final case class C(
+
+a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-4i
+trait T { def t = 1 }
+final case class C(
+    a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-4c
+trait T { def t = 1 }
+final case class C(
+  // note
+  a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-4t
+trait T { def t = 1 }
+final case class C( // note
+a: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-5n
+trait T { def t = 1 }
+final case class C(a
+: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-5nn
+trait T { def t = 1 }
+final case class C(a
+
+: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-5i
+trait T { def t = 1 }
+final case class C(a
+    : Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-5c
+trait T { def t = 1 }
+final case class C(a
+  // note
+  : Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-5t
+trait T { def t = 1 }
+final case class C(a // note
+: Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-6n
+trait T { def t = 1 }
+final case class C(a:
+Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-6nn
+trait T { def t = 1 }
+final case class C(a:
+
+Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-6i
+trait T { def t = 1 }
+final case class C(a:
+    Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-6c
+trait T { def t = 1 }
+final case class C(a:
+  // note
+  Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-6t
+trait T { def t = 1 }
+final case class C(a: // note
+Int) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-7n
+trait T { def t = 1 }
+final case class C(a: Int
+) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-7nn
+trait T { def t = 1 }
+final case class C(a: Int
+
+) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-7i
+trait T { def t = 1 }
+final case class C(a: Int
+    ) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-7c
+trait T { def t = 1 }
+final case class C(a: Int
+  // note
+  ) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-7t
+trait T { def t = 1 }
+final case class C(a: Int // note
+) extends T
+C(1).t + C(2).toString
+### br-case-class-ext-8n
+trait T { def t = 1 }
+final case class C(a: Int)
+extends T
+C(1).t + C(2).toString
+### br-case-class-ext-8nn
+trait T { def t = 1 }
+final case class C(a: Int)
+
+extends T
+C(1).t + C(2).toString
+### br-case-class-ext-8i
+trait T { def t = 1 }
+final case class C(a: Int)
+    extends T
+C(1).t + C(2).toString
+### br-case-class-ext-8c
+trait T { def t = 1 }
+final case class C(a: Int)
+  // note
+  extends T
+C(1).t + C(2).toString
+### br-case-class-ext-8t
+trait T { def t = 1 }
+final case class C(a: Int) // note
+extends T
+C(1).t + C(2).toString
+### br-case-class-ext-9n
+trait T { def t = 1 }
+final case class C(a: Int) extends
+T
+C(1).t + C(2).toString
+### br-case-class-ext-9nn
+trait T { def t = 1 }
+final case class C(a: Int) extends
+
+T
+C(1).t + C(2).toString
+### br-case-class-ext-9i
+trait T { def t = 1 }
+final case class C(a: Int) extends
+    T
+C(1).t + C(2).toString
+### br-case-class-ext-9c
+trait T { def t = 1 }
+final case class C(a: Int) extends
+  // note
+  T
+C(1).t + C(2).toString
+### br-case-class-ext-9t
+trait T { def t = 1 }
+final case class C(a: Int) extends // note
+T
+C(1).t + C(2).toString
+### br-sealed-0n
+sealed
+abstract class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-0nn
+sealed
+
+abstract class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-0i
+sealed
+    abstract class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-0c
+sealed
+  // note
+  abstract class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-0t
+sealed // note
+abstract class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-1n
+sealed abstract
+class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-1nn
+sealed abstract
+
+class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-1i
+sealed abstract
+    class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-1c
+sealed abstract
+  // note
+  class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-1t
+sealed abstract // note
+class T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-2n
+sealed abstract class
+T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-2nn
+sealed abstract class
+
+T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-2i
+sealed abstract class
+    T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-2c
+sealed abstract class
+  // note
+  T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-2t
+sealed abstract class // note
+T { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-3n
+sealed abstract class T
+{ def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-3nn
+sealed abstract class T
+
+{ def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-3i
+sealed abstract class T
+    { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-3c
+sealed abstract class T
+  // note
+  { def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-3t
+sealed abstract class T // note
+{ def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-4n
+sealed abstract class T {
+def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-4nn
+sealed abstract class T {
+
+def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-4i
+sealed abstract class T {
+    def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-4c
+sealed abstract class T {
+  // note
+  def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-4t
+sealed abstract class T { // note
+def a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-5n
+sealed abstract class T { def
+a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-5nn
+sealed abstract class T { def
+
+a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-5i
+sealed abstract class T { def
+    a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-5c
+sealed abstract class T { def
+  // note
+  a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-5t
+sealed abstract class T { def // note
+a = 1 }
+class C extends T; new C().a.toString
+### br-sealed-6n
+sealed abstract class T { def a
+= 1 }
+class C extends T; new C().a.toString
+### br-sealed-6nn
+sealed abstract class T { def a
+
+= 1 }
+class C extends T; new C().a.toString
+### br-sealed-6i
+sealed abstract class T { def a
+    = 1 }
+class C extends T; new C().a.toString
+### br-sealed-6c
+sealed abstract class T { def a
+  // note
+  = 1 }
+class C extends T; new C().a.toString
+### br-sealed-6t
+sealed abstract class T { def a // note
+= 1 }
+class C extends T; new C().a.toString
+### br-sealed-7n
+sealed abstract class T { def a =
+1 }
+class C extends T; new C().a.toString
+### br-sealed-7nn
+sealed abstract class T { def a =
+
+1 }
+class C extends T; new C().a.toString
+### br-sealed-7i
+sealed abstract class T { def a =
+    1 }
+class C extends T; new C().a.toString
+### br-sealed-7c
+sealed abstract class T { def a =
+  // note
+  1 }
+class C extends T; new C().a.toString
+### br-sealed-7t
+sealed abstract class T { def a = // note
+1 }
+class C extends T; new C().a.toString
+### br-sealed-8n
+sealed abstract class T { def a = 1
+}
+class C extends T; new C().a.toString
+### br-sealed-8nn
+sealed abstract class T { def a = 1
+
+}
+class C extends T; new C().a.toString
+### br-sealed-8i
+sealed abstract class T { def a = 1
+    }
+class C extends T; new C().a.toString
+### br-sealed-8c
+sealed abstract class T { def a = 1
+  // note
+  }
+class C extends T; new C().a.toString
+### br-sealed-8t
+sealed abstract class T { def a = 1 // note
+}
+class C extends T; new C().a.toString
+### br-type-0n
+type
+M = Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-0nn
+type
+
+M = Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-0i
+type
+    M = Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-0c
+type
+  // note
+  M = Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-0t
+type // note
+M = Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-1n
+type M
+= Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-1nn
+type M
+
+= Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-1i
+type M
+    = Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-1c
+type M
+  // note
+  = Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-1t
+type M // note
+= Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-2n
+type M =
+Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-2nn
+type M =
+
+Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-2i
+type M =
+    Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-2c
+type M =
+  // note
+  Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-2t
+type M = // note
+Map[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-3n
+type M = Map
+[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-3nn
+type M = Map
+
+[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-3i
+type M = Map
+    [String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-3c
+type M = Map
+  // note
+  [String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-3t
+type M = Map // note
+[String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-4n
+type M = Map[
+String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-4nn
+type M = Map[
+
+String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-4i
+type M = Map[
+    String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-4c
+type M = Map[
+  // note
+  String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-4t
+type M = Map[ // note
+String, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-5n
+type M = Map[String
+, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-5nn
+type M = Map[String
+
+, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-5i
+type M = Map[String
+    , List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-5c
+type M = Map[String
+  // note
+  , List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-5t
+type M = Map[String // note
+, List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-6n
+type M = Map[String,
+List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-6nn
+type M = Map[String,
+
+List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-6i
+type M = Map[String,
+    List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-6c
+type M = Map[String,
+  // note
+  List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-6t
+type M = Map[String, // note
+List[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-7n
+type M = Map[String, List
+[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-7nn
+type M = Map[String, List
+
+[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-7i
+type M = Map[String, List
+    [Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-7c
+type M = Map[String, List
+  // note
+  [Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-7t
+type M = Map[String, List // note
+[Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-8n
+type M = Map[String, List[
+Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-8nn
+type M = Map[String, List[
+
+Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-8i
+type M = Map[String, List[
+    Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-8c
+type M = Map[String, List[
+  // note
+  Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-8t
+type M = Map[String, List[ // note
+Int]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-9n
+type M = Map[String, List[Int
+]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-9nn
+type M = Map[String, List[Int
+
+]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-9i
+type M = Map[String, List[Int
+    ]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-9c
+type M = Map[String, List[Int
+  // note
+  ]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-9t
+type M = Map[String, List[Int // note
+]]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-10n
+type M = Map[String, List[Int]
+]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-10nn
+type M = Map[String, List[Int]
+
+]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-10i
+type M = Map[String, List[Int]
+    ]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-10c
+type M = Map[String, List[Int]
+  // note
+  ]
+val m: M = Map("a" -> List(1)); m.toString
+### br-type-10t
+type M = Map[String, List[Int] // note
+]
+val m: M = Map("a" -> List(1)); m.toString
+### br-annotation-class-0n
+@
+SerialVersionUID(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-0nn
+@
+
+SerialVersionUID(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-0i
+@
+    SerialVersionUID(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-0c
+@
+  // note
+  SerialVersionUID(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-0t
+@ // note
+SerialVersionUID(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-1n
+@SerialVersionUID
+(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-1nn
+@SerialVersionUID
+
+(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-1i
+@SerialVersionUID
+    (1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-1c
+@SerialVersionUID
+  // note
+  (1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-1t
+@SerialVersionUID // note
+(1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-2n
+@SerialVersionUID(
+1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-2nn
+@SerialVersionUID(
+
+1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-2i
+@SerialVersionUID(
+    1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-2c
+@SerialVersionUID(
+  // note
+  1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-2t
+@SerialVersionUID( // note
+1L) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-3n
+@SerialVersionUID(1L
+) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-3nn
+@SerialVersionUID(1L
+
+) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-3i
+@SerialVersionUID(1L
+    ) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-3c
+@SerialVersionUID(1L
+  // note
+  ) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-3t
+@SerialVersionUID(1L // note
+) final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-4n
+@SerialVersionUID(1L)
+final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-4nn
+@SerialVersionUID(1L)
+
+final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-4i
+@SerialVersionUID(1L)
+    final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-4c
+@SerialVersionUID(1L)
+  // note
+  final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-4t
+@SerialVersionUID(1L) // note
+final class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-5n
+@SerialVersionUID(1L) final
+class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-5nn
+@SerialVersionUID(1L) final
+
+class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-5i
+@SerialVersionUID(1L) final
+    class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-5c
+@SerialVersionUID(1L) final
+  // note
+  class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-5t
+@SerialVersionUID(1L) final // note
+class C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-6n
+@SerialVersionUID(1L) final class
+C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-6nn
+@SerialVersionUID(1L) final class
+
+C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-6i
+@SerialVersionUID(1L) final class
+    C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-6c
+@SerialVersionUID(1L) final class
+  // note
+  C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-6t
+@SerialVersionUID(1L) final class // note
+C(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-7n
+@SerialVersionUID(1L) final class C
+(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-7nn
+@SerialVersionUID(1L) final class C
+
+(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-7i
+@SerialVersionUID(1L) final class C
+    (val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-7c
+@SerialVersionUID(1L) final class C
+  // note
+  (val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-7t
+@SerialVersionUID(1L) final class C // note
+(val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-8n
+@SerialVersionUID(1L) final class C(
+val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-8nn
+@SerialVersionUID(1L) final class C(
+
+val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-8i
+@SerialVersionUID(1L) final class C(
+    val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-8c
+@SerialVersionUID(1L) final class C(
+  // note
+  val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-8t
+@SerialVersionUID(1L) final class C( // note
+val a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-9n
+@SerialVersionUID(1L) final class C(val
+a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-9nn
+@SerialVersionUID(1L) final class C(val
+
+a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-9i
+@SerialVersionUID(1L) final class C(val
+    a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-9c
+@SerialVersionUID(1L) final class C(val
+  // note
+  a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-9t
+@SerialVersionUID(1L) final class C(val // note
+a: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-10n
+@SerialVersionUID(1L) final class C(val a
+: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-10nn
+@SerialVersionUID(1L) final class C(val a
+
+: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-10i
+@SerialVersionUID(1L) final class C(val a
+    : Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-10c
+@SerialVersionUID(1L) final class C(val a
+  // note
+  : Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-10t
+@SerialVersionUID(1L) final class C(val a // note
+: Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-11n
+@SerialVersionUID(1L) final class C(val a:
+Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-11nn
+@SerialVersionUID(1L) final class C(val a:
+
+Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-11i
+@SerialVersionUID(1L) final class C(val a:
+    Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-11c
+@SerialVersionUID(1L) final class C(val a:
+  // note
+  Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-11t
+@SerialVersionUID(1L) final class C(val a: // note
+Int) extends Serializable
+new C(3).a.toString
+### br-annotation-class-12n
+@SerialVersionUID(1L) final class C(val a: Int
+) extends Serializable
+new C(3).a.toString
+### br-annotation-class-12nn
+@SerialVersionUID(1L) final class C(val a: Int
+
+) extends Serializable
+new C(3).a.toString
+### br-annotation-class-12i
+@SerialVersionUID(1L) final class C(val a: Int
+    ) extends Serializable
+new C(3).a.toString
+### br-annotation-class-12c
+@SerialVersionUID(1L) final class C(val a: Int
+  // note
+  ) extends Serializable
+new C(3).a.toString
+### br-annotation-class-12t
+@SerialVersionUID(1L) final class C(val a: Int // note
+) extends Serializable
+new C(3).a.toString
+### br-annotation-class-13n
+@SerialVersionUID(1L) final class C(val a: Int)
+extends Serializable
+new C(3).a.toString
+### br-annotation-class-13nn
+@SerialVersionUID(1L) final class C(val a: Int)
+
+extends Serializable
+new C(3).a.toString
+### br-annotation-class-13i
+@SerialVersionUID(1L) final class C(val a: Int)
+    extends Serializable
+new C(3).a.toString
+### br-annotation-class-13c
+@SerialVersionUID(1L) final class C(val a: Int)
+  // note
+  extends Serializable
+new C(3).a.toString
+### br-annotation-class-13t
+@SerialVersionUID(1L) final class C(val a: Int) // note
+extends Serializable
+new C(3).a.toString
+### br-annotation-class-14n
+@SerialVersionUID(1L) final class C(val a: Int) extends
+Serializable
+new C(3).a.toString
+### br-annotation-class-14nn
+@SerialVersionUID(1L) final class C(val a: Int) extends
+
+Serializable
+new C(3).a.toString
+### br-annotation-class-14i
+@SerialVersionUID(1L) final class C(val a: Int) extends
+    Serializable
+new C(3).a.toString
+### br-annotation-class-14c
+@SerialVersionUID(1L) final class C(val a: Int) extends
+  // note
+  Serializable
+new C(3).a.toString
+### br-annotation-class-14t
+@SerialVersionUID(1L) final class C(val a: Int) extends // note
+Serializable
+new C(3).a.toString
+### br-typed-val-0n
+val
+m: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-0nn
+val
+
+m: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-0i
+val
+    m: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-0c
+val
+  // note
+  m: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-0t
+val // note
+m: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-1n
+val m
+: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-1nn
+val m
+
+: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-1i
+val m
+    : Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-1c
+val m
+  // note
+  : Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-1t
+val m // note
+: Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-2n
+val m:
+Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-2nn
+val m:
+
+Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-2i
+val m:
+    Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-2c
+val m:
+  // note
+  Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-2t
+val m: // note
+Map[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-3n
+val m: Map
+[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-3nn
+val m: Map
+
+[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-3i
+val m: Map
+    [String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-3c
+val m: Map
+  // note
+  [String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-3t
+val m: Map // note
+[String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-4n
+val m: Map[
+String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-4nn
+val m: Map[
+
+String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-4i
+val m: Map[
+    String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-4c
+val m: Map[
+  // note
+  String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-4t
+val m: Map[ // note
+String, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-5n
+val m: Map[String
+, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-5nn
+val m: Map[String
+
+, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-5i
+val m: Map[String
+    , Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-5c
+val m: Map[String
+  // note
+  , Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-5t
+val m: Map[String // note
+, Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-6n
+val m: Map[String,
+Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-6nn
+val m: Map[String,
+
+Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-6i
+val m: Map[String,
+    Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-6c
+val m: Map[String,
+  // note
+  Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-6t
+val m: Map[String, // note
+Int] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-7n
+val m: Map[String, Int
+] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-7nn
+val m: Map[String, Int
+
+] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-7i
+val m: Map[String, Int
+    ] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-7c
+val m: Map[String, Int
+  // note
+  ] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-7t
+val m: Map[String, Int // note
+] = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-8n
+val m: Map[String, Int]
+= Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-8nn
+val m: Map[String, Int]
+
+= Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-8i
+val m: Map[String, Int]
+    = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-8c
+val m: Map[String, Int]
+  // note
+  = Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-8t
+val m: Map[String, Int] // note
+= Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-9n
+val m: Map[String, Int] =
+Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-9nn
+val m: Map[String, Int] =
+
+Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-9i
+val m: Map[String, Int] =
+    Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-9c
+val m: Map[String, Int] =
+  // note
+  Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-9t
+val m: Map[String, Int] = // note
+Map("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-10n
+val m: Map[String, Int] = Map
+("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-10nn
+val m: Map[String, Int] = Map
+
+("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-10i
+val m: Map[String, Int] = Map
+    ("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-10c
+val m: Map[String, Int] = Map
+  // note
+  ("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-10t
+val m: Map[String, Int] = Map // note
+("a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-11n
+val m: Map[String, Int] = Map(
+"a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-11nn
+val m: Map[String, Int] = Map(
+
+"a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-11i
+val m: Map[String, Int] = Map(
+    "a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-11c
+val m: Map[String, Int] = Map(
+  // note
+  "a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-11t
+val m: Map[String, Int] = Map( // note
+"a" -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-12n
+val m: Map[String, Int] = Map("a"
+-> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-12nn
+val m: Map[String, Int] = Map("a"
+
+-> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-12i
+val m: Map[String, Int] = Map("a"
+    -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-12c
+val m: Map[String, Int] = Map("a"
+  // note
+  -> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-12t
+val m: Map[String, Int] = Map("a" // note
+-> 1, "b" -> 2)
+m.size.toString
+### br-typed-val-13n
+val m: Map[String, Int] = Map("a" ->
+1, "b" -> 2)
+m.size.toString
+### br-typed-val-13nn
+val m: Map[String, Int] = Map("a" ->
+
+1, "b" -> 2)
+m.size.toString
+### br-typed-val-13i
+val m: Map[String, Int] = Map("a" ->
+    1, "b" -> 2)
+m.size.toString
+### br-typed-val-13c
+val m: Map[String, Int] = Map("a" ->
+  // note
+  1, "b" -> 2)
+m.size.toString
+### br-typed-val-13t
+val m: Map[String, Int] = Map("a" -> // note
+1, "b" -> 2)
+m.size.toString
+### br-typed-val-14n
+val m: Map[String, Int] = Map("a" -> 1
+, "b" -> 2)
+m.size.toString
+### br-typed-val-14nn
+val m: Map[String, Int] = Map("a" -> 1
+
+, "b" -> 2)
+m.size.toString
+### br-typed-val-14i
+val m: Map[String, Int] = Map("a" -> 1
+    , "b" -> 2)
+m.size.toString
+### br-typed-val-14c
+val m: Map[String, Int] = Map("a" -> 1
+  // note
+  , "b" -> 2)
+m.size.toString
+### br-typed-val-14t
+val m: Map[String, Int] = Map("a" -> 1 // note
+, "b" -> 2)
+m.size.toString
+### br-typed-val-15n
+val m: Map[String, Int] = Map("a" -> 1,
+"b" -> 2)
+m.size.toString
+### br-typed-val-15nn
+val m: Map[String, Int] = Map("a" -> 1,
+
+"b" -> 2)
+m.size.toString
+### br-typed-val-15i
+val m: Map[String, Int] = Map("a" -> 1,
+    "b" -> 2)
+m.size.toString
+### br-typed-val-15c
+val m: Map[String, Int] = Map("a" -> 1,
+  // note
+  "b" -> 2)
+m.size.toString
+### br-typed-val-15t
+val m: Map[String, Int] = Map("a" -> 1, // note
+"b" -> 2)
+m.size.toString
+### br-typed-val-16n
+val m: Map[String, Int] = Map("a" -> 1, "b"
+-> 2)
+m.size.toString
+### br-typed-val-16nn
+val m: Map[String, Int] = Map("a" -> 1, "b"
+
+-> 2)
+m.size.toString
+### br-typed-val-16i
+val m: Map[String, Int] = Map("a" -> 1, "b"
+    -> 2)
+m.size.toString
+### br-typed-val-16c
+val m: Map[String, Int] = Map("a" -> 1, "b"
+  // note
+  -> 2)
+m.size.toString
+### br-typed-val-16t
+val m: Map[String, Int] = Map("a" -> 1, "b" // note
+-> 2)
+m.size.toString
+### br-typed-val-17n
+val m: Map[String, Int] = Map("a" -> 1, "b" ->
+2)
+m.size.toString
+### br-typed-val-17nn
+val m: Map[String, Int] = Map("a" -> 1, "b" ->
+
+2)
+m.size.toString
+### br-typed-val-17i
+val m: Map[String, Int] = Map("a" -> 1, "b" ->
+    2)
+m.size.toString
+### br-typed-val-17c
+val m: Map[String, Int] = Map("a" -> 1, "b" ->
+  // note
+  2)
+m.size.toString
+### br-typed-val-17t
+val m: Map[String, Int] = Map("a" -> 1, "b" -> // note
+2)
+m.size.toString
+### br-typed-val-18n
+val m: Map[String, Int] = Map("a" -> 1, "b" -> 2
+)
+m.size.toString
+### br-typed-val-18nn
+val m: Map[String, Int] = Map("a" -> 1, "b" -> 2
+
+)
+m.size.toString
+### br-typed-val-18i
+val m: Map[String, Int] = Map("a" -> 1, "b" -> 2
+    )
+m.size.toString
+### br-typed-val-18c
+val m: Map[String, Int] = Map("a" -> 1, "b" -> 2
+  // note
+  )
+m.size.toString
+### br-typed-val-18t
+val m: Map[String, Int] = Map("a" -> 1, "b" -> 2 // note
+)
+m.size.toString
+### br-array-assign-0n
+val a = Array(1, 2)
+a
+(0) = a(1) + 5
+a(0).toString
+### br-array-assign-0nn
+val a = Array(1, 2)
+a
+
+(0) = a(1) + 5
+a(0).toString
+### br-array-assign-0i
+val a = Array(1, 2)
+a
+    (0) = a(1) + 5
+a(0).toString
+### br-array-assign-0c
+val a = Array(1, 2)
+a
+  // note
+  (0) = a(1) + 5
+a(0).toString
+### br-array-assign-0t
+val a = Array(1, 2)
+a // note
+(0) = a(1) + 5
+a(0).toString
+### br-array-assign-1n
+val a = Array(1, 2)
+a(
+0) = a(1) + 5
+a(0).toString
+### br-array-assign-1nn
+val a = Array(1, 2)
+a(
+
+0) = a(1) + 5
+a(0).toString
+### br-array-assign-1i
+val a = Array(1, 2)
+a(
+    0) = a(1) + 5
+a(0).toString
+### br-array-assign-1c
+val a = Array(1, 2)
+a(
+  // note
+  0) = a(1) + 5
+a(0).toString
+### br-array-assign-1t
+val a = Array(1, 2)
+a( // note
+0) = a(1) + 5
+a(0).toString
+### br-array-assign-2n
+val a = Array(1, 2)
+a(0
+) = a(1) + 5
+a(0).toString
+### br-array-assign-2nn
+val a = Array(1, 2)
+a(0
+
+) = a(1) + 5
+a(0).toString
+### br-array-assign-2i
+val a = Array(1, 2)
+a(0
+    ) = a(1) + 5
+a(0).toString
+### br-array-assign-2c
+val a = Array(1, 2)
+a(0
+  // note
+  ) = a(1) + 5
+a(0).toString
+### br-array-assign-2t
+val a = Array(1, 2)
+a(0 // note
+) = a(1) + 5
+a(0).toString
+### br-array-assign-3n
+val a = Array(1, 2)
+a(0)
+= a(1) + 5
+a(0).toString
+### br-array-assign-3nn
+val a = Array(1, 2)
+a(0)
+
+= a(1) + 5
+a(0).toString
+### br-array-assign-3i
+val a = Array(1, 2)
+a(0)
+    = a(1) + 5
+a(0).toString
+### br-array-assign-3c
+val a = Array(1, 2)
+a(0)
+  // note
+  = a(1) + 5
+a(0).toString
+### br-array-assign-3t
+val a = Array(1, 2)
+a(0) // note
+= a(1) + 5
+a(0).toString
+### br-array-assign-4n
+val a = Array(1, 2)
+a(0) =
+a(1) + 5
+a(0).toString
+### br-array-assign-4nn
+val a = Array(1, 2)
+a(0) =
+
+a(1) + 5
+a(0).toString
+### br-array-assign-4i
+val a = Array(1, 2)
+a(0) =
+    a(1) + 5
+a(0).toString
+### br-array-assign-4c
+val a = Array(1, 2)
+a(0) =
+  // note
+  a(1) + 5
+a(0).toString
+### br-array-assign-4t
+val a = Array(1, 2)
+a(0) = // note
+a(1) + 5
+a(0).toString
+### br-array-assign-5n
+val a = Array(1, 2)
+a(0) = a
+(1) + 5
+a(0).toString
+### br-array-assign-5nn
+val a = Array(1, 2)
+a(0) = a
+
+(1) + 5
+a(0).toString
+### br-array-assign-5i
+val a = Array(1, 2)
+a(0) = a
+    (1) + 5
+a(0).toString
+### br-array-assign-5c
+val a = Array(1, 2)
+a(0) = a
+  // note
+  (1) + 5
+a(0).toString
+### br-array-assign-5t
+val a = Array(1, 2)
+a(0) = a // note
+(1) + 5
+a(0).toString
+### br-array-assign-6n
+val a = Array(1, 2)
+a(0) = a(
+1) + 5
+a(0).toString
+### br-array-assign-6nn
+val a = Array(1, 2)
+a(0) = a(
+
+1) + 5
+a(0).toString
+### br-array-assign-6i
+val a = Array(1, 2)
+a(0) = a(
+    1) + 5
+a(0).toString
+### br-array-assign-6c
+val a = Array(1, 2)
+a(0) = a(
+  // note
+  1) + 5
+a(0).toString
+### br-array-assign-6t
+val a = Array(1, 2)
+a(0) = a( // note
+1) + 5
+a(0).toString
+### br-array-assign-7n
+val a = Array(1, 2)
+a(0) = a(1
+) + 5
+a(0).toString
+### br-array-assign-7nn
+val a = Array(1, 2)
+a(0) = a(1
+
+) + 5
+a(0).toString
+### br-array-assign-7i
+val a = Array(1, 2)
+a(0) = a(1
+    ) + 5
+a(0).toString
+### br-array-assign-7c
+val a = Array(1, 2)
+a(0) = a(1
+  // note
+  ) + 5
+a(0).toString
+### br-array-assign-7t
+val a = Array(1, 2)
+a(0) = a(1 // note
+) + 5
+a(0).toString
+### br-array-assign-8n
+val a = Array(1, 2)
+a(0) = a(1)
++ 5
+a(0).toString
+### br-array-assign-8nn
+val a = Array(1, 2)
+a(0) = a(1)
+
++ 5
+a(0).toString
+### br-array-assign-8i
+val a = Array(1, 2)
+a(0) = a(1)
+    + 5
+a(0).toString
+### br-array-assign-8c
+val a = Array(1, 2)
+a(0) = a(1)
+  // note
+  + 5
+a(0).toString
+### br-array-assign-8t
+val a = Array(1, 2)
+a(0) = a(1) // note
++ 5
+a(0).toString
+### br-array-assign-9n
+val a = Array(1, 2)
+a(0) = a(1) +
+5
+a(0).toString
+### br-array-assign-9nn
+val a = Array(1, 2)
+a(0) = a(1) +
+
+5
+a(0).toString
+### br-array-assign-9i
+val a = Array(1, 2)
+a(0) = a(1) +
+    5
+a(0).toString
+### br-array-assign-9c
+val a = Array(1, 2)
+a(0) = a(1) +
+  // note
+  5
+a(0).toString
+### br-array-assign-9t
+val a = Array(1, 2)
+a(0) = a(1) + // note
+5
+a(0).toString
+### br-interpolator-0n
+val n = 2
+val
+x = s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-0nn
+val n = 2
+val
+
+x = s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-0i
+val n = 2
+val
+    x = s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-0c
+val n = 2
+val
+  // note
+  x = s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-0t
+val n = 2
+val // note
+x = s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-1n
+val n = 2
+val x
+= s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-1nn
+val n = 2
+val x
+
+= s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-1i
+val n = 2
+val x
+    = s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-1c
+val n = 2
+val x
+  // note
+  = s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-1t
+val n = 2
+val x // note
+= s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-2n
+val n = 2
+val x =
+s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-2nn
+val n = 2
+val x =
+
+s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-2i
+val n = 2
+val x =
+    s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-2c
+val n = 2
+val x =
+  // note
+  s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-2t
+val n = 2
+val x = // note
+s"a${n + 1}b" + s"$n"
+x
+### br-interpolator-3n
+val n = 2
+val x = s"a${n + 1}b"
++ s"$n"
+x
+### br-interpolator-3nn
+val n = 2
+val x = s"a${n + 1}b"
+
++ s"$n"
+x
+### br-interpolator-3i
+val n = 2
+val x = s"a${n + 1}b"
+    + s"$n"
+x
+### br-interpolator-3c
+val n = 2
+val x = s"a${n + 1}b"
+  // note
+  + s"$n"
+x
+### br-interpolator-3t
+val n = 2
+val x = s"a${n + 1}b" // note
++ s"$n"
+x
+### br-interpolator-4n
+val n = 2
+val x = s"a${n + 1}b" +
+s"$n"
+x
+### br-interpolator-4nn
+val n = 2
+val x = s"a${n + 1}b" +
+
+s"$n"
+x
+### br-interpolator-4i
+val n = 2
+val x = s"a${n + 1}b" +
+    s"$n"
+x
+### br-interpolator-4c
+val n = 2
+val x = s"a${n + 1}b" +
+  // note
+  s"$n"
+x
+### br-interpolator-4t
+val n = 2
+val x = s"a${n + 1}b" + // note
+s"$n"
+x
+### br-result-and-0n
+val a = true; val b = false
+a
+&& !b
+### br-result-and-0nn
+val a = true; val b = false
+a
+
+&& !b
+### br-result-and-0i
+val a = true; val b = false
+a
+    && !b
+### br-result-and-0c
+val a = true; val b = false
+a
+  // note
+  && !b
+### br-result-and-0t
+val a = true; val b = false
+a // note
+&& !b
+### br-result-and-1n
+val a = true; val b = false
+a &&
+!b
+### br-result-and-1nn
+val a = true; val b = false
+a &&
+
+!b
+### br-result-and-1i
+val a = true; val b = false
+a &&
+    !b
+### br-result-and-1c
+val a = true; val b = false
+a &&
+  // note
+  !b
+### br-result-and-1t
+val a = true; val b = false
+a && // note
+!b
+### br-result-and-2n
+val a = true; val b = false
+a && !
+b
+### br-result-and-2nn
+val a = true; val b = false
+a && !
+
+b
+### br-result-and-2i
+val a = true; val b = false
+a && !
+    b
+### br-result-and-2c
+val a = true; val b = false
+a && !
+  // note
+  b
+### br-result-and-2t
+val a = true; val b = false
+a && ! // note
+b
+### br-result-if-0n
+val a = 3
+if
+(a > 2) "x" else "y"
+### br-result-if-0nn
+val a = 3
+if
+
+(a > 2) "x" else "y"
+### br-result-if-0i
+val a = 3
+if
+    (a > 2) "x" else "y"
+### br-result-if-0c
+val a = 3
+if
+  // note
+  (a > 2) "x" else "y"
+### br-result-if-0t
+val a = 3
+if // note
+(a > 2) "x" else "y"
+### br-result-if-1n
+val a = 3
+if (
+a > 2) "x" else "y"
+### br-result-if-1nn
+val a = 3
+if (
+
+a > 2) "x" else "y"
+### br-result-if-1i
+val a = 3
+if (
+    a > 2) "x" else "y"
+### br-result-if-1c
+val a = 3
+if (
+  // note
+  a > 2) "x" else "y"
+### br-result-if-1t
+val a = 3
+if ( // note
+a > 2) "x" else "y"
+### br-result-if-2n
+val a = 3
+if (a
+> 2) "x" else "y"
+### br-result-if-2nn
+val a = 3
+if (a
+
+> 2) "x" else "y"
+### br-result-if-2i
+val a = 3
+if (a
+    > 2) "x" else "y"
+### br-result-if-2c
+val a = 3
+if (a
+  // note
+  > 2) "x" else "y"
+### br-result-if-2t
+val a = 3
+if (a // note
+> 2) "x" else "y"
+### br-result-if-3n
+val a = 3
+if (a >
+2) "x" else "y"
+### br-result-if-3nn
+val a = 3
+if (a >
+
+2) "x" else "y"
+### br-result-if-3i
+val a = 3
+if (a >
+    2) "x" else "y"
+### br-result-if-3c
+val a = 3
+if (a >
+  // note
+  2) "x" else "y"
+### br-result-if-3t
+val a = 3
+if (a > // note
+2) "x" else "y"
+### br-result-if-4n
+val a = 3
+if (a > 2
+) "x" else "y"
+### br-result-if-4nn
+val a = 3
+if (a > 2
+
+) "x" else "y"
+### br-result-if-4i
+val a = 3
+if (a > 2
+    ) "x" else "y"
+### br-result-if-4c
+val a = 3
+if (a > 2
+  // note
+  ) "x" else "y"
+### br-result-if-4t
+val a = 3
+if (a > 2 // note
+) "x" else "y"
+### br-result-if-5n
+val a = 3
+if (a > 2)
+"x" else "y"
+### br-result-if-5nn
+val a = 3
+if (a > 2)
+
+"x" else "y"
+### br-result-if-5i
+val a = 3
+if (a > 2)
+    "x" else "y"
+### br-result-if-5c
+val a = 3
+if (a > 2)
+  // note
+  "x" else "y"
+### br-result-if-5t
+val a = 3
+if (a > 2) // note
+"x" else "y"
+### br-result-if-6n
+val a = 3
+if (a > 2) "x"
+else "y"
+### br-result-if-6nn
+val a = 3
+if (a > 2) "x"
+
+else "y"
+### br-result-if-6i
+val a = 3
+if (a > 2) "x"
+    else "y"
+### br-result-if-6c
+val a = 3
+if (a > 2) "x"
+  // note
+  else "y"
+### br-result-if-6t
+val a = 3
+if (a > 2) "x" // note
+else "y"
+### br-result-if-7n
+val a = 3
+if (a > 2) "x" else
+"y"
+### br-result-if-7nn
+val a = 3
+if (a > 2) "x" else
+
+"y"
+### br-result-if-7i
+val a = 3
+if (a > 2) "x" else
+    "y"
+### br-result-if-7c
+val a = 3
+if (a > 2) "x" else
+  // note
+  "y"
+### br-result-if-7t
+val a = 3
+if (a > 2) "x" else // note
+"y"
