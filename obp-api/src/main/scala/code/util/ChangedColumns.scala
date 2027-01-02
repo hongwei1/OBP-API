@@ -1,5 +1,6 @@
 package code.util
 
+import code.util.NullSafeSql._
 import doobie._
 import doobie.implicits._
 

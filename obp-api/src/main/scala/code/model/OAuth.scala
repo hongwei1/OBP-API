@@ -699,7 +699,6 @@ object Consumer extends MdcLoggable {
     row.copy(id = id, createdAt = new Date(now.getTime), updatedAt = new Date(now.getTime))
   }
 
-  /** Rewrites an existing consumer by its surrogate key. */
   /** Writes what differs between `row` and `before`, the row as it was read. */
   def update(before: Consumer, row: Consumer): Consumer = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
