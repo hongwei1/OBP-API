@@ -590,7 +590,7 @@ object ObpCommonsProductSerializer extends ObpSerializer[Product] {
  * The constructor used is the primary one, the one ObpCommonsProductSerializer writes.
  */
 object ObpCommonsProductDeserializer extends ObpDeSerializer[AnyRef] {
-  import org.json4s.reflect.{ClassDescriptor, ConstructorDescriptor, Reflector, SingletonDescriptor}
+  import org.json4s.reflect.{ClassDescriptor, ConstructorDescriptor, ConstructorParamDescriptor, Reflector, ScalaType, SingletonDescriptor}
 
   private val ObpCommonsPackagePrefix = "com.openbankproject.commons."
   private val enumValueClass = classOf[EnumValue]
@@ -643,10 +643,34 @@ object ObpCommonsProductDeserializer extends ObpDeSerializer[AnyRef] {
       val value =
         if (jv == JNothing && info.optionalNames.contains(param.name))
           param.defaultValue.map(_()).getOrElse(if (param.isOptional) None else null)
-        else json.Extraction.extract(jv, param.argType)
+        else argument(jv, param)
       value.asInstanceOf[AnyRef]
     }
     info.constructor.constructor.invoke(info.companion, args).asInstanceOf[AnyRef]
+  }
+
+  // json4s's own rules for a constructor parameter (Extraction.ClassInstanceBuilder.buildCtorArg), which
+  // is how these classes were read before this deserializer. An Option whose value cannot be read is empty,
+  // so that one field a bank sends in another form does not lose the whole answer. A missing value or a
+  // null takes the default of the parameter.
+  private def argument(jv: JValue, param: ConstructorParamDescriptor)(implicit format: Formats): Any = {
+    def default: Option[Any] = param.defaultValue.map(_())
+    def empty: Any = default.getOrElse(None)
+    def read: Any = json.Extraction.extract(jv, param.argType)
+    try
+      if (param.isOptional)
+        if (jv == JNothing) empty else Option(read).getOrElse(empty)
+      else if (jv == JNothing) default.getOrElse(read)
+      else Option(read).getOrElse {
+        if (default.isEmpty && param.argType <:< ScalaType(Manifest.AnyVal))
+          throw new MappingException("Null invalid value for a sub-type of AnyVal")
+        default.orNull
+      }
+    catch {
+      case e: MappingException =>
+        if (param.isOptional && !format.strictOptionParsing) empty
+        else throw new MappingException("No usable value for " + param.name + "\n" + e.msg, e)
+    }
   }
 }
 // The optional annotation is in optional.java.
