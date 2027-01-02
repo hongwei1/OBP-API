@@ -21,23 +21,46 @@ object FirstLogOfAJvm {
 /** Making the log pool reads props, and reading them logs: the first log line must not wait for itself. */
 class MdcLoggableFirstLogTest extends AnyFlatSpec with Matchers {
 
-  "The first log line of a JVM" should "not wait for itself while the log pool is made" in {
-    // A JVM of its own: in this one the pool has been made long ago.
+  // A JVM of its own: in this one the pool has been made long ago. Gives what it wrote.
+  private def firstLog(options: List[String], environment: (String, String)*): String = {
     val output = Files.createTempFile("first-log", ".txt")
-    val process = new ProcessBuilder(
-      s"${System.getProperty("java.home")}/bin/java",
+    val command = List(s"${System.getProperty("java.home")}/bin/java",
       "--add-opens", "java.base/java.lang=ALL-UNNAMED", "--add-opens", "java.base/java.util=ALL-UNNAMED",
-      "-Drun.mode=test", "-cp", System.getProperty("java.class.path"), "code.util.FirstLogOfAJvm")
-      .redirectErrorStream(true).redirectOutput(output.toFile).start()
+      "-Drun.mode=test") ++ options ++ List("-cp", System.getProperty("java.class.path"), "code.util.FirstLogOfAJvm")
+    val builder = new ProcessBuilder(command*).redirectErrorStream(true).redirectOutput(output.toFile)
+    environment.foreach((name, value) => builder.environment().put(name, value))
+    val process = builder.start()
     try {
       val ended = process.waitFor(2, TimeUnit.MINUTES)
-      withClue(Files.readString(output)) {
+      val written = Files.readString(output)
+      withClue(written) {
         ended shouldBe true
         process.exitValue() shouldBe 0
       }
+      written
     } finally {
       process.destroyForcibly()
       Files.delete(output)
     }
+  }
+
+  "The first log line of a JVM" should "not wait for itself while the log pool is made" in {
+    firstLog(Nil) should include("first log line of this JVM")
+  }
+
+  it should "be written at DEBUG level with the size of the log pool set in the environment" in {
+    // Reading such a prop logs at DEBUG level, while the pool whose size it is gets made.
+    val debug = Files.createTempFile("logback-debug", ".xml")
+    Files.writeString(debug,
+      """<configuration><appender name="OUT" class="ch.qos.logback.core.ConsoleAppender">
+        |<encoder><pattern>%-5level %logger - %msg%n</pattern></encoder></appender>
+        |<root level="DEBUG"><appender-ref ref="OUT"/></root></configuration>""".stripMargin)
+    try {
+      val written = firstLog(List(s"-Dlogback.configurationFile=$debug"),
+        "OBP_MDC_LOGGING_DISPATCH_THREAD_POOL_SIZE" -> "3")
+
+      written should include("first log line of this JVM")
+      written should include("System environment property value found for OBP_MDC_LOGGING_DISPATCH_THREAD_POOL_SIZE")
+    } finally Files.delete(debug)
   }
 }

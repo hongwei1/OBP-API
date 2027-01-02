@@ -313,18 +313,36 @@ object Helper extends Loggable {
   private[util] def dispatchPoolSettings(configuredPoolSize: Int, configuredQueueSize: Int): (Int, Int) =
     (math.max(1, configuredPoolSize), math.max(1, configuredQueueSize))
 
-  // Not a lazy val. Making the pool reads props, which initialises APIUtil, and what APIUtil and
-  // Constant log while they are initialised comes back here on the same thread. A Scala 3 lazy val
-  // then waits for itself for ever. Here the inner call makes the pool and the outer one takes it.
-  // An object, so that it is there whenever the first log call comes, also while Helper is initialised.
+  // The pool is not a lazy val. Making it reads props, which initialises APIUtil, and what APIUtil and
+  // Constant log meanwhile comes back here on the same thread. A Scala 3 lazy val then waits for itself
+  // for ever, and reading a size that is set in the environment logs too, which would make another pool
+  // and so on. So what this thread logs while it makes the pool is held and handed to the pool after.
+  // Objects, so that they are there whenever the first log call comes, also while Helper is initialised.
   private object MadeDispatchPool extends java.util.concurrent.atomic.AtomicReference[java.util.concurrent.ThreadPoolExecutor]
+  private object HeldWhileMaking extends ThreadLocal[scala.collection.mutable.ListBuffer[java.util.concurrent.Executor => Unit]]
 
   private def mdcLoggingExecutor: java.util.concurrent.ThreadPoolExecutor =
-    Option(MadeDispatchPool.get()).getOrElse {
-      val made = newDispatchPool()
-      if (MadeDispatchPool.compareAndSet(null, made)) { drainOnExit(made); made }
-      else { made.shutdown(); MadeDispatchPool.get() }
-    }
+    Option(MadeDispatchPool.get()).getOrElse(makeDispatchPool())
+
+  private def makeDispatchPool(): java.util.concurrent.ThreadPoolExecutor = {
+    val held = scala.collection.mutable.ListBuffer.empty[java.util.concurrent.Executor => Unit]
+    HeldWhileMaking.set(held)
+    val made =
+      try newDispatchPool()
+      catch { case e: Throwable => HeldWhileMaking.remove(); writeWithoutProps(held.toList); throw e }
+    HeldWhileMaking.remove()
+    if (MadeDispatchPool.compareAndSet(null, made)) drainOnExit(made) else made.shutdown()
+    val pool = MadeDispatchPool.get()
+    held.foreach(_(pool))
+    pool
+  }
+
+  // Where the props cannot be read, what was held says why: write it here, masked without props.
+  private def writeWithoutProps(held: List[java.util.concurrent.Executor => Unit]): Unit = {
+    SecureLogging.computingSensitivePatterns.set(true)
+    try held.foreach(_((task: Runnable) => task.run()))
+    finally SecureLogging.computingSensitivePatterns.set(false)
+  }
 
   private def newDispatchPool(): java.util.concurrent.ThreadPoolExecutor = {
     val threadCount = new java.util.concurrent.atomic.AtomicInteger(0)
@@ -374,7 +392,10 @@ object Helper extends Loggable {
    * caller and anything else is dropped and counted. `body` never throws to the caller.
    */
   private[util] def dispatchLog(clazzName: String, critical: Boolean)(body: => Unit): Unit =
-    dispatchOn(mdcLoggingExecutor, clazzName, critical)(body)
+    Option(HeldWhileMaking.get()) match {
+      case Some(held) => held += (pool => dispatchOn(pool, clazzName, critical)(body)); ()
+      case None => dispatchOn(mdcLoggingExecutor, clazzName, critical)(body)
+    }
 
   /** MDC key carrying the name of the thread that logged, set while a dispatched entry is written. */
   val MdcCallerThreadKey = "callerThread"
