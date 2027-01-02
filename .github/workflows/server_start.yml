@@ -1,0 +1,31 @@
+name: server start
+on:
+  push:
+    branches: ['tmp/server-start']
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: scala2, ref: 5cf322eee41e5f5231e42101dc103079830a66f5}
+          - {name: fixed, ref: 63de8598036ca17dd14d8eec89e5913f24373ae2}
+          - {name: merged, ref: d12dd88e8fda7e02045d021e6ee0a29ea76a5250}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v4
+        with: {java-version: '25', distribution: temurin, cache: maven}
+      - name: Build and start
+        env: {NAME: '${{ matrix.name }}'}
+        run: |
+          cp -r bench /tmp/bench
+          git checkout -q --detach ${{ matrix.ref }}; git log --oneline -1
+          MAVEN_OPTS="-Xmx3G -Xss2m" mvn -B -pl obp-commons,obp-api -am package -DskipTests > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          ls obp-api/target/*.jar; ls obp-api/target/lib | wc -l
+          bash /tmp/bench/start.sh
