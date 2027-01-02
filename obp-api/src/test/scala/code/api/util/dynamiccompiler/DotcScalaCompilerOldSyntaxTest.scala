@@ -736,8 +736,14 @@ class DotcScalaCompilerOldSyntaxTest extends AnyFlatSpec with Matchers with Prop
       "val x = new { val a = { log.append(\"early \"); \"v\" } } with U { log.append(\"body\") }\nlog.toString"), "early U:v body")
   }
 
+  it should "override a value that a trait sets, as on Scala 2" in {
+    givesAsOnScala2(inMethodBody(
+      "trait T { val a: Int = 1; val b = a + 1 }; val t = new { override val a = 5 } with T; t.b == 6"), true)
+  }
+
   "Code with an early initializer that no class can stand in for" should "be refused with a message that says to rewrite it" in {
-    val code = "trait T { val a: Int = 1; val b = a + 1 }; val t = new { override val a = 5 } with T; t.b == 6"
+    // The values would have to be parameters of `C`, which would change how it is constructed.
+    val code = "class P; class C extends { val a = 5 } with P; new C().a == 5"
 
     DotcScalaCompiler.check(code).map(_.message).mkString should include("early initializer")
     DotcScalaCompiler.compile(code).left.getOrElse(fail("the code compiled")).message should include("early initializer")

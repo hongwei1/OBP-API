@@ -137,7 +137,8 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
       // either way, with another result.
       val texts =
         if (layout) List(code)
-        else List(code, ScalaSourceText.rewriteRemovedSyntax(code)).distinct
+        else List(code, ScalaSourceText.rewriteRemovedSyntax(code),
+          ScalaSourceText.rewriteRemovedSyntax(code, earlyValuesAsParameters = true)).distinct
           .flatMap(text => List(ScalaSourceText.separateStatementLines(text), text)).distinct
       // Code with layout is Scala 3 code, so its numbers are typed as Scala 3 does.
       def tries(all: List[Dialect]) =

@@ -75,7 +75,10 @@ A warning in the log, "Stored code compiled only in Scala 2 compatibility mode",
 
 Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`) is compiled once more with the case classes and type aliases moved out of the method, because Scala 3 writes no generic signature for a class in a method and json4s needs one. This is done for a case class that has nothing but its parameters and uses nothing of the method.
 
-An early initializer (`new { val a = 1 } with T`) is compiled with its values in a class of their own, which is constructed before the traits, so a trait reads them as it did on Scala 2. It has to be rewritten where a parent is a class, where a value overrides one that a trait sets, or where a value uses a parameter of a class that has type parameters or more than one parameter list: make `a` a parameter of the trait, or a `lazy val`.
+An early initializer (`new { val a = 1 } with T`) is compiled with its values in a class of their own, which is constructed before the traits, so a trait reads them as it did on Scala 2. The class of the values gets the type parameters and parameter lists of the class that is defined, where the values use them. Where a parent is a class, or a value overrides one that a trait sets, the values of a `new` or an `object` are parameters of such a class instead, which are set before the constructor of a parent runs. It has to be rewritten, by making `a` a parameter of the trait or a `lazy val`, where this cannot be done:
+
+- in `class C extends { ... } with`, where a parent is a class or a value overrides one of a trait;
+- where a parent is a class or a value is overridden, and an argument of a parent has the name of an early value, or the early block has a `type`, a pattern, or a `var` without a type.
 
 A class or object declared in a method has the name that Scala 2 gave it, such as `P$1`: after compiling, `Scala2ClassNames` changes the names in the class files. One case differs: in code that calls `.extract[...]`, a case class that is moved out of the method (see above) has the simple name `P`. Scala 2 threw a `MappingException` when such code read JSON into a case class declared in a method.
 

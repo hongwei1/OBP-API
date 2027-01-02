@@ -1,5 +1,6 @@
 package code.api.util.dynamiccompiler
 
+import scala.annotation.tailrec
 import scala.util.matching.Regex
 
 /** Reads stored code as text, to decide how to compile it. Comments and literals are never changed. */
@@ -115,59 +116,169 @@ private[dynamiccompiler] object ScalaSourceText {
     }
   }
 
-  private val NameAndList: Regex = "\\s*[\\w$]+\\s*\\(".r
-  private val Parameter: Regex = "\\s*(?:val\\s+)?([\\w$]+)\\s*:([^=]+?)(?:=[^>].*)?".r
+  private val ClassName: Regex = "\\s*[\\w$]+".r
+  private val Parameter: Regex = ("\\s*(?:implicit\\s+)?(?:(?:private|protected|final|override)(?:\\[[\\w$]+\\])?\\s+)*" +
+    "(?:(?:val|var)\\s+)?([\\w$]+)\\s*:((?:=>|[^=])+?)(?:=(?!>).*)?").r
+  private val TypeParameter: Regex = "\\s*[+\\-]?\\s*([\\w$]+).*".r
 
-  // The names and types of the parameters between `from` and `to`, where that is a class with one list of them.
-  private def parametersBetween(source: String, code: String, from: Int, to: Int): Option[List[(String, String)]] =
-    for {
-      open <- after(code, NameAndList, from).map(_ - 1)
-      close <- closing(code, open) if close <= to && code.substring(close, to).trim.isEmpty
-      // The commas that stand between two parameters, not inside the type of one.
-      commas = (open + 1 until close - 1).filter(index => code.charAt(index) == ',' && {
-        val before = code.substring(open + 1, index)
-        before.count("([".contains(_)) == before.count(")]".contains(_))
-      })
-      parameters = (open +: commas).zip(commas :+ (close - 1)).toList.map((start, end) =>
-        source.substring(start + 1, end).trim match {
-          case Parameter(parameter, declared) => Some(parameter -> declared.trim)
-          case _ => None
-        })
-      if parameters.forall(_.isDefined)
-    } yield parameters.flatten
+  // The parts between the commas that stand between two of them, not inside the brackets of one.
+  private def listed(source: String, code: String, from: Int, to: Int): List[String] = {
+    val commas = (from until to).filter(index => code.charAt(index) == ',' && {
+      val before = code.substring(from, index)
+      before.count("([".contains(_)) == before.count(")]".contains(_))
+    })
+    ((from - 1) +: commas).zip(commas :+ to).toList.map((start, end) => source.substring(start + 1, end).trim)
+  }
+
+  /** The type parameters of a class, as written, their names, and its lists of parameters with their types. */
+  private case class Constructor(types: String, typeNames: List[String], lists: List[(Boolean, List[(String, String)])]) {
+    def names: List[String] = typeNames ++ lists.flatMap(_._2.map(_._1))
+
+    // The variance stays: a class with a covariant parameter cannot extend one where it is invariant.
+    def declared: String = types + lists.map((isImplicit, parameters) =>
+      parameters.map((name, declaredType) => name + ": " + declaredType)
+        .mkString(if (isImplicit) "(implicit " else "(", ", ", ")")).mkString
+
+    def passed: String = (if (typeNames.isEmpty) "" else typeNames.mkString("[", ", ", "]")) +
+      lists.map((_, parameters) => parameters.map(_._1).mkString("(", ", ", ")")).mkString
+  }
+
+  // The constructor of the class whose name stands at `from` and whose parents start at `to`.
+  private def constructorBetween(source: String, code: String, from: Int, to: Int): Option[Constructor] = {
+    @tailrec
+    def lists(position: Int, found: List[(Boolean, List[(String, String)])]): Option[List[(Boolean, List[(String, String)])]] =
+      if (code.substring(position, to).trim.isEmpty) Some(found.reverse)
+      else {
+        val open = nextVisible(code, position)
+        closing(code, open).filter(close => code.charAt(open) == '(' && close <= to) match {
+          case None => None
+          case Some(close) =>
+            val written = if (code.substring(open + 1, close - 1).trim.isEmpty) Nil else listed(source, code, open + 1, close - 1)
+            val parameters = written.map {
+              case Parameter(name, declaredType) => Some(name -> declaredType.trim)
+              case _ => None
+            }
+            if (parameters.exists(_.isEmpty)) None
+            else lists(close, (written.headOption.exists(_.startsWith("implicit ")) -> parameters.flatten) :: found)
+        }
+      }
+
+    after(code, ClassName, from).flatMap { named =>
+      val open = nextVisible(code, named)
+      val typed = if (open >= 0 && open < to && code.charAt(open) == '[') closing(code, open) else None
+      val typeNames = typed.toList.flatMap(close => listed(source, code, open + 1, close - 1)).collect {
+        case TypeParameter(name) => name
+      }
+      lists(typed.getOrElse(named), Nil)
+        .map(Constructor(typed.fold("")(source.substring(open, _)), typeNames, _))
+    }
+  }
 
   private def mentions(code: String, name: String): Boolean =
     ("(?<![\\w.$`])" + Regex.quote(name) + "(?![\\w$`])").r.findFirstIn(code).isDefined
 
+  private val Declaration: Regex = "(?<![\\w.$`])(?:val|var|type)(?![\\w$`])".r
+  private val EarlyValue: Regex =
+    "(?<![\\w.$`])(override\\s+)?(val|var)\\s+([\\w$]+)\\s*(?::((?:=>|[^=])*))?=(?![=>])".r
+
+  // The same text with what stands inside brackets blanked.
+  private def outermost(code: String): String = {
+    var depth = 0
+    code.map { character =>
+      if ("}])".contains(character)) depth -= 1
+      val kept = if (depth > 0 && character != '\n') '_' else character
+      if ("{[(".contains(character)) depth += 1
+      kept
+    }
+  }
+
+  // The position after the types that follow `with`.
+  private def endOfTypes(code: String, from: Int): Option[Int] =
+    afterType(code, from).flatMap(end => after(code, With, end).fold(Option(end))(endOfTypes(code, _)))
+
+  /**
+   * An early block written as an object that holds its values, and a class that takes them as parameters.
+   * A parameter is set before the constructor of the superclass runs, so the parents can be a class, and a
+   * value can override one that a trait sets. The result is the two definitions, how an instance of the
+   * class is named, and where the parents end.
+   */
+  private def valuesAsParameters(source: String, code: String, open: Int, close: Int, parents: Int,
+                                 name: String): Option[(String, String, Int)] = {
+    val inside = outermost(code.substring(open + 1, close - 1))
+    val values = EarlyValue.findAllMatchIn(inside).toList
+    // A declaration that is not read here, such as a type or a pattern, cannot become a parameter.
+    if (values.isEmpty || Declaration.findAllIn(inside).size != values.size) None
+    else endOfTypes(code, parents).flatMap { typesEnd =>
+      def written(found: Regex.Match, group: Int): String =
+        source.substring(open + 1 + found.start(group), open + 1 + found.end(group))
+      val parameters = values.map { found =>
+        val value = found.group(3)
+        val declaredType = Option(found.group(4)).map(_ => written(found, 4).trim)
+        val modifier = Option(found.group(1)).fold("")(_ => "override ") + found.group(2)
+        // The type of a `var` cannot be the one of the value that it starts with.
+        if (found.group(2) == "var") declaredType.map(declared => s"$modifier $value: $declared")
+        else Some(s"$modifier $value: ${declaredType.getOrElse(s"$name.$value.type")}")
+      }
+      // Scala 2 gave the arguments of a parent no sight of the early values, which a parameter has.
+      val seenByParents = values.exists(found => mentions(code.substring(parents, typesEnd), found.group(3)))
+      if (seenByParents || parameters.exists(_.isEmpty)) None
+      else {
+        // The object has no parent, so nothing there can be an override.
+        val block = values.reverse.filter(_.group(1) != null).foldLeft(source.substring(open, close)) { (text, found) =>
+          text.substring(0, 1 + found.start(1)) + text.substring(1 + found.end(1))
+        }
+        val definitions = s"object $name $block; class ${name}Of${parameters.flatten.mkString("(", ", ", ")")} extends " +
+          source.substring(parents, typesEnd)
+        Some((definitions, s"${name}Of${values.map(found => s"$name.${found.group(3)}").mkString("(", ", ", ")")}", typesEnd))
+      }
+    }
+  }
+
   // The first early initializer written as a class of its own, named `name`, if it can be written that way.
-  private def liftEarlyInitializer(source: String, name: String): Option[String] = {
+  private def liftEarlyInitializer(source: String, name: String, asParameters: Boolean): Option[String] = {
     val code = blanked(source)
     EarlyStart.findAllMatchIn(code).flatMap { found =>
       val open = found.end - 1
+      // Where an instance is the value of a `val`, the definitions go in front of that, so that the type of
+      // the `val` still has the members that no parent declares.
+      def instance(definitions: String, made: String, end: Int): String =
+        ValueOfVal.findFirstMatchIn(code.substring(0, found.start)) match {
+          case Some(value) =>
+            source.substring(0, value.start) + definitions + source.substring(value.start, found.start) + made +
+              source.substring(end)
+          case None => source.substring(0, found.start) + "{ " + definitions + made + " }" + source.substring(end)
+        }
+      def lastDefinition = Definition.findAllMatchIn(code.substring(0, found.start)).toList.lastOption
+
       for {
         close <- closingBrace(code, open)
         parents <- after(code, With, close)
         // `this` in an early initializer is the object around it, which it would not be in a class.
         if This.findFirstIn(code.substring(open, close)).isEmpty
-        lifted <- if (found.group(1) == "new") endOfParents(code, parents).map { end =>
-          val definition = "class " + name + " " + source.substring(open, close) + "; "
-          val made = "new " + name + source.substring(close, end)
-          // Where it is the value of a `val`, the class goes in front of that, so that the type of the
-          // `val` still has the members that no parent declares.
-          ValueOfVal.findFirstMatchIn(code.substring(0, found.start)) match {
-            case Some(value) =>
-              source.substring(0, value.start) + definition + source.substring(value.start, found.start) + made +
-                source.substring(end)
-            case None => source.substring(0, found.start) + "{ " + definition + made + " }" + source.substring(end)
+        lifted <- if (found.group(1) == "new") endOfParents(code, parents).flatMap { end =>
+          if (asParameters) valuesAsParameters(source, code, open, close, parents, name).map {
+            case (definitions, made, typesEnd) =>
+              val body = source.substring(typesEnd, end).trim
+              instance(definitions + (if (body.isEmpty) "" else " " + body) + "; ", "new " + made, end)
           }
-        } else Definition.findAllMatchIn(code.substring(0, found.start)).toList.lastOption.map { definition =>
-          // Values that use a parameter of the class get the same parameters.
-          val used = parametersBetween(source, code, definition.end, found.start)
-            .filter(_.exists((parameter, _) => mentions(code.substring(open, close), parameter)))
-          val taken = used.fold("")(_.map((parameter, declared) => parameter + ": " + declared).mkString("(", ", ", ")"))
-          val passed = used.fold("")(_.map((parameter, _) => parameter).mkString("(", ", ", ")"))
-          source.substring(0, definition.start) + "class " + name + taken + " " + source.substring(open, close) + "; " +
-            source.substring(definition.start, found.start) + "extends " + name + passed + source.substring(close)
+          else Some(instance("class " + name + " " + source.substring(open, close) + "; ",
+            "new " + name + source.substring(close, end), end))
+        }
+        else lastDefinition.flatMap { definition =>
+          if (asParameters) Option.when(definition.matched.endsWith("object"))(()).flatMap { _ =>
+            valuesAsParameters(source, code, open, close, parents, name).map { case (definitions, made, typesEnd) =>
+              source.substring(0, definition.start) + definitions + "; " +
+                source.substring(definition.start, found.start) + "extends " + made + source.substring(typesEnd)
+            }
+          }
+          else {
+            // Values that use a parameter of the class get the same parameters.
+            val used = constructorBetween(source, code, definition.end, found.start)
+              .filter(_.names.exists(mentions(code.substring(open, close), _)))
+            Some(source.substring(0, definition.start) + "class " + name + used.fold("")(_.declared) + " " +
+              source.substring(open, close) + "; " + source.substring(definition.start, found.start) +
+              "extends " + name + used.fold("")(_.passed) + source.substring(close))
+          }
         }
       } yield lifted
     }.nextOption()
@@ -177,12 +288,13 @@ private[dynamiccompiler] object ScalaSourceText {
    * Writes `new { val a = 1 } with T` as `{ class E { val a = 1 }; new E with T }`, and the same after
    * `extends`. The class is constructed before the traits, so its values are set when a trait reads them,
    * as Scala 2 set them. Where the values use the parameters of the class that is defined, the class of
-   * the values gets the same ones. Where a parent is a class, the result does not compile.
+   * the values gets the same ones. Where a parent is a class, or a value overrides one of a trait, the
+   * result does not compile; with `asParameters` the values are written as parameters instead.
    */
   @scala.annotation.tailrec
-  private def liftEarlyInitializers(source: String, count: Int = 1): String =
-    liftEarlyInitializer(source, "obpEarly" + count) match {
-      case Some(lifted) => liftEarlyInitializers(lifted, count + 1)
+  private def liftEarlyInitializers(source: String, asParameters: Boolean, count: Int = 1): String =
+    liftEarlyInitializer(source, "obpEarly" + count, asParameters) match {
+      case Some(lifted) => liftEarlyInitializers(lifted, asParameters, count + 1)
       case None => source
     }
 
@@ -413,8 +525,8 @@ private[dynamiccompiler] object ScalaSourceText {
    * an early initializer, `then` and `export` used as names, a member added to an anonymous class, and the
    * simple form of an existential type.
    */
-  def rewriteRemovedSyntax(source: String): String =
-    mapCode(makeSelectable(liftEarlyInitializers(source))) { code =>
+  def rewriteRemovedSyntax(source: String, earlyValuesAsParameters: Boolean = false): String =
+    mapCode(makeSelectable(liftEarlyInitializers(source, earlyValuesAsParameters))) { code =>
       val named = InlineName.replaceAllIn(NewKeywordName.replaceAllIn(code, "`$1`"), "$1`inline`")
       val members = AnonymousClass.replaceAllIn(named, "new scala.reflect.Selectable$1{")
       Existential.replaceAllIn(members, "$1[?]")
