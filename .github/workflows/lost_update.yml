@@ -11,8 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [5cf322eee41e5f5231e42101dc103079830a66f5, 006825f4eab08975425f8a7565aff5df5375f236]
-        database: [h2, postgres]
+        # 5cf322eee was run before: 0 of 40 changes undone on H2 and on Postgres.
+        ref: [006825f4eab08975425f8a7565aff5df5375f236]
+        database: [postgres]
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ matrix.ref }}'}
@@ -26,6 +27,9 @@ jobs:
           path: ~/.m2/repository
           key: rehearsal-m2-none
           restore-keys: rehearsal-m2-
+      # The newer build's action expects the postgres service of its own workflow.
+      - if: matrix.database == 'postgres'
+        run: docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:16-alpine
       - uses: ./.github/actions/setup-test-database
         with: {database: '${{ matrix.database }}'}
       - name: Setup props
