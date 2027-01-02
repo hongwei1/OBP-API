@@ -13,6 +13,8 @@ import scala.util.Try
 /** Writes every connector message, and reads many answers of an adapter, so that two builds can be compared. */
 class ConnectorMessagesTest extends AnyFlatSpec {
 
+  // The server and TestServer read a prop or a constant before they boot; on Scala 3 a Boot that logs first waits for itself.
+  code.api.util.APIUtil.getPropsAsIntValue("tests.port", 8000)
   new bootstrap.liftweb.Boot().boot
 
   private val out = new PrintWriter(new File(sys.env("MESSAGES_OUT")), "UTF-8")
