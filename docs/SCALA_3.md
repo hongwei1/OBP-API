@@ -77,11 +77,7 @@ Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`
 
 An early initializer (`new { val a = 1 } with T`) is compiled with its values in a class of their own, which is constructed before the traits, so a trait reads them as it did on Scala 2. It has to be rewritten where a parent is a class, where a value overrides one that a trait sets, or where a value uses a parameter of a class that has type parameters or more than one parameter list: make `a` a parameter of the trait, or a `lazy val`.
 
-Some code compiles and gives another result than it did on Scala 2. No setting changes that back, so check code that does any of this:
-
-| Scala 2 | Scala 3 |
-|---|---|
-| a class declared in a method has a name such as `P$1` | `P`, in `getSimpleName` and in `toString` of an object |
+A class or object declared in a method has the name that Scala 2 gave it, such as `P$1`: after compiling, `Scala2ClassNames` changes the names in the class files. One case differs: in code that calls `.extract[...]`, a case class that is moved out of the method (see above) has the simple name `P`. Scala 2 threw a `MappingException` when such code read JSON into a case class declared in a method.
 
 A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
 

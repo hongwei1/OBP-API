@@ -570,7 +570,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   private def evaluate(classes: CompiledClasses): Either[DynamicCompileFailure, Any] = {
     try {
       val parent = Thread.currentThread().getContextClassLoader
-      val loader = new CompiledClassLoader(classes.files, parent)
+      val loader = new CompiledClassLoader(Scala2ClassNames(classes.files), parent)
       val moduleClass = Class.forName(s"${classes.wrapperName}$$", true, loader)
       val moduleInstance = moduleClass.getField("MODULE$").get(null)
       val resultMethod = moduleClass.getMethod("result")
