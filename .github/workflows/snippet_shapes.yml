@@ -13,11 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The result of Scala 2 for all older snippets is known from the last run.
-          - {name: fixed, ref: ab97b18033e18b043b3e8c4fb0ea7136a4f719c4, set: snippets}
-          - {name: scala2n, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-179}
-          - {name: fixedn, ref: ab97b18033e18b043b3e8c4fb0ea7136a4f719c4, set: snippets-179}
-          - {name: beforen, ref: 006825f4eab08975425f8a7565aff5df5375f236, set: snippets-179}
+          # The results of Scala 2 for the older snippets are known from earlier runs.
+          - {name: fixed, ref: 7ed8ea2a909879987752a36bccbb32f07cb64bfa, set: snippets}
+          - {name: fixedn, ref: 7ed8ea2a909879987752a36bccbb32f07cb64bfa, set: snippets-179}
+          - {name: scala2t, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-tags}
+          - {name: fixedt, ref: 7ed8ea2a909879987752a36bccbb32f07cb64bfa, set: snippets-tags}
+          - {name: beforet, ref: ab97b18033e18b043b3e8c4fb0ea7136a4f719c4, set: snippets-tags}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
