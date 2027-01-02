@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.dynamicchangerequest
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import java.net.URLDecoder
 import java.util.Date
 
@@ -349,8 +350,8 @@ object MakerChecker extends MdcLoggable {
     case _ => ()
   }
 
-  private def parseAs[T: Manifest](payload: String): Box[T] =
-    tryo(parse(payload).extract[T]) ?~! s"${ErrorMessages.InvalidJsonFormat} The stored payload is not a ${manifest[T].runtimeClass.getSimpleName}"
+  private def parseAs[T: scala.reflect.ClassTag](payload: String): Box[T] =
+    tryo(parse(payload).extractAs[T]) ?~! s"${ErrorMessages.InvalidJsonFormat} The stored payload is not a ${scala.reflect.classTag[T].runtimeClass.getSimpleName}"
 
   private def compileBox(description: String)(block: => Box[_]): Box[Unit] = {
     val compiled: Box[Any] = tryo(block) match {
@@ -581,6 +582,7 @@ object MakerChecker extends MdcLoggable {
       // (id, lang, encoded body, approved hash).
       def codeRows(table: String, idColumn: String): List[(String, String, String, String)] = {
         import doobie.implicits._
+        import code.util.NullSafeSql._
         code.api.util.DoobieUtil.runQuery(
           (doobie.Fragment.const(s"SELECT $idColumn, lang, methodbody, approvedhash FROM $table"))
             .query[(Option[String], Option[String], Option[String], Option[String])].to[List])
@@ -589,6 +591,7 @@ object MakerChecker extends MdcLoggable {
       def writeHash(table: String, idColumn: String)(row: (String, String, String, String), hash: String,
                                                     approved: Option[String]): Unit = {
         import doobie.implicits._
+        import code.util.NullSafeSql._
         code.api.util.DoobieUtil.runUpdate(
           (doobie.Fragment.const(s"UPDATE $table SET methodbodyhash =") ++ fr"$hash" ++
             approved.map(a => fr", approvedhash = $a").getOrElse(doobie.Fragment.empty) ++

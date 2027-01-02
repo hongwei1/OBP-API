@@ -106,7 +106,7 @@ object DynamicUtil extends MdcLoggable{
 
     val compiler = ToolProvider.getSystemJavaCompiler
     if (compiler == null) {
-      List(CompileProblem(0, 0, "ERROR", "No Java compiler is available: this server runs on a Java runtime without the compiler (a JRE rather than a JDK)."))
+      List(CompileProblem(0, 0, "ERROR", noJavaCompiler))
     } else {
       // One line is added above the author's code: the generated package statement.
       val linesAdded = 1
@@ -256,28 +256,29 @@ object DynamicUtil extends MdcLoggable{
    * @return the result of the execution of the function.
    */
   def executeFunction(methodName: String, function: Box[Any], args: Array[AnyRef]) = {
+    // dispatched on the number of arguments: erasure means a FunctionN case matches any function of N arguments, which is what is wanted
     val result = function.orNull match {
-      case func: Function0[AnyRef] => func()
-      case func: Function[AnyRef, AnyRef] => func(args.head)
-      case func: Function2[AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1))
-      case func: Function3[AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2))
-      case func: Function4[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3))
-      case func: Function5[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4))
-      case func: Function6[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5))
-      case func: Function7[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6))
-      case func: Function8[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7))
-      case func: Function9[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8))
-      case func: Function10[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9))
-      case func: Function11[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10))
-      case func: Function12[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11))
-      case func: Function13[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12))
-      case func: Function14[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13))
-      case func: Function15[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14))
-      case func: Function16[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15))
-      case func: Function17[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16))
-      case func: Function18[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16), args.apply(17))
-      case func: Function19[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16), args.apply(17), args.apply(18))
-      case func: Function20[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16), args.apply(17), args.apply(18), args.apply(19))
+      case func: (Function0[AnyRef] @unchecked) => func()
+      case func: (Function1[AnyRef, AnyRef] @unchecked) => func(args.head)
+      case func: (Function2[AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1))
+      case func: (Function3[AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2))
+      case func: (Function4[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3))
+      case func: (Function5[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4))
+      case func: (Function6[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5))
+      case func: (Function7[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6))
+      case func: (Function8[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7))
+      case func: (Function9[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8))
+      case func: (Function10[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9))
+      case func: (Function11[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10))
+      case func: (Function12[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11))
+      case func: (Function13[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12))
+      case func: (Function14[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13))
+      case func: (Function15[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14))
+      case func: (Function16[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15))
+      case func: (Function17[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16))
+      case func: (Function18[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16), args.apply(17))
+      case func: (Function19[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16), args.apply(17), args.apply(18))
+      case func: (Function20[AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef, AnyRef] @unchecked) => func(args.head, args.apply(1), args.apply(2), args.apply(3), args.apply(4), args.apply(5), args.apply(6), args.apply(7), args.apply(8), args.apply(9), args.apply(10), args.apply(11), args.apply(12), args.apply(13), args.apply(14), args.apply(15), args.apply(16), args.apply(17), args.apply(18), args.apply(19))
       case null => throw new IllegalStateException(s"There is  no method $methodName, it should not be called here")
       case _ => throw new IllegalStateException(s"$methodName can not be called here.")
     }
@@ -329,11 +330,15 @@ object DynamicUtil extends MdcLoggable{
    */
   def getDynamicCodeDependentMethods(clazz: Class[_], predicate:  String => Boolean = _ => true, force: Boolean = false): List[(String, String, String)] =
   {
-    val className = clazz.getTypeName
+    // A function literal compiles to a hidden class, which has no class file to look up by its name.
+    // Its body is a method of the class that declares it, so the classes of the snippet are read instead.
+    val className =
+      if (clazz.isHidden) clazz.getName.substring(0, clazz.getName.lastIndexOf("$$Lambda"))
+      else clazz.getTypeName
     val listBuffer = new ListBuffer[(String, String, String)]()
     val classPool = getClassPool(clazz.getClassLoader)
     //NOTE: MEMORY_USER this ctClass will be cached in ClassPool, it may load too many classes into heap.
-    val ctClass = classPool.get(className)
+    lazy val ctClass = classPool.get(className)
 
     // A same-class (or same-generated-unit, for the Scala nested-closure case below) call is not
     // itself a dependency to police -- recurse into what the TARGET method calls instead of
@@ -367,7 +372,7 @@ object DynamicUtil extends MdcLoggable{
     def expand(typeName: String, methodName: String, signature: String, visited: Set[(String, String, String)]): List[(String, String, String)] = {
       val key = (typeName, methodName, signature)
       val sameUnit = typeName == className ||
-        (className.startsWith(typeName) && methodName.startsWith(clazz.getPackage.getName + "$")) ||
+        (className.startsWith(typeName) && methodName.startsWith(clazz.getPackageName + "$")) ||
         definedBySnippet(typeName)
       if (!sameUnit) {
         // A constructor call to a class outside the snippet was never policed, and still is not.
@@ -385,17 +390,7 @@ object DynamicUtil extends MdcLoggable{
     // an invokedynamic call that bytecode inspection does not see as a method call. So every class the
     // snippet's loader defines is scanned, not only the one that was handed in.
     val snippetClassNames: List[String] = snippetLoader match {
-      case urlLoader: java.net.URLClassLoader =>
-        urlLoader.getURLs.toList.flatMap { url =>
-          scala.util.Try(java.nio.file.Paths.get(url.toURI)).toOption.filter(java.nio.file.Files.isDirectory(_)).toList.flatMap { dir =>
-            val walk = java.nio.file.Files.walk(dir)
-            try scala.jdk.CollectionConverters.IteratorHasAsScala(walk.iterator()).asScala.toList
-              .map(dir.relativize(_).toString)
-              .filter(_.endsWith(".class"))
-              .map(_.stripSuffix(".class").replace(java.io.File.separatorChar, '.'))
-            finally walk.close()
-          }
-        }
+      case compiled: code.api.util.dynamiccompiler.DefinesClasses => compiled.definedClassNames
       // Java snippets are held in memory by the script engine's loader, keyed by binary class name.
       case memoryLoader if memoryLoader != null && memoryLoader.getClass.getName.endsWith("MemoryClassLoader") =>
         scala.util.Try {
@@ -408,7 +403,7 @@ object DynamicUtil extends MdcLoggable{
     }
 
     for {
-      scannedName <- (className :: snippetClassNames.filterNot(_ == className)).distinct
+      scannedName <- (if (clazz.isHidden) snippetClassNames else className :: snippetClassNames.filterNot(_ == className)).distinct
       scannedCtClass = if (scannedName == className) ctClass else classPool.get(scannedName)
       method <- (scannedCtClass.getDeclaredBehaviors.toList ++ Option(scannedCtClass.getClassInitializer).toList).distinct
       // Javassist names a constructor after its class; the bytecode names it <init>, the initialiser <clinit>.
@@ -458,7 +453,7 @@ object DynamicUtil extends MdcLoggable{
   /**
    * common import statements those are used by compiler
    */
- val importStatements =
+  val importStatements =
     """
       |import java.net.{ConnectException, URLEncoder, UnknownHostException}
       |import java.util.Date
@@ -617,6 +612,10 @@ object DynamicUtil extends MdcLoggable{
     val restrictedTypes = Set(
       "scala.reflect.runtime.",
       "java.lang.reflect.",
+      // calls through a structural type, which Scala 2 compiled to java.lang.reflect
+      "scala.reflect.Selectable",
+      // method and field handles reach any method by name, without a call to it in the bytecode
+      "java.lang.invoke.",
       "scala.concurrent.ExecutionContext"
     )
 
@@ -633,25 +632,30 @@ object DynamicUtil extends MdcLoggable{
       // recompiles the whitelist source on every access -- reading it twice per element inside
       // the `collect` guard below would mean up to 2N re-derivations for N dependency tuples.
       // The wrapper every Scala snippet is compiled into reads the JSON formats; that call is not the author's.
+      // Scala 3 takes them from the wrapper's AkkaHttpClient import, which wins over the template's own value.
       val templateCalls = Map(
         "code.api.util.CustomJsonFormats$" -> Set("formats"),
+        "code.util.AkkaHttpClient$" -> Set("formats"),
+        "code.bankconnectors.InternalConnector$" -> Set("postProcessConnectorMethodResult"),
         "code.api.dynamic.endpoint.helper.DynamicCompileEndpoint$" -> Set("obpReturnTypeToIOResponse"))
       val allowedCompilationMethods = this.allowedCompilationMethods ++ templateCalls.map { case (t, ms) =>
         t -> (this.allowedCompilationMethods.getOrElse(t, Set.empty[String]) ++ ms)
       }
-      val notAllowedDependentMethods = dependentMethods collect {
-        case (typeName, method, _)
-          if isRestrictedType(typeName) &&
-            !allowedCompilationMethods.get(typeName).exists(set => set.contains(method) || set.contains("*")) &&
-            !allowedCompilationMethods.exists { it =>
-              val (tpName, allowedMethods) = it
-              tpName.endsWith("*") &&
-                typeName.startsWith(StringUtils.substringBeforeLast(tpName, "*")) &&
-                (allowedMethods.contains(method) || allowedMethods.contains("*"))
-            }
-        =>
-          s"$typeName.$method"
-      }
+      def isAllowed(typeName: String, method: String) =
+        allowedCompilationMethods.get(typeName).exists(set => set.contains(method) || set.contains("*")) ||
+          allowedCompilationMethods.exists { case (tpName, allowedMethods) =>
+            tpName.endsWith("*") &&
+              typeName.startsWith(StringUtils.substringBeforeLast(tpName, "*")) &&
+              (allowedMethods.contains(method) || allowedMethods.contains("*"))
+          }
+      val pool = getClassPool(classOf[APIUtil.type].getClassLoader)
+      val notAllowedDependentMethods = dependentMethods.collect {
+        case (typeName, method, signature) if isRestrictedType(typeName) =>
+          CompilerMadeCalls.read(typeName, method, signature, pool)
+      }.flatten.collect {
+        case CompilerMadeCalls.Checked((typeName, method), acceptedAs)
+          if !acceptedAs.exists { case (t, m) => isAllowed(t, m) } => s"$typeName.$method"
+      }.distinct
       // change to JsonResponseException
       if(notAllowedDependentMethods.nonEmpty) {
         val illegalDependency = notAllowedDependentMethods.mkString("[", ", ", "]")
@@ -663,9 +667,17 @@ object DynamicUtil extends MdcLoggable{
       val restricted = legacyProp("dynamic_code_obp_calls_are_restricted", "dynamic_code_compile_validate_enable")
         .map(_.trim.equalsIgnoreCase("true")).openOr(false)
       if(restricted){
+        val dynamicFunction = obj match {
+          case wrapped: code.bankconnectors.DynamicConnector.WrappedDynamicFunction => wrapped.inner
+          case other => other
+        }
+        // The function of a JavaScript or Java message doc is OBP's own, around code that is not Scala.
+        // An empty list of its calls would let everything through.
+        if (dynamicFunction.getClass.isHidden && dynamicFunction.getClass.getClassLoader == classOf[APIUtil.type].getClassLoader)
+          throw JsonResponseException(s"$DynamicResourceDocMethodDependency The calls of JavaScript and Java code cannot be checked", 400, "none")
         // force=true: this check must not also require the unrelated show_used_connector_methods
         // prop -- see getDynamicCodeDependentMethods' doc comment for why.
-        val dependentMethods: List[(String, String, String)] = DynamicUtil.getDynamicCodeDependentMethods(obj.getClass, force = true)
+        val dependentMethods: List[(String, String, String)] = DynamicUtil.getDynamicCodeDependentMethods(dynamicFunction.getClass, force = true)
         validateDependency(dependentMethods)
       } else{ // If false, nothing to do here.
         ;
@@ -724,8 +736,11 @@ object DynamicUtil extends MdcLoggable{
 
   private val javaEngine = (new ScriptEngineManager).getEngineByName("java")
 
+  private val noJavaCompiler = "No Java compiler is available: this server runs on a Java runtime without the compiler (a JRE rather than a JDK)."
+
   def createJavaFunction(methodBody:String): Box[DynamicFunction] =
     if (!dynamicCodeExecutionEnabled) Failure(ErrorMessages.DynamicCodeExecutionDisabled)
+    else if (javax.tools.ToolProvider.getSystemJavaCompiler == null) Failure(noJavaCompiler)
     else memoDynamicFunction.memoize("java:" + methodBody) {
     import com.openbankproject.commons.ExecutionContext.Implicits.global
     import com.openbankproject.commons.util.JsonAliases.compactRender
@@ -817,6 +832,7 @@ object DynamicUtil extends MdcLoggable{
    */
   def createJavaHttp4sEndpoint(methodBody: String): Box[code.api.util.APIUtil.Http4sEndpointIO] =
     if (!dynamicCodeExecutionEnabled) Failure(ErrorMessages.DynamicCodeExecutionDisabled)
+    else if (javax.tools.ToolProvider.getSystemJavaCompiler == null) Failure(noJavaCompiler)
     else {
       import cats.effect.IO
       import code.api.util.APIUtil.Http4sEndpointIO

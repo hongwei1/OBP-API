@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.KycMedia
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Failure, Full}
 
 /**
@@ -53,7 +54,7 @@ case class MappedKycMedia(
   date: Date,
   relatesToKycDocumentId: String,
   relatesToKycCheckId: String
-) extends KycMedia
+) extends KycMedia with code.api.util.StoredRow
 
 object MappedKycMedia {
 
@@ -84,7 +85,7 @@ object MappedKycMedia {
              mediaType: String, url: String, date: Date, relatesToKycDocumentId: String,
              relatesToKycCheckId: String): MappedKycMedia = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    val ts = new java.sql.Timestamp(date.getTime)
+    val ts = code.util.NullSafeSql.sqlTimestamp(date)
     val updated = DoobieUtil.runUpdate(
       sql"""UPDATE mappedkycmedia SET mbankid = $bankId, mcustomerid = $customerId,
               mcustomernumber = $customerNumber, mtype = $mediaType, murl = $url, mdate = $ts,

@@ -97,7 +97,7 @@ User ──(has roles/entitlements)──► Bank/System actions
 
 - Clone `OBP-API` → open in IntelliJ (Scala/Java toolchain).
 - Create `default.props` (dev) and choose connector (`mapped` for demo) and DB (H2 or Postgres).
-- `mvn package` → produce `obp-api.jar` + `lib/`; run with `java -jar` or use IntelliJ runner.
+- `mvn package` → produce `obp-api.jar` + `lib/`; run with `java -cp "obp-api.jar:lib/*" bootstrap.http4s.Http4sServer` or use IntelliJ runner.
 
 ### Option B — Docker (recommended for evaluation)
 

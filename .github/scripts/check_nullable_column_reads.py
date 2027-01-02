@@ -243,12 +243,34 @@ def split_top_level(text):
     return out
 
 
+def tuple_aliases(src):
+    """name -> components of each `type Name = (...)` in the file."""
+    aliases = {}
+    for m in re.finditer(r"type\s+(\w+)\s*=\s*\(", src):
+        start = m.end() - 1
+        aliases[m.group(1)] = split_top_level(src[start + 1:_balanced(src, start)])
+    return aliases
+
+
+def flatten(components, aliases):
+    """A table with more columns than a tuple holds is read as a tuple of tuples, written out or
+    named by type aliases."""
+    for component in components:
+        if component in aliases:
+            yield from flatten(aliases[component], aliases)
+        elif component.startswith("(") and _balanced(component, 0) == len(component) - 1:
+            yield from flatten(split_top_level(component[1:-1]), aliases)
+        else:
+            yield component
+
+
 def find_violations(path, tables):
     """Yield (line, table, column, scala_type) for each nullable column bound bare."""
     src = path.read_text(errors="ignore")
     if "DoobieUtil" not in src:
         return
     src = strip_comments(src)
+    aliases = tuple_aliases(src)
     for position, components in row_type_sites(src):
         # The SELECT this Row type reads: the closest one above it.
         select = None
@@ -259,6 +281,7 @@ def find_violations(path, tables):
         columns = [c.strip().split()[-1].strip('"').lower()
                    for c in re.sub(r"\s+", " ", select.group(1)).split(",")]
         table = select.group(2).lower()
+        components = list(flatten(components, aliases))
         # A shape this check cannot read (a join, a computed column, an aliased select) is
         # skipped rather than guessed at - it would only produce noise.
         if table not in tables or len(columns) != len(components):

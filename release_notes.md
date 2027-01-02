@@ -3,6 +3,66 @@
 ### Most recent changes at top of file
 ```
 Date          Commit        Action
+30/12/2026    TBD           CHANGED: v6.0.0 aggregate metrics, for CLIENTS. GET /management/aggregate-metrics (v6.0.0)
+                            no longer returns error_count and percentile_95_response_time, which were added on
+                            26/12/2026. Its answer is the same as before that change again.
+                            ADDED: GET /management/aggregate-metrics/errors-and-response-times (v6.0.0) returns
+                            error_count and percentile_95_response_time for the same calls. It takes the same filters
+                            and requires the Role CanReadAggregateMetrics. It is a separate endpoint because it puts
+                            every call in order of duration, which made aggregate metrics take several times longer.
+30/12/2026    TBD           CHANGED: OBP-API no longer creates the OIDC views v_oidc_users, v_oidc_clients and
+                            v_oidc_admin_clients, for OPERATORS. OBP-OIDC checks users and clients through OBP-API's
+                            endpoints by default, and the OBP Keycloak provider always does, so neither needs them.
+                            FIXED: a database whose OIDC views were made by the scripts in
+                            obp-api/src/main/scripts/sql/OIDC stopped OBP-API at start with "cannot change data type
+                            of view column username from character varying(100) to text".
+                            OPERATORS: views a database already has are left as they are, with their GRANTs. An
+                            OBP-OIDC that still reads the database (USE_VERIFY_ENDPOINTS=false) keeps working. For a
+                            new database it needs the views made by hand, with those scripts.
+26/12/2026    TBD           CHANGED: the challenge threshold for payments in ETH, ADA or lovelace, for OPERATORS. OBP
+                            no longer uses a fixed threshold of 10000 ETH or 10000000000000 lovelace for them. The
+                            threshold in transactionRequests_challenge_threshold_UPPERCASETYPE is converted with the
+                            bank's exchange rate, as for any other currency. When there is no exchange rate, the
+                            threshold is 0, so every such payment gets a challenge.
+                            New optional props transactionRequests_challenge_threshold_UPPERCASETYPE_IN_CURRENCY set
+                            a threshold in the currency of the payment, which needs no exchange rate, for example
+                            transactionRequests_challenge_threshold_ETH_SEND_TRANSACTION_IN_ETH=1 or
+                            transactionRequests_challenge_threshold_CARDANO_IN_LOVELACE=1000000.
+26/12/2026    TBD           ADDED: v6.0.0 figures for supervisory reporting, for CLIENTS that report on each participant.
+                            1. GET /management/aggregate-metrics (v6.0.0 only) now also returns error_count, the calls
+                               answered with HTTP status 400 or above, and percentile_95_response_time. The v3.0.0 and
+                               v5.1.0 answers are unchanged.
+                            2. New GET /management/aggregate-metrics/consumers gives one row for each Consumer that
+                               made calls in a date range: consumer_id, count, error_count, average_response_time and
+                               percentile_95_response_time. It takes the filters of aggregate metrics and requires the
+                               Role CanReadAggregateMetrics.
+                            3. New GET /management/consents/counts gives one row for each Consumer: consents_created,
+                               consents_revoked and consents_expired in a date range. It requires the new Role
+                               CanGetConsentCounts.
+                            All three keep one call to aggregate_metrics_max_days days (default 31); a longer range
+                            gives HTTP 400 with OBP-10069. No new props.
+26/12/2026    TBD           ADDED: v6.0.0 GET /regulated-entities/REGULATED_ENTITY_ID/jwks, for CLIENTS. It returns the
+                            current public keys of a Regulated Entity as a JSON Web Key Set (JWKS), built from the
+                            certificates the entity holds. Anyone can call it, without logging in. Each key carries
+                            its certificate in x5c, and its kid and x5t#S256 are the SHA-256 thumbprint of the
+                            certificate. During a renewal the key set holds the old and the new key. An entity with
+                            no current certificate gives an empty key set, and an unknown entity gives HTTP 404 with
+                            OBP-34100. No new Role and no new props.
+25/12/2026    TBD           FIXED: Scala code stored in the database by a Scala 2 build compiles again after the upgrade,
+                            for most of the syntax that Scala 3 dropped, such as do ... while, procedure syntax,
+                            symbol literals and calling size() as size. This covers ABAC rules, dynamic resource
+                            docs, dynamic endpoints and the dynamic methods of the Internal Connector.
+                            OPERATORS, if you store Scala code:
+                            1. Set allow_user_generated_scala_code_without_sandbox=true. Without it, the code is
+                               refused with OBP-50021. Scala 2 builds had no such setting.
+                            2. Start the server with -cp "obp-api.jar:lib/*" bootstrap.http4s.Http4sServer,
+                               not with -jar. Stored Scala code does not compile under -jar.
+                            3. Rewrite code that uses the members of a type from scala.reflect.runtime (typeOf and
+                               TypeTag still work), Lift Mapper entities or one of the forms of
+                               an early initializer that docs/SCALA_3.md lists. An ABAC rule that does not compile
+                               denies access, and the log has an ERROR with its id.
+                            4. The log has "Stored code compiled only in Scala 2 compatibility mode" for code that
+                               should be rewritten in time. See docs/SCALA_3.md.
 24/12/2026    TBD           CHANGED: OBP-API is built with Scala 3, and Liquibase now creates and changes the database
                             tables, for OPERATORS and DEVELOPERS. Lift Mapper and its Schemifier are gone: Doobie reads
                             and writes the rows, and the tables are described once in db/changelog/, from which
@@ -16,6 +76,11 @@ Date          Commit        Action
                             3. The first start also removes rows that repeat a key which must be unique, keeping the
                                oldest row, so that the unique index can be created. These are the clean-ups that
                                earlier code migrations did on some databases.
+                            4. With the Akka (Pekko) connector, upgrade the adapter at the same time, built with the
+                               Scala 3 obp-commons: its messages are serialised Java objects. See docs/SCALA_3.md.
+                            The first start also moves the last day of each stored consent to 23:59:59, so that
+                            consents expire when they did before. Not on a database that already started on an
+                            earlier Scala 3 build: see docs/SCALA_3.md.
                             Liquibase records each step in the table DATABASECHANGELOG, and whether it ran or found
                             its object already there. When several instances start against one database, one of them
                             changes the tables while the others wait, using DATABASECHANGELOGLOCK. If a start is killed
@@ -577,6 +642,13 @@ Date          Commit        Action
 
 ```
 Date          Commit        Action
+26/12/2026    TBD           ADDED: v6.0.0 GET /regulated-entities/REGULATED_ENTITY_ID/jwks, for CLIENTS. It returns the
+                            current public keys of a Regulated Entity as a JSON Web Key Set (JWKS), built from the
+                            certificates the entity holds. Anyone can call it, without logging in. Each key carries
+                            its certificate in x5c, and its kid and x5t#S256 are the SHA-256 thumbprint of the
+                            certificate. During a renewal the key set holds the old and the new key. An entity with
+                            no current certificate gives an empty key set, and an unknown entity gives HTTP 404 with
+                            OBP-34100. No new Role and no new props.
 23/09/2026    TBD           CHANGED, action required: seven Roles are now granted per bank
                             rather than instance wide. They are the five Counterparty Attribute
                             Roles (CanCreateCounterpartyAttribute, CanGetCounterpartyAttribute,
@@ -620,6 +692,13 @@ Date          Commit        Action
 
 ```
 Date          Commit        Action
+26/12/2026    TBD           ADDED: v6.0.0 GET /regulated-entities/REGULATED_ENTITY_ID/jwks, for CLIENTS. It returns the
+                            current public keys of a Regulated Entity as a JSON Web Key Set (JWKS), built from the
+                            certificates the entity holds. Anyone can call it, without logging in. Each key carries
+                            its certificate in x5c, and its kid and x5t#S256 are the SHA-256 thumbprint of the
+                            certificate. During a renewal the key set holds the old and the new key. An entity with
+                            no current certificate gives an empty key set, and an unknown entity gives HTTP 404 with
+                            OBP-34100. No new Role and no new props.
 23/09/2026    TBD           RENAMED props: dynamic_code_compile_validate_enable is now
                             dynamic_code_obp_calls_are_restricted, and
                             dynamic_code_compile_validate_dependencies is now
@@ -644,6 +723,13 @@ Date          Commit        Action
                             No behaviour change, names only.
 
 Date          Commit        Action
+26/12/2026    TBD           ADDED: v6.0.0 GET /regulated-entities/REGULATED_ENTITY_ID/jwks, for CLIENTS. It returns the
+                            current public keys of a Regulated Entity as a JSON Web Key Set (JWKS), built from the
+                            certificates the entity holds. Anyone can call it, without logging in. Each key carries
+                            its certificate in x5c, and its kid and x5t#S256 are the SHA-256 thumbprint of the
+                            certificate. During a renewal the key set holds the old and the new key. An entity with
+                            no current certificate gives an empty key set, and an unknown entity gives HTTP 404 with
+                            OBP-34100. No new Role and no new props.
 23/09/2026    TBD           REMOVED: the dynamic-code sandbox, and with it the props
                             dynamic_code_sandbox_enable and dynamic_code_sandbox_permissions.
                             An instance that still sets either will simply ignore them.
@@ -678,6 +764,13 @@ Date          Commit        Action
                             cancelling on every run since the build moved to JDK 21+.
 
 Date          Commit        Action
+26/12/2026    TBD           ADDED: v6.0.0 GET /regulated-entities/REGULATED_ENTITY_ID/jwks, for CLIENTS. It returns the
+                            current public keys of a Regulated Entity as a JSON Web Key Set (JWKS), built from the
+                            certificates the entity holds. Anyone can call it, without logging in. Each key carries
+                            its certificate in x5c, and its kid and x5t#S256 are the SHA-256 thumbprint of the
+                            certificate. During a renewal the key set holds the old and the new key. An entity with
+                            no current certificate gives an empty key set, and an unknown entity gives HTTP 404 with
+                            OBP-34100. No new Role and no new props.
 22/09/2026    TBD           CONFIG CHANGE: public_obp_mcp_url now denotes the MCP instance that
                             external clients can authenticate against (AUTH_PROVIDER=obp-oidc,
                             OBP_AUTHORIZATION_VIA=oauth, full OAuth 2.1 + Dynamic Client

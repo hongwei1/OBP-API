@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.views.system
 
+import code.util.ChangedColumns
 import code.api.Constant._
 import code.api.util.APIUtil.{isValidCustomViewId, isValidSystemViewId}
 import code.api.util.DoobieUtil
@@ -35,6 +36,7 @@ import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -69,7 +71,7 @@ case class ViewDefinition(
   hideOtherAccountMetadataIfAlias_ : Boolean = false,
   canGrantAccessToViews_ : String = "",
   canRevokeAccessToViews_ : String = ""
-) extends View {
+) extends View with code.api.util.StoredRow {
 
   /**
    * Returns this view with the specification applied, and resets its permission rows as a side
@@ -433,26 +435,31 @@ object ViewDefinition {
     row.copy(viewPrimaryKey = id, composite_unique_key = compositeUniqueKey)
   }
 
-  /** Rewrites an existing view by its primary key, with the same validation as insert. */
-  def update(row: ViewDefinition): ViewDefinition = {
+  /** Writes what differs between `row` and `before`, the row as it was read, with the same validation as insert. */
+  def update(before: ViewDefinition, row: ViewDefinition): ViewDefinition = {
     validateBeforeSave(row)
-    val compositeUniqueKey = getUniqueKey(row.bank_id, row.account_id, row.view_id)
+    val keyed = row.copy(composite_unique_key = getUniqueKey(row.bank_id, row.account_id, row.view_id))
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    DoobieUtil.runUpdate(
-      sql"""UPDATE viewdefinition
-            SET name_ = ${opt(row.name_)}, description_ = ${opt(row.description_)},
-                bank_id = ${opt(row.bank_id)}, account_id = ${opt(row.account_id)},
-                view_id = ${opt(row.view_id)}, composite_unique_key = ${opt(compositeUniqueKey)},
-                metadataview_ = ${opt(row.metadataView_)}, issystem_ = ${row.isSystem_},
-                ispublic_ = ${row.isPublic_}, isfirehose_ = ${row.isFirehose_},
-                useprivatealiasifoneexists_ = ${row.usePrivateAliasIfOneExists_},
-                usepublicaliasifoneexists_ = ${row.usePublicAliasIfOneExists_},
-                hideotheraccountmetadataifalias_ = ${row.hideOtherAccountMetadataIfAlias_},
-                cangrantaccesstoviews_ = ${opt(row.canGrantAccessToViews_)},
-                canrevokeaccesstoviews_ = ${opt(row.canRevokeAccessToViews_)}, updatedat = $now
-            WHERE id_ = ${row.viewPrimaryKey}"""
-        .update.run)
-    row.copy(composite_unique_key = compositeUniqueKey)
+    ChangedColumns.assignments(before, keyed, fr"updatedat = $now")(columns).foreach { set =>
+      DoobieUtil.runUpdate((fr"UPDATE viewdefinition SET" ++ set ++ fr"WHERE id_ = ${before.viewPrimaryKey}").update.run)
+    }
+    keyed
+  }
+
+  private def columns(row: ViewDefinition): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("name_", opt(row.name_)), column("description_", opt(row.description_)),
+      column("bank_id", opt(row.bank_id)), column("account_id", opt(row.account_id)),
+      column("view_id", opt(row.view_id)),
+      column("composite_unique_key", opt(row.composite_unique_key)),
+      column("metadataview_", opt(row.metadataView_)), column("issystem_", row.isSystem_),
+      column("ispublic_", row.isPublic_), column("isfirehose_", row.isFirehose_),
+      column("useprivatealiasifoneexists_", row.usePrivateAliasIfOneExists_),
+      column("usepublicaliasifoneexists_", row.usePublicAliasIfOneExists_),
+      column("hideotheraccountmetadataifalias_", row.hideOtherAccountMetadataIfAlias_),
+      column("cangrantaccesstoviews_", opt(row.canGrantAccessToViews_)),
+      column("canrevokeaccesstoviews_", opt(row.canRevokeAccessToViews_)))
   }
 
   /**

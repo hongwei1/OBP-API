@@ -34,6 +34,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import code.api.util.migration.Migration.{DbFunction, saveLog}
 import doobie.Fragments
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * One-time historical migration: deletes redundant (userId, key) rows in the user-auth-context

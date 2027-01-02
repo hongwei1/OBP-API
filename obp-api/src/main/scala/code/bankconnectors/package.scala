@@ -294,7 +294,8 @@ package object bankconnectors extends MdcLoggable {
           .find(_.parameters.exists(it => it.key == "entityName" && it.value == entityName))
       }
       case _ if methodName == "dynamicEndpointProcess" => {
-        val Array(url: String, _, method: HttpMethod, _*) = args
+        // dynamicEndpointProcess is always called with (url, body, method, ...)
+        val Array(url: String, _, method: HttpMethod, _*) = args: @unchecked
         NewStyle.function.getMethodRoutings(Some(methodName))
           .find(routing => {
             routing.parameters.exists(it => it.key == "http_method" && it.value.equalsIgnoreCase(method.value)) &&
@@ -405,7 +406,7 @@ package object bankconnectors extends MdcLoggable {
         }
         if(bankIdOption.isEmpty) {
           val argValues = argNameToValues.values
-          bankIdOption = argValues.toStream.map(findBankIdIn(_)).find(_.isDefined).map(_.get)
+          bankIdOption = argValues.iterator.map(findBankIdIn(_)).find(_.isDefined).map(_.get)
         }
         bankIdOption
       }
@@ -590,10 +591,8 @@ package object bankconnectors extends MdcLoggable {
       val paramNames = method.getParameters.map(_.getName)
       val filtered = paramNames.zip(args).filterNot {
         case (_, v) => v.isInstanceOf[Option[_]] && v.asInstanceOf[Option[_]].exists(_.isInstanceOf[CallContext])
-        case _ => false
       }.filterNot {
         case (_, v) => v.isInstanceOf[CallContext]
-        case _ => false
       }
       filtered.map { case (name, value) =>
         s"$name=${Option(value).map(_.toString).getOrElse("null")}"
@@ -655,7 +654,7 @@ package object bankconnectors extends MdcLoggable {
         case bankId: BankId => bankId.value
       }.getOrElse {
         // Try nested search
-        args.toStream.map(findBankIdIn(_)).find(_.isDefined).flatten.getOrElse("")
+        args.iterator.map(findBankIdIn(_)).find(_.isDefined).flatten.getOrElse("")
       }
     } catch {
       case _: Throwable => ""

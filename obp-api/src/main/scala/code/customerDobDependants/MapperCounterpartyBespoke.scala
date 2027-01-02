@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.CustomerDependant
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 import scala.collection.immutable.List
 
@@ -60,7 +61,7 @@ object MappedCustomerDependant {
   def insert(customerKey: Long, dateOfBirth: Date): MappedCustomerDependant = {
     DoobieUtil.runUpdate(
       sql"""INSERT INTO mappedcustomerdependant (mcustomer, mdateofbirth)
-            VALUES ($customerKey, ${new java.sql.Timestamp(dateOfBirth.getTime)})"""
+            VALUES ($customerKey, ${code.util.NullSafeSql.sqlTimestamp(dateOfBirth)})"""
         .update.run)
     MappedCustomerDependant(customerKey, dateOfBirth)
   }

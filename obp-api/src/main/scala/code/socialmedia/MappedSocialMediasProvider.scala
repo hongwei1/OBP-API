@@ -33,6 +33,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /**
  * A social-media handle claimed by a customer.
@@ -77,8 +78,8 @@ object MappedSocialMedia {
   def insert(bankId: String, customerNumber: String, mediaType: String, handle: String, dateAdded: Date,
              dateActivated: Date): Boolean = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    val added = new java.sql.Timestamp(dateAdded.getTime)
-    val activated = new java.sql.Timestamp(dateActivated.getTime)
+    val added = code.util.NullSafeSql.sqlTimestamp(dateAdded)
+    val activated = code.util.NullSafeSql.sqlTimestamp(dateActivated)
     net.liftweb.util.Helpers.tryo {
       DoobieUtil.runUpdate(
         sql"""INSERT INTO mappedsocialmedia

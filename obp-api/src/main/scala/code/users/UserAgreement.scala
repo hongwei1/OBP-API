@@ -34,6 +34,7 @@ import code.api.util.{DoobieUtil, HashUtil}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Full}
 
 /**

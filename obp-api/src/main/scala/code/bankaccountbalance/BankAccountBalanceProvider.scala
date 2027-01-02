@@ -27,18 +27,20 @@ TESOBE (http://www.tesobe.com/)
 
 package code.bankaccountbalance
 
+import code.util.Inject
+
 import code.api.util.{APIUtil, DoobieUtil}
 import code.util.Helper
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import com.openbankproject.commons.model.{AccountId, BalanceId, BankId}
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
-import net.liftweb.util.SimpleInjector
 
 import scala.concurrent.Future
 
-object BankAccountBalanceX extends SimpleInjector {
+object BankAccountBalanceX {
 
   val bankAccountBalanceProvider = new Inject(() => buildOne) {}
 

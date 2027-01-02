@@ -102,7 +102,7 @@ object MigrationOfChatRoomCreatedByAndLastMessageSender extends MdcLoggable {
   private def columnExists(columnName: String): Boolean = {
     try {
       DB.use(DefaultConnectionIdentifier) { conn =>
-        val rs = conn.getMetaData.getColumns(null, null, "chatroom", columnName)
+        val rs = conn.getMetaData.getColumns(conn.getCatalog, null, "chatroom", columnName)
         val exists = rs.next()
         rs.close()
         exists

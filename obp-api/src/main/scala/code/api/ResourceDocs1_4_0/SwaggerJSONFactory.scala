@@ -149,8 +149,11 @@ object SwaggerJSONFactory extends MdcLoggable {
   case class ListResultSchemaJson(listResult: ListResult[List[_]]) extends ResponseObjectSchemaJson with JsonAble {
 
     override def toJValue(implicit format: Formats): json.JValue = {
-      val ListResult(name, head::_) = listResult
-      val schema = buildSwaggerSchema(TypeShape.of(head.getClass), head)
+      val name = listResult.name
+      // an empty example list says nothing about its items, so they can be anything ({})
+      val schema = listResult.results.headOption
+        .map(head => buildSwaggerSchema(TypeShape.of(head.getClass), head))
+        .getOrElse("{}")
       val definition =
           s"""
             |{
@@ -234,7 +237,7 @@ object SwaggerJSONFactory extends MdcLoggable {
           val listResult = example.asInstanceOf[ListResult[List[_]]]
           Some(ResponseObjectSchemaJson(listResult))
           //TODO if value is List, need to be modified to Array later.
-        case s:scala.Product if(!value.isInstanceOf[List[scala.Product]])  => Some(ResponseObjectSchemaJson(s"#/definitions/${s.getClass.getSimpleName}"))
+        case s:scala.Product if(!value.isInstanceOf[List[?]])  => Some(ResponseObjectSchemaJson(s"#/definitions/${s.getClass.getSimpleName}"))
         case _ => Some(ResponseObjectSchemaJson(s"#/definitions/NotSupportedYet"))
       }
     }
@@ -869,7 +872,7 @@ object SwaggerJSONFactory extends MdcLoggable {
         }
 
       case _ if is(classOf[JObject])      =>
-        val JObject(jFields) = exampleValue
+        val jFields = exampleValue.asInstanceOf[JObject].obj // the case above checked it is a JObject
         val allFields = for {
           JField(name, v) <- jFields
         } yield s""" "$name": ${buildSwaggerSchema(jsonType(v), v)} """
@@ -944,9 +947,7 @@ object SwaggerJSONFactory extends MdcLoggable {
   // The type of a JValue, as JsonUtils.getType gave it: a JLong or a JSet is not one of them.
   private def jsonType(value: JValue): TypeShape = {
     Objects.requireNonNull(value)
-    value match {
-      case JNothing | JNull | _: JInt | _: JDouble | _: JBool | _: JString | _: JObject | _: JArray => TypeShape.of(value.getClass)
-    }
+    TypeShape.of(value.getClass)
   }
 
   /**
@@ -1152,6 +1153,26 @@ object SwaggerJSONFactory extends MdcLoggable {
     * @param value the value of type tp
     * @return entity type name
     */
+  /**
+    * A field whose examples are all None or empty is published as a $ref to its class, but no
+    * example of that class exists to describe it from. Gives each such name a plain object, so
+    * that every reference in the document has a definition.
+    */
+  def addMissingDefinitions(document: JValue): JValue = {
+    val definitionRef = "#/definitions/(.+)".r
+    val referenced = document.foldField(Set.empty[String]) {
+      case (names, JField("$ref", JString(definitionRef(name)))) => names + name
+      case (names, _) => names
+    }
+    val defined = document \ "definitions" match {
+      case JObject(fields) => fields.map(_._1).toSet
+      case _ => Set.empty[String]
+    }
+    val missing = (referenced -- defined).toList.sorted.map(name => JField(name, JObject(JField("type", JString("object")) :: Nil)))
+    if (missing.isEmpty) document
+    else document merge JObject(JField("definitions", JObject(missing)) :: Nil)
+  }
+
   private def getRefEntityName(tp: TypeShape, value: Any): String = {
     val nestTypeArg = tp.innermostFirstArg
 

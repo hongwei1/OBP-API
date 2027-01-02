@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.berlin.group.v1_3
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.api.Constant.bgRemoveSignOfAmounts
 import code.api.berlin.group.ConstantsBG
@@ -378,11 +379,13 @@ object JSONFactory_BERLIN_GROUP_1_3 extends CustomJsonFormats with MdcLoggable{
         val (iBan: String, bBan: String) = getIbanAndBban(x)
         val commonPath = s"${OBP_BERLIN_GROUP_1_3.apiVersion.urlPrefix}/${OBP_BERLIN_GROUP_1_3.version}/accounts/${x.accountId.value}"
         val balanceRef = LinkHrefJson(s"/$commonPath/balances")
-        val canReadBalances = canReadBalancesAccounts.map(_.accountId.value).contains(x.accountId.value)
+        // an account is matched by its bank and its id, as banks may share an account id
+        val bankIdAccountId = BankIdAccountId(x.bankId, x.accountId)
+        val canReadBalances = canReadBalancesAccounts.contains(bankIdAccountId)
         val transactionRef = LinkHrefJson(s"/$commonPath/transactions")
-        val canReadTransactions = canReadTransactionsAccounts.map(_.accountId.value).contains(x.accountId.value)
+        val canReadTransactions = canReadTransactionsAccounts.contains(bankIdAccountId)
         val accountBalances = if(withBalanceParam == Some(true)){
-          Some(balances.filter(_.accountId.equals(x.accountId)).flatMap(balance => (List(CoreAccountBalanceJson(
+          Some(balances.filter(balance => balance.bankId == x.bankId && balance.accountId == x.accountId).flatMap(balance => (List(CoreAccountBalanceJson(
             balanceAmount = AmountOfMoneyV13(x.currency, balance.balanceAmount.toString()),
             balanceType = balance.balanceType,
             lastChangeDateTime = balance.lastChangeDateTime.map(APIUtil.DateWithMsFormat.format(_))
@@ -768,7 +771,7 @@ object JSONFactory_BERLIN_GROUP_1_3 extends CustomJsonFormats with MdcLoggable{
 
   def createGetConsentResponseJson(createdConsent: ConsentTrait) : GetConsentResponseJson = {
     val jsonWebTokenAsJValue: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(createdConsent.jsonWebToken)
-      .map(parse(_).extract[ConsentJWT])
+      .map(parse(_).extractAs[ConsentJWT])
     val access: ConsentAccessJson = jsonWebTokenAsJValue
       .flatMap(_.access).getOrElse(ConsentAccessJson())
     GetConsentResponseJson(
@@ -967,7 +970,7 @@ object JSONFactory_BERLIN_GROUP_1_3 extends CustomJsonFormats with MdcLoggable{
   }
 
   def checkTransactionAuthorisation(JsonPost: JValue) = tryo {
-    JsonPost.extract[TransactionAuthorisation]
+    JsonPost.extractAs[TransactionAuthorisation]
   }.isDefined
 
   /**
@@ -992,14 +995,14 @@ object JSONFactory_BERLIN_GROUP_1_3 extends CustomJsonFormats with MdcLoggable{
     JsonPost == JNothing || JsonPost == JObject(Nil) || checkTransactionAuthorisation(JsonPost)
 
   def checkUpdatePsuAuthentication(JsonPost: JValue) = tryo {
-    JsonPost.extract[UpdatePsuAuthentication]
+    JsonPost.extractAs[UpdatePsuAuthentication]
   }.isDefined
 
   def checkSelectPsuAuthenticationMethod(JsonPost: JValue) = tryo {
-    JsonPost.extract[SelectPsuAuthenticationMethod]
+    JsonPost.extractAs[SelectPsuAuthenticationMethod]
   }.isDefined
 
   def checkAuthorisationConfirmation(JsonPost: JValue) = tryo {
-    JsonPost.extract[AuthorisationConfirmation]
+    JsonPost.extractAs[AuthorisationConfirmation]
   }.isDefined
 }

@@ -30,6 +30,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /**
  * The four stores that hold Role names, for the migrations that rename Roles: Entitlements, Entitlement

@@ -1354,7 +1354,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
       val ruWithPhone = code.model.dataAccess.ResourceUser
         .findByUserId(resourceUser1.userId)
         .openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ruWithPhone.copy(
+      code.model.dataAccess.ResourceUser.update(ruWithPhone, ruWithPhone.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))
@@ -1429,7 +1429,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
     Scenario("Return 200 with mobile phone fields served natively by v7", Http4s700RoutesTag) {
       Given("resourceUser1 has a validated mobile phone number")
       val ru = code.model.dataAccess.ResourceUser.findByUserId(resourceUser1.userId).openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ru.copy(
+      code.model.dataAccess.ResourceUser.update(ru, ru.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))
@@ -1451,6 +1451,24 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
             case Some(JString(_)) => succeed
             case other => fail(s"Expected mobile_phone_number_validated_date as date string, got $other")
           }
+        case _ => fail("Expected JSON object for getCurrentUser")
+      }
+    }
+
+    Scenario("A new user's mobile phone number is stored as not validated", Http4s700RoutesTag) {
+      Given("resourceUser2, created with no mobile phone number")
+      val stored = code.model.dataAccess.ResourceUser.findByUserId(resourceUser2.userId)
+        .openOrThrowException("resourceUser2 must exist")
+
+      Then("The column holds false, not NULL")
+      stored.mobilePhoneNumberIsValidated shouldBe Some(false)
+
+      And("users/current reports false")
+      val headers = Map("DirectLogin" -> s"token=${token2.value}")
+      val (statusCode, json, _) = makeHttpRequest("/obp/v7.0.0/users/current", headers)
+      statusCode shouldBe 200
+      json match {
+        case JObject(fields) => toFieldMap(fields).get("mobile_phone_number_is_validated") shouldBe Some(JBool(false))
         case _ => fail("Expected JSON object for getCurrentUser")
       }
     }
@@ -1603,7 +1621,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
     Scenario("Setting a different number resets the validated flag but keeps the validated date", Http4s700RoutesTag) {
       Given("resourceUser1 has a validated mobile phone number")
       val ru = code.model.dataAccess.ResourceUser.findByUserId(resourceUser1.userId).openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ru.copy(
+      code.model.dataAccess.ResourceUser.update(ru, ru.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))
@@ -1637,7 +1655,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
     Scenario("Re-submitting the same number keeps the validated flag", Http4s700RoutesTag) {
       Given("resourceUser1 has a validated mobile phone number")
       val ru = code.model.dataAccess.ResourceUser.findByUserId(resourceUser1.userId).openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ru.copy(
+      code.model.dataAccess.ResourceUser.update(ru, ru.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))

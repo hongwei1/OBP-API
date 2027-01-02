@@ -30,6 +30,7 @@ package code.bankconnectors
 import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * Atomic, guarded status transitions for `mappedconsent`, used by the HTTP-facing

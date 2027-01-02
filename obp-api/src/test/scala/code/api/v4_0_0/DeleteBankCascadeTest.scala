@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v4_0_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.DynamicData.{DynamicData, DynamicDataAccess, DynamicDataProvider}
 import code.accountholders.MapperAccountHolders
@@ -81,7 +82,7 @@ class DeleteBankCascadeTest extends V400ServerSetup {
       val response400 = makeDeleteRequest(request400)
       Then("We should get a 401")
       response400.code should equal(401)
-      response400.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response400.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   Feature(s"test $ApiEndpoint1 version $VersionOfApi - Authorized access") {
@@ -92,7 +93,7 @@ class DeleteBankCascadeTest extends V400ServerSetup {
       val response400 = makeDeleteRequest(request400)
       Then("We should get a 403")
       response400.code should equal(403)
-      val errorMessage = response400.body.extract[ErrorMessage].message
+      val errorMessage = response400.body.extractAs[ErrorMessage].message
       errorMessage contains (UserHasMissingRoles) should be (true)
       errorMessage contains (CanDeleteBankCascade.toString()) should be (true)
     }
@@ -109,7 +110,7 @@ class DeleteBankCascadeTest extends V400ServerSetup {
   
       Then("We should get a 201")
       response400.code should equal(201)
-      val account = response400.body.extract[CreateAccountResponseJsonV310]
+      val account = response400.body.extractAs[CreateAccountResponseJsonV310]
       account.account_id should not be empty
 
       val postBodyView = createViewJsonV300.copy(name = "_cascade_delete", metadata_view = "_cascade_delete", is_public = false).toCreateViewJson
@@ -167,7 +168,7 @@ class DeleteBankCascadeTest extends V400ServerSetup {
       val response = makeGetRequest(request)
       Then("We should get a 200")
       response.code should equal(200)
-      val responseBody = response.body.extract[CustomersMinimalJsonV400]
+      val responseBody = response.body.extractAs[CustomersMinimalJsonV400]
       responseBody.customers.length equals 0
     }
     Scenario("We delete a bank whose accounts have paid by transaction requests", ApiEndpoint1, VersionOfApi) {
@@ -279,6 +280,30 @@ class DeleteBankCascadeTest extends V400ServerSetup {
       accessRowsAt(bankId) shouldBe empty
       recordsAt(otherBankId) should have size 1
       accessRowsAt(otherBankId) should have size 1
+    }
+
+    Scenario("We delete a bank that shares an account id with another bank", ApiEndpoint1, VersionOfApi) {
+      val bankId = createBank(APIUtil.generateUUID()).bankId.value
+      val otherBankId = createBank(APIUtil.generateUUID()).bankId.value
+      val accountId = createAccountViaEndpoint(bankId, addAccountJson, user1).account_id
+      val customerId = createAndGetCustomerIdViaEndpoint(bankId)
+      val otherCustomerId = createAndGetCustomerIdViaEndpoint(otherBankId)
+      // Each bank links its own customer to its own account, and the two accounts have the same id.
+      val links = code.customeraccountlinks.CustomerAccountLinkX.customerAccountLink.vend
+      links.createCustomerAccountLink(customerId, bankId, accountId, "Owner").isDefined should equal(true)
+      links.createCustomerAccountLink(otherCustomerId, otherBankId, accountId, "Owner").isDefined should equal(true)
+      def customerExists(id: String) = code.customer.MappedCustomer.findByCustomerId(id).isDefined
+      def linksAt(bank: String) = links.getCustomerAccountLinksByBankIdAccountId(bank, accountId).openOrThrowException("links")
+
+      When("We delete the first bank with the cascading endpoint")
+      Entitlement.entitlement.vend.addEntitlement(bankId, resourceUser1.userId, ApiRole.canDeleteBankCascade.toString)
+      makeDeleteRequest((v4_0_0_Request / "management" / "cascading" / "banks" / bankId).DELETE <@(user1)).code should equal(200)
+
+      Then("Its customer and link are gone, and the other bank keeps its customer and link")
+      customerExists(customerId) should equal(false)
+      linksAt(bankId) shouldBe empty
+      customerExists(otherCustomerId) should equal(true)
+      linksAt(otherBankId) should have size 1
     }
 
     Scenario("We delete a bank whose accounts have holders", ApiEndpoint1, VersionOfApi) {

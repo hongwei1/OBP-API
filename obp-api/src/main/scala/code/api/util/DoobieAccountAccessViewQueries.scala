@@ -29,6 +29,7 @@ package code.api.util
 
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * One account access row, joined with its user and its view definition.

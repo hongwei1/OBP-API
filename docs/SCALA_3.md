@@ -29,6 +29,115 @@ On the `build/scala-3-migration` branch, obp-api and obp-commons are both compil
 6. **Runtime reflection removed.** Swagger, OpenAPI and message docs, the connectors, the JSON serializers and the converters use Java reflection and explicit lists. The signatures of the Connector methods that dynamic code can implement are the same as before, except for 39 that scala-reflect had read wrongly from the Scala 3 class, such as `Object` in place of `Boolean`.
 7. **The Scala 3 build.** obp-api and obp-commons compile with Scala 3.3.8, with the dependencies above.
 
+## Scala code stored by a Scala 2 build
+
+A server that runs stored Scala code needs both of these settings after the upgrade:
+
+```
+allow_user_generated_scala_code=true
+allow_user_generated_scala_code_without_sandbox=true
+```
+
+The second one is new, because the Scala 3 build runs on a Java version that has no sandbox. With only the first one, every piece of stored code is refused with OBP-50021.
+
+ABAC rules, dynamic resource docs, dynamic endpoints and Internal Connector methods are stored as source text and compiled while the server runs. `DotcScalaCompiler` tries, in this order, until one compiles:
+
+1. Scala 3 without the indentation syntax (`-no-indent`), as Scala 2 read the code. Code that uses Scala 3 layout (a line ending in `then`, `do` or `:`, or an `end` marker) is compiled with it instead, and without it only when nothing accepts it that way, because `then` as a name can end a line.
+2. Scala 3.
+3. `-source:3.0-migration`, then the same with `scala.Predef.any2stringadd` imported.
+4. The same tries again on a rewritten text: `then` and `export` used as names are put in backticks (and `inline` at the start of a line), `new { ... }` becomes `new scala.reflect.Selectable { ... }` and `new T { ... }` becomes `new T with scala.reflect.Selectable { ... }`, and `List[T] forSome { type T }` becomes `List[?]`.
+
+5. A `==` or `!=` between any two types is accepted, as on Scala 2, such as a Char with a String in `verb.exists(_ == "GET")`, and gives what it gave there. In code with Scala 3 layout such a comparison is allowed with a `CanEqual` instance. A call through a structural type, such as `x.size` with `x: { def size: Int }`, gets `import scala.reflect.Selectable.reflectiveSelectable` in the same way.
+
+The ABAC and dynamic endpoint templates of Scala 2 did not import `DynamicUtil.importStatements`, and those imports can change a result: with them `"abc"(1)` is a JSON lookup. So code that does not start with them is first compiled with all these tries without them, and only when nothing accepts it, with them.
+
+Scala 3 joins a line that starts with an operator or a name in backticks and a space, such as `- 1`, to the line before it. In stored code such a line is a new statement, as on Scala 2, also in code that is written now.
+
+Where no type is expected, Scala 2 gave the numbers in the branches of an `if`, `match` or `try`, and in repeated arguments, the largest of their types: `if (c) n else 2.5` with `n: Int` is a `Double`, and `List(1, 'a')` a `List[Int]`. Scala 3 does this for Int literals only. Stored code is typed as Scala 2 typed it, also code that is written now, unless it uses Scala 3 layout. The same holds for arguments that a method takes as one type: with `def f[T](a: T, b: T)` or `def f[T](a: T*)`, `f(n, 2.5)` takes `T` as `Double`.
+
+Where an `Any` or `AnyVal` is expected of a value, Scala 2 kept the `1`, and stored code does so too: `val m: Map[String, Any] = Map("amount" -> (if (c) n else 2.5))` has the value `1`. The same holds for a `List`, `Option`, `Either` or tuple of `Any`, for one inside another, and for the arguments of a `Set` or `Array` of `Any`.
+
+Scala 2 also took the type parameters of a call from what its result is expected to be, and stored code does so too. Both do so where the type parameter is covariant in the values that the call takes, as in `f[T](a: T)` or `f[T](a: List[T])`, and not for `f[T](s: Set[T])`. The `n` stays `1` in `val l: List[Any] = ids.map(id => if (c) n else 2.5)`, in `val m: Map[String, Any] = other + ("amount" -> (if (c) n else 2.5))`, and in `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T): T`. As on Scala 2, it becomes `1.0` where the argument is typed on its own, as in `x :: xs`, or in the first argument list of a method with two.
+
+An `if`, `match` or `try` that an `Any` or an `AnyVal` is expected of has that type, as on Scala 2, and not the type that its branches have in common.
+
+Where the call cannot be typed that way, Scala 2 typed it again without the expected type, and so does stored code: there is no `Numeric[Any]` for `val r: Any = f(if (c) n else 2.5)` with `def f[T](a: T)(implicit m: Numeric[T])`, so the `n` becomes `1.0`.
+
+The numbers stay as they are where another argument has already said what the type parameter holds, as `List(n)` does in `f(List(n), n, 2.5)` with `def f[T](a: List[T], b: T, c: T)`. Where an argument beside the numbers asks for the larger type, as in `f(n, 2.5, (x: Double) => x)` with `def f[T](a: T, b: T, g: T => T)`, the `n` becomes a `Double`, as on Scala 2.
+
+Of an overloaded method, Scala 2 took the expected type into the arguments only where one of the methods was left: one that takes as many arguments, with a function where one is written, and gives what can be what is expected. Stored code does the same. The `n` stays `1` in `val m: Map[String, Any] = other ++ Map("a" -> (if (c) n else 2.5))`, and it becomes `1.0` on both in `val l: java.util.List[Any] = java.util.List.of(if (c) n else 2.5)`, as several methods of `List.of` take one argument.
+
+Branches of unrelated types give the `ClassTag` that they gave on Scala 2: `Any` for an `Int` and a `String`, `AnyVal` for an `Int` and a `Boolean`, and the trait that they share. Some cases name another class: two classes that share only what almost every class is give `java.io.Serializable` or `java.lang.Comparable`, where Scala 2 gave `Object`, because an array of them, such as `Array("a", BigDecimal(1))`, has to be one of that class. The values in such an array and what the code does with it are the same. Two case classes that extend the same trait give that trait, where Scala 2 gave `scala.Product`. Where no value says what the type is, as in `Array()`, the `ClassTag` is `Object`, where Scala 2 gave `Nothing`. `Array(null)` by itself has no `ClassTag`; write `Array[AnyRef](null)`.
+
+An `if` without `else` whose value is used gives the value of its branch in stored code, as on Scala 2: `val r = if (c) n` is `n` when `c` holds, where Scala 3 makes it `()`.
+
+Where two implicits of a contravariant type class fit, such as `Show[Any]` and `Show[Int]` for a `trait Show[-T]`, Scala 2 took the one with the more specific type, here `Show[Any]`, and Scala 3 takes the other. Stored code gets the one that Scala 2 chose.
+
+A warning in the log, "Stored code compiled only in Scala 2 compatibility mode", names each piece of code that needed step 3, 4 or 5.
+
+Code that extracts JSON into a `case class` of its own (`parse(text).extract[P]`) is compiled once more with the case classes and type aliases moved out of the method, because Scala 3 writes no generic signature for a class in a method and json4s needs one. This is done for a case class that has nothing but its parameters and uses nothing of the method.
+
+An early initializer (`new { val a = 1 } with T`) is compiled with its values in a class of their own, which is constructed before the traits, so a trait reads them as it did on Scala 2. The class of the values gets the type parameters and parameter lists of the class that is defined, where the values use them. Where a parent is a class, or a value overrides one that a trait sets, the values are parameters of a class instead, which are set before the constructor of a parent runs; `class C extends { ... } with P` then gets its values from a second constructor of that class, so `C` is still constructed as it was declared. The arguments of a parent see the early values, as they did on Scala 2.
+
+A `trait` with an early block is different: Scala 2 set its values with the trait itself, after the traits that it extends, so those read them as not yet set. Its values are written at the start of the body of the trait, which gives the same.
+
+It has to be rewritten, by making `a` a parameter of the trait or a `lazy val`, where a parent is a class or a value is overridden, and the early block has a `var` whose type is not written and does not start with a literal, or a pattern other than one of plain names such as `val (a, b) = ...`.
+
+A class or object declared in a method has the name that Scala 2 gave it, such as `P$1`, or `W$1$V$1$` for an object in a method of a local object: after compiling, `Scala2ClassNames` changes the names in the class files. The numbers follow the order in which the classes are written. `{ case ... }` as a `PartialFunction` is a class with the name `$anonfun$1`. Three cases differ. Scala 2 put the name of the method or function into that name where the `{ case ... }` is not the value of a `val` (`$anonfun$f$1`). A case class that is moved out of its method (see above) has the simple name `P$1` but a binary name without the number. And a type that stands at the top of the code, outside every method, is compiled as a member of the object around the code, so it is `Foo` where Scala 2 had `Foo$1`, and another class `Foo` in a method counts from 1.
+
+A type at the top of the code can use the values and methods beside it, as it could on Scala 2, which compiled the code as one block. Such code is compiled with the type left where it is, after the other steps have refused it. If the name of such a value is also a name of `Predef` or of the imports that OBP adds, as `identity` is, or if the value is an implicit that Scala also has a default for, the other steps accept the code and take that one. This is only so at the top: ABAC rules, connector methods, message docs and endpoints all stand in a method or function.
+
+A structural type call (`new { def x = 1 }.x`) goes through `scala.reflect.Selectable`, which the allowlist of `dynamic_code_obp_calls_are_restricted` refuses, as it refused Java reflection on Scala 2.
+
+Under that allowlist, a pattern on a case class (`case BankRoutingJson(scheme, _)`) needs every field of the class listed, because Scala 3 also reads the fields matched by `_`.
+
+Two more refusals are undone in the same way, by writing the text differently:
+
+- Scala 2 added a missing `()` where the parameter is a Unit, an Any or a type parameter, so `f()` and `Future.successful()` passed the Unit value. They are compiled as `f(())`.
+- A `case class` has no `tupled` or `curried` on its name. `P.tupled` is compiled as `_root_.scala.Predef.identity(P.apply _).tupled`.
+
+`scala.reflect.runtime` was removed with scala-reflect. In stored code `code.api.util.dynamiccompiler.scala2reflect.runtime` stands in for it, and the name is replaced before the code is compiled. It has `TypeTag`, `WeakTypeTag`, `typeOf`, `weakTypeOf` and `typeTag`, and of a type its text, `=:=`, `<:<`, `dealias`, `typeArgs`, `typeConstructor`, `baseClasses`, `baseType` and `typeSymbol` with its name and kind. They give what they gave on Scala 2. Code that uses more, such as `decls`, `members`, `TypeRef` or `runtimeMirror`, has to be rewritten. The refusal of such code, and of code that imports `net.liftweb.mapper`, says so. The allowlist of `dynamic_code_obp_calls_are_restricted` refuses all of it, as it did on Scala 2.
+
+Stored code also cannot use what was removed from OBP-API itself:
+
+- Lift Mapper entities and queries (`By`, `find`, `save`), which are gone with Lift Mapper.
+- The names of most Mapper entity classes, also where the code only uses them as a type. Use the trait of the entity instead. For example, `code.bankattribute.BankAttribute` becomes `BankAttributeTrait`, `AtmAttribute` becomes `AtmAttributeTrait` and `BankAccountRouting` becomes `BankAccountRoutingTrait`, all in `com.openbankproject.commons.model`. `code.userlocks.UserLocks` becomes `code.userlocks.UserLocksTrait`. Some entities have no trait, such as `MappedETag`, and stored code cannot name them any more.
+- The helpers of `ReflectUtils` that took scala-reflect types or looked values up by name: `getType`, `typeTagToClass`, `classToSymbol`, `classToType`, `findMethod`, `invokeMethod`, `invokeConstructor`, `getPrimaryConstructor`, `getConstructorArgs`, `getValueByFieldName`, `getFieldsNameToValue`, `getNestedField`, `resetNestedFields`, `toSibling`, `toSiblings`, `toOthers`, `isSubtype`, `isTypeOf`, `isObpType` and the ones related to them. `getObject`, `getField`, `setField`, `isCaseClass`, `isObpClass`, `toOther` and `toValueObject` remain.
+
+Stored code is compiled the first time it is used after each start. In a test on two processors with a 2 GB heap, one piece took about 0.1 seconds once the server was warm, and a refused one about 0.3 seconds. 400 different pieces that were compiled at the same moment were done in about 18 seconds, against about 15 seconds with Scala 2. Most of those pieces needed the built-in imports, so they were compiled twice. The compiler needs more memory than the Scala 2 one. In that test the heap peaked at between 1.2 and 1.5 GB with those 400 pieces, against about 0.7 GB with Scala 2, and about 250 MB stayed in use afterwards, against about 100 MB. The server keeps at most one compiler run per processor going, and frees a compiler after ten minutes without work.
+
+An ABAC rule that does not compile denies access. The log has an ERROR with the rule's id and the compiler's message. To find such rules before or after an upgrade, send each one to the ABAC rule validation endpoint.
+
+The rehearsal in `development/upgrade-rehearsal` upgrades a database that holds stored code, and checks that the code still gives the same results.
+
+## Oracle databases used by a Scala 2 build
+
+Oracle keeps an empty string as NULL. A Scala 2 build stored values such as the bank of a system
+Role that way, and then could not find them again. The Scala 3 build stores an empty string as
+`CHR(0)`, so it does not match those old rows either. They stay in the database unused. For example,
+the first start creates a second `general` chat room beside the old one. Grant system Roles again
+after the upgrade.
+
+## One field name in GET /obp/v5.1.0/webui-props
+
+Entries that come from the database now have the field `web_ui_props_id`. A Scala 2 build called it `webUiPropsId`. The new name is the one in the example of that endpoint and in its other versions. A client that reads the old name has to be changed.
+
+## Column widths
+
+The settings `account_id.length`, `uuid_string.length`, `medium_string.length` and `time_string.length` are no longer read. The database changelog now sets the width of each column. An upgraded database keeps the widths it already has. New tables and new installations use the widths in the changelog.
+
+## The last day of a stored consent
+
+A Scala 2 build kept the last day of a consent in a date column, so the consent could be used until that day was over. The column is a timestamp now. The first start moves each stored value to 23:59:59 of its day, and a consent expires when it did before.
+
+A database that already started on an earlier Scala 3 build has midnight at the start of the day in those rows, and they are left as they are: a newer consent can end at that time exactly. Such a consent expires a day earlier than it did.
+
+## Messages in Java serialisation
+
+Two messages go on a RabbitMQ queue as serialised Java objects, `CreateBankAccount` and `UpdateBankAccount`. Both keep the serial version that the Scala 2 build gave them, so messages that are in a queue at the upgrade are still read, and a consumer built with the Scala 2 classes keeps working.
+
+The Akka (Pekko) connector, `akka_vDec2018`, sends its messages the same way: every `OutBound...` and `InBound...` class and the classes inside them. Their serial versions differ between a Scala 2 and a Scala 3 build, so an adapter for this connector must be built with the Scala 3 `obp-commons` and upgraded at the same time as OBP-API.
+
 ## What stood in the way
 
 OBP-API used two Scala 2 features that Scala 3 does not have, and one library that needed porting.

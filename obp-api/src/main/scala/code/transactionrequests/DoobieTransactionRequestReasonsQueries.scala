@@ -5,6 +5,7 @@ import java.sql.Timestamp
 import code.api.util.{APIUtil, DoobieUtil}
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /**
  * Doobie implementation of the transaction-request-reasons store, replacing the Lift

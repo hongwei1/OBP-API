@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v3_1_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import cats.data.{Kleisli, OptionT}
 import cats.effect._
@@ -3623,7 +3624,7 @@ object Http4s310 {
           for {
             createMeetingJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[code.api.v2_0_0.CreateMeetingJson].getSimpleName} ",
-              400, Some(cc)) { com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateMeetingJsonV310] }
+              400, Some(cc)) { com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateMeetingJsonV310] }
             creator = ContactDetails(
               createMeetingJson.creator.name,
               createMeetingJson.creator.mobile_phone,
@@ -4689,6 +4690,13 @@ object Http4s310 {
               case Props.RunModes.Test => Consent.challengeAnswerAtTestEnvironment
               case _ => SecureRandomUtil.numeric()
             }
+            grantorConsumerId = cc.consumer.toOption.map(_.consumerId).getOrElse("Unknown")
+            granteeConsumerId = consentConsumer.consumerId
+            shouldSkipConsentSca = APIUtil.skipConsentScaForConsumerIdPairs.contains(
+              APIUtil.ConsumerIdPair(grantorConsumerId, granteeConsumerId))
+            // the e-mail or phone number in the body must be one held for the user
+            _ <- if (shouldSkipConsentSca) Future.successful(Full(()))
+                 else Consent.checkChallengeRecipient(scaMethod, cc.httpBody, user, Some(cc))
             createdConsent <- Future(Consents.consentProvider.vend.createObpConsent(user, challengeAnswer, None, consumer)) map {
               i => connectorEmptyResponse(i, Some(cc))
             }
@@ -4702,10 +4710,6 @@ object Http4s310 {
             _ <- Future(Consents.consentProvider.vend.setValidUntil(createdConsent.consentId, validUntil)) map {
               i => connectorEmptyResponse(i, Some(cc))
             }
-            grantorConsumerId = cc.consumer.toOption.map(_.consumerId).getOrElse("Unknown")
-            granteeConsumerId = consentConsumer.consumerId
-            shouldSkipConsentSca = APIUtil.skipConsentScaForConsumerIdPairs.contains(
-              APIUtil.ConsumerIdPair(grantorConsumerId, granteeConsumerId))
             _ <- if (shouldSkipConsentSca) {
               Future {
                 // Atomic guarded auto-accept: only move INITIATED -> ACCEPTED. If the consent was
@@ -4721,7 +4725,7 @@ object Http4s310 {
                   for {
                     postConsentEmailJson <- NewStyle.function.tryons(
                       s"$InvalidJsonFormat The Json body should be the $PostConsentEmailJsonV310", 400, Some(cc)) {
-                      com.openbankproject.commons.util.JsonAliases.parse(raw).extract[PostConsentEmailJsonV310]
+                      com.openbankproject.commons.util.JsonAliases.parse(raw).extractAs[PostConsentEmailJsonV310]
                     }
                     _ <- NewStyle.function.sendCustomerNotification(
                       StrongCustomerAuthentication.EMAIL,
@@ -4732,7 +4736,7 @@ object Http4s310 {
                   for {
                     postConsentPhoneJson <- NewStyle.function.tryons(
                       s"$InvalidJsonFormat The Json body should be the $PostConsentPhoneJsonV310", 400, Some(cc)) {
-                      com.openbankproject.commons.util.JsonAliases.parse(raw).extract[PostConsentPhoneJsonV310]
+                      com.openbankproject.commons.util.JsonAliases.parse(raw).extractAs[PostConsentPhoneJsonV310]
                     }
                     _ <- NewStyle.function.sendCustomerNotification(
                       StrongCustomerAuthentication.SMS,
@@ -4842,6 +4846,7 @@ object Http4s310 {
         ConsumerNotFoundByConsumerId,
         ConsumerIsDisabled,
         ConsentConsumerIsRequired,
+        ChallengeRecipientNotHeldForUser,
         InvalidConnectorResponse,
         UnknownError
       ),
@@ -4924,6 +4929,7 @@ object Http4s310 {
         ConsumerNotFoundByConsumerId,
         ConsumerIsDisabled,
         ConsentConsumerIsRequired,
+        ChallengeRecipientNotHeldForUser,
         MissingPropsValueAtThisInstance,
         SmsServerNotResponding,
         InvalidConnectorResponse,
@@ -5056,7 +5062,7 @@ object Http4s310 {
       PostConsentChallengeJsonV310(answer = "12345678"),
       ConsentChallengeJsonV310(
         consent_id = "9d429899-24f5-42c8-8565-943ffa6a7945",
-        jwt = "eyJhbGciOiJIUzI1NiJ9.eyJlbnRpdGxlbWVudHMiOltdLCJjcmVhdGVkQnlVc2VySWQiOiJhYjY1MzlhOS1iMTA1LTQ0ODktYTg4My0wYWQ4ZDZjNjE2NTciLCJzdWIiOiIyMWUxYzhjYy1mOTE4LTRlYWMtYjhlMy01ZTVlZWM2YjNiNGIiLCJhdWQiOiJlanpuazUwNWQxMzJyeW9tbmhieDFxbXRvaHVyYnNiYjBraWphanNrIiwibmJmIjoxNTUzNTU0ODk5LCJpc3MiOiJodHRwczpcL1wvd3d3Lm9wZW5iYW5rcHJvamVjdC5jb20iLCJleHAiOjE1NTM1NTg0OTksImlhdCI6MTU1MzU1NDg5OSwianRpIjoiMDlmODhkNWYtZWNlNi00Mzk4LThlOTktNjYxMWZhMWNkYmQ1Iiwidmlld3MiOlt7ImFjY291bnRfaWQiOiJtYXJrb19wcml2aXRlXzAxIiwiYmFua19pZCI6ImdoLjI5LnVrLngiLCJ2aWV3X2lkIjoib3duZXIifSx7ImFjY291bnRfaWQiOiJtYXJrb19wcml2aXRlXzAyIiwiYmFua19pZCI6ImdoLjI5LnVrLngiLCJ2aWV3X2lkIjoib3duZXIifV19.8cc7cBEf2NyQvJoukBCmDLT7LXYcuzTcSYLqSpbxLp4",
+        jwt = jwtExample.value,
         status = "INITIATED"
       ),
       List(AuthenticatedUserIsRequired, BankNotFound, InvalidJsonFormat,

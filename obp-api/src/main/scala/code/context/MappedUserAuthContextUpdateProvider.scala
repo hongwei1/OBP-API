@@ -38,11 +38,11 @@ import com.openbankproject.commons.model.{UserAuthContextUpdate, UserAuthContext
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers
 import net.liftweb.util.Helpers.tryo
 
-import scala.compat.Platform
 import scala.concurrent.Future
 
 /** One user-auth-context-update row, standing in for the Lift entity in return types. */
@@ -56,7 +56,7 @@ case class UserAuthContextUpdateRow(
   challenge: String,
   status: String,
   createdAt: Date
-) extends UserAuthContextUpdate
+) extends UserAuthContextUpdate with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the user-auth-context-update store, replacing the Lift
@@ -79,7 +79,7 @@ case class UserAuthContextUpdateRow(
 object MappedUserAuthContextUpdateProvider extends UserAuthContextUpdateProvider with MdcLoggable {
 
   private def rowOf(r: (Long, Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Option[String], Timestamp)): UserAuthContextUpdateRow =
-    UserAuthContextUpdateRow(r._1, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, r._6.orNull, r._7.orNull, r._8.orNull, new Date(r._9.getTime))
+    UserAuthContextUpdateRow(r._1, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, r._6.orNull, r._7.orNull, r._8.orNull, Option(r._9).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols: Fragment =
     fr"""SELECT id, muserauthcontextupdateid, muserid, mconsumerid, mkey, mvalue, mchallenge, mstatus, createdat
@@ -158,7 +158,7 @@ object MappedUserAuthContextUpdateProvider extends UserAuthContextUpdateProvider
 
   private def processUacAnswer(consent: UserAuthContextUpdateRow, challenge: String, consentId: String): Box[UserAuthContextUpdate] = {
     val expiredDateTime: Long = consent.createdAt.getTime + Helpers.seconds(APIUtil.userAuthContextUpdateRequestChallengeTtl)
-    if (expiredDateTime <= Platform.currentTime) {
+    if (expiredDateTime <= System.currentTimeMillis()) {
       Failure(s"${ErrorMessages.OneTimePasswordExpired} Current expiration time is ${APIUtil.userAuthContextUpdateRequestChallengeTtl} seconds")
     } else {
       consent.status match {

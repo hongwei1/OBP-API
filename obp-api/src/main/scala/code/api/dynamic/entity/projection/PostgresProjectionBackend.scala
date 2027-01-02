@@ -32,6 +32,7 @@ import code.api.dynamic.entity.helper.DynamicEntityHelper
 import code.api.dynamic.entity.query.{DynamicEntityQueryBackend, JoinClause, Page, QueryPlan, Quantifier}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import org.json4s.JsonAST.JObject
 
 /**

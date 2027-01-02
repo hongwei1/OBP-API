@@ -34,6 +34,7 @@ import code.api.util._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 import scala.concurrent.duration._
 

@@ -259,9 +259,13 @@ object Http4sResourceDocs extends MdcLoggable {
    */
   private def renderedDocCache(
     format: String,
-    contentParam: Option[ContentParam]
+    contentParam: Option[ContentParam],
+    apiCollectionId: Option[String]
   ): (String => Option[String], (String, String) => Unit) =
-    if (contentParam.contains(DYNAMIC))
+    // a document for one API Collection is built each time and never kept
+    if (apiCollectionId.isDefined)
+      (_ => None, (_, _) => ())
+    else if (contentParam.contains(DYNAMIC))
       (key => Caching.getDynamicResourceDocCache(s"$format:$key"),
         (key, value) => Caching.setDynamicResourceDocCache(s"$format:$key", value))
     else
@@ -447,7 +451,7 @@ object Http4sResourceDocs extends MdcLoggable {
         params.apiCollectionId,
         Some(isVersion4OrHigher)
       )
-      val (renderedDocCacheGet, renderedDocCacheSet) = renderedDocCache("swagger", params.contentParam)
+      val (renderedDocCacheGet, renderedDocCacheSet) = renderedDocCache("swagger", params.contentParam, params.apiCollectionId)
       val cached = renderedDocCacheGet(cacheKey)
       val rendered: String =
         if (cached.isDefined) cached.get
@@ -521,7 +525,7 @@ object Http4sResourceDocs extends MdcLoggable {
         params.apiCollectionId,
         Some(isVersion4OrHigher)
       )
-      val (renderedDocCacheGet, renderedDocCacheSet) = renderedDocCache("openapi31", params.contentParam)
+      val (renderedDocCacheGet, renderedDocCacheSet) = renderedDocCache("openapi31", params.contentParam, params.apiCollectionId)
       val cached = renderedDocCacheGet(cacheKey)
       val rendered: String =
         if (cached.isDefined) cached.get
@@ -592,7 +596,7 @@ object Http4sResourceDocs extends MdcLoggable {
         params.apiCollectionId,
         Some(isVersion4OrHigher)
       )
-      val (renderedDocCacheGet, renderedDocCacheSet) = renderedDocCache("openapi31yaml", params.contentParam)
+      val (renderedDocCacheGet, renderedDocCacheSet) = renderedDocCache("openapi31yaml", params.contentParam, params.apiCollectionId)
       val cached = renderedDocCacheGet(cacheKey)
       val yamlString: String =
         if (cached.isDefined) cached.get
@@ -855,7 +859,7 @@ object Http4sResourceDocs extends MdcLoggable {
           val allSwaggerDefinitionCaseClasses = code.api.ResourceDocs1_4_0.MessageDocsSwaggerDefinitions.allFields
           val jsonAST = code.api.ResourceDocs1_4_0.SwaggerJSONFactory.loadDefinitions(resourceDocJsonList, allSwaggerDefinitionCaseClasses)
           val swaggerDocJsonJValue = Extraction.decompose(swaggerResourceDoc)(CustomJsonFormats.formats) merge jsonAST
-          val document = json.compactRender(swaggerDocJsonJValue)
+          val document = json.compactRender(code.api.ResourceDocs1_4_0.SwaggerJSONFactory.addMissingDefinitions(swaggerDocJsonJValue))
           Caching.setStaticSwaggerDocCache(cacheKey, document)
           document
         }

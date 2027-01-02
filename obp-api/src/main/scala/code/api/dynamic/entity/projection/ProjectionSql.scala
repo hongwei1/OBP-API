@@ -30,6 +30,7 @@ package code.api.dynamic.entity.projection
 import code.api.dynamic.entity.query._
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * Compiles a validated [[QueryPlan]] into `SELECT data_id FROM <table> WHERE ... ORDER BY ... LIMIT ? OFFSET ?`

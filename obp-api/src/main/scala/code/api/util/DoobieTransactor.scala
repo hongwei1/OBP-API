@@ -33,6 +33,7 @@ import code.util.Helper.MdcLoggable
 import doobie._
 import doobie.implicits._
 import doobie.util.transactor.Strategy
+import code.util.NullSafeSql._
 import net.liftweb.common.Full
 import net.liftweb.db.DB
 

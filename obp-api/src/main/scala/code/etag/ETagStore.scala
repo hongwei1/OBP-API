@@ -2,6 +2,7 @@ package code.etag
 
 import code.api.util.DoobieUtil
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * One stored ETag: the cache key, the hash last seen for it, and when that was written.

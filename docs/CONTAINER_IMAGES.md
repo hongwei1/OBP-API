@@ -27,7 +27,7 @@ This is based on the Dockerfiles and GitHub Actions workflows in each component'
 
 | Component                                                     | Image built in CI                        | Signed (cosign) | Scanned (Trivy) | Base image (runtime)                        | Runs as non-root          |
 | ------------------------------------------------------------- | ---------------------------------------- | --------------- | --------------- | ------------------------------------------- | ------------------------- |
-| OBP-API                                                       | yes, every branch (after all tests pass) | yes             | yes             | `eclipse-temurin:25-jre-alpine`             | yes                       |
+| OBP-API                                                       | yes, every branch (after all tests pass) | yes             | yes             | `eclipse-temurin:25-jdk-alpine`             | yes                       |
 | OBP-Frontend (Portal, API Manager, Cohort, Sandbox Populator) | yes, `main`                              | yes             | no              | `node:22-alpine`                            | no                        |
 | OBP-Frontend (Conformator, Conformator runner)                | no (Dockerfiles exist, not in CI)        | no              | no              | `node:22-alpine`                            | no                        |
 | OBP-OIDC                                                      | yes, `main`                              | yes             | no              | `gcr.io/distroless/java17-debian11`         | no                        |

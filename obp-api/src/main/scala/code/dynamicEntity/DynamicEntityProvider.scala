@@ -27,6 +27,8 @@ TESOBE (http://www.tesobe.com/)
 
 package code.dynamicEntity
 
+import code.util.Inject
+
 import java.util.regex.Pattern
 
 import code.api.util.ErrorMessages.DynamicEntityInstanceValidateFail
@@ -41,14 +43,13 @@ import org.json4s.JsonDSL._
 import org.json4s._
 import com.openbankproject.commons.util.JsonAliases._
 import com.openbankproject.commons.util.ReflectUtils
-import net.liftweb.util.SimpleInjector
 import org.apache.commons.lang3.StringUtils
 
 import scala.collection.immutable.ListMap
 import scala.concurrent.Future
 import scala.util.matching.Regex
 
-object DynamicEntityProvider extends SimpleInjector {
+object DynamicEntityProvider {
 
   val connectorMethodProvider = new Inject(() => buildOne) {}
 
@@ -153,7 +154,7 @@ trait DynamicEntityT {
     }
 
     val invalidPropertyMsg: List[Future[String]] = for {
-      JField(propertyName, propertyDef: JObject) <- (definition \ entityName \ "properties").asInstanceOf[JObject].obj
+      case JField(propertyName, propertyDef: JObject) <- (definition \ entityName \ "properties").asInstanceOf[JObject].obj
       propertyTypeName = (propertyDef \ "type").asInstanceOf[JString].s
       propertyValue = entityJson \ propertyName
       typeEnumOption = DynamicEntityFieldType.withNameOption(propertyTypeName)
@@ -645,7 +646,7 @@ object DynamicEntityCommons extends Converter[DynamicEntityT, DynamicEntityCommo
       checkFormat(fieldExample != JNothing, s"$DynamicEntityInstanceValidateFail The property of $fieldName's 'example' field should exist")
       // example type is correct
       if(fieldTypeOp.isDefined) {
-        val Some(dEntityFieldType: DynamicEntityFieldType) = fieldTypeOp
+        val dEntityFieldType = fieldTypeOp.get // checked just above
         checkFormat(dEntityFieldType.isJValueValid(fieldExample),
           s"$DynamicEntityInstanceValidateFail The value of $fieldName's 'example' is wrong, ${dEntityFieldType.wrongTypeMsg}")
       } else if(ReferenceType.referenceTypeNames(bankId).contains(fieldTypeName)) {

@@ -510,6 +510,32 @@ case class AggregateMetricJsonV600(
     distinct_consent_count: Int
 )
 
+// The errors and 95th percentile of the calls GET /management/aggregate-metrics counts,
+// for GET /management/aggregate-metrics/errors-and-response-times.
+case class AggregateMetricsErrorsAndResponseTimesJsonV600(
+    error_count: Int,
+    percentile_95_response_time: Double
+)
+
+// One Consumer's calls in a period, for GET /management/aggregate-metrics/consumers.
+case class ConsumerAggregateMetricJsonV600(
+    consumer_id: String,
+    count: Int,
+    error_count: Int,
+    average_response_time: Double,
+    percentile_95_response_time: Double
+)
+case class ConsumerAggregateMetricsJsonV600(consumer_aggregate_metrics: List[ConsumerAggregateMetricJsonV600])
+
+// One Consumer's Consent status changes in a period, for GET /management/consents/counts.
+case class ConsentCountJsonV600(
+    consumer_id: String,
+    consents_created: Long,
+    consents_revoked: Long,
+    consents_expired: Long
+)
+case class ConsentCountsJsonV600(consent_counts: List[ConsentCountJsonV600])
+
 case class CacheNamespaceJsonV600(
     prefix: String,
     description: String,
@@ -1630,8 +1656,9 @@ object JSONFactory600 extends CustomJsonFormats with MdcLoggable {
         )
       ),
       is_deleted = user.isDeleted.getOrElse(false),
+      // null, not left out, when the User has not signed: this is what these versions have always returned.
       last_marketing_agreement_signed_date =
-        user.lastMarketingAgreementSignedDate,
+        user.lastMarketingAgreementSignedDate.orElse(Some(null)),
       is_locked = isLocked,
       created_date = authUser.map(_.createdAt),
       updated_date = authUser.map(_.updatedAt),
@@ -1884,6 +1911,21 @@ object JSONFactory600 extends CustomJsonFormats with MdcLoggable {
       )
     )
   }
+
+  // The query gives one row; with no calls both figures are 0.
+  def createAggregateMetricsErrorsAndResponseTimesJsonV600(rows: List[code.metrics.AggregateMetricsErrors]): AggregateMetricsErrorsAndResponseTimesJsonV600 = {
+    val errors = rows.headOption.getOrElse(code.metrics.AggregateMetricsErrors(0, 0.0))
+    AggregateMetricsErrorsAndResponseTimesJsonV600(errors.errorCount, errors.percentile95ResponseTime)
+  }
+
+  def createConsumerAggregateMetricsJsonV600(rows: List[code.metrics.ConsumerAggregateMetrics]): ConsumerAggregateMetricsJsonV600 =
+    ConsumerAggregateMetricsJsonV600(rows.map(row =>
+      ConsumerAggregateMetricJsonV600(
+        row.consumerId, row.totalCount, row.errorCount, row.avgResponseTime, row.percentile95ResponseTime)))
+
+  def createConsentCountsJsonV600(rows: List[code.consent.DoobieConsentQueries.ConsentCountsRow]): ConsentCountsJsonV600 =
+    ConsentCountsJsonV600(rows.map(row =>
+      ConsentCountJsonV600(row.consumerId, row.created, row.revoked, row.expired)))
 
   def createBankJSON600(
       bank: Bank,

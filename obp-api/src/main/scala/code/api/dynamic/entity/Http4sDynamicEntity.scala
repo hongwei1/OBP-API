@@ -26,7 +26,7 @@ TESOBE (http://www.tesobe.com/)
 package code.api.dynamic.entity
 
 import cats.data.{Kleisli, OptionT}
-import cats.effect.IO
+import cats.effect.{IO, SyncIO}
 import code.DynamicData.{DynamicData, DynamicDataProvider, DynamicDataAccessProvider, DynamicDataAccessPermission, DynamicDataT}
 import code.api.Constant
 import code.api.Constant.PARAM_LOCALE
@@ -94,7 +94,7 @@ object Http4sDynamicEntity extends MdcLoggable {
 
   // ----- helpers ported from APIMethodsDynamicEntity -----
 
-  private def unboxResult[T: Manifest](box: Box[T], entityName: String): T = {
+  private def unboxResult[T](box: Box[T], entityName: String): T = {
     if (box.isInstanceOf[Failure]) {
       val failure = box.asInstanceOf[Failure]
       // change the internal db column name 'dynamicdataid' to entity's id name
@@ -171,7 +171,7 @@ object Http4sDynamicEntity extends MdcLoggable {
    * only a bank, and keep doing so because their callers may rely on the field being absent.
    */
   private val namesEverySpaceKey: org.typelevel.vault.Key[Boolean] =
-    org.typelevel.vault.Key.newKey[IO, Boolean].unsafeRunSync()
+    org.typelevel.vault.Key.newKey[SyncIO, Boolean].unsafeRunSync()
 
   // Under a Domain API the base path already fixes the space, so the response leaves bank_id out. The rule
   // is DomainApiPaths.responseUnderDomainApi, which the Domain API's documented examples also go through.
@@ -498,7 +498,7 @@ object Http4sDynamicEntity extends MdcLoggable {
     val operationId = callContext0.operationId.orNull
     for {
       _ <- failIf(beforeIntercept(callContext0, operationId), Some(callContext0))
-      (Full(u), callContext) <- authenticatedAccess(callContext0)
+      case (Full(u), callContext) <- authenticatedAccess(callContext0)
       (_, callContext) <- bankCheck(bankId, callContext)
       // Row-level: type-level get role is NOT required — the ACL decides per row.
       _ <- failIf(afterIntercept(callContext, operationId), callContext)
@@ -536,7 +536,7 @@ object Http4sDynamicEntity extends MdcLoggable {
     val operationId = callContext0.operationId.orNull
     for {
       _ <- failIf(beforeIntercept(callContext0, operationId), Some(callContext0))
-      (Full(u), callContext) <- authenticatedAccess(callContext0)
+      case (Full(u), callContext) <- authenticatedAccess(callContext0)
       (_, callContext) <- bankCheck(bankId, callContext)
       _ <- failIf(afterIntercept(callContext, operationId), callContext)
       json <- NewStyle.function.tryons(InvalidJsonFormat, 400, callContext) { parse(cc.httpBody.getOrElse("")) }
@@ -556,7 +556,7 @@ object Http4sDynamicEntity extends MdcLoggable {
     val operationId = callContext0.operationId.orNull
     for {
       _ <- failIf(beforeIntercept(callContext0, operationId), Some(callContext0))
-      (Full(u), callContext) <- authenticatedAccess(callContext0)
+      case (Full(u), callContext) <- authenticatedAccess(callContext0)
       (_, callContext) <- bankCheck(bankId, callContext)
       _ <- failIf(afterIntercept(callContext, operationId), callContext)
       json <- NewStyle.function.tryons(InvalidJsonFormat, 400, callContext) { parse(cc.httpBody.getOrElse("")) }
@@ -579,7 +579,7 @@ object Http4sDynamicEntity extends MdcLoggable {
     val operationId = callContext0.operationId.orNull
     for {
       _ <- failIf(beforeIntercept(callContext0, operationId), Some(callContext0))
-      (Full(u), callContext) <- authenticatedAccess(callContext0)
+      case (Full(u), callContext) <- authenticatedAccess(callContext0)
       (_, callContext) <- bankCheck(bankId, callContext)
       _ <- failIf(afterIntercept(callContext, operationId), callContext)
       existing: Box[JValue] = dataVend.getCommunity(bankId, entityName, id).map(it => parse(it.dataJson))
@@ -629,7 +629,7 @@ object Http4sDynamicEntity extends MdcLoggable {
     val operationId = callContext0.operationId.orNull
     for {
       _ <- failIf(beforeIntercept(callContext0, operationId), Some(callContext0))
-      (Full(u), callContext) <- authenticatedAccess(callContext0)
+      case (Full(u), callContext) <- authenticatedAccess(callContext0)
       (_, callContext2) <- bankCheck(bankId, callContext)
       _ <- Helper.booleanToFuture(RowLevelAccessNotEnabled, 400, cc = callContext2) { isRowLevel(bankId, entityName) }
       _ <- Helper.booleanToFuture(s"$UserHasMissingRoles grant access on this row", 403, cc = callContext2) {
@@ -948,7 +948,7 @@ object Http4sDynamicEntity extends MdcLoggable {
       val operationId = callContext0.operationId.orNull
       for {
         _ <- failIf(beforeIntercept(callContext0, operationId), Some(callContext0))
-        (Full(u), callContext) <- authenticatedAccess(callContext0)
+        case (Full(u), callContext) <- authenticatedAccess(callContext0)
         (_, callContext) <- bankCheck(bankId, callContext)
         _ <- NewStyle.function.hasEntitlement(DynamicEntitySpace.bankIdOrSystem(bankId), u.userId, DynamicEntityInfo.canGetRole(entityName, bankId), callContext)
         _ <- failIf(afterIntercept(callContext, operationId), callContext)

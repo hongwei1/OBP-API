@@ -30,6 +30,7 @@ package code.endpointMapping
 import code.api.util.{APIUtil, CustomJsonFormats, DoobieUtil}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 import org.apache.commons.lang3.StringUtils

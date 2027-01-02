@@ -812,8 +812,8 @@ case class JsonSchemaV400(
     properties: Properties,
     additionalProperties: Boolean
   )
-  case class Properties (xxx_id: XxxId)
-  case class XxxId (
+case class Properties (xxx_id: XxxId)
+case class XxxId (
     `type`: String,
     minLength: Int,
     maxLength: Int,
@@ -1150,7 +1150,8 @@ object JSONFactory400 {
         UserAgreementJson(`type` = i.agreementType, text = i.agreementText))
       ),
       is_deleted = user.isDeleted.getOrElse(false),
-      last_marketing_agreement_signed_date = user.lastMarketingAgreementSignedDate,
+      // null, not left out, when the User has not signed: this is what these versions have always returned.
+      last_marketing_agreement_signed_date = user.lastMarketingAgreementSignedDate.orElse(Some(null)),
       is_locked = isLocked,
     )
   }

@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v6_0_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import code.api.util.OBPDescending
 import code.api.util.OBPLimit
 import code.api.util.OBPOrdering
@@ -36,6 +37,7 @@ import org.json4s.{jvalue2extractable, jvalue2monadic}
 import org.scalatest.Tag
 
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * GET /obp/v6.0.0/root, GET /obp/v6.0.0/ and GET /obp/v7.0.0/root run through EndpointHelpers: an anonymous call is
@@ -47,10 +49,13 @@ class RootEndpointRecordedTest extends V600ServerSetup {
   object VersionOfApi extends Tag(ApiVersion.v6_0_0.toString)
   object ApiEndpoint1 extends Tag("root")
 
+  // The result of a metric query is cached for some seconds under its parameters. Every call takes a limit
+  // of its own, so it is not given what an earlier call read before its row was written.
+  private val queries = new AtomicInteger()
+
   private def rowsFor(marker: String) = {
     MetricBatchWriter.flush()
-    // A limit no other query uses, so the cached result of an earlier query is not returned.
-    val limit = 3000 + scala.util.Random.nextInt(1000)
+    val limit = 3000 + queries.incrementAndGet()
     APIMetrics.apiMetrics.vend
       .getAllMetrics(List(OBPLimit(limit), OBPOrdering(None, OBPDescending)))
       .filter(_.getUrl().contains(marker))
@@ -72,7 +77,7 @@ class RootEndpointRecordedTest extends V600ServerSetup {
 
         Then("it is answered, and carries the API info")
         response.code should equal(200)
-        (response.body \ "version").extractOpt[String] should not be empty
+        (response.body \ "version").extractOptAs[String] should not be empty
 
         And("the X-Rate-Limit-* headers are present")
         List("X-Rate-Limit-Limit", "X-Rate-Limit-Remaining", "X-Rate-Limit-Reset").foreach { name =>

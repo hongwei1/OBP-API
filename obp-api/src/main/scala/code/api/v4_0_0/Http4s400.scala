@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v4_0_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import cats.data.{Kleisli, OptionT}
 import cats.effect._
@@ -1758,7 +1759,7 @@ object Http4s400 {
       }
     }
 
-    private def unboxResult[T: Manifest](box: Box[T], entityName: String): T = {
+    private def unboxResult[T](box: Box[T], entityName: String): T = {
       if (box.isInstanceOf[Failure]) {
         val failure = box.asInstanceOf[Failure]
         val msg = failure.msg.replace(
@@ -1777,7 +1778,7 @@ object Http4s400 {
 
     private def createDynamicEntityImpl(cc: CallContext, dynamicEntity: DynamicEntityCommons): Future[JValue] =
       for {
-        Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
+        case Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
         crudRoles = List(
           DynamicEntityInfo.canCreateRole(result.entityName, dynamicEntity.bankId),
           DynamicEntityInfo.canUpdateRole(result.entityName, dynamicEntity.bankId),
@@ -1810,7 +1811,7 @@ object Http4s400 {
           hasNoRecords(resultList, entity.bankId, entity.entityName) || code.api.dynamic.entity.helper.DynamicEntityHelper.isSchemaCompatibleChange(
             entity.entityName, entity.metadataJson, dynamicEntity.entityName, dynamicEntity.metadataJson)
         }
-        Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
+        case Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
       } yield {
         val commonsData: DynamicEntityCommons = result
         commonsData.jValue
@@ -2074,7 +2075,7 @@ object Http4s400 {
               hasNoRecords(resultList, myEntity.bankId, myEntity.entityName) || code.api.dynamic.entity.helper.DynamicEntityHelper.isSchemaCompatibleChange(
                 myEntity.entityName, myEntity.metadataJson, dynamicEntity.entityName, dynamicEntity.metadataJson)
             }
-            Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
+            case Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
           } yield {
             val commonsData: DynamicEntityCommons = result
             commonsData.jValue
@@ -2198,7 +2199,7 @@ object Http4s400 {
         postedData <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the $DynamicEndpointHostJson400",
           400, Some(cc)) {
-          json.extract[code.api.v4_0_0.DynamicEndpointHostJson400]
+          json.extractAs[code.api.v4_0_0.DynamicEndpointHostJson400]
         }
         // the new host of a bank's endpoint follows the same rule as at creation
         _ <- code.util.Helper.booleanToFuture(InvalidBankLevelDynamicEndpointHost, 400, Some(cc)) {
@@ -3006,7 +3007,7 @@ object Http4s400 {
             _ <- code.util.Helper.booleanToFuture(InvalidBankIdFormat, cc = Some(cc)) { isValidID(account.bankId.value) }
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostCounterpartyJson400", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extract[PostCounterpartyJson400]
+              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extractAs[PostCounterpartyJson400]
             }
             _ <- code.util.Helper.booleanToFuture(
               failMsg = s"$NoViewPermission can_add_counterparty. Please use a view with that permission or add the permission to this view.",
@@ -3440,6 +3441,7 @@ object Http4s400 {
           NotPositiveAmount,
           InvalidTransactionRequestCurrency,
           PaymentChallengeHasNoOnBehalfOfUser,
+          TransactionRequestAttributeNameReserved,
           TransactionDisabled,
           UnknownError
         ),
@@ -3729,7 +3731,7 @@ object Http4s400 {
         _ <- code.util.Helper.booleanToFuture(InvalidBankIdFormat, cc = Some(cc)) { isValidID(bankIdStr) }
         challengeAnswerJson <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the ChallengeAnswerJson400", 400, Some(cc)) {
-          com.openbankproject.commons.util.JsonAliases.parse(jsonBody).extract[ChallengeAnswerJson400]
+          com.openbankproject.commons.util.JsonAliases.parse(jsonBody).extractAs[ChallengeAnswerJson400]
         }
         _ <- NewStyle.function.checkAuthorisationToCreateTransactionRequest(
           viewId, BankIdAccountId(fromAccount.bankId, fromAccount.accountId), user, Some(cc))
@@ -3956,17 +3958,31 @@ object Http4s400 {
     // Batch 1 — simple GETs (mostly mechanical)
     // ═══════════════════════════════════════════════════════════════════════════
 
+    // The two endpoints below answer with the whole CallContext. Its Consumer is the application making the
+    // call, and whoever is logged in through it must not be told its key, secret or owner. The Scala 2 build
+    // showed nothing of it but this empty marker.
+    private val hiddenConsumer = JObject(List(JField("primaryKeyField", JObject(Nil))))
+
+    private def withoutConsumerDetails(cc: CallContext): JValue =
+      Extraction.decompose(cc) match {
+        case JObject(fields) => JObject(fields.map {
+          case JField("consumer", _) if cc.consumer.isDefined => JField("consumer", hiddenConsumer)
+          case field => field
+        })
+        case other => other
+      }
+
     lazy val getCallContext: Http4sRoute = Http4sRoute {
       case req @ GET -> `prefixPath` / "development" / "call_context" =>
         EndpointHelpers.withUser(req) { (_, cc) =>
-          Future(cc)
+          Future(withoutConsumerDetails(cc))
         }
     }
 
     lazy val verifyRequestSignResponse: Http4sRoute = Http4sRoute {
       case req @ GET -> `prefixPath` / "development" / "echo" / "jws-verified-request-jws-signed-response" =>
         EndpointHelpers.withUser(req) { (_, cc) =>
-          Future(cc)
+          Future(withoutConsumerDetails(cc))
         }
     }
 
@@ -4323,7 +4339,7 @@ object Http4s400 {
             tagJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[code.api.v1_2_1.PostTransactionTagJSON].getSimpleName} ",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extract[code.api.v1_2_1.PostTransactionTagJSON]
+              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extractAs[code.api.v1_2_1.PostTransactionTagJSON]
             }
             postedTag <- Future(
               code.metadata.tags.Tags.tags.vend.addTagOnAccount(account.bankId, account.accountId)(
@@ -4947,19 +4963,15 @@ object Http4s400 {
 
     // ─── Transaction Request Attribute ───────────────────────────────────────
 
-    private val openCorridorAttributeNameRefused =
-      s"$InvalidJsonValue Attribute names starting with open_corridor_ are kept for Open Corridor."
-
     lazy val createTransactionRequestAttribute: Http4sRoute = Http4sRoute {
       case req @ POST -> `prefixPath` / "banks" / bankIdStr / "accounts" / _ / "transaction-requests" / transactionRequestIdStr / "attribute" =>
         EndpointHelpers.withUserAndBankAndBodyCreated[TransactionRequestAttributeJsonV400, Any](req) { (_, bank, postedData, cc) =>
           for {
             (_, _) <- NewStyle.function.getTransactionRequestImpl(
               TransactionRequestId(transactionRequestIdStr), Some(cc))
-            // only Open Corridor itself writes its open_corridor_ attributes
-            _ <- code.util.Helper.booleanToFuture(openCorridorAttributeNameRefused, 400, Some(cc)) {
-              !postedData.name.trim.toLowerCase.startsWith("open_corridor_")
-            }
+            // only OBP itself writes the attributes whose names are reserved
+            _ <- code.transactionRequestAttribute.ReservedTransactionRequestAttributeNames.refuse(
+              postedData.name :: Nil, Some(cc))
             attrType <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The `Type` field can only accept the following field: " +
                 AttributeTypeDocs.typesWithExamples,
@@ -4998,11 +5010,9 @@ object Http4s400 {
               existing.bankId == bank.bankId &&
                 existing.transactionRequestId.value == transactionRequestIdStr
             }
-            // Open Corridor's own attributes can be neither renamed to nor edited
-            _ <- code.util.Helper.booleanToFuture(openCorridorAttributeNameRefused, 400, Some(cc)) {
-              !(postedData.name :: existing.name :: Nil)
-                .exists(_.trim.toLowerCase.startsWith("open_corridor_"))
-            }
+            // a reserved name can be neither the new name nor the stored one
+            _ <- code.transactionRequestAttribute.ReservedTransactionRequestAttributeNames.refuse(
+              postedData.name :: existing.name :: Nil, Some(cc))
             (attr, _) <- NewStyle.function.createOrUpdateTransactionRequestAttribute(
               bank.bankId, TransactionRequestId(transactionRequestIdStr),
               Some(transactionRequestAttributeId), postedData.name, attrType,
@@ -5249,7 +5259,7 @@ object Http4s400 {
         transactionRequestAttributeJsonV400,
         transactionRequestAttributeResponseJson,
         List($AuthenticatedUserIsRequired, $BankNotFound, $BankAccountNotFound,
-        InvalidJsonFormat, InvalidJsonValue, UnknownError),
+        InvalidJsonFormat, TransactionRequestAttributeNameReserved, UnknownError),
         List(apiTagTransactionRequest, apiTagTransactionRequestAttribute, apiTagAttribute),
         Some(List(canCreateTransactionRequestAttributeAtOneBank)),
         http4sPartialFunction = Some(createTransactionRequestAttribute)
@@ -5269,7 +5279,7 @@ object Http4s400 {
         transactionRequestAttributeJsonV400,
         transactionRequestAttributeResponseJson,
         List($AuthenticatedUserIsRequired, $BankNotFound, $BankAccountNotFound,
-        InvalidJsonFormat, InvalidJsonValue, InvalidTransactionRequestId,
+        InvalidJsonFormat, TransactionRequestAttributeNameReserved, InvalidTransactionRequestId,
         TransactionRequestAttributeNotFound, UnknownError),
         List(apiTagTransactionRequest, apiTagTransactionRequestAttribute, apiTagAttribute),
         Some(List(canUpdateTransactionRequestAttributeAtOneBank)),
@@ -5601,7 +5611,7 @@ object Http4s400 {
 
     lazy val addConsentUser: Http4sRoute = Http4sRoute {
       case req @ PUT -> `prefixPath` / "banks" / _ / "consents" / consentId / "user-update-request" =>
-        EndpointHelpers.withUserAndBankAndBody[PutConsentUserJsonV400, Any](req) { (_, _, putJson, cc) =>
+        EndpointHelpers.withUserAndBankAndBody[PutConsentUserJsonV400, Any](req) { (caller, _, putJson, cc) =>
           for {
             user <- code.users.Users.users.vend.getUserByUserIdFuture(putJson.user_id) map { box =>
               unboxFullOrFail(box, Some(cc),
@@ -5610,6 +5620,16 @@ object Http4s400 {
             consent <- Future(
               code.consent.Consents.consentProvider.vend.getConsentByConsentId(consentId)
             ) map { box => connectorEmptyResponse(box, Some(cc)) }
+            // a person adds only themselves, at the consent's app or the SCA front end
+            _ <- code.util.Helper.booleanToFuture(
+              s"$ConsentNotFound Current CONSENT_ID($consentId) ",
+              404, cc = Some(cc)) {
+              val callerConsumerId = cc.consumer.toOption.map(_.consumerId)
+              user.userId == caller.userId &&
+                code.api.util.Consent.genuinePsu(cc).exists(_.userId == caller.userId) &&
+                (code.api.util.Consent.isScaFrontEnd(callerConsumerId) ||
+                  Option(consent.consumerId).filter(_.trim.nonEmpty).exists(callerConsumerId.contains))
+            }
             _ <- code.util.Helper.booleanToFuture(ConsentUserAlreadyAdded, cc = Some(cc)) {
               Option(consent.userId).forall(_.isBlank)
             }
@@ -5793,7 +5813,7 @@ object Http4s400 {
         ConsentChallengeJsonV310(
           consent_id = "9d429899-24f5-42c8-8565-943ffa6a7945",
           jwt =
-            "eyJhbGciOiJIUzI1NiJ9.eyJlbnRpdGxlbWVudHMiOltdLCJjcmVhdGVkQnlVc2VySWQiOiJhYjY1MzlhOS1iMTA1LTQ0ODktYTg4My0wYWQ4ZDZjNjE2NTciLCJzdWIiOiIyMWUxYzhjYy1mOTE4LTRlYWMtYjhlMy01ZTVlZWM2YjNiNGIiLCJhdWQiOiJlanpuazUwNWQxMzJyeW9tbmhieDFxbXRvaHVyYnNiYjBraWphanNrIiwibmJmIjoxNTUzNTU0ODk5LCJpc3MiOiJodHRwczpcL1wvd3d3Lm9wZW5iYW5rcHJvamVjdC5jb20iLCJleHAiOjE1NTM1NTg0OTksImlhdCI6MTU1MzU1NDg5OSwianRpIjoiMDlmODhkNWYtZWNlNi00Mzk4LThlOTktNjYxMWZhMWNkYmQ1Iiwidmlld3MiOlt7ImFjY291bnRfaWQiOiJtYXJrb19wcml2aXRlXzAxIiwiYmFua19pZCI6ImdoLjI5LnVrLngiLCJ2aWV3X2lkIjoib3duZXIifSx7ImFjY291bnRfaWQiOiJtYXJrb19wcml2aXRlXzAyIiwiYmFua19pZCI6ImdoLjI5LnVrLngiLCJ2aWV3X2lkIjoib3duZXIifV19.8cc7cBEf2NyQvJoukBCmDLT7LXYcuzTcSYLqSpbxLp4",
+            jwtExample.value,
           status = "AUTHORISED"
         ),
         // ConsentNotFound: the consent is not the caller's
@@ -5815,6 +5835,9 @@ object Http4s400 {
         |
         |This endpoint is used to add the User of Consent.
         |
+        |The user_id must be the logged-in user's own. The call must come from the Consumer that created the consent or from the bank's SCA front end.
+        |Any other call returns 404 $ConsentNotFound
+        |
         |Each Consent has one of the following states: ${ConsentStatus.values.toList.sorted
          .mkString(", ")}.
         |
@@ -5825,7 +5848,7 @@ object Http4s400 {
         ConsentChallengeJsonV310(
           consent_id = "9d429899-24f5-42c8-8565-943ffa6a7945",
           jwt =
-            "eyJhbGciOiJIUzI1NiJ9.eyJlbnRpdGxlbWVudHMiOltdLCJjcmVhdGVkQnlVc2VySWQiOiJhYjY1MzlhOS1iMTA1LTQ0ODktYTg4My0wYWQ4ZDZjNjE2NTciLCJzdWIiOiIyMWUxYzhjYy1mOTE4LTRlYWMtYjhlMy01ZTVlZWM2YjNiNGIiLCJhdWQiOiJlanpuazUwNWQxMzJyeW9tbmhieDFxbXRvaHVyYnNiYjBraWphanNrIiwibmJmIjoxNTUzNTU0ODk5LCJpc3MiOiJodHRwczpcL1wvd3d3Lm9wZW5iYW5rcHJvamVjdC5jb20iLCJleHAiOjE1NTM1NTg0OTksImlhdCI6MTU1MzU1NDg5OSwianRpIjoiMDlmODhkNWYtZWNlNi00Mzk4LThlOTktNjYxMWZhMWNkYmQ1Iiwidmlld3MiOlt7ImFjY291bnRfaWQiOiJtYXJrb19wcml2aXRlXzAxIiwiYmFua19pZCI6ImdoLjI5LnVrLngiLCJ2aWV3X2lkIjoib3duZXIifSx7ImFjY291bnRfaWQiOiJtYXJrb19wcml2aXRlXzAyIiwiYmFua19pZCI6ImdoLjI5LnVrLngiLCJ2aWV3X2lkIjoib3duZXIifV19.8cc7cBEf2NyQvJoukBCmDLT7LXYcuzTcSYLqSpbxLp4",
+            jwtExample.value,
           status = "AUTHORISED"
         ),
         List(
@@ -5879,7 +5902,7 @@ object Http4s400 {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[PostDirectDebitJsonV400].getSimpleName} ",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extract[PostDirectDebitJsonV400]
+              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extractAs[PostDirectDebitJsonV400]
             }
             result <- directDebitImpl(bankIdStr, accountIdStr, postJson, cc)
           } yield result
@@ -5933,7 +5956,7 @@ object Http4s400 {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[PostStandingOrderJsonV400].getSimpleName} ",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extract[PostStandingOrderJsonV400]
+              com.openbankproject.commons.util.JsonAliases.parse(bodyStr).extractAs[PostStandingOrderJsonV400]
             }
             result <- standingOrderImpl(bankIdStr, accountIdStr, postJson, cc)
           } yield result
@@ -9431,7 +9454,7 @@ object Http4s400 {
         endpointMapping <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the ${classOf[EndpointMappingCommons]}",
           400, Some(cc)) {
-          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[EndpointMappingCommons].copy(bankId = bankId)
+          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[EndpointMappingCommons].copy(bankId = bankId)
         }
         (created, _) <- NewStyle.function.createOrUpdateEndpointMapping(
           bankId,
@@ -9448,7 +9471,7 @@ object Http4s400 {
         endpointMappingBody <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the ${classOf[EndpointMappingCommons]}",
           400, Some(cc)) {
-          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[EndpointMappingCommons].copy(bankId = bankId)
+          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[EndpointMappingCommons].copy(bankId = bankId)
         }
         (existing, callContext) <- NewStyle.function.getEndpointMappingById(bankId, endpointMappingId, Some(cc))
         _ <- code.util.Helper.booleanToFuture(
@@ -9582,7 +9605,7 @@ object Http4s400 {
             endpointTag <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[EndpointTagJson400].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[EndpointTagJson400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[EndpointTagJson400]
             }
             (exists, callContext) <- NewStyle.function.checkSystemLevelEndpointTagExists(
               operationId, endpointTag.tag_name, Some(cc))
@@ -9609,7 +9632,7 @@ object Http4s400 {
             endpointTag <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[EndpointTagJson400].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[EndpointTagJson400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[EndpointTagJson400]
             }
             (_, callContext) <- NewStyle.function.getEndpointTag(endpointTagId, Some(cc))
             (exists, callContext2) <- NewStyle.function.checkSystemLevelEndpointTagExists(
@@ -9637,7 +9660,7 @@ object Http4s400 {
             endpointTag <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[EndpointTagJson400].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[EndpointTagJson400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[EndpointTagJson400]
             }
             (exists, callContext) <- NewStyle.function.checkBankLevelEndpointTagExists(
               bankIdStr, operationId, endpointTag.tag_name, Some(cc))
@@ -9665,7 +9688,7 @@ object Http4s400 {
             endpointTag <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[EndpointTagJson400].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[EndpointTagJson400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[EndpointTagJson400]
             }
             (storedTag, callContext) <- NewStyle.function.getEndpointTag(endpointTagId, Some(cc))
             // only a tag of this bank and this operation can be changed here
@@ -9868,7 +9891,7 @@ object Http4s400 {
             jsonConnectorMethod <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[JsonConnectorMethod].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[JsonConnectorMethod]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[JsonConnectorMethod]
             }
             (isExists, callContext) <- NewStyle.function.connectorMethodNameExists(jsonConnectorMethod.methodName, Some(cc))
             _ <- code.util.Helper.booleanToFuture(
@@ -9901,7 +9924,7 @@ object Http4s400 {
             connectorMethodBody <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[JsonConnectorMethod].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[JsonConnectorMethodMethodBody]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[JsonConnectorMethodMethodBody]
             }
             (cm, callContext) <- NewStyle.function.getJsonConnectorMethodById(connectorMethodId, Some(cc))
             connectorMethod = InternalConnector.createFunction(
@@ -10131,7 +10154,7 @@ object Http4s400 {
         body <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the ${classOf[JsonDynamicResourceDoc].getSimpleName}",
           400, Some(cc)) {
-          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[JsonDynamicResourceDoc]
+          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[JsonDynamicResourceDoc]
         }
         // A Dynamic Query runs no user code, so only the other languages need dynamic code to be enabled.
         _ <- code.util.Helper.booleanToFuture(DynamicCodeExecutionDisabled, cc = Some(cc)) {
@@ -10157,7 +10180,7 @@ object Http4s400 {
         body <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the ${classOf[JsonDynamicResourceDoc].getSimpleName}",
           400, Some(cc)) {
-          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[JsonDynamicResourceDoc]
+          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[JsonDynamicResourceDoc]
         }
         // A Dynamic Query runs no user code, so only the other languages need dynamic code to be enabled.
         _ <- code.util.Helper.booleanToFuture(DynamicCodeExecutionDisabled, cc = Some(cc)) {
@@ -10455,7 +10478,7 @@ object Http4s400 {
         body <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the ${classOf[JsonDynamicMessageDoc].getSimpleName}",
           400, Some(cc)) {
-          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[JsonDynamicMessageDoc]
+          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[JsonDynamicMessageDoc]
         }
         (exists, callContext) <- NewStyle.function.isJsonDynamicMessageDocExists(bankId, body.process, Some(cc))
         _ <- code.util.Helper.booleanToFuture(
@@ -10480,7 +10503,7 @@ object Http4s400 {
         body <- NewStyle.function.tryons(
           s"$InvalidJsonFormat The Json body should be the ${classOf[JsonDynamicMessageDoc].getSimpleName}",
           400, Some(cc)) {
-          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[JsonDynamicMessageDoc]
+          com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[JsonDynamicMessageDoc]
         }
         connectorMethod = DynamicConnector.createFunction(body.programmingLang, body.decodedMethodBody)
         errorMsg =
@@ -10769,7 +10792,7 @@ object Http4s400 {
             fragment <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[code.api.v4_0_0.ResourceDocFragment].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[code.api.v4_0_0.ResourceDocFragment]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[code.api.v4_0_0.ResourceDocFragment]
             }
             _ <- code.util.Helper.booleanToFuture(
               s"""$InvalidJsonFormat The request_verb must be one of ["POST", "PUT", "GET", "DELETE"]""",
@@ -10903,7 +10926,7 @@ object Http4s400 {
             s"$InvalidJsonFormat The Json body should be the ${prettyRender(Extraction.decompose(createAccountRequestJsonV310))} "
           for {
             createAccountJson <- NewStyle.function.tryons(failMsg, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[code.api.v3_1_0.CreateAccountRequestJsonV310]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[code.api.v3_1_0.CreateAccountRequestJsonV310]
             }
             loggedInUserId = cc.userId
             // Implicit owner resolves to the HUMAN: under a Consent the caller is the
@@ -10979,7 +11002,7 @@ object Http4s400 {
             s"$InvalidJsonFormat The Json body should be the ${prettyRender(Extraction.decompose(settlementAccountRequestJson))}"
           for {
             createAccountJson <- NewStyle.function.tryons(failMsg, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[SettlementAccountRequestJson]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[SettlementAccountRequestJson]
             }
             loggedInUserId = cc.userId
             // Implicit owner resolves to the HUMAN: under a Consent the caller is the
@@ -11099,7 +11122,7 @@ object Http4s400 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCounterpartyJson400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCounterpartyJson400]
             }
             _ <- code.util.Helper.booleanToFuture(
               s"$InvalidValueLength. The maximum length of `description` field is ${MappedCounterparty.descriptionMaxLength}",
@@ -11183,7 +11206,7 @@ object Http4s400 {
             transDetailsJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[PostHistoricalTransactionAtBankJson].getSimpleName} ",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostHistoricalTransactionAtBankJson]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostHistoricalTransactionAtBankJson]
             }
             (fromAccount, callContext) <- NewStyle.function.checkBankAccountExists(
               bankId, AccountId(transDetailsJson.from_account_id), Some(cc))
@@ -11236,7 +11259,7 @@ object Http4s400 {
           val failMsg = s"$InvalidJsonFormat The Json body should be the ${classOf[PostCreateUserWithRolesJsonV400].getSimpleName} "
           for {
             postedData <- NewStyle.function.tryons(failMsg, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCreateUserWithRolesJsonV400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCreateUserWithRolesJsonV400]
             }
             _ <- code.util.Helper.booleanToFuture(
               s"$InvalidUserProvider The user.provider must be start with 'dauth.'",
@@ -11269,7 +11292,7 @@ object Http4s400 {
           val failMsg = s"$InvalidJsonFormat The Json body should be the ${classOf[PostCreateUserAccountAccessJsonV400].getSimpleName} "
           for {
             postJson <- NewStyle.function.tryons(failMsg, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCreateUserAccountAccessJsonV400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCreateUserAccountAccessJsonV400]
             }
             _ <- code.util.Helper.booleanToFuture(
               s"$InvalidUserProvider The user.provider must be start with 'dauth.'",
@@ -11306,7 +11329,7 @@ object Http4s400 {
           val failMsg = s"$InvalidJsonFormat The Json body should be the ${classOf[PostUserInvitationJsonV400].getSimpleName} "
           for {
             postedData <- NewStyle.function.tryons(failMsg, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostUserInvitationJsonV400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostUserInvitationJsonV400]
             }
             _ <- NewStyle.function.tryons(
               s"$InvalidJsonValue postedData.purpose only support ${com.openbankproject.commons.model.enums.UserInvitationPurpose.values.toString()}",

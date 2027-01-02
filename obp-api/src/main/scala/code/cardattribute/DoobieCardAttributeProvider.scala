@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{BankId, CardAttribute}
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -19,7 +20,7 @@ case class CardAttributeRow(
   name: String,
   attributeType: CardAttributeType.Value,
   value: String
-) extends CardAttribute
+) extends CardAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the card-attribute store, replacing the Lift MappedCardAttribute
@@ -43,7 +44,7 @@ object DoobieCardAttributeProvider extends CardAttributeProvider {
       cardId = Some(r._2.orNull),
       cardAttributeId = Some(r._3.orNull),
       name = r._4.orNull,
-      attributeType = CardAttributeType.withName(r._5.orNull),
+      attributeType = parsedOrNull(r._5)(CardAttributeType.withName),
       value = r._6.orNull
     )
 

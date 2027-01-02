@@ -1271,7 +1271,7 @@ trait ResourceDocsAPIMethods extends MdcLoggable {
            )
         }
 
-        jValue merge usedDefinitions
+        SwaggerJSONFactory.addMissingDefinitions(jValue merge usedDefinitions)
       }
 
       def resourceDocsToJValue(resourceDocs: List[JSONFactory1_4_0.ResourceDocJson]): Box[JValue] = {

@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{AtmAttributeTrait, AtmId, BankId}
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -20,7 +21,7 @@ case class AtmAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends AtmAttributeTrait
+) extends AtmAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the ATM-attribute store, replacing the Lift AtmAttribute entity.
@@ -40,7 +41,7 @@ object DoobieAtmAttributeProvider extends AtmAttributeProviderTrait {
       bankId = BankId(r._1.orNull),
       atmId = AtmId(r._2.orNull),
       atmAttributeId = r._3.orNull,
-      attributeType = AtmAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(AtmAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull,
       isActive = r._7

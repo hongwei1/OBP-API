@@ -10,7 +10,8 @@ import com.openbankproject.commons.model._
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
-import net.liftweb.common.{Box, Empty}
+import code.util.NullSafeSql._
+import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
 object DoobieTags extends Tags {
@@ -28,11 +29,11 @@ object DoobieTags extends Tags {
   )
 
   private case class DoobieTag(row: TagRow) extends TransactionTag {
-    override def id_ : String          = row.tagId.getOrElse("")
-    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).getOrElse(new Date(0))
+    override def id_ : String          = row.tagId.orNull
+    override def datePosted: Date      = row.date.map(t => new Date(t.getTime)).orNull
     override def postedBy: Box[User]   = row.userId.fold[Box[User]](Empty)(Users.users.vend.getUserByResourceUserId)
-    override def viewId: ViewId        = ViewId(row.view.getOrElse(""))
-    override def value: String         = row.tag.getOrElse("")
+    override def viewId: ViewId        = ViewId(row.view.orNull)
+    override def value: String         = row.tag.orNull
   }
 
   private val selectCols: Fragment =
@@ -60,10 +61,11 @@ object DoobieTags extends Tags {
     tryo {
       val tagId = UUID.randomUUID().toString
       val ts    = new Timestamp(datePosted.getTime)
+      val now   = new Timestamp(System.currentTimeMillis())
       val txId  = transactionId.value
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank, transaction_c)
-              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value}, $txId)"""
+        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank, transaction_c, createdat, updatedat)
+              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value}, $txId, $now, $now)"""
           .update.run
       )
       DoobieTag(TagRow(0L, Some(userId.value), Some(tagText), Some(metaViewId), Some(ts),
@@ -77,9 +79,10 @@ object DoobieTags extends Tags {
     tryo {
       val tagId = UUID.randomUUID().toString
       val ts    = new Timestamp(datePosted.getTime)
+      val now   = new Timestamp(System.currentTimeMillis())
       DoobieUtil.runUpdate(
-        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank)
-              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value})"""
+        sql"""INSERT INTO mappedtag (user_c, tag, view_c, date_c, account, tagid, bank, createdat, updatedat)
+              VALUES (${userId.value}, $tagText, $metaViewId, $ts, ${accountId.value}, $tagId, ${bankId.value}, $now, $now)"""
           .update.run
       )
       DoobieTag(TagRow(0L, Some(userId.value), Some(tagText), Some(metaViewId), Some(ts),
@@ -87,12 +90,15 @@ object DoobieTags extends Tags {
     }
   }
 
+  /** Deleting a tag that is not there answers Empty rather than false. */
+  private def deletedOrEmpty(deleted: Boolean): Box[Boolean] = if (deleted) Full(true) else Empty
+
   override def deleteTag(bankId: BankId, accountId: AccountId, transactionId: TransactionId)(tagId: String): Box[Boolean] =
     tryo {
       DoobieUtil.runUpdate(
         sql"DELETE FROM mappedtag WHERE tagid = $tagId".update.run
       ) > 0
-    }
+    }.flatMap(deletedOrEmpty)
 
   override def deleteTagOnAccount(bankId: BankId, accountId: AccountId)(tagId: String): Box[Boolean] =
     tryo {
@@ -100,7 +106,7 @@ object DoobieTags extends Tags {
         sql"""DELETE FROM mappedtag WHERE tagid = $tagId
               AND bank = ${bankId.value} AND account = ${accountId.value}""".update.run
       ) > 0
-    }
+    }.flatMap(deletedOrEmpty)
 
   override def bulkDeleteTags(bankId: BankId, accountId: AccountId): Boolean =
     tryo {

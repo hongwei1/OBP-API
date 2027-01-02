@@ -1,9 +1,11 @@
 package code.group
 
+import code.util.ChangedColumns
 import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 
 import scala.concurrent.Future
@@ -109,17 +111,22 @@ object DoobieGroupProvider extends GroupProvider {
         )
         val now = new java.sql.Timestamp(System.currentTimeMillis())
         try {
-          DoobieUtil.runUpdate(
-            sql"""UPDATE groupofroles SET groupname = ${updated.groupName}, groupdescription = ${updated.groupDescription},
-                  listofroles = ${updated.listOfRoles.mkString(",")}, isenabled = ${updated.isEnabled}, updatedat = $now
-                  WHERE groupid = $groupId"""
-              .update.run)
+          ChangedColumns.assignments(existing, updated, fr"updatedat = $now")(columns).foreach { set =>
+            DoobieUtil.runUpdate((fr"UPDATE groupofroles SET" ++ set ++ fr"WHERE groupid = $groupId").update.run)
+          }
           Full(updated)
         } catch {
           case e: Exception => Failure(e.getMessage, Full(e), Empty)
         }
       case other => other
     }
+
+  private def columns(group: GroupRow): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("groupname", group.groupName), column("groupdescription", group.groupDescription),
+      column("listofroles", group.listOfRoles.mkString(",")), column("isenabled", group.isEnabled))
+  }
 
   override def deleteGroup(groupId: String): Box[Boolean] =
     getGroup(groupId) match {

@@ -4,6 +4,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 import java.util.{Calendar, Date}
 
@@ -21,7 +22,7 @@ object DoobieUserRefreshesProvider extends UserRefreshesProvider {
 
   override def needToRefreshUser(userId: String): Boolean =
     DoobieUtil.runQuery(
-      DoobieUtil.firstRowOf(sql"SELECT updatedat FROM mappeduserrefreshes WHERE muserid = $userId").query[java.sql.Timestamp].option
+      DoobieUtil.firstRowOf(sql"SELECT updatedat FROM mappeduserrefreshes WHERE muserid = $userId").query[Option[java.sql.Timestamp]].option.map(_.flatten)
     ) match {
       case Some(updatedAt) =>
         val userRefreshesInterval = APIUtil.getPropsAsIntValue("refresh_user.interval", 30)

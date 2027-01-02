@@ -25,6 +25,7 @@ TESOBE (http://www.tesobe.com/)
   */
 package code.api.v5_1_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.api.{Constant, RequestHeader}
 import code.api.ResourceDocs1_4_0.SwaggerDefinitionsJSON
@@ -123,6 +124,18 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
     Consents.consentProvider.vend.setJsonWebToken(consent.consentId, jwt).openOrThrowException("consent with JWT")
   }
 
+  // stores a Berlin Group consent of user2 with these views, not yet authorised
+  private def storeBerlinGroupConsentOfUser2(views: List[ConsentView]) = {
+    val consumerId = testConsumer.consumerId
+    val validUntil = new java.util.Date(System.currentTimeMillis() + 3600 * 1000L)
+    val consent = Consents.consentProvider.vend.createBerlinGroupConsent(Some(resourceUser2), Some(testConsumer),
+      recurringIndicator = true, validUntil, frequencyPerDay = 4, combinedServiceIndicator = false,
+      apiStandard = Some(Consent.ConsentStandardBG), apiVersion = None).openOrThrowException("consent")
+    val body = PostConsentBodyCommonJson(false, None, Nil, Nil, Some(consumerId), None, None, None)
+    val jwt = Consent.createConsentJWT(resourceUser2, body, consent.secret, consent.consentId, Some(consumerId), None, 3600, None, Some(views))
+    Consents.consentProvider.vend.setJsonWebToken(consent.consentId, jwt).openOrThrowException("consent with JWT")
+  }
+
   // the consent with no user, as one that no user has claimed yet
   private def withoutUser(consentId: String): String = {
     code.consent.MappedConsent.setUserIdAndLastActionDate(consentId, null, new java.util.Date())
@@ -148,7 +161,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeDeleteRequest(revokeConsentUrl("whatever"))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   Feature(s"test $ApiEndpoint6 version $VersionOfApi - Authorized access") {
@@ -157,7 +170,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeDeleteRequest(revokeConsentUrl("whatever")<@(user1))
       Then("We should get a 403")
       response510.code should equal(403)
-      response510.body.extract[ErrorMessage].message contains (UserHasMissingRoles + CanRevokeConsentAtBank) should be (true)
+      response510.body.extractAs[ErrorMessage].message contains (UserHasMissingRoles + CanRevokeConsentAtBank) should be (true)
     }
   }
 
@@ -167,7 +180,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeGetRequest(getMyConsentAtBank("whatever"))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   Feature(s"test $ApiEndpoint8 version $VersionOfApi - Authenticated access") {
@@ -185,7 +198,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeGetRequest(getMyConsent("whatever"))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   Feature(s"test $getMyConsents version $VersionOfApi - Authenticated access") {
@@ -204,7 +217,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeGetRequest(getConsentsAtBAnk("whatever"))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   Feature(s"test $ApiEndpoint9 version $VersionOfApi - Authenticated access") {
@@ -213,7 +226,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeGetRequest(getConsentsAtBAnk("whatever") <@ (user1))
       Then("We should get a 403")
       response510.code should equal(403)
-      response510.body.extract[ErrorMessage].message contains (UserHasMissingRoles + s"$CanGetConsentsAtOneBank or $CanGetConsentsAtAnyBank") should be(true)
+      response510.body.extractAs[ErrorMessage].message contains (UserHasMissingRoles + s"$CanGetConsentsAtOneBank or $CanGetConsentsAtAnyBank") should be(true)
     }
   }
 
@@ -243,7 +256,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeGetRequest(getConsentsAtBAnk("whatever") <@ (user1))
       Then("We should get a 200")
       response510.code should equal(200)
-      val found = (response510.body \ "consents").children.map(i => (i \ "consent_reference_id").extract[String])
+      val found = (response510.body \ "consents").children.map(i => (i \ "consent_reference_id").extractAs[String])
       And("The consents at the bank are in the list")
       found should contain allOf (withView, withRole)
       And("The other consents are not")
@@ -259,7 +272,33 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val responseNoRole = makeGetRequest((v5_1_0_Request / "management" / "consents" / "banks" / otherBankId).GET <@ (user1))
       Then("We should get a 403")
       responseNoRole.code should equal(403)
-      responseNoRole.body.extract[ErrorMessage].message should include(UserHasMissingRoles + s"$CanGetConsentsAtOneBank or $CanGetConsentsAtAnyBank")
+      responseNoRole.body.extractAs[ErrorMessage].message should include(UserHasMissingRoles + s"$CanGetConsentsAtOneBank or $CanGetConsentsAtAnyBank")
+    }
+  }
+
+  Feature(s"test $GetConsents version $VersionOfApi - the note of a new consent") {
+    Scenario("A consent that nobody has written a note on has no note", GetConsents, ApiEndpoint9, VersionOfApi) {
+      Given("A consent of user2 with a role at the bank")
+      val role = PostConsentEntitlementJsonV310(bankId, CanGetAnyUser.toString)
+      Entitlement.entitlement.vend.addEntitlement(role.bank_id, resourceUser2.userId, role.role_name)
+      val consent = storeConsentOfUser2(Nil, List(role))
+      val chosenId = code.consent.MappedConsent.insertWithConsentId("consent-without-a-note").consentId
+
+      Then("No note is stored, whichever way the consent was written")
+      code.consent.MappedConsent.findByConsentId(consent.consentId).openOrThrowException("consent").note should be(null)
+      code.consent.MappedConsent.findByConsentId(chosenId).openOrThrowException("consent").note should be(null)
+
+      And("The management endpoints report the note as null")
+      Entitlement.entitlement.vend.addEntitlement(bankId, resourceUser1.userId, CanGetConsentsAtOneBank.toString)
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, CanGetConsentsAtAnyBank.toString)
+      List(getConsentsAtBAnk("whatever"), getConsents("whatever")).foreach { request =>
+        val response = makeGetRequest(request <@ (user1))
+        response.code should equal(200)
+        val found = (response.body \ "consents").children
+          .find(i => (i \ "consent_reference_id").extract[String] == consent.consentReferenceId)
+          .getOrElse(fail("the consent is not in the list"))
+        (found \ "note") should equal(JNull)
+      }
     }
   }
 
@@ -269,7 +308,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeGetRequest(getConsents("whatever"))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   Feature(s"test $GetConsents version $VersionOfApi - Authenticated access") {
@@ -278,7 +317,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeGetRequest(getConsents("whatever") <@ (user1))
       Then("We should get a 403")
       response510.code should equal(403)
-      response510.body.extract[ErrorMessage].message contains (UserHasMissingRoles + s"$CanGetConsentsAtAnyBank") should be(true)
+      response510.body.extractAs[ErrorMessage].message contains (UserHasMissingRoles + s"$CanGetConsentsAtAnyBank") should be(true)
     }
   }
   Feature(s"test $GetConsents version $VersionOfApi - Authenticated access with proper entitlement") {
@@ -298,7 +337,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makePutRequest(updateConsentStatusByConsent("whatever"), write(consentStatus))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
 
@@ -308,7 +347,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeDeleteRequest(revokeMyConsentUrl("xxxx"))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   
@@ -318,7 +357,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makePutRequest(updateConsentStatusByConsent("whatever") <@ user1, write(consentStatus))
       Then("We should get a 403")
       response510.code should equal(403)
-      response510.body.extract[ErrorMessage].message contains (UserHasMissingRoles + s"$CanUpdateConsentStatusAtOneBank or $CanUpdateConsentStatusAtAnyBank") should be(true)
+      response510.body.extractAs[ErrorMessage].message contains (UserHasMissingRoles + s"$CanUpdateConsentStatusAtOneBank or $CanUpdateConsentStatusAtAnyBank") should be(true)
     }
   }
   Feature(s"test $UpdateConsentStatusByConsent version $VersionOfApi - Authenticated access with Role $CanUpdateConsentStatusAtAnyBank") {
@@ -328,7 +367,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makePutRequest(updateConsentStatusByConsent("whatever") <@ user1, write(consentStatus))
       Then("We should get a 404")
       response510.code should equal(404)
-      response510.body.extract[ErrorMessage].message should startWith(ConsentNotFound)
+      response510.body.extractAs[ErrorMessage].message should startWith(ConsentNotFound)
     }
   }
 
@@ -339,7 +378,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makePutRequest(updateConsentPayloadByConsent("whatever"), write(consentStatus))
       Then("We should get a 401")
       response510.code should equal(401)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
   Feature(s"test $UpdateConsentAccountAccessByConsentId version $VersionOfApi - Authenticated access") {
@@ -348,7 +387,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makePutRequest(updateConsentPayloadByConsent("whatever") <@ user1, write(consentStatus))
       Then("We should get a 403")
       response510.code should equal(403)
-      response510.body.extract[ErrorMessage].message contains (UserHasMissingRoles + s"$CanUpdateConsentAccountAccessAtOneBank or $CanUpdateConsentAccountAccessAtAnyBank") should be(true)
+      response510.body.extractAs[ErrorMessage].message contains (UserHasMissingRoles + s"$CanUpdateConsentAccountAccessAtOneBank or $CanUpdateConsentAccountAccessAtAnyBank") should be(true)
     }
   }
   Feature(s"test $UpdateConsentAccountAccessByConsentId version $VersionOfApi - Authenticated access with Role $CanUpdateConsentStatusAtAnyBank") {
@@ -358,7 +397,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makePutRequest(updateConsentPayloadByConsent("whatever") <@ user1, write(consentStatus))
       Then("We should get a 404")
       response510.code should equal(404)
-      response510.body.extract[ErrorMessage].message should startWith(ConsentNotFound)
+      response510.body.extractAs[ErrorMessage].message should startWith(ConsentNotFound)
     }
   }
   Feature(s"test $UpdateConsentStatusByConsent version $VersionOfApi - only consents at the bank in the path") {
@@ -371,7 +410,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val refused = makePutRequest(updateConsentStatusByConsent(otherBankConsent) <@ user1, write(consentStatus))
       Then("We should get a 404")
       refused.code should equal(404)
-      refused.body.extract[ErrorMessage].message should startWith(ConsentNotFound)
+      refused.body.extractAs[ErrorMessage].message should startWith(ConsentNotFound)
       Consents.consentProvider.vend.getConsentByConsentId(otherBankConsent).openOrThrowException("consent")
         .status should not equal (ConsentStatus.AUTHORISED.toString)
 
@@ -384,20 +423,20 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
   Feature(s"test $UpdateConsentAccountAccessByConsentId version $VersionOfApi - only consents and accounts at the bank in the path") {
     Scenario("A Role holder at one bank cannot widen a consent to another bank", UpdateConsentAccountAccessByConsentId, VersionOfApi) {
       Entitlement.entitlement.vend.addEntitlement(bankId, resourceUser1.userId, CanUpdateConsentAccountAccessAtOneBank.toString)
-      val otherBankConsent = storeConsentOfUser2(List(viewAtOtherBank), Nil)
-      val thisBankConsent = storeConsentOfUser2(List(viewAtThisBank), Nil)
+      val otherBankConsent = storeBerlinGroupConsentOfUser2(List(viewAtOtherBank))
+      val thisBankConsent = storeBerlinGroupConsentOfUser2(List(viewAtThisBank))
 
       When("user1 updates a consent with views only at another bank")
       val refused = makePutRequest(updateConsentPayloadByConsent(otherBankConsent.consentId) <@ user1, accountAccessBody(ibanAt(atBank = true)))
       Then("We should get a 404")
       refused.code should equal(404)
-      refused.body.extract[ErrorMessage].message should startWith(ConsentNotFound)
+      refused.body.extractAs[ErrorMessage].message should startWith(ConsentNotFound)
 
       When("user1 names an account at another bank")
       val otherBankAccount = makePutRequest(updateConsentPayloadByConsent(thisBankConsent.consentId) <@ user1, accountAccessBody(ibanAt(atBank = false)))
       Then("We should get a 404 and the consent is unchanged")
       otherBankAccount.code should equal(404)
-      otherBankAccount.body.extract[ErrorMessage].message should equal(BankAccountNotFoundByIban)
+      otherBankAccount.body.extractAs[ErrorMessage].message should equal(BankAccountNotFoundByIban)
       Consents.consentProvider.vend.getConsentByConsentId(thisBankConsent.consentId).openOrThrowException("consent")
         .jsonWebToken should equal(thisBankConsent.jsonWebToken)
 
@@ -405,6 +444,32 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val accepted = makePutRequest(updateConsentPayloadByConsent(thisBankConsent.consentId) <@ user1, accountAccessBody(ibanAt(atBank = true)))
       Then("We should get a 200")
       accepted.code should equal(200)
+    }
+  }
+  Feature(s"test $UpdateConsentAccountAccessByConsentId version $VersionOfApi - only Berlin Group consents not yet authorised") {
+    Scenario("A Role holder cannot change the accounts of a consent the customer has authorised", UpdateConsentAccountAccessByConsentId, VersionOfApi) {
+      Entitlement.entitlement.vend.addEntitlement(bankId, resourceUser1.userId, CanUpdateConsentAccountAccessAtOneBank.toString)
+      val body = accountAccessBody(ibanAt(atBank = true))
+      val validConsent = storeBerlinGroupConsentOfUser2(List(viewAtThisBank))
+      Consents.consentProvider.vend.updateConsentStatus(validConsent.consentId, ConsentStatus.valid).openOrThrowException("valid consent")
+      val obpConsent = storeConsentOfUser2(List(viewAtThisBank), Nil)
+
+      When("user1 updates a Berlin Group consent that is valid")
+      val authorised = makePutRequest(updateConsentPayloadByConsent(validConsent.consentId) <@ user1, body)
+      Then("We should get a 401 and the consent is unchanged")
+      authorised.code should equal(401)
+      authorised.body.extractAs[ErrorMessage].message should startWith(ConsentStatusIssue + ConsentStatus.received)
+      val stored = Consents.consentProvider.vend.getConsentByConsentId(validConsent.consentId).openOrThrowException("consent")
+      stored.jsonWebToken should equal(validConsent.jsonWebToken)
+      stored.status should equal(ConsentStatus.valid.toString)
+
+      When("user1 updates a consent that is not a Berlin Group one")
+      val otherStandard = makePutRequest(updateConsentPayloadByConsent(obpConsent.consentId) <@ user1, body)
+      Then("We should get a 403 and the consent is unchanged")
+      otherStandard.code should equal(403)
+      otherStandard.body.extractAs[ErrorMessage].message should startWith(ConsentDoesNotMatchStandard)
+      Consents.consentProvider.vend.getConsentByConsentId(obpConsent.consentId).openOrThrowException("consent")
+        .jsonWebToken should equal(obpConsent.jsonWebToken)
     }
   }
   Feature(s"test $UpdateConsentUserIdByConsentId version $VersionOfApi - only consents at the bank in the path") {
@@ -419,7 +484,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val refused = makePutRequest(updateConsentUserByConsent(otherBankConsent) <@ user1, body)
       Then("We should get a 404 and the consent still has no user")
       refused.code should equal(404)
-      refused.body.extract[ErrorMessage].message should startWith(ConsentNotFound)
+      refused.body.extractAs[ErrorMessage].message should startWith(ConsentNotFound)
       Option(Consents.consentProvider.vend.getConsentByConsentId(otherBankConsent).openOrThrowException("consent").userId)
         .forall(_.isBlank) should be(true)
 
@@ -435,7 +500,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val response510 = makeDeleteRequest(revokeMyConsentUrl("xxxx")<@(user1))
       Then("We should get a 404")
       response510.code should equal(404)
-      response510.body.extract[ErrorMessage].message should startWith(ConsentNotFound)
+      response510.body.extractAs[ErrorMessage].message should startWith(ConsentNotFound)
     }
   }
   
@@ -445,14 +510,14 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val createConsentResponse = makePostRequest(createConsentRequestUrl, write(postConsentRequestJsonV310))
       Then("We should get a 201")
       createConsentResponse.code should equal(201)
-      val createConsentRequestResponseJson = createConsentResponse.body.extract[ConsentRequestResponseJson]
+      val createConsentRequestResponseJson = createConsentResponse.body.extractAs[ConsentRequestResponseJson]
       val consentRequestId = createConsentRequestResponseJson.consent_request_id
 
       When("We try to make the GET request v5.0.0")
       val successGetRes = makeGetRequest(getConsentRequestUrl(consentRequestId))
       Then("We should get a 200")
       successGetRes.code should equal(200)
-      val getConsentRequestResponseJson = successGetRes.body.extract[ConsentRequestResponseJson]
+      val getConsentRequestResponseJson = successGetRes.body.extractAs[ConsentRequestResponseJson]
       getConsentRequestResponseJson.payload should not be("")
       
       When("We try to make the GET request v5.0.0")
@@ -461,8 +526,8 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val createConsentByRequestResponse = makePostRequest(createConsentByConsentRequestIdEmail(consentRequestId), write(""))
       Then("We should get a 201")
       createConsentByRequestResponse.code should equal(201)
-      val consentId = createConsentByRequestResponse.body.extract[ConsentJsonV500].consent_id
-      val consentJwt = createConsentByRequestResponse.body.extract[ConsentJsonV500].jwt
+      val consentId = createConsentByRequestResponse.body.extractAs[ConsentJsonV500].consent_id
+      val consentJwt = createConsentByRequestResponse.body.extractAs[ConsentJsonV500].jwt
       
       setPropsValues("consumer_validation_method_for_consent"->"CONSUMER_KEY_VALUE")
       val requestWhichFails = (v5_1_0_Request / "users").GET
@@ -482,7 +547,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val getConsentByRequestResponse = makeGetRequest(getConsentByRequestIdUrl(consentRequestId))
       Then("We should get a 200")
       getConsentByRequestResponse.code should equal(200)
-      val getConsentByRequestResponseJson = getConsentByRequestResponse.body.extract[ConsentJsonV500]
+      val getConsentByRequestResponseJson = getConsentByRequestResponse.body.extractAs[ConsentJsonV500]
       getConsentByRequestResponseJson.consent_request_id.head should be(consentRequestId)
       getConsentByRequestResponseJson.status should be(ConsentStatus.ACCEPTED.toString)
 
@@ -490,7 +555,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val getConsentById = makeGetRequest(getConsentByIdUrl(getConsentByRequestResponseJson.consent_id))
       Then("We should get a 200")
       getConsentById.code should equal(200)
-      val getConsentByIdJson = getConsentById.body.extract[ConsentJsonV500]
+      val getConsentByIdJson = getConsentById.body.extractAs[ConsentJsonV500]
       getConsentByIdJson.consent_request_id.head should be(consentRequestId)
       getConsentByIdJson.status should be(ConsentStatus.ACCEPTED.toString)
 
@@ -502,7 +567,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val responseGetUsers = makeGetRequest(requestGetUsers, List(consentRequestHeader) ::: validHeaderConsumerKey)
       Then("We get successful response")
       responseGetUsers.code should equal(200)
-      val users = responseGetUsers.body.extract[UsersJsonV400].users
+      val users = responseGetUsers.body.extractAs[UsersJsonV400].users
       users.size should be > 0
       
       // Test Request Header "Consent-Id:SOME_VALUE"
@@ -510,7 +575,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val responseGetUsersSecond = makeGetRequest(requestGetUsers, List(consentIdRequestHeader) ::: validHeaderConsumerKey)
       Then("We get successful response")
       responseGetUsersSecond.code should equal(200)
-      val usersSecond = responseGetUsersSecond.body.extract[UsersJsonV400].users
+      val usersSecond = responseGetUsersSecond.body.extractAs[UsersJsonV400].users
       usersSecond.size should be > 0
       users.size should equal(usersSecond.size)
       
@@ -519,7 +584,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
       val responseGetUsersWrong = makeGetRequest(requestGetUsers, List(wrongRequestHeader))
       Then("We get successful response")
       responseGetUsersWrong.code should equal(401)
-      responseGetUsersWrong.body.extract[ErrorMessage].message contains (ConsentHeaderValueInvalid) should be (true)
+      responseGetUsersWrong.body.extractAs[ErrorMessage].message contains (ConsentHeaderValueInvalid) should be (true)
       
       // Revoke consent
       Entitlement.entitlement.vend.addEntitlement(bankId, resourceUser1.userId, CanRevokeConsentAtBank.toString)
@@ -536,7 +601,7 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
         val createConsentResponse = makePostRequest(createConsentRequestUrl, write(postConsentRequestJsonV310))
         Then("We should get a 201")
         createConsentResponse.code should equal(201)
-        val createConsentRequestResponseJson = createConsentResponse.body.extract[ConsentRequestResponseJson]
+        val createConsentRequestResponseJson = createConsentResponse.body.extractAs[ConsentRequestResponseJson]
         val consentRequestId = createConsentRequestResponseJson.consent_request_id
 
         When("We try to make the GET request v5.0.0")
@@ -545,14 +610,14 @@ class ConsentsTest extends V510ServerSetup with PropsReset{
         val createConsentByRequestResponse = makePostRequest(createConsentByConsentRequestIdEmail(consentRequestId), write(""))
         Then("We should get a 201")
         createConsentByRequestResponse.code should equal(201)
-        val consentId = createConsentByRequestResponse.body.extract[ConsentJsonV500].consent_id
+        val consentId = createConsentByRequestResponse.body.extractAs[ConsentJsonV500].consent_id
 
         
         When(s"We make a request $revokeMyConsent")
         val response510 = makeDeleteRequest(revokeMyConsentUrl(consentId)<@(user1))
         Then("We should get a 200")
         response510.code should equal(200)
-        response510.body.extract[ConsentJsonV310].status shouldBe("REVOKED")
+        response510.body.extractAs[ConsentJsonV310].status shouldBe("REVOKED")
 
         When("We try to make the GET request v5.0.0")
         // We cannot get all users anymore

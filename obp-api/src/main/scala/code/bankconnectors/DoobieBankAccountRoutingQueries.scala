@@ -4,13 +4,14 @@ import code.api.util.DoobieUtil
 import com.openbankproject.commons.model.{AccountId, AccountRouting, BankAccountRoutingTrait, BankId}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /** One bank-account-routing row, standing in for the Lift entity in return types. */
 case class BankAccountRoutingRow(
   bankId: BankId,
   accountId: AccountId,
   accountRouting: AccountRouting
-) extends BankAccountRoutingTrait
+) extends BankAccountRoutingTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the bank-account-routing store, replacing the Lift
@@ -108,11 +109,15 @@ object DoobieBankAccountRoutingQueries {
     BankAccountRoutingRow(bankId, accountId, AccountRouting(scheme, address))
   }
 
+  // A routing can be stored with no scheme, and `= NULL` matches no row.
+  private def hasScheme(scheme: String): Fragment =
+    Option(scheme).fold(fr"accountroutingscheme IS NULL")(s => fr"accountroutingscheme = $s")
+
   /** Rewrites the address for an existing (bankId, accountId, scheme) row. */
   def updateAddress(bankId: BankId, accountId: AccountId, scheme: String, address: String): Int =
     DoobieUtil.runUpdate(
-      sql"""UPDATE bankaccountrouting SET accountroutingaddress = $address, updatedat = CURRENT_TIMESTAMP
-            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND accountroutingscheme = $scheme"""
+      (fr"""UPDATE bankaccountrouting SET accountroutingaddress = $address, updatedat = CURRENT_TIMESTAMP
+            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND""" ++ hasScheme(scheme))
         .update.run)
 
   /** Rewrites the accountId for an existing (bankId, scheme, address) row. */
@@ -128,7 +133,7 @@ object DoobieBankAccountRoutingQueries {
 
   def deleteByBankAccountScheme(bankId: BankId, accountId: AccountId, scheme: String): Int =
     DoobieUtil.runUpdate(
-      sql"""DELETE FROM bankaccountrouting
-            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND accountroutingscheme = $scheme"""
+      (fr"""DELETE FROM bankaccountrouting
+            WHERE bankid = ${bankId.value} AND accountid = ${accountId.value} AND""" ++ hasScheme(scheme))
         .update.run)
 }

@@ -64,4 +64,29 @@ class ViewDefinitionNullFlagTest extends ServerSetup {
       ViewDefinition().isPublic_ should equal(false)
     }
   }
+
+  // The unique index is on this key, so a row without it can be stored twice.
+  Feature("a view row whose unique key is missing or wrong in the database") {
+
+    List("missing" -> Option.empty[String], "wrong" -> Some("|another|--|key|")).foreach { case (kind, storedKey) =>
+      Scenario(s"an update writes the key where it is $kind") {
+        val viewId = "no-key-" + Helpers.randomString(8).toLowerCase
+        val stored = storedKey.map(_ + viewId)
+        DoobieUtil.runUpdate(
+          sql"""INSERT INTO viewdefinition (name_, description_, view_id, composite_unique_key, metadataview_, issystem_)
+                VALUES ('no key', 'before', $viewId, $stored, '', ${true})""".update.run)
+        try {
+          def key: Option[String] = DoobieUtil.runQuery(
+            sql"SELECT composite_unique_key FROM viewdefinition WHERE view_id = $viewId".query[Option[String]].unique)
+          key should equal(stored)
+
+          val view = ViewDefinition.findSystemView(viewId).openOrThrowException("the row that was just inserted")
+          val updated = ViewDefinition.update(view, view.copy(description_ = "after"))
+
+          key should equal(Some(ViewDefinition.getUniqueKey(null, null, viewId)))
+          updated.composite_unique_key should equal(ViewDefinition.getUniqueKey(null, null, viewId))
+        } finally DoobieUtil.runUpdate(sql"DELETE FROM viewdefinition WHERE view_id = $viewId".update.run)
+      }
+    }
+  }
 }

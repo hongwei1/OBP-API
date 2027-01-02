@@ -146,6 +146,11 @@ class JsonUtilsTest extends AnyFlatSpec with Matchers {
 
   def toCaseClass(str: String, typeNamePrefix: String = ""): String = JsonUtils.toCaseClasses(json.parse(str), typeNamePrefix)
 
+  "A field named like a Scala 3 keyword" should "be escaped in the generated case class" taggedAs FunctionsTag in {
+    toCaseClass("""{"then": "a", "export": "b", "enum": 1, "given": true}""") should be(
+      "case class RootJsonClass(`then`: String, `export`: String, `enum`: Long, `given`: Boolean)")
+  }
+
   "object json String" should "generate correct case class" taggedAs FunctionsTag in {
 
     val zson = {

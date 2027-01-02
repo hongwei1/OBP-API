@@ -32,6 +32,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import org.json4s.native.Serialization
 import org.json4s.{DefaultFormats, Formats}
@@ -117,6 +118,7 @@ object MessageOutbox {
   val TYPE_WEBHOOK = "WEBHOOK"
 
   val OPERATION_ROLE_GRANTED_EMAIL = "role_granted_email"
+  val OPERATION_ENTITLEMENT_REQUEST_NOT_GRANTED_EMAIL = "entitlement_request_not_granted_email"
 
   // subject_id_type holds the OBP id-field name whose value space subject_id
   // belongs to (exact snake_case field name, e.g. transaction_request_id,
@@ -124,6 +126,7 @@ object MessageOutbox {
   val SUBJECT_TYPE_SETTLEMENT_ID = "settlement_id"
   val SUBJECT_TYPE_TRANSACTION_REQUEST_ID = "transaction_request_id"
   val SUBJECT_TYPE_ENTITLEMENT_ID = "entitlement_id"
+  val SUBJECT_TYPE_USER_ID = "user_id"
 
   private val emailFormats: Formats = DefaultFormats
 

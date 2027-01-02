@@ -31,6 +31,7 @@ import code.DynamicData.DynamicData
 import code.api.Constant.DYNAMIC_ENTITY_SYSTEM_LEVEL_BANK_ID
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * Data-plane operations for per-entity projection tables (DE_indexing, Approach A): upsert/delete one

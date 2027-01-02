@@ -31,6 +31,7 @@ import code.api.util.{APIUtil, DBUtil, DoobieUtil}
 import code.util.Helper.MdcLoggable
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 import scala.util.Try
 

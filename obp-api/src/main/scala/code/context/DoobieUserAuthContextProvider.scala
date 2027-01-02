@@ -11,6 +11,7 @@ import com.openbankproject.commons.model.{BasicUserAuthContext, UserAuthContext}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -24,7 +25,7 @@ case class UserAuthContextRow(
   value: String,
   consumerId: String,
   timeStamp: Date
-) extends UserAuthContext
+) extends UserAuthContext with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the user-auth-context store, replacing the Lift MappedUserAuthContext
@@ -54,7 +55,7 @@ case class UserAuthContextRow(
 object DoobieUserAuthContextProvider extends UserAuthContextProvider with MdcLoggable {
 
   private def rowOf(r: (Option[String], Option[String], Option[String], Option[String], Option[String], Timestamp)): UserAuthContextRow =
-    UserAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, new Date(r._6.getTime))
+    UserAuthContextRow(r._1.orNull, r._2.orNull, r._3.orNull, r._4.orNull, r._5.orNull, Option(r._6).map(t => new Date(t.getTime)).orNull)
 
   private val selectCols =
     fr"SELECT muserauthcontextid, muserid, mkey, mvalue, mconsumerid, createdat FROM mappeduserauthcontext"
@@ -102,7 +103,7 @@ object DoobieUserAuthContextProvider extends UserAuthContextProvider with MdcLog
       findOne(userId, incoming.key) match {
         case Some(existing) =>
           DoobieUtil.runUpdate(
-            sql"UPDATE mappeduserauthcontext SET mvalue = ${incoming.value} WHERE muserauthcontextid = ${existing.userAuthContextId}"
+            sql"UPDATE mappeduserauthcontext SET mvalue = ${incoming.value}, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())} WHERE muserauthcontextid = ${existing.userAuthContextId}"
               .update.run)
           existing.copy(value = incoming.value)
         case None =>

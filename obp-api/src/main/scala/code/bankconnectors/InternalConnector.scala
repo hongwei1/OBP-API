@@ -109,10 +109,11 @@ object InternalConnector {
 
   private val futureRegx1 = """^.+\)\s*:scala.concurrent.Future\[net.liftweb.common.Box\[\((.+),\s*Option\[code.api.util.CallContext\]\)\]\]$""".r
   private val futureRegx2 = """^.+\)\s*:scala.concurrent.Future\[net.liftweb.common.Box\[(.+)\]\]$""".r
+  // OBPReturnType[T] as methodNameToSignature writes it, with the alias expanded.
+  private val futureTupleBoxRegx = """^.+\)\s*:scala.concurrent.Future\[\(net.liftweb.common.Box\[(.+)\],\s*Option\[code.api.util.CallContext\]\)\]$""".r
+  private val futureTupleRegx = """^.+\)\s*:scala.concurrent.Future\[\((.+),\s*Option\[code.api.util.CallContext\]\)\]$""".r
   private val futureRegx3 = """^.+\)\s*:scala.concurrent.Future\[(.+)\]$""".r
 
-  private val obpReturnTypeRegx1 = """^.+\)\s*:code.api.util.APIUtil.OBPReturnType\[net.liftweb.common.Box\[(.+)\]\]$""".r
-  private val obpReturnTypeRegx2 = """^.+\)\s*:code.api.util.APIUtil.OBPReturnType\[(.+)\]$""".r
 
   private val otherTypeRegx = """^.+\)\s*:(.+)$""".r
 
@@ -122,6 +123,26 @@ object InternalConnector {
       case callContextRegex(callContext) => callContext
       case _ => "scala.None"
     }
+
+  private def obpReturnTypeBoxConvertor(t: String): String =
+    s"""(v: scala.concurrent.Future[net.liftweb.common.Box[(String, scala.Option[code.api.util.CallContext])]]) =>{
+              implicit val formats = code.api.util.CustomJsonFormats.formats
+              val result : Future[(Box[$t], Option[CallContext])] = v.map { box =>
+                  val net.liftweb.common.Full((zson , cc)) = box
+                  (Box !! com.openbankproject.commons.util.JsonAliases.parse(zson).extract[$t]) -> cc
+                }(com.openbankproject.commons.ExecutionContext.Implicits.global)
+              result
+            }"""
+
+  private def obpReturnTypeConvertor(t: String): String =
+    s"""(v: scala.concurrent.Future[net.liftweb.common.Box[(String, scala.Option[code.api.util.CallContext])]]) =>{
+              implicit val formats = code.api.util.CustomJsonFormats.formats
+              val result : Future[($t, Option[CallContext])] = v.map { box =>
+                  val net.liftweb.common.Full((zson , cc )) = box
+                  com.openbankproject.commons.util.JsonAliases.parse(zson).extract[$t] -> cc
+                }(com.openbankproject.commons.ExecutionContext.Implicits.global)
+              result
+            }"""
 
   private def buildDynamicMethodBody(methodName: String, methodBody: String, dynamicFunctionCreator: String): String = methodNameToSignature.get(methodName)  match {
     case Some(signature) =>
@@ -162,31 +183,16 @@ object InternalConnector {
               result
             }"""
 
+          // Must stay above futureRegx3, which would read the tuple as the type to extract.
+          case futureTupleBoxRegx(t) => obpReturnTypeBoxConvertor(t)
+
+          case futureTupleRegx(t) => obpReturnTypeConvertor(t)
+
           case futureRegx3(t) =>
             s"""(v: scala.concurrent.Future[net.liftweb.common.Box[(String, scala.Option[code.api.util.CallContext])]]) =>{
               implicit val formats = code.api.util.CustomJsonFormats.formats
               val result : Future[$t] =
                 v.map(_.map(it => com.openbankproject.commons.util.JsonAliases.parse(it._1).extract[$t]).orNull)(com.openbankproject.commons.ExecutionContext.Implicits.global)
-              result
-            }"""
-
-          case obpReturnTypeRegx1(t) =>
-            s"""(v: scala.concurrent.Future[net.liftweb.common.Box[(String, scala.Option[code.api.util.CallContext])]]) =>{
-              implicit val formats = code.api.util.CustomJsonFormats.formats
-              val result : Future[(Box[$t], Option[CallContext])] = v.map { box =>
-                  val net.liftweb.common.Full((zson , cc)) = box
-                  (Box !! com.openbankproject.commons.util.JsonAliases.parse(zson).extract[$t]) -> cc
-                }(com.openbankproject.commons.ExecutionContext.Implicits.global)
-              result
-            }"""
-
-          case obpReturnTypeRegx2(t) =>
-            s"""(v: scala.concurrent.Future[net.liftweb.common.Box[(String, scala.Option[code.api.util.CallContext])]]) =>{
-              implicit val formats = code.api.util.CustomJsonFormats.formats
-              val result : Future[($t, Option[CallContext])] = v.map { box =>
-                  val net.liftweb.common.Full((zson , cc )) = box
-                  com.openbankproject.commons.util.JsonAliases.parse(zson).extract[$t] -> cc
-                }(com.openbankproject.commons.ExecutionContext.Implicits.global)
               result
             }"""
 
@@ -210,11 +216,11 @@ object InternalConnector {
         .replaceAll(""":.+?($|,)""", "$1")
 
 
-      val args = s"Array($argList)"
+      val args = s"Array[Any]($argList).map(_.asInstanceOf[AnyRef])"
       val body = StringEscapeUtils.escapeJava(methodBody)
       val cc = getCallContextParamName(signature)
-      s"""val convertor = $convertor
-      val net.liftweb.common.Full(dynamicFunc) = $dynamicFunctionCreator("$body")
+      s"""val convertor = ${fromRoot(convertor)}
+      val net.liftweb.common.Full(dynamicFunc) = _root_.$dynamicFunctionCreator("$body")
       val result = dynamicFunc($args, $cc)
       convertor(result)"""
 
@@ -258,12 +264,14 @@ object InternalConnector {
       case Some(signature) =>
         val cc = getCallContextParamName(signature)
         val postProcessorName = s"${InternalConnector.getClass.getName.stripSuffix("$")}.${nameOf(InternalConnector.postProcessConnectorMethodResult _)}"
+        // The imports stay outside the method: inside it a parameter called `code` would hide them.
         val method = s"""
-                        |def $methodName $signature = {
-                        |  ${DynamicUtil.importStatements}
+                        |${DynamicUtil.importStatements}
+                        |
+                        |def $methodName ${fromRoot(signature)} = {
                         |
                         |  val _$$result$$_ = {$methodBody}
-                        |   $postProcessorName(_$$result$$_ , $cc)
+                        |   _root_.$postProcessorName(_$$result$$_ , $cc)
                         |}
                         |
                         |$methodName _
@@ -327,13 +335,24 @@ object InternalConnector {
     else tp.args.map(typeText).mkString(s"$name[", ",", "]")
   }
 
+  // A connector method may have a parameter called `code`, which hides the package of the same
+  // name inside the generated method, so the generated code names that package from the root.
+  private def fromRoot(generated: String): String = generated.replaceAll("""(?<![\w.])code\.""", "_root_.code.")
+
+  private val reservedWords = Set("abstract", "case", "catch", "class", "def", "do", "else", "enum", "export",
+    "extends", "false", "final", "finally", "for", "given", "if", "implicit", "import", "lazy", "match", "new",
+    "null", "object", "override", "package", "private", "protected", "return", "sealed", "super", "then", "this",
+    "throw", "trait", "true", "try", "type", "val", "var", "while", "with", "yield")
+
+  private def parameterName(name: String): String = if (reservedWords(name)) s"`$name`" else name
+
   lazy val methodNameToSignature: Map[String, String] = methodNameToSymbols.map {
     case (methodName, method) =>
       val typeParameters = if (method.typeParameters.isEmpty) "" else method.typeParameters.mkString("[", ", ", "]")
       val parameters = method.parameterLists
-        .map(_.map { case (name, tp) => s"$name: ${typeText(tp)}" }.mkString("(", ", ", ")"))
+        .map(_.map { case (name, tp) => s"${parameterName(name)}: ${typeText(tp)}" }.mkString("(", ", ", ")"))
         .mkString
-      // No space after the colon: the boxRegx/futureRegx/obpReturnTypeRegx patterns above match
+      // No space after the colon: the boxRegx/futureRegx patterns above match
       // ")\\s*:" immediately followed by the type name.
       methodName -> s"$typeParameters$parameters:${typeText(method.resultType)}"
   }

@@ -31,6 +31,7 @@ import code.api.util.DoobieUtil
 import com.openbankproject.commons.model.{BankId, License, Meta, Product, ProductCode}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -54,7 +55,7 @@ case class MappedProduct(
   description: String,
   private val licenseId: String,
   private val licenseName: String
-) extends Product {
+) extends Product with code.api.util.StoredRow {
   // Every free-text column round-trips null as null, because callers really do pass null: the
   // v3.1.0 createProduct endpoint hands termsAndConditionsUrl the literal null. Lift's MappedString
   // stored that as SQL NULL and read it back as null; the store binds Option so it still does,
@@ -91,6 +92,12 @@ object MappedProduct {
 
   private def query(condition: Fragment): List[MappedProduct] =
     DoobieUtil.runQuery((selectColumns ++ condition).query[Row].to[List]).map(fromRow)
+
+  // A null key matches nothing in a query, as with Mapper's By, so the product just written with one is the
+  // newest such row.
+  private def written(bankId: String, code: String): Box[MappedProduct] =
+    if (code != null) find(bankId, code)
+    else Box(query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mcode IS NULL ORDER BY id DESC")).headOption)
 
   def find(bankId: String, code: String): Box[MappedProduct] =
     query(DoobieUtil.firstRowOf(fr"WHERE mbankid = $bankId AND mcode = $code ORDER BY id ASC"))
@@ -159,7 +166,7 @@ object MappedProduct {
                ${Option(licenseId)}, ${Option(licenseName)})"""
           .update.run)
     }
-    find(bankId, code).openOrThrowException("the product just written must be readable")
+    written(bankId, code).openOrThrowException("the product just written must be readable")
   }
 
   def delete(bankId: String, code: String): Boolean = {

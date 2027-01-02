@@ -37,6 +37,7 @@ import com.openbankproject.commons.model.enums.{StrongCustomerAuthentication, St
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -70,7 +71,7 @@ case class MappedExpectedChallengeAnswer(
   private val challengeContextHashRaw: String,
   private val challengeContextStructureRaw: String,
   createdAt: Date
-) extends ChallengeTrait {
+) extends ChallengeTrait with code.api.util.StoredRow {
 
   override def consentId: Option[String] = Option(consentIdRaw)
   override def basketId: Option[String] = Option(basketIdRaw)

@@ -31,6 +31,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import cats.syntax.all._
 import org.json4s._
 import org.json4s.native.Serialization

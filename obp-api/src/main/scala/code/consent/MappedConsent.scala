@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.consent
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import java.util.Date
 import code.api.util.{APIUtil, Consent, DoobieUtil, ConsentJWT, ErrorMessages, JwtUtil, OBPBankId, OBPConsentId, OBPConsumerId, OBPLimit, OBPOffset, OBPQueryParam, OBPSortBy, OBPStatus, OBPUserId, ProviderProviderId, SecureRandomUtil}
 import code.consent.ConsentStatus.ConsentStatus
@@ -37,6 +38,7 @@ import com.openbankproject.commons.util.ApiStandards
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.{now, tryo}
 import org.mindrot.jbcrypt.BCrypt
@@ -69,8 +71,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
   override def updateConsentUser(consentId: String, user: User): Box[MappedConsent] = {
@@ -83,8 +83,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
   override def getConsentsByUser(userId: String): List[MappedConsent] =
@@ -260,8 +258,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
 
@@ -317,7 +313,7 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
             import org.json4s._
             import com.openbankproject.commons.util.JsonAliases._
             implicit val formats: DefaultFormats.type = DefaultFormats
-            Some(parse(payload).extract[ConsentJWT])
+            Some(parse(payload).extractAs[ConsentJWT])
           } catch {
             case e: Exception =>
               logger.error(s"setJsonWebToken says: Failed to parse JWT payload for consent with consent reference id ${consent.consentReferenceId}: ${e.getMessage}")
@@ -351,8 +347,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
   override def setValidUntil(consentId: String, validUntil: Date): Box[MappedConsent] = {
@@ -364,8 +358,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
   override def revoke(consentId: String): Box[MappedConsent] = {
@@ -408,8 +400,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
   override def revokeBerlinGroupConsent(consentId: String): Box[MappedConsent] = {
@@ -428,8 +418,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
   }
   /**
@@ -483,8 +471,6 @@ object MappedConsentProvider extends ConsentProvider with code.util.Helper.MdcLo
         Empty ?~! ErrorMessages.ConsentNotFound
       case Failure(msg, _, _) =>
         Failure(msg)
-      case _ =>
-        Failure(ErrorMessages.UnknownError)
     }
     
   }
@@ -549,7 +535,7 @@ object MappedConsent {
   private type RowHead = (Long, Option[String], Option[String], Option[String], Option[String],
     Option[String], Option[String], Option[String], Option[String], Option[java.sql.Timestamp],
     Option[String], Option[String], Option[String], Option[String], Option[Boolean])
-  private type RowTail = (Option[java.sql.Date], Option[Int], Option[Int],
+  private type RowTail = (Option[java.sql.Timestamp], Option[Int], Option[Int],
     Option[java.sql.Timestamp], Option[Boolean], Option[java.sql.Date], Option[java.sql.Timestamp],
     Option[java.sql.Timestamp], Option[java.sql.Timestamp], Option[java.sql.Timestamp],
     Option[String], Option[String], Option[java.sql.Timestamp], Option[java.sql.Timestamp])
@@ -574,7 +560,7 @@ object MappedConsent {
         readTimestamp(jwtExpiresAt), consumerId.orNull, consentRequestId.orNull,
         apiStandard.orNull, apiVersion.orNull,
         // A NULL flag or count reads back as the field default, which is what Mapper did.
-        recurringIndicator.getOrElse(false), readDate(validUntil), frequencyPerDay.getOrElse(0),
+        recurringIndicator.getOrElse(false), readTimestamp(validUntil), frequencyPerDay.getOrElse(0),
         usesSoFarTodayCounter.getOrElse(0), readTimestamp(usesSoFarTodayCounterUpdatedAt),
         combinedServiceIndicator.getOrElse(false), readDate(lastActionDate),
         readTimestamp(expirationDateTime), readTimestamp(transactionFromDateTime),
@@ -619,19 +605,6 @@ object MappedConsent {
     else {
       val in = Fragments.in(fr"mstatus", cats.data.NonEmptyList.fromListUnsafe(statuses.distinct))
       query(fr"WHERE muserid = ${opt(userId)} AND " ++ in)
-    }
-
-  /**
-   * Consents that are still live but have passed their validity date, for the expiry sweep.
-   *
-   * `validUntil` is a calendar date, so "expired" means strictly before today rather than before
-   * this instant.
-   */
-  def findAllExpiredWithStatuses(statuses: List[String], today: Date): List[MappedConsent] =
-    if (statuses.isEmpty) Nil
-    else {
-      val in = Fragments.in(fr"mstatus", cats.data.NonEmptyList.fromListUnsafe(statuses.distinct))
-      query(fr"WHERE " ++ in ++ fr"AND mvaliduntil IS NOT NULL AND mvaliduntil < ${date(today)}")
     }
 
   def findAll(): List[MappedConsent] = query(Fragment.empty)
@@ -775,11 +748,11 @@ object MappedConsent {
              mstatusupdatedatetime, mnote, consent_reference_id, createdat, updatedat)
             VALUES ($consentId, ${opt(userId)}, $secret, ${opt(status)}, ${opt(challenge)},
              ${opt(salt)}, '', '', ${opt(consumerId)}, ${opt(consentRequestId)},
-             ${opt(apiStandard)}, ${opt(apiVersion)}, $recurringIndicator, ${date(validUntil)},
+             ${opt(apiStandard)}, ${opt(apiVersion)}, $recurringIndicator, ${timestamp(validUntil)},
              $frequencyPerDay, $usesSoFarTodayCounter, ${timestamp(usesSoFarTodayCounterUpdatedAt)},
              $combinedServiceIndicator, ${date(lastActionDate)}, ${timestamp(expirationDateTime)},
              ${timestamp(transactionFromDateTime)}, ${timestamp(transactionToDateTime)},
-             ${timestamp(statusUpdateDateTime)}, '', $consentReferenceId, $now, $now)"""
+             ${timestamp(statusUpdateDateTime)}, NULL, $consentReferenceId, $now, $now)"""
         .update.run)
     findByConsentId(consentId)
       .openOrThrowException("the consent just created must be readable")
@@ -807,8 +780,8 @@ object MappedConsent {
              mstatusupdatedatetime, mnote, consent_reference_id, createdat, updatedat)
             VALUES (${opt(consentId)}, ${opt(userId)}, $secret, ${opt(status)},
              ${opt(challenge)}, ${opt(salt)}, '', '',
-             ${opt(consumerId)}, ${opt(apiStandard)}, ${false}, ${date(validUntil)}, 0, 0, ${false},
-             ${timestamp(statusUpdateDateTime)}, '', $consentReferenceId, $now, $now)"""
+             ${opt(consumerId)}, ${opt(apiStandard)}, ${false}, ${timestamp(validUntil)}, 0, 0, ${false},
+             ${timestamp(statusUpdateDateTime)}, NULL, $consentReferenceId, $now, $now)"""
         .update.run)
     findByConsentId(consentId)
       .openOrThrowException("the consent just created must be readable")
@@ -850,7 +823,7 @@ object MappedConsent {
       jwtExpiresAt.map(value => fr"jwt_expires_at = ${timestamp(value)}").toList)
 
   def setValidUntil(consentId: String, validUntil: Date): Box[MappedConsent] =
-    update(consentId, List(fr"mvaliduntil = ${date(validUntil)}"))
+    update(consentId, List(fr"mvaliduntil = ${timestamp(validUntil)}"))
 
   def setStatus(consentId: String, status: String): Box[MappedConsent] =
     update(consentId, List(fr"mstatus = ${opt(status)}"))

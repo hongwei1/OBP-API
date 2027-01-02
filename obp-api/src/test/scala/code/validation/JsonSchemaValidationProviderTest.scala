@@ -87,4 +87,19 @@ class JsonSchemaValidationProviderTest extends ServerSetup {
       ids should contain(opB)
     }
   }
+
+  // Deployments set this prop; the sample props file documents it.
+  Feature("json schema validation cache") {
+
+    Scenario("the documented prop sets how long a validation is cached") {
+      setPropsValues("validation.cache.ttl.seconds" -> "55")
+
+      DoobieJsonSchemaValidationProvider.cacheTtlSeconds(testMode = false) should equal(55)
+    }
+
+    Scenario("a validation is cached for 34 seconds when the prop is not set, and not at all in tests") {
+      DoobieJsonSchemaValidationProvider.cacheTtlSeconds(testMode = false) should equal(34)
+      DoobieJsonSchemaValidationProvider.cacheTtlSeconds(testMode = true) should equal(0)
+    }
+  }
 }

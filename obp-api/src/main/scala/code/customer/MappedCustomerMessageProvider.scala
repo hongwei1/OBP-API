@@ -34,6 +34,7 @@ import com.openbankproject.commons.model.{BankId, Customer, CustomerMessage, Use
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /**
  * A message shown to a customer.
@@ -51,7 +52,7 @@ case class MappedCustomerMessage(
   fromDepartment: String,
   message: String,
   private val transportRaw: String
-) extends CustomerMessage {
+) extends CustomerMessage with code.api.util.StoredRow {
   override def transport: Option[String] =
     if (transportRaw == null || transportRaw.isEmpty) None else Some(transportRaw)
 }

@@ -87,7 +87,7 @@ object MigrationOfOrganisationToTenant {
           row.getString("logourl"), row.getString("status"), row.getString("visibility"),
           row.getString("createdbyuserid"))
         // The copy keeps the dates the Organisation had rather than the moment it was copied.
-        Option(row.getTimestamp("lastupdate")).foreach(d => Tenant.update(created.copy(updatedAt = new java.util.Date(d.getTime))))
+        Option(row.getTimestamp("lastupdate")).foreach(d => Tenant.update(created, created.copy(updatedAt = new java.util.Date(d.getTime))))
         Option(row.getTimestamp("creationdate")).foreach(Tenant.setCreationDate(tenantId, _))
       }.isSuccess
     }

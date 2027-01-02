@@ -58,6 +58,8 @@ SCHEMA_CHANGELOGS = [
     CHANGELOG_DIR / "db.changelog-mysql.yaml",
     CHANGELOG_DIR / "db.changelog-oracle.yaml",
     CHANGELOG_DIR / "db.changelog-sqlserver.yaml",
+    CHANGELOG_DIR / "db.changelog-user-sign-ins.yaml",
+    CHANGELOG_DIR / "db.changelog-consent-valid-until.yaml",
 ]
 
 # Changelogs the master includes that are deliberately not checked here, each with its reason.
@@ -65,7 +67,6 @@ SCHEMA_CHANGELOGS = [
 EXEMPT_CHANGELOGS = {
     "db.changelog-dedup.yaml": "DELETEs, guarded by check_changelog_data_migrations.py",
     "db.changelog-dynamic-entity-space.yaml": "data changes and index drops, each guarded by hand",
-    "db.changelog-oidc-views.yaml": "createView with replaceIfExists, idempotent by construction",
     "db.changelog-app-views.yaml": "createView with replaceIfExists, idempotent by construction",
 }
 
@@ -174,6 +175,19 @@ def main():
                     or re.search(r"^\s*- not:$", body, re.M)
                     or index is None or body.count(f"indexName: {index.group(1)}") < 2):
                 problems.append(f"{cs_id}: dropIndex needs an onFail: MARK_RAN indexExists that finds the same index")
+            continue
+        finishes = re.search(r"FROM DATABASECHANGELOG\s+WHERE id = '([^']+)' AND author = '[^']+' "
+                             r"AND exectype = 'EXECUTED'", body)
+        if finishes and not (creates_table or creates_index or sql_index or adds_column or widens_column):
+            # Rows that an earlier changeset converted need a second step where DDL commits on its own. The
+            # step may run only if the conversion really ran, which only Liquibase's own table can say.
+            if "onFail: MARK_RAN" not in body or not re.search(r"^\s*expectedResult: 1$", body, re.M):
+                problems.append(f"{cs_id}: finishing a conversion needs an onFail: MARK_RAN sqlCheck that expects "
+                                f"the conversion once")
+            if f"id: {finishes.group(1)}\n" not in changelog.read_text().split(f"id: {cs_id.split('::')[1]}\n")[0]:
+                problems.append(f"{cs_id}: {finishes.group(1)} is not an earlier changeset of this file")
+            if re.search(r"^\s*sql: >-\n(?!\s*(UPDATE|SELECT) )", body, re.M):
+                problems.append(f"{cs_id}: finishing a conversion may only UPDATE rows")
             continue
         statements = re.findall(r"^\s*sql: (.+)$", body, re.M)
         only_blanks = r"""['"]?UPDATE \S+ SET (\S+) = .+ WHERE (?:\1 IS NULL['"]?|\(\1 IS NULL OR \1 = ''\) AND .+)$"""

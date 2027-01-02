@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{CounterpartyAttributeTrait, Counterpar
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -19,7 +20,7 @@ case class CounterpartyAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends CounterpartyAttributeTrait
+) extends CounterpartyAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the counterparty-attribute store, replacing the Lift
@@ -38,7 +39,7 @@ object DoobieCounterpartyAttributeProvider extends CounterpartyAttributeProvider
     CounterpartyAttributeRow(
       counterpartyId = CounterpartyId(r._1.orNull),
       counterpartyAttributeId = r._2.orNull,
-      attributeType = CounterpartyAttributeType.withName(r._3.orNull),
+      attributeType = parsedOrNull(r._3)(CounterpartyAttributeType.withName),
       name = r._4.orNull,
       value = r._5.orNull,
       isActive = r._6

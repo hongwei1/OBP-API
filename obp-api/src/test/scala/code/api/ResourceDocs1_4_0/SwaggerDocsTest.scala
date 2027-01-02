@@ -162,6 +162,55 @@ class SwaggerDocsTest extends ResourceDocsV140ServerSetup with PropsReset with D
     
   }
 
+  feature("Every schema reference in a published Swagger document has a definition") {
+    def missingDefinitions(document: JValue): Set[String] = {
+      val Ref = "#/definitions/(.+)".r
+      val referenced = document.foldField(Set.empty[String]) {
+        case (names, JField("$ref", JString(Ref(name)))) => names + name
+        case (names, _) => names
+      }
+      val defined = (document \ "definitions") match {
+        case JObject(fields) => fields.map(_._1).toSet
+        case _ => Set.empty[String]
+      }
+      referenced -- defined
+    }
+
+    Scenario(s"We will test ${ApiEndpoint1.name} Api - v6.0.0, where some field examples are None or empty", ApiEndpoint1, VersionOfApi) {
+      val response = makeGetRequest((ResourceDocsV5_1Request / "resource-docs" / "v6.0.0" / "swagger").GET)
+      response.code should equal(200)
+      missingDefinitions(response.body) shouldBe empty
+    }
+
+    Scenario("The account lists are documented in the shape they are answered in", VersionOfApi) {
+      def answerSchema(version: String, function: String): (JValue, JValue) = {
+        val response = makeGetRequest((ResourceDocsV5_1Request / "resource-docs" / version / "swagger").GET <<? List("functions" -> function))
+        response.code should equal(200)
+        val schema = response.body \\ "responses" \\ "200" \\ "schema"
+        val resolved = (schema \ "$ref") match {
+          case JString(ref) => response.body \ "definitions" \ ref.split('/').last
+          case _ => schema
+        }
+        (response.body, resolved)
+      }
+
+      // Get private accounts at all banks answers {"accounts": [...]}
+      val (_, allBanks) = answerSchema("v1.2.1", "privateAccountsAllBanks")
+      (allBanks \ "properties" \ "accounts" \ "type") should equal(JString("array"))
+
+      // Get Accounts at Bank answers a bare array
+      val (_, oneBank) = answerSchema("v2.0.0", "corePrivateAccountsAtOneBank")
+      (oneBank \ "type") should equal(JString("array"))
+      (oneBank \ "items" \ "properties" \ "bank_id" \ "type") should equal(JString("string"))
+    }
+
+    Scenario("The connector message docs Swagger", VersionOfApi) {
+      val response = makeGetRequest((baseRequest / "obp" / "v6.0.0" / "message-docs" / "rest_vMar2019" / "swagger2.0").GET)
+      response.code should equal(200)
+      missingDefinitions(response.body) shouldBe empty
+    }
+  }
+
   //Note: it is tricky to validate the swagger string, I just find this : https://github.com/swagger-api/swagger-parser/issues/718
   //So follow it to call the `Validate` method:
   //https://github.com/OpenAPITools/openapi-generator/blob/master/modules/openapi-generator-cli/src/main/java/org/openapitools/codegen/cmd/Validate.java#L46

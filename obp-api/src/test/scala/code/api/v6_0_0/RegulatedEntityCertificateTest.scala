@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v6_0_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -36,8 +37,12 @@ import code.api.berlin.group.signing.TestCertificateGenerator
 import code.api.util.APIUtil.OAuth._
 import code.api.util.ApiRole.{canCreateRegulatedEntityCertificate, canDeleteRegulatedEntityCertificate, canGetRegulatedEntityCertificates}
 import code.api.util.ErrorMessages._
-import code.api.util.{APIUtil, CallContext}
+import code.api.util.{APIUtil, BerlinGroupCheck, CallContext}
 import code.api.util.APIUtil.HTTPParam
+import code.model.Consumer
+import com.openbankproject.commons.model.User
+import java.util.{Base64, UUID}
+import net.liftweb.common.{Box, Empty, Full}
 import code.api.v6_0_0.Http4s600.Implementations6_0_0
 import code.entitlement.Entitlement
 import code.regulatedentities.MappedRegulatedEntityProvider
@@ -48,7 +53,7 @@ import com.openbankproject.commons.model.{ErrorMessage, RegulatedEntityId}
 import com.openbankproject.commons.util.ApiVersion
 import net.liftweb.util.Helpers.randomString
 import org.json4s.native.Serialization.write
-import org.json4s.jvalue2extractable
+import org.json4s.{jvalue2extractable, jvalue2monadic}
 import org.scalatest.Tag
 
 import scala.concurrent.Await
@@ -65,8 +70,10 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
   object CreateEndpoint extends Tag(nameOf(Implementations6_0_0.createRegulatedEntityCertificate))
   object GetEndpoint extends Tag(nameOf(Implementations6_0_0.getRegulatedEntityCertificates))
   object DeleteEndpoint extends Tag(nameOf(Implementations6_0_0.deleteRegulatedEntityCertificate))
+  object JwksEndpoint extends Tag(nameOf(Implementations6_0_0.getRegulatedEntityJwks))
 
   private def certificates(entityId: String) = v6_0_0_Request / "regulated-entities" / entityId / "certificates"
+  private def jwks(entityId: String) = v6_0_0_Request / "regulated-entities" / entityId / "jwks"
 
   // Creates a Regulated Entity that may call the account information endpoints
   private def createEntity(): String =
@@ -96,6 +103,16 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
     Try(Await.result(APIUtil.passesPsd2Aisp(Some(cc)), 30.seconds)._1.openOrThrowException("no result"))
   }
 
+  // Runs the Berlin Group checks of a call that presents this certificate in TPP-Signature-Certificate
+  private def berlinGroupCall(pem: String, consumer: Box[Consumer]): Try[(Box[User], Option[CallContext])] = {
+    val headers = List(
+      HTTPParam(RequestHeader.`X-Request-ID`, List(UUID.randomUUID().toString)),
+      HTTPParam(RequestHeader.`TPP-Signature-Certificate`, List(Base64.getEncoder.encodeToString(pem.getBytes(StandardCharsets.UTF_8)))))
+    val url = "/berlin-group/v1.3/consents/some-consent-id"
+    val cc = CallContext(url = url, requestHeaders = headers, consumer = consumer)
+    Try(Await.result(BerlinGroupCheck.validate(Full(""), "GET", url, headers, (Empty, Some(cc))), 30.seconds))
+  }
+
   Feature(s"Create Regulated Entity Certificate - POST /regulated-entities/REGULATED_ENTITY_ID/certificates - $VersionOfApi") {
 
     Scenario("anonymous access is 401, and a user without the Role gets 403", CreateEndpoint, VersionOfApi) {
@@ -103,10 +120,10 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
       val json = PostRegulatedEntityCertificateJsonV600(newCertificatePem(), None, None)
       val anonymous = makePostRequest(certificates(entityId).POST, write(json))
       anonymous.code should equal(401)
-      anonymous.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      anonymous.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
       val noRole = postCertificate(entityId, json)
       noRole.code should equal(403)
-      noRole.body.extract[ErrorMessage].message should equal(UserHasMissingRoles + canCreateRegulatedEntityCertificate)
+      noRole.body.extractAs[ErrorMessage].message should equal(UserHasMissingRoles + canCreateRegulatedEntityCertificate)
     }
 
     Scenario("an unknown entity is 404, a bad certificate or bad dates are 400, and the same certificate twice is 409",
@@ -117,27 +134,27 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
 
       val unknown = postCertificate("no-such-entity-" + randomString(6), PostRegulatedEntityCertificateJsonV600(pem, None, None))
       unknown.code should equal(404)
-      unknown.body.extract[ErrorMessage].message should equal(RegulatedEntityNotFound)
+      unknown.body.extractAs[ErrorMessage].message should equal(RegulatedEntityNotFound)
 
       val notACertificate = postCertificate(entityId, PostRegulatedEntityCertificateJsonV600("not a certificate", None, None))
       notACertificate.code should equal(400)
-      notACertificate.body.extract[ErrorMessage].message should startWith(InvalidRegulatedEntityCertificate)
+      notACertificate.body.extractAs[ErrorMessage].message should startWith(InvalidRegulatedEntityCertificate)
 
       val beyondItsOwnValidity = postCertificate(entityId,
         PostRegulatedEntityCertificateJsonV600(pem, None, Some("2999-01-01T00:00:00Z")))
       beyondItsOwnValidity.code should equal(400)
-      beyondItsOwnValidity.body.extract[ErrorMessage].message should equal(InvalidRegulatedEntityCertificateDates)
+      beyondItsOwnValidity.body.extractAs[ErrorMessage].message should equal(InvalidRegulatedEntityCertificateDates)
 
       val created = postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(pem, None, None))
       created.code should equal(201)
-      val certificate = created.body.extract[RegulatedEntityCertificateJsonV600]
+      val certificate = created.body.extractAs[RegulatedEntityCertificateJsonV600]
       certificate.regulated_entity_id should equal(entityId)
       certificate.is_current should equal(true)
       certificate.fingerprint_sha256 should have length 64
 
       val again = postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(pem, None, None))
       again.code should equal(409)
-      again.body.extract[ErrorMessage].message should equal(RegulatedEntityCertificateAlreadyExists)
+      again.body.extractAs[ErrorMessage].message should equal(RegulatedEntityCertificateAlreadyExists)
       MappedRegulatedEntityProvider.deleteRegulatedEntity(entityId)
     }
   }
@@ -148,10 +165,10 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
       val entityId = createEntity()
       val get = makeGetRequest(certificates(entityId).GET <@ (user1))
       get.code should equal(403)
-      get.body.extract[ErrorMessage].message should equal(UserHasMissingRoles + canGetRegulatedEntityCertificates)
+      get.body.extractAs[ErrorMessage].message should equal(UserHasMissingRoles + canGetRegulatedEntityCertificates)
       val delete = makeDeleteRequest((certificates(entityId) / "some-certificate-id").DELETE <@ (user1))
       delete.code should equal(403)
-      delete.body.extract[ErrorMessage].message should equal(UserHasMissingRoles + canDeleteRegulatedEntityCertificate)
+      delete.body.extractAs[ErrorMessage].message should equal(UserHasMissingRoles + canDeleteRegulatedEntityCertificate)
     }
 
     Scenario("an entity's certificates are listed, another entity's certificate is 404, and a deleted one is gone",
@@ -161,25 +178,73 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
       val entityId = createEntity()
       val otherEntityId = createEntity()
       val oldOne = postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(newCertificatePem(), None, None))
-        .body.extract[RegulatedEntityCertificateJsonV600]
+        .body.extractAs[RegulatedEntityCertificateJsonV600]
       val newOne = postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(newCertificatePem(), None, None))
-        .body.extract[RegulatedEntityCertificateJsonV600]
+        .body.extractAs[RegulatedEntityCertificateJsonV600]
 
       val listed = makeGetRequest(certificates(entityId).GET <@ (user1))
       listed.code should equal(200)
-      listed.body.extract[RegulatedEntityCertificatesJsonV600].certificates.map(_.regulated_entity_certificate_id) should
+      listed.body.extractAs[RegulatedEntityCertificatesJsonV600].certificates.map(_.regulated_entity_certificate_id) should
         contain theSameElementsAs List(oldOne.regulated_entity_certificate_id, newOne.regulated_entity_certificate_id)
 
       val ofAnotherEntity = makeDeleteRequest((certificates(otherEntityId) / oldOne.regulated_entity_certificate_id).DELETE <@ (user1))
       ofAnotherEntity.code should equal(404)
-      ofAnotherEntity.body.extract[ErrorMessage].message should equal(RegulatedEntityCertificateNotFound)
+      ofAnotherEntity.body.extractAs[ErrorMessage].message should equal(RegulatedEntityCertificateNotFound)
 
       val deleted = makeDeleteRequest((certificates(entityId) / oldOne.regulated_entity_certificate_id).DELETE <@ (user1))
       deleted.code should equal(204)
-      makeGetRequest(certificates(entityId).GET <@ (user1)).body.extract[RegulatedEntityCertificatesJsonV600]
+      makeGetRequest(certificates(entityId).GET <@ (user1)).body.extractAs[RegulatedEntityCertificatesJsonV600]
         .certificates.map(_.regulated_entity_certificate_id) should equal(List(newOne.regulated_entity_certificate_id))
       MappedRegulatedEntityProvider.deleteRegulatedEntity(entityId)
       MappedRegulatedEntityProvider.deleteRegulatedEntity(otherEntityId)
+    }
+  }
+
+  Feature(s"Get Regulated Entity JWKS - GET /regulated-entities/REGULATED_ENTITY_ID/jwks - $VersionOfApi") {
+
+    Scenario("anyone can read the keys of the current certificates, and an expired certificate is left out",
+      JwksEndpoint, VersionOfApi) {
+      grant(canCreateRegulatedEntityCertificate.toString)
+      val entityId = createEntity()
+      val current = List(newCertificatePem(), newCertificatePem()).map(pem =>
+        postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(pem, None, None))
+          .body.extractAs[RegulatedEntityCertificateJsonV600])
+      postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(expiredCertificatePem, None, None)).code should equal(201)
+
+      val response = makeGetRequest(jwks(entityId).GET)
+      response.code should equal(200)
+      val keys = (response.body \ "keys").children
+      keys should have size 2
+      keys.foreach { key =>
+        (key \ "kty").extractAs[String] should equal("RSA")
+        (key \ "n").extractAs[String] should not be empty
+        (key \ "e").extractAs[String] should not be empty
+        (key \ "kid").extractAs[String] should equal((key \ "x5t#S256").extractAs[String])
+        (key \ "d") should equal(org.json4s.JNothing)
+      }
+      // Each key carries its own certificate, so it can be matched to the certificate that was added
+      keys.map(key => (key \ "x5c").extract[List[String]].head) should contain theSameElementsAs
+        current.map(_.certificate_pem.replaceAll("-----(BEGIN|END) CERTIFICATE-----", "").replaceAll("\\s", ""))
+      MappedRegulatedEntityProvider.deleteRegulatedEntity(entityId)
+    }
+
+    Scenario("an entity with no current certificate gives an empty key set", JwksEndpoint, VersionOfApi) {
+      grant(canCreateRegulatedEntityCertificate.toString)
+      val withNoCertificate = createEntity()
+      val withAnExpiredOne = createEntity()
+      postCertificate(withAnExpiredOne, PostRegulatedEntityCertificateJsonV600(expiredCertificatePem, None, None)).code should equal(201)
+      List(withNoCertificate, withAnExpiredOne).foreach { entityId =>
+        val response = makeGetRequest(jwks(entityId).GET)
+        response.code should equal(200)
+        (response.body \ "keys") should equal(org.json4s.JArray(Nil))
+        MappedRegulatedEntityProvider.deleteRegulatedEntity(entityId)
+      }
+    }
+
+    Scenario("an unknown entity is 404", JwksEndpoint, VersionOfApi) {
+      val response = makeGetRequest(jwks("no-such-entity-" + randomString(6)).GET)
+      response.code should equal(404)
+      response.body.extractAs[ErrorMessage].message should equal(RegulatedEntityNotFound)
     }
   }
 
@@ -205,7 +270,7 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
       val entityId = createEntity()
       val created = postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(expiredCertificatePem, None, None))
       created.code should equal(201)
-      created.body.extract[RegulatedEntityCertificateJsonV600].is_current should equal(false)
+      created.body.extractAs[RegulatedEntityCertificateJsonV600].is_current should equal(false)
       val refused = certificateCheck(expiredCertificatePem)
       refused.isFailure should equal(true)
       refused.failed.get.getMessage should include(RegulatedEntityCertificateIsNotCurrent)
@@ -230,13 +295,37 @@ class RegulatedEntityCertificateTest extends V600ServerSetup {
       }
     }
 
+    Scenario("a TPP that called before is refused with OBP-34104 once suspended, with requirePsd2Certificates left at NONE") {
+      setPropsValues("regulated_entities.check_status" -> "true", "berlin_group_mandatory_headers" -> RequestHeader.`X-Request-ID`)
+      grant(canCreateRegulatedEntityCertificate.toString)
+      // The entity starts with no status, which counts as active
+      val entityId = createEntity()
+      val pem = newCertificatePem()
+      postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(pem, None, None)).code should equal(201)
+
+      val firstCall = berlinGroupCall(pem, Empty)
+      firstCall.isSuccess should equal(true)
+      val consumer = firstCall.get._2.map(_.consumer).getOrElse(Empty)
+      consumer.isDefined should equal(true)
+      // The second call comes from the Consumer the first call created
+      berlinGroupCall(pem, consumer).isSuccess should equal(true)
+
+      setStatus(entityId, "suspended")
+      val refused = berlinGroupCall(pem, consumer)
+      refused.isFailure should equal(true)
+      refused.failed.get.getMessage should include(RegulatedEntityIsNotActive)
+      refused.failed.get.getMessage should include("403")
+      refused.failed.get.getMessage should include("'suspended'")
+      MappedRegulatedEntityProvider.deleteRegulatedEntity(entityId)
+    }
+
     Scenario("a deleted certificate is no longer accepted") {
       setPropsValues("requirePsd2Certificates" -> "ONLINE")
       List(canCreateRegulatedEntityCertificate, canDeleteRegulatedEntityCertificate).foreach(role => grant(role.toString))
       val entityId = createEntity()
       val pem = newCertificatePem()
       val created = postCertificate(entityId, PostRegulatedEntityCertificateJsonV600(pem, None, None))
-        .body.extract[RegulatedEntityCertificateJsonV600]
+        .body.extractAs[RegulatedEntityCertificateJsonV600]
       certificateCheck(pem).get should equal(true)
       makeDeleteRequest((certificates(entityId) / created.regulated_entity_certificate_id).DELETE <@ (user1)).code should equal(204)
       val refused = certificateCheck(pem)

@@ -35,6 +35,7 @@ import com.openbankproject.commons.model.{ProductAttribute, ProductCollectionIte
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.Box
 import net.liftweb.util.Helpers.tryo
 
@@ -44,7 +45,7 @@ import scala.concurrent.Future
 case class MappedProductCollectionItem(
   collectionCode: String,
   memberProductCode: String
-) extends ProductCollectionItem
+) extends ProductCollectionItem with code.api.util.StoredRow
 
 object MappedProductCollectionItem {
 

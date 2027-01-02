@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.berlin.group.v1_3
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import cats.data.{Kleisli, OptionT}
 import cats.effect._
@@ -82,11 +83,18 @@ object Http4sBGv13PIIS extends MdcLoggable {
         for {
           _ <- passesPsd2Aisp(callContext)
           checkAvailabilityOfFundsJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the $CheckAvailabilityOfFundsJson ", 400, callContext) {
-            json.parse(cc.httpBody.getOrElse("")).extract[CheckAvailabilityOfFundsJson]
+            json.parse(cc.httpBody.getOrElse("")).extractAs[CheckAvailabilityOfFundsJson]
           }
 
           requestAccountAmount <- NewStyle.function.tryons(s"$InvalidNumber Current input is  ${checkAvailabilityOfFundsJson.instructedAmount.amount} ", 400, callContext) {
-            BigDecimal(checkAvailabilityOfFundsJson.instructedAmount.amount)
+            // only a plain decimal is taken, so the amount is cheap to work with
+            val amount = checkAvailabilityOfFundsJson.instructedAmount.amount
+            require(Http4sBGv13PIS.PlainDecimalAmount.pattern.matcher(amount).matches(), s"not a plain decimal: $amount")
+            BigDecimal(amount)
+          }
+          // funds are only confirmed for an amount above zero
+          _ <- Helper.booleanToFuture(s"${NotPositiveAmount} Current input is: '${requestAccountAmount}'", cc = callContext) {
+            requestAccountAmount > BigDecimal("0")
           }
 
           requestAccountCurrency = checkAvailabilityOfFundsJson.instructedAmount.currency
@@ -150,7 +158,8 @@ in the header. This field is contained but commented out in this specification. 
        "fundsAvailable" : true
       }""")),
     // 403 NoViewReadAccountsBerlinGroup when the caller has no ReadBalancesBerlinGroup view on the account
-    List(AuthenticatedUserIsRequired, NoViewReadAccountsBerlinGroup, UnknownError),
+    // 400 InvalidNumber or NotPositiveAmount when the amount is not a plain decimal above zero
+    List(AuthenticatedUserIsRequired, InvalidNumber, NotPositiveAmount, NoViewReadAccountsBerlinGroup, UnknownError),
     ApiTag("Confirmation of Funds Service (PIIS)") :: apiTagBerlinGroupM :: Nil,
     http4sPartialFunction = Some(checkAvailabilityOfFunds)
   )

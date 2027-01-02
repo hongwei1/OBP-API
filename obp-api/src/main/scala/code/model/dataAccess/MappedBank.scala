@@ -32,6 +32,7 @@ import com.openbankproject.commons.model.{Bank, BankId, BankRoutingJson}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -67,7 +68,7 @@ case class MappedBank(
   createdByUserId: String,
   // All of the bank's routings, from the bank routing table.
   override val bankRoutings: List[BankRoutingJson] = Nil
-) extends Bank
+) extends Bank with code.api.util.StoredRow
 
 object MappedBank {
 

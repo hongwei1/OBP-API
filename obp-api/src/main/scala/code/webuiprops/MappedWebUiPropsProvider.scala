@@ -32,6 +32,7 @@ import code.api.util.APIUtil.{activeBrand, generateUUID, writeMetricEndpointTimi
 import code.api.util.{APIUtil, DoobieUtil, ErrorMessages, I18NUtil}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 
 

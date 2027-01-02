@@ -7,6 +7,7 @@ import code.util.Helper.MdcLoggable
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -87,7 +88,7 @@ object DoobieApiCollectionsProvider extends MdcLoggable with ApiCollectionsProvi
       case Full(existing: ApiCollectionRow) =>
         tryo {
           DoobieUtil.runUpdate(
-            sql"""UPDATE apicollection SET apicollectionname = $name, description = $description, issharable = $isSharable
+            sql"""UPDATE apicollection SET apicollectionname = $name, description = $description, issharable = $isSharable, updatedat = ${new java.sql.Timestamp(System.currentTimeMillis())}
                   WHERE apicollectionid = $apiCollectionId"""
               .update.run)
           existing.copy(apiCollectionName = name, description = description, isSharable = isSharable)

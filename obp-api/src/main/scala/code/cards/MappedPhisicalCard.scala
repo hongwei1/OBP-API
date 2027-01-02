@@ -37,6 +37,7 @@ import com.openbankproject.commons.model.{CardAction => CardActionType, _}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -82,7 +83,7 @@ case class MappedPhysicalCard(
   private val cvvRaw: String,
   private val brandRaw: String,
   private[cards] val cardKey: Long
-) extends PhysicalCardTrait {
+) extends PhysicalCardTrait with code.api.util.StoredRow {
 
   // Null-safe rather than null-collapsed, and the two are not the same answer. A NULL column - what
   // every row written before mnetworks was backfilled holds - means no networks were recorded, so
@@ -216,12 +217,12 @@ object MappedPhysicalCard {
              mnetworks, mallows, maccount, mreplacementdate, mreplacementreason, mcollected,
              mposted, mcustomerid, mcvv, mbrand)
             VALUES ($cardId, $bankId, $bankCardNumber, $cardType, $nameOnCard, $issueNumber,
-             $serialNumber, ${new java.sql.Timestamp(validFrom.getTime)},
-             ${new java.sql.Timestamp(expires.getTime)}, $enabled, $cancelled, $onHotList,
+             $serialNumber, ${code.util.NullSafeSql.sqlTimestamp(validFrom)},
+             ${code.util.NullSafeSql.sqlTimestamp(expires)}, $enabled, $cancelled, $onHotList,
              $technology, $networks, $allows, $accountKey,
-             ${replacementDate.map(d => new java.sql.Timestamp(d.getTime))}, $replacementReason,
-             ${collected.map(d => new java.sql.Timestamp(d.getTime))},
-             ${posted.map(d => new java.sql.Timestamp(d.getTime))}, $customerId, $cvv, $brand)"""
+             ${replacementDate.map(d => code.util.NullSafeSql.sqlTimestamp(d))}, $replacementReason,
+             ${collected.map(d => code.util.NullSafeSql.sqlTimestamp(d))},
+             ${posted.map(d => code.util.NullSafeSql.sqlTimestamp(d))}, $customerId, $cvv, $brand)"""
         .update.run)
     findByBankAndCardId(bankId, cardId)
       .openOrThrowException("the physical card just inserted must be readable")
@@ -242,14 +243,14 @@ object MappedPhysicalCard {
       sql"""UPDATE mappedphysicalcard SET mcardid = $cardId, mbankid = $bankId,
               mbankcardnumber = $bankCardNumber, mcardtype = $cardType, mnameoncard = $nameOnCard,
               missuenumber = $issueNumber, mserialnumber = $serialNumber,
-              mvalidfrom = ${new java.sql.Timestamp(validFrom.getTime)},
-              mexpires = ${new java.sql.Timestamp(expires.getTime)}, menabled = $enabled,
+              mvalidfrom = ${code.util.NullSafeSql.sqlTimestamp(validFrom)},
+              mexpires = ${code.util.NullSafeSql.sqlTimestamp(expires)}, menabled = $enabled,
               mcancelled = $cancelled, monhotlist = $onHotList, mtechnology = $technology,
               mnetworks = $networks, mallows = $allows, maccount = $accountKey,
-              mreplacementdate = ${replacementDate.map(d => new java.sql.Timestamp(d.getTime))},
+              mreplacementdate = ${replacementDate.map(d => code.util.NullSafeSql.sqlTimestamp(d))},
               mreplacementreason = $replacementReason,
-              mcollected = ${collected.map(d => new java.sql.Timestamp(d.getTime))},
-              mposted = ${posted.map(d => new java.sql.Timestamp(d.getTime))},
+              mcollected = ${collected.map(d => code.util.NullSafeSql.sqlTimestamp(d))},
+              mposted = ${posted.map(d => code.util.NullSafeSql.sqlTimestamp(d))},
               mcustomerid = $customerId
             WHERE id = $cardKey""".update.run)
     one(fr"WHERE id = $cardKey")
@@ -287,7 +288,7 @@ object PinReset {
    * as the date, so a PIN reset of another card on the same date is left alone.
    */
   def upsertByReplacementDate(cardKey: Long, requestedDate: Date, reason: String): Unit = {
-    val ts = new java.sql.Timestamp(requestedDate.getTime)
+    val ts = code.util.NullSafeSql.sqlTimestamp(requestedDate)
     val updated = DoobieUtil.runUpdate(
       sql"""UPDATE pinreset SET mreplacementreason = $reason
             WHERE card = $cardKey AND mreplacementdate = $ts""".update.run)

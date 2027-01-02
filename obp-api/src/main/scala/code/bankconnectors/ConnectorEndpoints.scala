@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.bankconnectors
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.api.APIFailureNewStyle
 import code.api.util.APIUtil._
@@ -143,7 +144,7 @@ object ConnectorEndpoints {
   private def callConnectorMethod(connector: ExportedConnector, methodName: String, method: java.lang.reflect.Method, json: JValue, cc: CallContext): Future[Map[String, Any]] = {
     val className = outBoundClassName(methodName)
     for {
-      (Full(user), callContext) <- authenticatedAccess(cc)
+      case (Full(user), callContext) <- authenticatedAccess(cc)
       _ <- NewStyle.function.hasEntitlement("", user.userId, ApiRole.canGetConnectorEndpoint, callContext)
       outBoundType <- NewStyle.function.tryons(s"$InvalidConnectorMethodName There is no $className for the method $methodName.", 400, callContext) {
         Class.forName(className)
@@ -261,7 +262,7 @@ object ConnectorEndpoints {
 
   /** Reads the body as the OutBound message of the method, the way the endpoint does. */
   def extractOutBound(outBoundType: Class[_], json: JValue): TopicTrait =
-    json.extract[TopicTrait](CustomJsonFormats.nullTolerateFormats, ManifestFactory.classType[TopicTrait](outBoundType))
+    json.extractAs[TopicTrait](CustomJsonFormats.nullTolerateFormats, ManifestFactory.classType[TopicTrait](outBoundType))
 
   @tailrec
   def toStandardFuture(obj: Any): Future[(Box[_], Option[CallContext])] = {

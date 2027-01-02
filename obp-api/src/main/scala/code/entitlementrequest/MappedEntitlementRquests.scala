@@ -36,6 +36,7 @@ import com.openbankproject.commons.model.User
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 import scala.concurrent.Future
@@ -100,6 +101,9 @@ object MappedEntitlementRequest {
       }
 
   def findAll(): List[MappedEntitlementRequest] = query(fr"ORDER BY id ASC")
+
+  def findAllCreatedBefore(cutoff: Date): List[MappedEntitlementRequest] =
+    query(fr"WHERE createdat < ${new java.sql.Timestamp(cutoff.getTime)} ORDER BY id ASC")
 
   def findAllByUserId(userId: String): List[MappedEntitlementRequest] =
     query(fr"WHERE muserid = $userId ORDER BY id ASC")
@@ -178,4 +182,10 @@ object MappedEntitlementRequestsProvider extends EntitlementRequestProvider {
         case _       => Full(false)
       }
     }
+
+  override def getEntitlementRequestsCreatedBefore(cutoff: Date): List[EntitlementRequest] =
+    MappedEntitlementRequest.findAllCreatedBefore(cutoff)
+
+  override def deleteEntitlementRequest(entitlementRequestId: String): Boolean =
+    MappedEntitlementRequest.delete(entitlementRequestId)
 }

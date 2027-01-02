@@ -31,6 +31,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -535,8 +536,8 @@ object MappedMandateProvider extends MandateProvider {
     // that reports success.
     for {
       existing <- Mandate.findByMandateId(mandateId)
-      updated <- Mandate.updateByMandateId(existing.mandateId, mandateName, mandateReference,
-        legalText, description, status, validFrom, validTo, updatedByUserId)
+      updated <- tryo(Mandate.updateByMandateId(existing.mandateId, mandateName, mandateReference,
+        legalText, description, status, validFrom, validTo, updatedByUserId)).flatMap(box => box)
     } yield updated
 
   override def deleteMandate(mandateId: String): Box[Boolean] =
@@ -592,9 +593,9 @@ object MappedMandateProvider extends MandateProvider {
   ): Box[MandateProvisionTrait] =
     for {
       existing <- MandateProvision.findByProvisionId(provisionId)
-      updated <- MandateProvision.updateByProvisionId(existing.provisionId, provisionName,
+      updated <- tryo(MandateProvision.updateByProvisionId(existing.provisionId, provisionName,
         provisionDescription, legalReference, provisionType, conditions, signatoryRequirements,
-        linkedViewId, linkedAbacRuleId, linkedChallengeType, isActive, sortOrder)
+        linkedViewId, linkedAbacRuleId, linkedChallengeType, isActive, sortOrder)).flatMap(box => box)
     } yield updated
 
   override def deleteMandateProvision(provisionId: String): Box[Boolean] =
@@ -627,7 +628,7 @@ object MappedMandateProvider extends MandateProvider {
   ): Box[SignatoryPanelTrait] =
     for {
       existing <- SignatoryPanel.findByPanelId(panelId)
-      updated <- SignatoryPanel.updateByPanelId(existing.panelId, panelName, description, userIds)
+      updated <- tryo(SignatoryPanel.updateByPanelId(existing.panelId, panelName, description, userIds)).flatMap(box => box)
     } yield updated
 
   override def deleteSignatoryPanel(panelId: String): Box[Boolean] =

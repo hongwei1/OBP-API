@@ -42,28 +42,28 @@ object AbacRuleExamples {
    * Only users with "admin" in their email address can access
    */
   val adminOnlyRule: String =
-    """user.emailAddress.contains(\"admin\")"""
+    """authenticatedUser.emailAddress.contains(\"admin\")"""
 
   /**
    * Example 2: Specific User Provider
    * Only allow users from a specific authentication provider
    */
   val providerCheckRule: String =
-    """user.provider == \"obp\""""
+    """authenticatedUser.provider == \"obp\""""
 
   /**
    * Example 3: User Email Domain
    * Only allow users from specific email domain
    */
   val emailDomainRule: String =
-    """user.emailAddress.endsWith(\"@example.com\")"""
+    """authenticatedUser.emailAddress.endsWith(\"@example.com\")"""
 
   /**
    * Example 4: User Has Username
    * Only allow users who have set a username
    */
   val hasUsernameRule: String =
-    """user.name.nonEmpty"""
+    """authenticatedUser.name.nonEmpty"""
 
   // ==================== BANK-BASED RULES ====================
 
@@ -184,7 +184,7 @@ object AbacRuleExamples {
    * Only allow access to customers with specific mobile pattern
    */
   val customerMobileRule: String =
-    """customerOpt.exists(_.mobilePhoneNumber.startsWith(\"+44\"))"""
+    """customerOpt.exists(_.mobileNumber.startsWith(\"+44\"))"""
 
   // ==================== COMBINED RULES ====================
 
@@ -193,7 +193,7 @@ object AbacRuleExamples {
    * Managers can only access specific bank
    */
   val managerBankRule: String =
-    """user.emailAddress.contains(\"manager\") &&
+    """authenticatedUser.emailAddress.contains(\"manager\") &&
       |bankOpt.exists(_.bankId.value == \"gh.29.uk\")""".stripMargin
 
   /**
@@ -201,7 +201,7 @@ object AbacRuleExamples {
    * Only managers can access high-value accounts
    */
   val managerHighValueRule: String =
-    """user.emailAddress.contains(\"manager\") &&
+    """authenticatedUser.emailAddress.contains(\"manager\") &&
       |accountOpt.exists(account => {
       |  account.balance.toString.toDoubleOption.exists(_ > 50000.0)
       |})""".stripMargin
@@ -211,15 +211,15 @@ object AbacRuleExamples {
    * Auditors can only view completed transactions
    */
   val auditorTransactionRule: String =
-    """user.emailAddress.contains(\"auditor\") &&
-      |transactionOpt.exists(_.status == \"COMPLETED\")""".stripMargin
+    """authenticatedUser.emailAddress.contains(\"auditor\") &&
+      |transactionOpt.exists(_.status.exists(_ == \"COMPLETED\"))""".stripMargin
 
   /**
    * Example 23: VIP Customer Manager Access
    * Only specific managers can access VIP customer accounts
    */
   val vipManagerRule: String =
-    """(user.emailAddress.contains(\"vip-manager\") || user.emailAddress.contains(\"director\")) &&
+    """(authenticatedUser.emailAddress.contains(\"vip-manager\") || authenticatedUser.emailAddress.contains(\"director\")) &&
       |accountOpt.exists(_.label.contains(\"VIP\"))""".stripMargin
 
   /**
@@ -227,8 +227,8 @@ object AbacRuleExamples {
    * Complex rule with multiple conditions
    */
   val complexRule: String =
-    """user.emailAddress.contains(\"manager\") &&
-      |user.provider == \"obp\" &&
+    """authenticatedUser.emailAddress.contains(\"manager\") &&
+      |authenticatedUser.provider == \"obp\" &&
       |bankOpt.exists(_.bankId.value == \"gh.29.uk\") &&
       |accountOpt.exists(account => {
       |  account.currency == \"GBP\" &&
@@ -243,7 +243,7 @@ object AbacRuleExamples {
    * Deny access to specific user
    */
   val blockUserRule: String =
-    """!user.emailAddress.contains(\"blocked@example.com\")"""
+    """!authenticatedUser.emailAddress.contains(\"blocked@example.com\")"""
 
   /**
    * Example 26: Block Inactive Accounts
@@ -268,7 +268,7 @@ object AbacRuleExamples {
    * Use regex-like pattern matching
    */
   val emailPatternRule: String =
-    """user.emailAddress.matches(\".*@(internal|corporate)\\\\.com\")"""
+    """authenticatedUser.emailAddress.matches(\".*@(internal|corporate)\\\\.com\")"""
 
   /**
    * Example 29: Multiple Bank Access
@@ -296,9 +296,9 @@ object AbacRuleExamples {
    * Allow access if any condition is true
    */
   val orLogicRule: String =
-    """user.emailAddress.contains(\"admin\") ||
-      |user.emailAddress.contains(\"manager\") ||
-      |user.emailAddress.contains(\"director\")""".stripMargin
+    """authenticatedUser.emailAddress.contains(\"admin\") ||
+      |authenticatedUser.emailAddress.contains(\"manager\") ||
+      |authenticatedUser.emailAddress.contains(\"director\")""".stripMargin
 
   /**
    * Example 32: Nested Option Handling
@@ -339,7 +339,7 @@ object AbacRuleExamples {
       |  )
       |} else {
       |  // Default case
-      |  user.emailAddress.contains(\"admin\")
+      |  authenticatedUser.emailAddress.contains(\"admin\")
       |}""".stripMargin
 
   // ==================== HELPER FUNCTIONS ====================

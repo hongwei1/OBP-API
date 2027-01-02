@@ -118,6 +118,18 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: dynamicchangerequest_id_idx
+            - indexExists:
+                indexName: dynamicchangerequest_dynamicchangerequestid
+                tableName: dynamicchangerequest
+            - indexExists:
+                indexName: dynamicchangerequest_targettype_targetid
+                tableName: dynamicchangerequest
+            - indexExists:
+                indexName: dynamicchangerequest_requestoruserid
+                tableName: dynamicchangerequest
+            - indexExists:
+                indexName: dynamicchangerequest_status
+                tableName: dynamicchangerequest
       comment: >-
         Mirrors the Mapper entity's dbIndexes: unique on the external handle, plus the three
         lookups the provider actually makes (by target, by requestor, by status).
@@ -253,6 +265,15 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: apiproductsubscription_id_idx
+            - indexExists:
+                indexName: apiproductsubscription_apiproductsubscriptionid
+                tableName: apiproductsubscription
+            - indexExists:
+                indexName: apiproductsubscription_consumerid
+                tableName: apiproductsubscription
+            - indexExists:
+                indexName: apiproductsubscription_bankid_apiproductcode
+                tableName: apiproductsubscription
       comment: Mirrors the Mapper entity's dbIndexes.
       changes:
         - createIndex:
@@ -306,6 +327,9 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: apiproductsubscriptionscope_sub_idx
+            - indexExists:
+                indexName: apiproductsubscriptionscope_apiproductsubscriptionid
+                tableName: apiproductsubscriptionscope
       comment: Mirrors the Mapper entity's dbIndexes.
       changes:
         - createIndex:
@@ -352,6 +376,12 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: apiproductsubscriptionattribute_id_idx
+            - indexExists:
+                indexName: apiproductsubscriptionattribute_apiproductsubscriptionattributeid
+                tableName: apiproductsubscriptionattribute
+            - indexExists:
+                indexName: apiproductsubscriptionattribute_apiproductsubscriptionid
+                tableName: apiproductsubscriptionattribute
       comment: Mirrors the Mapper entity's dbIndexes.
       changes:
         - createIndex:
@@ -406,6 +436,12 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: dynamicglossaryitem_title_idx
+            - indexExists:
+                indexName: dynamicglossaryitem_titlelowercase
+                tableName: dynamicglossaryitem
+            - indexExists:
+                indexName: dynamicglossaryitem_lastupdate
+                tableName: dynamicglossaryitem
       comment: >-
         Mirrors the Mapper entity's dbIndexes. lastupdate is indexed because the Glossary reads
         the newest row on every call to decide whether its cached rendering is still valid.

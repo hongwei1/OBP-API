@@ -7,6 +7,7 @@ import code.util.Helper.MdcLoggable
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /** One migration-script-log row, standing in for the Lift entity in return types. */
 case class MigrationScriptLogRow(

@@ -4,6 +4,7 @@ import code.api.util.{APIUtil, DoobieUtil, ErrorMessages}
 import com.openbankproject.commons.model.CustomerAccountLinkTrait
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -17,7 +18,7 @@ case class CustomerAccountLinkRow(
   bankId: String,
   accountId: String,
   relationshipType: String
-) extends CustomerAccountLinkTrait
+) extends CustomerAccountLinkTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the customer-account-link store, replacing the Lift
@@ -135,12 +136,18 @@ object DoobieCustomerAccountLinkProvider extends CustomerAccountLinkProvider {
     true
   }
 
-  /** Direct query used by deletion.DeleteBankCascade.delete (filters by accountId only). */
-  def findByAccountIdSync(accountId: String): List[CustomerAccountLinkRow] =
+  /** Direct query used by deletion.DeleteBankCascade.delete: the links of one account at one bank. */
+  def findByBankIdAccountIdSync(bankId: String, accountId: String): List[CustomerAccountLinkRow] =
     DoobieUtil.runQuery(
-      (selectCols ++ fr"WHERE accountid = $accountId")
+      (selectCols ++ fr"WHERE bankid = $bankId AND accountid = $accountId")
         .query[Row].to[List]
     ).map(rowOf)
+
+  /** Direct query used by deletion.DeleteBankCascade.delete: removes the links of one account at one bank. */
+  def deleteByBankIdAccountIdSync(bankId: String, accountId: String): Boolean = {
+    DoobieUtil.runUpdate(sql"DELETE FROM customeraccountlink WHERE bankid = $bankId AND accountid = $accountId".update.run)
+    true
+  }
 
   /** Direct query used by deletion.DeleteCustomerCascade.delete. */
   def deleteByCustomerIdSync(customerId: String): Boolean = {

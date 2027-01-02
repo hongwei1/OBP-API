@@ -32,6 +32,7 @@ import com.openbankproject.commons.model.TransactionRequestTypeCharge
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /**
@@ -47,7 +48,7 @@ case class MappedTransactionRequestTypeCharge(
   chargeCurrency: String,
   chargeAmount: String,
   chargeSummary: String
-) extends TransactionRequestTypeCharge
+) extends TransactionRequestTypeCharge with code.api.util.StoredRow
 
 object MappedTransactionRequestTypeCharge {
 

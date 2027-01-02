@@ -33,6 +33,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -119,10 +120,10 @@ object Participant {
 
   private def update(chatRoomId: String, userId: String, set: Fragment): Box[Participant] =
     find(chatRoomId, userId).flatMap { _ =>
-      DoobieUtil.runUpdate(
+      // A refused write, such as a name another row has, is a Failure and not an exception.
+      tryo(DoobieUtil.runUpdate(
         (fr"UPDATE participant SET" ++ set ++
-          fr"WHERE chatroomid = $chatRoomId AND userid = $userId").update.run)
-      find(chatRoomId, userId)
+          fr"WHERE chatroomid = $chatRoomId AND userid = $userId").update.run)).flatMap(_ => find(chatRoomId, userId))
     }
 
   def updatePermissions(chatRoomId: String, userId: String, permissions: List[String]): Box[Participant] =

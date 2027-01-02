@@ -115,9 +115,15 @@ object RedisLogger {
   private val circuitBreakerOpen = new AtomicBoolean(false)
   private var lastFailureTime = 0L
 
-  // Async executor for Redis operations
+  // Async executor for Redis operations. Its threads are daemons: a start that fails after this object
+  // has been made, which a log call made during the start can do, must still end the process.
   private val redisExecutor: ScheduledThreadPoolExecutor = Executors.newScheduledThreadPool(
-    APIUtil.getPropsAsIntValue("redis_logging_thread_pool_size", 2)
+    APIUtil.getPropsAsIntValue("redis_logging_thread_pool_size", 2),
+    (task: Runnable) => {
+      val thread = new Thread(task, "redis-log-shipping")
+      thread.setDaemon(true)
+      thread
+    }
   ).asInstanceOf[ScheduledThreadPoolExecutor]
   private implicit val redisExecutionContext: ExecutionContext = ExecutionContext.fromExecutor(redisExecutor)
 

@@ -30,10 +30,12 @@ package code.meetings
 import java.util.Date
 
 import code.api.util.{APIUtil, DoobieUtil, ErrorMessages}
+import code.model.dataAccess.ResourceUser
 import com.openbankproject.commons.model.{BankId, ContactDetails, Invitee, Meeting, MeetingKeys, MeetingPresent, User}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -64,7 +66,7 @@ case class MappedMeeting(
   private val staffUserId: String,
   private val customerUserId: String,
   private val meetingKey: Long
-) extends Meeting {
+) extends Meeting with code.api.util.StoredRow {
   override def keys: MeetingKeys = MeetingKeys(sessionId, customerToken, staffToken)
   override def present: MeetingPresent = MeetingPresent(staffUserId, customerUserId)
   override def creator: ContactDetails = ContactDetails(creatorName, creatorPhone, creatorEmail)
@@ -119,8 +121,8 @@ object MappedMeeting {
              mcustomertoken, mstafftoken, mcreatorname, mcreatorphone, mcreatoremail, createdat,
              updatedat)
             VALUES ($meetingId, $bankId, $customerUserKey, $providerId, $purposeId,
-             ${new java.sql.Timestamp(when.getTime)}, $sessionId, $customerToken, $staffToken,
-             ${creator.name}, ${creator.phone}, ${creator.email}, $now, $now)"""
+             ${code.util.NullSafeSql.sqlTimestamp(when)}, $sessionId, $customerToken, $staffToken,
+             ${creator.name}, ${creator.phone}, ${ResourceUser.normalizeEmail(creator.email)}, $now, $now)"""
         .update.run)
     DoobieUtil.runQuery(
       sql"SELECT id FROM mappedmeeting WHERE mmeetingid = $meetingId".query[Long].unique)
@@ -152,7 +154,7 @@ object MappedMeetingInvitee {
     DoobieUtil.runUpdate(
       sql"""INSERT INTO mappedmeetinginvitee (mmappedmeeting, mname, mphone, memail, mstatus)
             VALUES ($meetingKey, ${invitee.contactDetails.name}, ${invitee.contactDetails.phone},
-             ${invitee.contactDetails.email}, ${invitee.status})"""
+             ${ResourceUser.normalizeEmail(invitee.contactDetails.email)}, ${invitee.status})"""
         .update.run)
     ()
   }

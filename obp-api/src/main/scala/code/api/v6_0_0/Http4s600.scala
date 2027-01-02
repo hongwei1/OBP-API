@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v6_0_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import code.api.util.{Consent, SecureRandomUtil}
 import code.consent.{ConsentStatus, Consents, MappedConsent}
 import code.api.v3_1_0.{ConsentJsonV310, PostConsentEmailJsonV310, PostConsentPhoneJsonV310}
@@ -478,7 +479,7 @@ object Http4s600 {
             postedData <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[PostCustomerNumberJsonV310].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCustomerNumberJsonV310]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCustomerNumberJsonV310]
             }
             (customer, callContext) <- NewStyle.function.getCustomerByCustomerNumber(
               postedData.customer_number, bank.bankId, Some(cc))
@@ -499,7 +500,7 @@ object Http4s600 {
             postedData <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ${classOf[PostCustomerLegalNameJsonV510].getSimpleName}",
               400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCustomerLegalNameJsonV510]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCustomerLegalNameJsonV510]
             }
             (customers, _) <- NewStyle.function.getCustomersByCustomerLegalName(
               bank.bankId, postedData.legal_name, Some(cc))
@@ -532,7 +533,7 @@ object Http4s600 {
       _ <- Helper.booleanToFuture(RowLevelAccessRequiresLocalBacking, 400, cc = Some(cc)) { localBackingOkForRowLevel(dynamicEntity) }
       // Wrap the connector call so a thrown RuntimeException (bad schema, etc.)
       // becomes a 400 InvalidJsonFormat — matches v6 Lift's dispatch wrapper.
-      Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
+      case Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
         .recoverWith {
           case e: Throwable if !isOwnApiFailure(e) =>
             val json = org.json4s.native.Serialization.write(
@@ -570,7 +571,7 @@ object Http4s600 {
       // all, is a 404. Left to the update below, the not-found error is caught by the recoverWith and
       // reported as a 400 InvalidJsonFormat.
       _ <- NewStyle.function.getDynamicEntityById(dynamicEntity.bankId, dynamicEntity.dynamicEntityId.getOrElse(""), Some(cc))
-      Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
+      case Full(result) <- NewStyle.function.createOrUpdateDynamicEntity(dynamicEntity, Some(cc))
         .recoverWith {
           case e: Throwable if !isOwnApiFailure(e) =>
             val json = org.json4s.native.Serialization.write(
@@ -590,7 +591,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             request <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateDynamicEntityRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateDynamicEntityRequestJsonV600]
             }
             _ <- validateEntityNameV600(request.entity_name, cc)
             _ <- DynamicEntitySpace.requireRoleAtSystemSpace(canCreateDynamicEntityDefinition, cc)
@@ -611,7 +612,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             request <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateDynamicEntityRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateDynamicEntityRequestJsonV600]
             }
             _ <- validateEntityNameV600(request.entity_name, cc)
             dynamicEntity <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
@@ -630,7 +631,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             request <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateDynamicEntityRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateDynamicEntityRequestJsonV600]
             }
             _ <- validateEntityNameV600(request.entity_name, cc)
             internalJson = JSONFactory600.convertV600UpdateRequestToInternal(request)
@@ -649,7 +650,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             request <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateDynamicEntityRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateDynamicEntityRequestJsonV600]
             }
             _ <- validateEntityNameV600(request.entity_name, cc)
             internalJson = JSONFactory600.convertV600UpdateRequestToInternal(request)
@@ -673,7 +674,7 @@ object Http4s600 {
               existingEntity.isDefined
             }
             request <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateDynamicEntityRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateDynamicEntityRequestJsonV600]
             }
             _ <- validateEntityNameV600(request.entity_name, cc)
             internalJson = JSONFactory600.convertV600UpdateRequestToInternal(request)
@@ -698,7 +699,7 @@ object Http4s600 {
             }
             updateJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the UpdateViewJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateViewJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateViewJsonV600]
             }
             _ <- Helper.booleanToFuture(SystemViewCannotBePublicError, failCode = 400, cc = Some(cc)) {
               updateJson.is_public == false
@@ -722,24 +723,30 @@ object Http4s600 {
     }
 
 
+    // The filters and date range of an aggregate metrics call, shared by its two endpoints.
+    private def aggregateMetricsQueryParams(req: Request[IO], cc: CallContext): Future[(List[code.api.util.OBPQueryParam], Option[CallContext])] =
+      for {
+        httpParams <- NewStyle.function.extractHttpParamsFromUrl(req.uri.renderString)
+        _ <- NewStyle.function.tryons(ExcludeParametersNotSupported, 400, Some(cc)) {
+          val excludes = httpParams.filter(p =>
+            p.name == "exclude_app_names" ||
+            p.name == "exclude_url_patterns" ||
+            p.name == "exclude_implemented_by_partial_functions")
+          if (excludes.nonEmpty)
+            throw new Exception(s"$ExcludeParametersNotSupported Parameters found: [${excludes.map(_.name).mkString(", ")}]")
+          else true
+        }
+        limitedHttpParams <- APIMetrics.limitAggregateMetricsWindow(
+          APIMetrics.applyMetricsFromDateDefault(httpParams), cc.callContext)
+        queryParams <- createQueriesByHttpParamsFuture(limitedHttpParams, cc.callContext)
+      } yield queryParams
+
     // Route: GET /obp/v6.0.0/management/aggregate-metrics
     lazy val getAggregateMetrics: Http4sRoute = Http4sRoute {
       case req @ GET -> `prefixPath` / "management" / "aggregate-metrics" =>
         EndpointHelpers.executeAndRespond(req) { cc =>
           for {
-            httpParams <- NewStyle.function.extractHttpParamsFromUrl(req.uri.renderString)
-            _ <- NewStyle.function.tryons(ExcludeParametersNotSupported, 400, Some(cc)) {
-              val excludes = httpParams.filter(p =>
-                p.name == "exclude_app_names" ||
-                p.name == "exclude_url_patterns" ||
-                p.name == "exclude_implemented_by_partial_functions")
-              if (excludes.nonEmpty)
-                throw new Exception(s"$ExcludeParametersNotSupported Parameters found: [${excludes.map(_.name).mkString(", ")}]")
-              else true
-            }
-            limitedHttpParams <- APIMetrics.limitAggregateMetricsWindow(
-              APIMetrics.applyMetricsFromDateDefault(httpParams), cc.callContext)
-            (obpQueryParams, callContext) <- createQueriesByHttpParamsFuture(limitedHttpParams, cc.callContext)
+            (obpQueryParams, callContext) <- aggregateMetricsQueryParams(req, cc)
             // isNewVersion = true: v6 is include_* style (exclude_* is rejected above). With
             // false the include_app_names / include_url_patterns /
             // include_implemented_by_partial_functions filters were silently ignored.
@@ -747,6 +754,50 @@ object Http4s600 {
               APIUtil.unboxFullOrFail(_, callContext, GetAggregateMetricsError)
             }
           } yield JSONFactory600.createAggregateMetricJsonV600(aggregateMetrics)
+        }
+    }
+
+    // Route: GET /obp/v6.0.0/management/aggregate-metrics/errors-and-response-times
+    lazy val getAggregateMetricsErrorsAndResponseTimes: Http4sRoute = Http4sRoute {
+      case req @ GET -> `prefixPath` / "management" / "aggregate-metrics" / "errors-and-response-times" =>
+        EndpointHelpers.executeAndRespond(req) { cc =>
+          for {
+            (obpQueryParams, callContext) <- aggregateMetricsQueryParams(req, cc)
+            rows <- APIMetrics.apiMetrics.vend.getAggregateMetricsErrorsFuture(obpQueryParams, true) map {
+              APIUtil.unboxFullOrFail(_, callContext, GetAggregateMetricsError)
+            }
+          } yield JSONFactory600.createAggregateMetricsErrorsAndResponseTimesJsonV600(rows)
+        }
+    }
+
+    // Route: GET /obp/v6.0.0/management/aggregate-metrics/consumers
+    lazy val getAggregateMetricsByConsumer: Http4sRoute = Http4sRoute {
+      case req @ GET -> `prefixPath` / "management" / "aggregate-metrics" / "consumers" =>
+        EndpointHelpers.executeAndRespond(req) { cc =>
+          for {
+            (obpQueryParams, callContext) <- aggregateMetricsQueryParams(req, cc)
+            rows <- APIMetrics.apiMetrics.vend.getAggregateMetricsByConsumerFuture(obpQueryParams) map {
+              APIUtil.unboxFullOrFail(_, callContext, GetAggregateMetricsError)
+            }
+          } yield JSONFactory600.createConsumerAggregateMetricsJsonV600(rows)
+        }
+    }
+
+    // Route: GET /obp/v6.0.0/management/consents/counts
+    lazy val getConsentCounts: Http4sRoute = Http4sRoute {
+      case req @ GET -> `prefixPath` / "management" / "consents" / "counts" =>
+        EndpointHelpers.executeAndRespond(req) { cc =>
+          for {
+            httpParams <- NewStyle.function.extractHttpParamsFromUrl(req.uri.renderString)
+            // The same limit as aggregate metrics, so one call cannot scan years of Consents.
+            limitedHttpParams <- APIMetrics.limitAggregateMetricsWindow(httpParams, cc.callContext)
+            (obpQueryParams, _) <- createQueriesByHttpParamsFuture(limitedHttpParams, cc.callContext)
+            fromDate = obpQueryParams.collectFirst { case code.api.util.OBPFromDate(value) => value }
+            toDate = obpQueryParams.collectFirst { case code.api.util.OBPToDate(value) => value }
+            consumerId = obpQueryParams.collectFirst { case code.api.util.OBPConsumerId(value) => value }
+            rows <- Future(code.consent.DoobieConsentQueries.getConsentCountsByConsumer(
+              fromDate.getOrElse(new java.util.Date(0)), toDate.getOrElse(new java.util.Date()), consumerId))
+          } yield JSONFactory600.createConsentCountsJsonV600(rows)
         }
     }
 
@@ -915,7 +966,7 @@ object Http4s600 {
           val failMsg = s"$InvalidJsonFormat The Json body should be the PostBankJson600"
           for {
             postJson <- NewStyle.function.tryons(failMsg, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostBankJson600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostBankJson600]
             }
             checkShortStringValue = APIUtil.checkOptionalShortString(postJson.bank_id)
             _ <- Helper.booleanToFuture(s"$InvalidJsonFormat BANK_ID: $checkShortStringValue", cc = Some(cc)) {
@@ -983,7 +1034,7 @@ object Http4s600 {
           val failMsg = s"$InvalidJsonFormat The Json body should be the PostCustomerJsonV600 "
           for {
             postedData <- NewStyle.function.tryons(failMsg, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCustomerJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCustomerJsonV600]
             }
             _ <- Helper.booleanToFuture(InvalidJsonContent, 400, Some(cc)) {
               postedData.dependants.getOrElse(0) == postedData.dob_of_dependants.getOrElse(Nil).length
@@ -1117,7 +1168,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postedData <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateUserJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateUserJsonV600]
             }
             savedUser <- createAndSaveAuthUser(
               postedData.email, postedData.username, postedData.password, postedData.first_name, postedData.last_name
@@ -1187,7 +1238,7 @@ object Http4s600 {
             resetLink <- Future {
               val user: AuthUser = authUser.copy(
                 uniqueId = java.util.UUID.randomUUID().toString.replace("-", ""))
-              user.save
+              user.saveOver(authUser)
               val expiryMinutes = APIUtil.getPropsAsIntValue("password_reset_token_expiry_minutes", 120)
               val claimsSet = new com.nimbusds.jwt.JWTClaimsSet.Builder()
                 .subject(user.uniqueId)
@@ -1364,7 +1415,7 @@ object Http4s600 {
                    StrongCustomerAuthentication.IMPLICIT.toString()).contains(scaMethod)
             }
             consentJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the $PostConsentBodyJsonV600 ", 400, callContextOpt) {
-              com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extract[PostConsentBodyJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extractAs[PostConsentBodyJsonV600]
             }
             maxTimeToLive = APIUtil.getPropsAsIntValue(nameOfProperty = "consents.max_time_to_live", defaultValue = Constant.DEFAULT_CONSENT_TTL)
             _ <- Helper.booleanToFuture(s"$ConsentMaxTTL ($maxTimeToLive)", cc = callContextOpt) {
@@ -1403,6 +1454,13 @@ object Http4s600 {
               case Props.RunModes.Test => Consent.challengeAnswerAtTestEnvironment
               case _                   => SecureRandomUtil.numeric()
             }
+            grantorConsumerId = callContextOpt.flatMap(_.consumer.toOption.map(_.consumerId)).getOrElse("Unknown")
+            granteeConsumerId = consentConsumer.consumerId
+            shouldSkip = APIUtil.skipConsentScaForConsumerIdPairs.contains(
+              APIUtil.ConsumerIdPair(grantorConsumerId, granteeConsumerId))
+            // a body naming someone else's address is refused; nothing is stored
+            _ <- if (shouldSkip) Future.successful(Full(()))
+                 else Consent.checkChallengeRecipient(scaMethod, cc.httpBody, user, callContextOpt)
             createdConsent <- Future(Consents.consentProvider.vend.createObpConsent(user, challengeAnswer, None, consumerFromRequestBody))
               .map(i => APIUtil.connectorEmptyResponse(i, callContextOpt))
             consentJWT = Consent.createConsentJWT(
@@ -1418,10 +1476,6 @@ object Http4s600 {
             validUntil = Helper.calculateValidTo(consentJson.valid_from, consentJson.time_to_live.getOrElse(3600))
             _ <- Future(Consents.consentProvider.vend.setValidUntil(createdConsent.consentId, validUntil))
               .map(i => APIUtil.connectorEmptyResponse(i, callContextOpt))
-            grantorConsumerId = callContextOpt.flatMap(_.consumer.toOption.map(_.consumerId)).getOrElse("Unknown")
-            granteeConsumerId = consentConsumer.consumerId
-            shouldSkip = APIUtil.skipConsentScaForConsumerIdPairs.contains(
-              APIUtil.ConsumerIdPair(grantorConsumerId, granteeConsumerId))
             mappedConsent <- if (shouldSkip) {
               Future {
                 // Atomic guarded auto-accept: only move INITIATED -> ACCEPTED. If the consent was
@@ -1438,7 +1492,7 @@ object Http4s600 {
                 case v if v == StrongCustomerAuthentication.EMAIL.toString =>
                   for {
                     postEmail <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the $PostConsentEmailJsonV310", 400, callContextOpt) {
-                      com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extract[PostConsentEmailJsonV310]
+                      com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extractAs[PostConsentEmailJsonV310]
                     }
                     _ <- NewStyle.function.sendCustomerNotification(
                       StrongCustomerAuthentication.EMAIL, postEmail.email,
@@ -1447,7 +1501,7 @@ object Http4s600 {
                 case v if v == StrongCustomerAuthentication.SMS.toString =>
                   for {
                     postPhone <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the $PostConsentPhoneJsonV310", 400, callContextOpt) {
-                      com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extract[PostConsentPhoneJsonV310]
+                      com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extractAs[PostConsentPhoneJsonV310]
                     }
                     _ <- NewStyle.function.sendCustomerNotification(
                       StrongCustomerAuthentication.SMS, postPhone.phone_number, None, challengeText, callContextOpt)
@@ -1535,7 +1589,7 @@ object Http4s600 {
       postConsentBodyJsonV600, consentJsonV310,
       List(AuthenticatedUserIsRequired, BankNotFound, InvalidJsonFormat, ConsentAllowedScaMethods,
         RolesAllowedInConsent, RolesForbiddenInConsent, ViewsAllowedInConsent, ConsumerNotFoundByConsumerId, ConsumerIsDisabled,
-        ConsentConsumerIsRequired,
+        ConsentConsumerIsRequired, ChallengeRecipientNotHeldForUser,
         MissingPropsValueAtThisInstance, SmsServerNotResponding, InvalidConnectorResponse, UnknownError),
       apiTagConsent :: apiTagPSD2AIS :: apiTagPsd2 :: Nil,
       None,
@@ -1571,6 +1625,9 @@ object Http4s600 {
       updateSystemView,
       getMetrics,
       getAggregateMetrics,
+      getAggregateMetricsErrorsAndResponseTimes,
+      getAggregateMetricsByConsumer,
+      getConsentCounts,
       getTopAPIs,
       getWebUiProps,
       getAccountsAtBank,
@@ -1792,7 +1849,8 @@ object Http4s600 {
       deleteSystemDynamicEntityCascade,
       createRegulatedEntityCertificate,
       getRegulatedEntityCertificates,
-      deleteRegulatedEntityCertificate
+      deleteRegulatedEntityCertificate,
+      getRegulatedEntityJwks
       // createCorporateCustomer + createRetailCustomer deferred — share
       // the 60-line date-parsing/customer-number generation logic of
       // createCustomer (already migrated); will batch as a focused pass.
@@ -2057,7 +2115,7 @@ object Http4s600 {
           existing <- Future(MappedWebUiPropsProvider.getByName(webUiPropName).or(MappedWebUiPropsProvider.getByName(nameLower)))
           resourceExists = existing.isDefined
           valueJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should contain a value field", 400, Some(cc)) {
-            com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[code.webuiprops.WebUiPropsPutJsonV600]
+            com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[code.webuiprops.WebUiPropsPutJsonV600]
           }
           saved <- Future(MappedWebUiPropsProvider.createOrUpdate(WebUiPropsCommons(existing.map(_.name).getOrElse(nameLower), valueJson.value)))
         } yield (saved.openOrThrowException("Could not save WebUiProps"), resourceExists)
@@ -2108,7 +2166,7 @@ object Http4s600 {
           val accountId = com.openbankproject.commons.model.AccountId(accountIdStr)
           for {
             createViewJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the CreateViewJson", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[com.openbankproject.commons.model.CreateViewJson]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[com.openbankproject.commons.model.CreateViewJson]
             }
             _ <- Helper.booleanToFuture(InvalidCustomViewFormat + s"Current view_name (${createViewJson.name})", cc = Some(cc)) {
               APIUtil.isValidCustomViewName(createViewJson.name)
@@ -2147,7 +2205,7 @@ object Http4s600 {
               bank.bankId.value, user.userId, updateProductTagsEntitlements, Some(cc))
             (_, _) <- NewStyle.function.getProduct(bank.bankId, productCode, Some(cc))
             body <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the ProductTagsJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[ProductTagsJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[ProductTagsJsonV600]
             }
             updatedTags <- NewStyle.function.tryons(UpdateProductError, 400, Some(cc)) {
               code.products.ProductTagsProvider.setTags(bank.bankId, productCode, body.tags)
@@ -2188,7 +2246,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the VerifyOidcClientRequestJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[VerifyOidcClientRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[VerifyOidcClientRequestJsonV600]
             }
             consumerBox <- Future(code.consumer.Consumers.consumers.vend.getConsumerByConsumerKey(postedData.client_id))
           } yield {
@@ -2207,7 +2265,7 @@ object Http4s600 {
                   grant_types = Some(code.consumer.ConsumerGrantTypes.oauth2GrantTypes(consumer)))
               case _ =>
                 // record failed checks so that repeated guessing can be noticed
-                logger.warn(s"verifyOidcClient says: verification failed for client_id '${postedData.client_id}'")
+                logger.warn("verifyOidcClient says: verification failed") // never log the client_id
                 VerifyOidcClientResponseJsonV600(valid = false)
             }
           }
@@ -2238,7 +2296,7 @@ object Http4s600 {
           for {
             (user, _) <- NewStyle.function.getUserByUserId(userIdStr, Some(cc))
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the UserAttributeJsonV510", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UserAttributeJsonV510]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UserAttributeJsonV510]
             }
             userAttributeType <- NewStyle.function.tryons(personalDataTypeErrorMsg, 400, Some(cc)) {
               UserAttributeType.withName(postedData.`type`)
@@ -2257,7 +2315,7 @@ object Http4s600 {
           for {
             (user, callContext) <- NewStyle.function.getUserByUserId(userIdStr, Some(cc))
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the UserAttributeJsonV510", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UserAttributeJsonV510]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UserAttributeJsonV510]
             }
             userAttributeType <- NewStyle.function.tryons(personalDataTypeErrorMsg, 400, Some(cc)) {
               UserAttributeType.withName(postedData.`type`)
@@ -2427,7 +2485,7 @@ object Http4s600 {
           val user = cc.user.openOrThrowException(AuthenticatedUserIsRequired)
           for {
             joiningKey <- Future(
-              (com.openbankproject.commons.util.JsonAliases.parse(rawBody) \ "joining_key").extractOpt[String].getOrElse(""))
+              (com.openbankproject.commons.util.JsonAliases.parse(rawBody) \ "joining_key").extractOptAs[String].getOrElse(""))
             room <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoomByJoiningKey(joiningKey))
               .map(unboxFullOrFail(_, Some(cc), InvalidJoiningKey, 404))
             _ <- Helper.booleanToFuture(ChatRoomIsArchived, cc = Some(cc))(!room.isArchived)
@@ -2467,7 +2525,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the CounterpartyAttributeRequestJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CounterpartyAttributeRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CounterpartyAttributeRequestJsonV600]
             }
             counterpartyAttributeType <- NewStyle.function.tryons(counterpartyAttributeTypeErrorMsg, 400, Some(cc)) {
               com.openbankproject.commons.model.enums.CounterpartyAttributeType.withName(postedData.attribute_type)
@@ -2524,7 +2582,7 @@ object Http4s600 {
           for {
             _ <- counterpartyAttributeOfCounterparty(counterpartyId, attributeId)
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the CounterpartyAttributeRequestJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CounterpartyAttributeRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CounterpartyAttributeRequestJsonV600]
             }
             counterpartyAttributeType <- NewStyle.function.tryons(counterpartyAttributeTypeErrorMsg, 400, Some(cc)) {
               com.openbankproject.commons.model.enums.CounterpartyAttributeType.withName(postedData.attribute_type)
@@ -2557,15 +2615,13 @@ object Http4s600 {
                 case _ => Views.views.vend.systemViewFuture(viewId)
               }
             }.flatten.map(unboxFullOrFail(_, Some(cc), s"$ViewNotFound Current ViewId is ${viewId.value}"))
-            accessOpt <- Future(code.views.system.AccountAccess.findByBankIdAccountIdViewIdUserPrimaryKey(
+            rowId <- Future(code.views.system.AccountAccess.findRowIdByBankIdAccountIdViewIdUserPrimaryKey(
               bankId, accountId, viewId, user.userPrimaryKey))
-          } yield accessOpt match {
-            case Full(aa) => JSONFactory600.HasAccountAccessJsonV600(
+          } yield rowId match {
+            case Some(id) => JSONFactory600.HasAccountAccessJsonV600(
               has_account_access = true,
               access_source = "ACCOUNT_ACCESS",
-              // The row has no surrogate id in the store; the unique index is its identity, so
-              // the five-column tuple stands in for the numeric key the JSON used to carry.
-              account_access_id = s"${aa.bankId}-${aa.accountId}-${aa.viewId}-${aa.userPrimaryKey}-${aa.consumerId}",
+              account_access_id = id.toString,
               abac_rule_id = "")
             case _ => JSONFactory600.HasAccountAccessJsonV600(
               has_account_access = false, access_source = "",
@@ -2661,7 +2717,7 @@ object Http4s600 {
           for {
             postedData <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostVerifyUserCredentialsJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostVerifyUserCredentialsJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostVerifyUserCredentialsJsonV600]
             }
             decodedProvider = java.net.URLDecoder.decode(postedData.provider, java.nio.charset.StandardCharsets.UTF_8)
             // no IP: the caller is a server acting for many users, so limit per account only
@@ -2684,6 +2740,8 @@ object Http4s600 {
             _ <- Helper.booleanToFuture(s"$InvalidLoginCredentials Authentication provider mismatch.", 401, Some(cc)) {
               decodedProvider.isEmpty || user.provider == decodedProvider
             }
+            // The check passed, so this is a sign-in: count it for GET /management/user-sign-in-counts
+            _ <- Future(code.users.UserCounts.recordSignIn(user.userId, cc.consumer.map(_.consumerId).getOrElse("")))
           } yield JSONFactory200.createUserJSON(user)
         }
     }
@@ -2724,7 +2782,7 @@ object Http4s600 {
           val cacheKey = s"all:${tagFilter.getOrElse("")}"
           val cacheTTL = APIUtil.getPropsAsIntValue("getAllApiProductsV600.cache.ttl.seconds", 5)
           val hit = code.api.cache.Caching.getApiProductsCache(cacheKey, cacheTTL)
-            .flatMap(s => try Some(com.openbankproject.commons.util.JsonAliases.parse(s).extract[ApiProductsJsonV600])
+            .flatMap(s => try Some(com.openbankproject.commons.util.JsonAliases.parse(s).extractAs[ApiProductsJsonV600])
                           catch { case _: Throwable => None })
           hit match {
             case Some(cached) => Future.successful(cached)
@@ -2756,7 +2814,7 @@ object Http4s600 {
           }
           val cacheTTL = APIUtil.getPropsAsIntValue("getAllProductsV600.cache.ttl.seconds", 60)
           val hit = code.api.cache.Caching.getFinancialProductsCache(cacheKey, cacheTTL)
-            .flatMap(s => try Some(com.openbankproject.commons.util.JsonAliases.parse(s).extract[ProductsJsonV600])
+            .flatMap(s => try Some(com.openbankproject.commons.util.JsonAliases.parse(s).extractAs[ProductsJsonV600])
                           catch { case _: Throwable => None })
           hit match {
             case Some(cached) => Future.successful(cached)
@@ -3072,7 +3130,7 @@ object Http4s600 {
               cc = Some(cc)) { rawBody.length <= code.signal.SignalContentPolicy.maxPayloadLength }
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostSignalMessageJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostSignalMessageJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostSignalMessageJsonV600]
             }
             _ <- Helper.booleanToFuture(InvalidSignalChannelName, cc = Some(cc)) {
               code.api.cache.RedisMessaging.validateChannelName(channelName)
@@ -3311,7 +3369,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the ChatRoomSearchRequestJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[ChatRoomSearchRequestJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[ChatRoomSearchRequestJsonV600]
             }
             roomsBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend
               .searchChatRoomsForUserWithParticipants(user.userId, postJson.with_user_ids,
@@ -3390,7 +3448,7 @@ object Http4s600 {
           val u = cc.user.openOrThrowException("User not found in CallContext")
           for {
             json <- Future(com.openbankproject.commons.util.JsonAliases.parse(rawBody))
-            joiningKey = (json \ "joining_key").extractOpt[String].getOrElse("")
+            joiningKey = (json \ "joining_key").extractOptAs[String].getOrElse("")
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoomByJoiningKey(joiningKey))
             room <- Future(unboxFullOrFail(roomBox, Some(cc), InvalidJoiningKey, 404))
             _ <- Helper.booleanToFuture(ChatRoomIsArchived, cc = Some(cc)) { !room.isArchived }
@@ -3452,7 +3510,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostChatRoomJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostChatRoomJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostChatRoomJsonV600]
             }
             existing <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend
               .getChatRoomByBankIdAndName(bankIdStr, postJson.name))
@@ -3481,7 +3539,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostChatRoomJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostChatRoomJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostChatRoomJsonV600]
             }
             existing <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend
               .getChatRoomByBankIdAndName("", postJson.name))
@@ -3509,7 +3567,7 @@ object Http4s600 {
           for {
             putJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PutChatRoomJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutChatRoomJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutChatRoomJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             _ <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -3534,7 +3592,7 @@ object Http4s600 {
           for {
             putJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PutChatRoomJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutChatRoomJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutChatRoomJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             _ <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -3587,7 +3645,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             json <- Future(com.openbankproject.commons.util.JsonAliases.parse(rawBody))
-            isOpenRoom = (json \ "is_open_room").extractOrElse[Boolean](false)
+            isOpenRoom = (json \ "is_open_room").extractOrElseAs[Boolean](false)
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             room <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
             // only a room of the bank in the path can be changed here
@@ -3608,7 +3666,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             json <- Future(com.openbankproject.commons.util.JsonAliases.parse(rawBody))
-            isOpenRoom = (json \ "is_open_room").extractOrElse[Boolean](false)
+            isOpenRoom = (json \ "is_open_room").extractOrElseAs[Boolean](false)
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             room <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
             // only a system room, one with no bank, can be changed here
@@ -3636,7 +3694,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostParticipantJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostParticipantJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostParticipantJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             _ <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -3675,7 +3733,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostParticipantJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostParticipantJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostParticipantJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             _ <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -3741,7 +3799,7 @@ object Http4s600 {
           for {
             putJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PutParticipantPermissionsJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutParticipantPermissionsJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutParticipantPermissionsJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             _ <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -3766,7 +3824,7 @@ object Http4s600 {
           for {
             putJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PutParticipantPermissionsJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutParticipantPermissionsJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutParticipantPermissionsJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             _ <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -3840,7 +3898,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostChatMessageJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostChatMessageJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostChatMessageJsonV600]
             }
             cleanContent = code.chat.ChatContentPolicy.stripDangerousCharacters(postJson.content)
             _ <- Helper.booleanToFuture(
@@ -3890,7 +3948,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostChatMessageJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostChatMessageJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostChatMessageJsonV600]
             }
             cleanContent = code.chat.ChatContentPolicy.stripDangerousCharacters(postJson.content)
             _ <- Helper.booleanToFuture(
@@ -4017,7 +4075,7 @@ object Http4s600 {
           for {
             putJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PutChatMessageJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutChatMessageJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutChatMessageJsonV600]
             }
             cleanContent = code.chat.ChatContentPolicy.stripDangerousCharacters(putJson.content)
             _ <- Helper.booleanToFuture(
@@ -4060,7 +4118,7 @@ object Http4s600 {
           for {
             putJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PutChatMessageJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutChatMessageJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutChatMessageJsonV600]
             }
             cleanContent = code.chat.ChatContentPolicy.stripDangerousCharacters(putJson.content)
             _ <- Helper.booleanToFuture(
@@ -4208,7 +4266,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostChatMessageJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostChatMessageJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostChatMessageJsonV600]
             }
             cleanContent = code.chat.ChatContentPolicy.stripDangerousCharacters(postJson.content)
             _ <- Helper.booleanToFuture(
@@ -4263,7 +4321,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostChatMessageJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostChatMessageJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostChatMessageJsonV600]
             }
             cleanContent = code.chat.ChatContentPolicy.stripDangerousCharacters(postJson.content)
             _ <- Helper.booleanToFuture(
@@ -4318,7 +4376,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostReactionJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostReactionJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostReactionJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             room <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -4349,7 +4407,7 @@ object Http4s600 {
           for {
             postJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostReactionJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostReactionJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostReactionJsonV600]
             }
             roomBox <- Future(code.chat.ChatRoomTrait.chatRoomProvider.vend.getChatRoom(chatRoomId))
             _ <- Future(unboxFullOrFail(roomBox, Some(cc), ChatRoomNotFound, 404))
@@ -4559,7 +4617,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             createJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateSignatoryPanelJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateSignatoryPanelJsonV600]
             }
             // only a mandate that exists and belongs to the bank in the path
             (mandateBox, _) <- BankConnector.connector.vend.getMandateById(mandateId, Some(cc))
@@ -4623,7 +4681,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             updateJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateSignatoryPanelJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateSignatoryPanelJsonV600]
             }
             _ <- getSignatoryPanelInPath(bankId, mandateId, panelId, cc)
             (panelBox, _) <- BankConnector.connector.vend.updateSignatoryPanel(
@@ -4737,7 +4795,7 @@ object Http4s600 {
           } yield {
             user.withPassword(postedData.new_password)
               .copy(uniqueId = java.util.UUID.randomUUID().toString.replace("-", ""))
-              .save
+              .saveOver(user)
             JSONFactory600.ResetPasswordCompleteResponseJsonV600("Password has been reset successfully.")
           }
         }
@@ -4764,7 +4822,7 @@ object Http4s600 {
               case (Full(found), false, false) if found.validated && found.email == postedData.email =>
                 val portalUrl = portalUrlBox.openOr("")
                 val u = found.copy(uniqueId = java.util.UUID.randomUUID().toString.replace("-", ""))
-                u.save
+                u.saveOver(found)
                 val expiryMinutes = APIUtil.getPropsAsIntValue("password_reset_token_expiry_minutes", 120)
                 val claimsSet = new com.nimbusds.jwt.JWTClaimsSet.Builder()
                   .subject(u.uniqueId)
@@ -4805,7 +4863,7 @@ object Http4s600 {
           for {
             body <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the JsonDynamicResourceDoc", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[code.dynamicResourceDoc.JsonDynamicResourceDoc]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[code.dynamicResourceDoc.JsonDynamicResourceDoc]
             }
             _ <- Helper.booleanToFuture(
               s"""$InvalidJsonFormat The request_verb must be one of ["POST", "PUT", "GET", "DELETE"]""",
@@ -5039,7 +5097,7 @@ object Http4s600 {
           for {
             postedData <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostRetailCustomerJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostRetailCustomerJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostRetailCustomerJsonV600]
             }
             _ <- Helper.booleanToFuture(
               InvalidJsonContent + s" The field dependants(${postedData.dependants.getOrElse(0)}) not equal the length(${postedData.dob_of_dependants.getOrElse(Nil).length}) of dob_of_dependants array",
@@ -5102,7 +5160,7 @@ object Http4s600 {
           for {
             postedData <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostCorporateCustomerJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCorporateCustomerJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCorporateCustomerJsonV600]
             }
             customerNumber = postedData.customer_number.getOrElse(scala.util.Random.nextInt(Integer.MAX_VALUE).toString)
             _ <- Helper.booleanToFuture(
@@ -5186,7 +5244,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             validateJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[ValidateAbacRuleJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[ValidateAbacRuleJsonV600]
             }
             ruleLanguage <- abacRuleLanguageOf(validateJson.rule_language, cc)
             _ <- NewStyle.function.tryons(AbacRuleCodeEmpty, 400, Some(cc)) {
@@ -5258,7 +5316,7 @@ object Http4s600 {
           val u = cc.user.openOrThrowException("User not found in CallContext")
           for {
             execJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[ExecuteAbacRuleJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[ExecuteAbacRuleJsonV600]
             }
             ruleBox <- Future(code.abacrule.MappedAbacRuleProvider.getAbacRuleById(ruleId))
             _ <- Future(unboxFullOrFail(ruleBox, Some(cc), s"$AbacRuleNotFound Current ABAC_RULE_ID is $ruleId", 404))
@@ -5284,7 +5342,7 @@ object Http4s600 {
           val u = cc.user.openOrThrowException("User not found in CallContext")
           for {
             execJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[ExecuteAbacRuleJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[ExecuteAbacRuleJsonV600]
             }
             _ <- Future {
               if (Constant.ABAC_POLICIES.contains(policy)) Full(true)
@@ -5426,63 +5484,54 @@ object Http4s600 {
           AbacObjectPropertyJsonV600("bankId", "String", "Bank ID (empty string for system-wide roles)"),
           AbacObjectPropertyJsonV600("userId", "String", "User ID this entitlement belongs to")
         )),
-        AbacObjectTypeJsonV600("CallContext", "Request context with metadata", List(
-          AbacObjectPropertyJsonV600("correlationId", "String", "Correlation ID for request tracking"),
-          AbacObjectPropertyJsonV600("url", "Option[String]", "Request URL"),
-          AbacObjectPropertyJsonV600("verb", "Option[String]", "HTTP verb (GET, POST, etc.)"),
-          AbacObjectPropertyJsonV600("ipAddress", "Option[String]", "Client IP address"),
-          AbacObjectPropertyJsonV600("userAgent", "Option[String]", "Client user agent"),
-          AbacObjectPropertyJsonV600("implementedByPartialFunction", "Option[String]", "Endpoint implementation name"),
-          AbacObjectPropertyJsonV600("startTime", "Option[Date]", "Request start time"),
-          AbacObjectPropertyJsonV600("endTime", "Option[Date]", "Request end time")
-        ))
+        abacCallContextType
       ),
       examples = List(
         AbacRuleExampleJsonV600(
           rule_name = "Branch Manager Internal Account Access",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"branch\" && accountAttributes.exists(aa => aa.name == \"branch\" && a.value == aa.value)) && callContext.exists(_.verb.exists(_ == \"GET\")) && accountOpt.exists(_.accountType == \"CURRENT\")",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"branch\" && accountAttributes.exists(aa => aa.name == \"branch\" && a.value == aa.value)) && callContext.exists(_.verb == \"GET\") && accountOpt.exists(_.accountType == \"CURRENT\")",
           description = "Allow GET access to current accounts when user has CanReadAccountsAtOneBank role and branch matches account's branch",
           policy = "account-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Internal Network High-Value Transaction Review",
-          rule_code = "callContext.exists(_.ipAddress.exists(_.startsWith(\"10.\"))) && authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && transactionOpt.exists(_.amount > 10000)",
+          rule_code = "callContext.exists(_.ipAddress.startsWith(\"10.\")) && authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && transactionOpt.exists(_.amount > 10000)",
           description = "Allow users with CanReadTransactionsAtOneBank role on internal network to review high-value transactions over 10,000",
           policy = "transaction-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Department Head Same-Department Account Read where overdrawn",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(ua => ua.name == \"department\" && accountAttributes.exists(aa => aa.name == \"department\" && ua.value == aa.value)) && callContext.exists(_.url.exists(_.contains(\"/accounts/\"))) && accountOpt.exists(_.balance < 0)",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(ua => ua.name == \"department\" && accountAttributes.exists(aa => aa.name == \"department\" && ua.value == aa.value)) && callContext.exists(_.url.contains(\"/accounts/\")) && accountOpt.exists(_.balance < 0)",
           description = "Allow users with CanReadAccountsAtOneBank role to read overdrawn accounts in their department",
           policy = "account-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Manager Internal Network Transaction Approval",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateTransactionRequest\") && callContext.exists(_.ipAddress.exists(ip => ip.startsWith(\"10.\") || ip.startsWith(\"192.168.\"))) && transactionRequestOpt.exists(tr => tr.status == \"PENDING\" && tr.charge.value.toDouble < 50000)",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateTransactionRequest\") && callContext.exists(c => c.ipAddress.startsWith(\"10.\") || c.ipAddress.startsWith(\"192.168.\")) && transactionRequestOpt.exists(tr => tr.status == \"PENDING\" && tr.charge.value.amount.toDouble < 50000)",
           description = "Allow users with CanCreateTransactionRequest role on internal network to approve pending transaction requests under 50,000",
           policy = "transaction-request", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "KYC Officer Customer Creation from Branch",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateCustomer\") && authenticatedUserAttributes.exists(a => a.name == \"certification\" && a.value == \"kyc_certified\") && callContext.exists(_.verb.exists(_ == \"POST\")) && callContext.exists(_.ipAddress.exists(_.startsWith(\"10.20.\"))) && customerAttributes.exists(ca => ca.name == \"onboarding_status\" && ca.value == \"pending\")",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanCreateCustomer\") && authenticatedUserAttributes.exists(a => a.name == \"certification\" && a.value == \"kyc_certified\") && callContext.exists(_.verb == \"POST\") && callContext.exists(_.ipAddress.startsWith(\"10.20.\")) && customerAttributes.exists(ca => ca.name == \"onboarding_status\" && ca.value == \"pending\")",
           description = "Allow users with CanCreateCustomer role and KYC certification to create customers via POST from branch network (10.20.x.x) when status is pending",
           policy = "customer-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "International Team Foreign Currency Transaction",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"team\" && a.value == \"international\") && callContext.exists(_.url.exists(_.contains(\"/transactions/\"))) && transactionOpt.exists(t => t.currency != \"USD\" && t.amount < 100000) && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"international_enabled\" && aa.value == \"true\"))",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"team\" && a.value == \"international\") && callContext.exists(_.url.contains(\"/transactions/\")) && transactionOpt.exists(t => t.currency != \"USD\" && t.amount < 100000) && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"international_enabled\" && aa.value == \"true\"))",
           description = "Allow international team users with CanReadTransactionsAtOneBank role to access foreign currency transactions under 100k on international-enabled accounts",
           policy = "transaction-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Assistant with Limited Delegation Account View",
-          rule_code = "onBehalfOfUserOpt.isDefined && onBehalfOfUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"assistant_of\" && onBehalfOfUserOpt.exists(u => a.value == u.userId)) && callContext.exists(_.verb.exists(_ == \"GET\")) && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"tier\" && List(\"gold\", \"platinum\").contains(aa.value)))",
+          rule_code = "onBehalfOfUserOpt.isDefined && onBehalfOfUserEntitlements.exists(e => e.roleName == \"CanReadAccountsAtOneBank\") && authenticatedUserAttributes.exists(a => a.name == \"assistant_of\" && onBehalfOfUserOpt.exists(u => a.value == u.userId)) && callContext.exists(_.verb == \"GET\") && accountOpt.exists(a => accountAttributes.exists(aa => aa.name == \"tier\" && List(\"gold\", \"platinum\").contains(aa.value)))",
           description = "Allow assistants to view gold/platinum accounts via GET when acting on behalf of a user with CanReadAccountsAtOneBank role",
           policy = "account-access", is_active = true
         ),
         AbacRuleExampleJsonV600(
           rule_name = "Fraud Analyst High-Risk Transaction Access",
-          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && callContext.exists(c => c.verb.exists(_ == \"GET\") && c.implementedByPartialFunction.exists(_.contains(\"Transaction\"))) && transactionAttributes.exists(ta => ta.name == \"risk_score\" && ta.value.toInt >= 75) && transactionOpt.exists(_.status.exists(_ != \"COMPLETED\"))",
+          rule_code = "authenticatedUserEntitlements.exists(e => e.roleName == \"CanReadTransactionsAtOneBank\") && callContext.exists(c => c.verb == \"GET\" && c.resourceDocument.exists(_.partialFunctionName.contains(\"Transaction\"))) && transactionAttributes.exists(ta => ta.name == \"risk_score\" && ta.value.toInt >= 75) && transactionOpt.exists(_.status.exists(_ != \"COMPLETED\"))",
           description = "Allow users with CanReadTransactionsAtOneBank role to GET high-risk (score ≥75) non-completed transactions",
           policy = "transaction-access", is_active = true
         )
@@ -5506,6 +5555,19 @@ object Http4s600 {
       ),
       cel = Some(buildAbacCelSchemaJson())
     )
+
+    /** The CallContext fields a Scala ABAC rule can read. */
+    private lazy val abacCallContextType: AbacObjectTypeJsonV600 =
+      AbacObjectTypeJsonV600("CallContext", "Request context with metadata", List(
+        AbacObjectPropertyJsonV600("correlationId", "String", "Correlation ID for request tracking"),
+        AbacObjectPropertyJsonV600("url", "String", "Request URL"),
+        AbacObjectPropertyJsonV600("verb", "String", "HTTP verb (GET, POST, etc.)"),
+        AbacObjectPropertyJsonV600("ipAddress", "String", "Client IP address"),
+        AbacObjectPropertyJsonV600("userAgent", "Option[String]", "Client user agent"),
+        AbacObjectPropertyJsonV600("resourceDocument", "Option[ResourceDoc]", "The endpoint being called, for example its partialFunctionName"),
+        AbacObjectPropertyJsonV600("startTime", "Option[Date]", "Request start time"),
+        AbacObjectPropertyJsonV600("endTime", "Option[Date]", "Request end time")
+      ))
 
     /** The CEL part of the ABAC schema, built from the same definitions the CEL checker uses (code.abacrule.AbacCel). */
     private def buildAbacCelSchemaJson(): AbacCelSchemaJsonV600 = {
@@ -5786,7 +5848,7 @@ object Http4s600 {
           val bank = cc.bank.get
           for {
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PostCustomerLinkJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostCustomerLinkJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostCustomerLinkJsonV600]
             }
             (customer, _) <- NewStyle.function.getCustomerByCustomerId(postedData.customer_id, Some(cc))
             _ <- Helper.booleanToFuture(
@@ -5841,7 +5903,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PutCustomerLinkJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutCustomerLinkJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutCustomerLinkJsonV600]
             }
             _ <- getCustomerLinkAtBank(bankIdStr, customerLinkId, cc)
             (updated, _) <- NewStyle.function.updateCustomerLinkById(customerLinkId, postedData.relationship_to, Some(cc))
@@ -5883,7 +5945,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[InvalidateCacheNamespaceJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[InvalidateCacheNamespaceJsonV600]
             }
             namespaceId = postJson.namespace_id
             _ <- Helper.booleanToFuture(
@@ -6091,7 +6153,7 @@ object Http4s600 {
           val user = cc.user.openOrThrowException(AuthenticatedUserIsRequired)
           for {
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PostGroupJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostGroupJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostGroupJsonV600]
             }
             _ <- Helper.booleanToFuture(s"$InvalidJsonFormat group_name cannot be empty", cc = Some(cc)) {
               postJson.group_name.nonEmpty
@@ -6157,7 +6219,7 @@ object Http4s600 {
           val user = cc.user.openOrThrowException(AuthenticatedUserIsRequired)
           for {
             putJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PutGroupJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutGroupJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutGroupJsonV600]
             }
             existing <- Future(code.group.GroupTrait.group.vend.getGroup(groupId))
               .map(x => unboxFullOrFail(x, Some(cc), GroupNotFound, 404))
@@ -6247,7 +6309,7 @@ object Http4s600 {
           val user = cc.user.openOrThrowException(AuthenticatedUserIsRequired)
           for {
             createJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateAbacRuleJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateAbacRuleJsonV600]
             }
             ruleLanguage <- abacRuleLanguageOf(createJson.rule_language, cc)
             _ <- Helper.booleanToFuture("Rule name must not be empty", cc = Some(cc)) { createJson.rule_name.nonEmpty }
@@ -6311,7 +6373,7 @@ object Http4s600 {
           val user = cc.user.openOrThrowException(AuthenticatedUserIsRequired)
           for {
             updateJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateAbacRuleJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateAbacRuleJsonV600]
             }
             // Without rule_language the rule keeps its current language (Scala when the rule does not exist; that answers 404 below)
             currentLanguage <- Future(MappedAbacRuleProvider.getAbacRuleById(ruleId).map(_.ruleLanguage).toOption)
@@ -6382,7 +6444,7 @@ object Http4s600 {
           val user = cc.user.openOrThrowException(AuthenticatedUserIsRequired)
           for {
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the UserAttributeJsonV510", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UserAttributeJsonV510]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UserAttributeJsonV510]
             }
             userAttributeType <- NewStyle.function.tryons(personalDataTypeErrorMsg, 400, Some(cc)) {
               UserAttributeType.withName(postedData.`type`)
@@ -6426,7 +6488,7 @@ object Http4s600 {
           val user = cc.user.openOrThrowException(AuthenticatedUserIsRequired)
           for {
             postedData <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the UserAttributeJsonV510", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UserAttributeJsonV510]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UserAttributeJsonV510]
             }
             userAttributeType <- NewStyle.function.tryons(personalDataTypeErrorMsg, 400, Some(cc)) {
               UserAttributeType.withName(postedData.`type`)
@@ -6478,7 +6540,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the CallLimitPostJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CallLimitPostJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CallLimitPostJsonV600]
             }
             _ <- NewStyle.function.getConsumerByConsumerId(consumerId, Some(cc))
             scopeFields = RateLimitingUtil.rateLimitScopeFields(postJson.api_name, postJson.api_version, postJson.bank_id)
@@ -6504,7 +6566,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the CallLimitPostJsonV400", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CallLimitPostJsonV400]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CallLimitPostJsonV400]
             }
             _ <- NewStyle.function.getConsumerByConsumerId(consumerId, Some(cc))
             scopeFields = RateLimitingUtil.rateLimitScopeFields(postJson.api_name, postJson.api_version, postJson.bank_id)
@@ -6589,7 +6651,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PostFeaturedApiCollectionJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostFeaturedApiCollectionJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostFeaturedApiCollectionJsonV600]
             }
             (apiCollection, _) <- NewStyle.function.getApiCollectionById(postJson.api_collection_id, Some(cc))
             _ <- Helper.booleanToFuture(s"$ApiCollectionNotFound The API Collection must be sharable to be featured.", cc = Some(cc)) {
@@ -6621,7 +6683,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             putJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PutFeaturedApiCollectionJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PutFeaturedApiCollectionJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PutFeaturedApiCollectionJsonV600]
             }
             (updated, _) <- NewStyle.function.updateFeaturedApiCollection(
               apiCollectionId, putJson.sort_order, Some(cc))
@@ -6654,7 +6716,7 @@ object Http4s600 {
           val bank = cc.bank.get
           for {
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PostPutApiProductJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostPutApiProductJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostPutApiProductJsonV600]
             }
             (apiProduct, _) <- NewStyle.function.createOrUpdateApiProduct(
               bank.bankId.value, apiProductCode,
@@ -6682,7 +6744,7 @@ object Http4s600 {
           val bank = cc.bank.get
           for {
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the PostPutApiProductJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[PostPutApiProductJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[PostPutApiProductJsonV600]
             }
             (apiProduct, _) <- NewStyle.function.createOrUpdateApiProduct(
               bank.bankId.value, apiProductCode,
@@ -6747,7 +6809,7 @@ object Http4s600 {
           for {
             _ <- NewStyle.function.getApiProductByBankIdAndCode(bank.bankId.value, apiProductCode, Some(cc))
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the ApiProductAttributeJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[ApiProductAttributeJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[ApiProductAttributeJsonV600]
             }
             (attribute, _) <- NewStyle.function.createOrUpdateApiProductAttribute(
               bank.bankId.value, apiProductCode, None,
@@ -6771,7 +6833,7 @@ object Http4s600 {
               attribute.exists(a => a.bankId == bank.bankId.value && a.apiProductCode == apiProductCode)
             }
             postJson <- NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the ApiProductAttributeJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[ApiProductAttributeJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[ApiProductAttributeJsonV600]
             }
             (attribute, _) <- NewStyle.function.createOrUpdateApiProductAttribute(
               bank.bankId.value, apiProductCode, Some(apiProductAttributeId),
@@ -6783,10 +6845,14 @@ object Http4s600 {
 
     // Route: GET /obp/v6.0.0/banks/BANK_ID/api-products/API_PRODUCT_CODE/attributes/API_PRODUCT_ATTRIBUTE_ID
     lazy val getApiProductAttribute: Http4sRoute = Http4sRoute {
-      case req @ GET -> `prefixPath` / "banks" / _ / "api-products" / _ / "attributes" / apiProductAttributeId =>
-        EndpointHelpers.withBank(req) { (_, cc) =>
+      case req @ GET -> `prefixPath` / "banks" / _ / "api-products" / apiProductCode / "attributes" / apiProductAttributeId =>
+        EndpointHelpers.withBank(req) { (bank, cc) =>
           for {
             (attribute, _) <- NewStyle.function.getApiProductAttributeById(apiProductAttributeId, Some(cc))
+            // show only an attribute that the path's bank and product own
+            _ <- Helper.booleanToFuture(s"$ApiProductAttributeNotFound Current API_PRODUCT_ATTRIBUTE_ID($apiProductAttributeId)", 404, cc = Some(cc)) {
+              attribute.bankId == bank.bankId.value && attribute.apiProductCode == apiProductCode
+            }
           } yield JSONFactory600.createApiProductAttributeResponseJsonV600(attribute)
         }
     }
@@ -6831,7 +6897,7 @@ object Http4s600 {
           val account = cc.bankAccount.get
           for {
             createJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateMandateJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateMandateJsonV600]
             }
             validFrom <- parseMandateDate(createJson.valid_from, "valid_from", cc)
             validTo <- parseMandateDate(createJson.valid_to, "valid_to", cc)
@@ -6882,7 +6948,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             updateJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateMandateJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateMandateJsonV600]
             }
             // only a mandate of the bank and account in the path
             (mandateBox, _) <- BankConnector.connector.vend.getMandateById(mandateId, Some(cc))
@@ -6931,7 +6997,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             createJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[CreateMandateProvisionJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[CreateMandateProvisionJsonV600]
             }
             // only a mandate of the bank in the path
             (mandateBox, _) <- BankConnector.connector.vend.getMandateById(mandateId, Some(cc))
@@ -6997,7 +7063,7 @@ object Http4s600 {
           val rawBody = cc.httpBody.getOrElse("")
           for {
             updateJson <- NewStyle.function.tryons(InvalidJsonFormat, 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extract[UpdateMandateProvisionJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(rawBody).extractAs[UpdateMandateProvisionJsonV600]
             }
             _ <- checkMandateProvisionInPath(bankId, mandateId, provisionId, cc)
             sigReqJson = serializeSignatoryRequirements(updateJson.signatory_requirements)
@@ -7043,7 +7109,7 @@ object Http4s600 {
             entity <- regulatedEntityOr404(entityId, cc)
             postedJson <- NewStyle.function.tryons(
               s"$InvalidJsonFormat The Json body should be the PostRegulatedEntityCertificateJsonV600", 400, Some(cc)) {
-              com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extract[PostRegulatedEntityCertificateJsonV600]
+              com.openbankproject.commons.util.JsonAliases.parse(cc.httpBody.getOrElse("")).extractAs[PostRegulatedEntityCertificateJsonV600]
             }
             certificate <- NewStyle.function.tryons(InvalidRegulatedEntityCertificate, 400, Some(cc)) {
               code.api.util.BerlinGroupSigning.parseCertificate(postedJson.certificate_pem)
@@ -7093,6 +7159,17 @@ object Http4s600 {
         }
     }
 
+    // Route: GET /obp/v6.0.0/regulated-entities/REGULATED_ENTITY_ID/jwks (public, no login)
+    lazy val getRegulatedEntityJwks: Http4sRoute = Http4sRoute {
+      case req @ GET -> `prefixPath` / "regulated-entities" / entityId / "jwks" =>
+        EndpointHelpers.executeAndRespond(req) { implicit cc =>
+          for {
+            entity <- regulatedEntityOr404(entityId, cc)
+            keySet <- Future(code.regulatedentities.RegulatedEntityCertificates.currentJwks(entity.entityId))
+          } yield com.openbankproject.commons.util.JsonAliases.parse(keySet.toString(true))
+        }
+    }
+
     // `lazy val`: `resourceDocs +=` registrations are interleaved with endpoint
     // definitions throughout the rest of this object body (244 calls, all AFTER
     // this line). `ResourceDocMiddleware.apply` builds the lookup index from the
@@ -7137,6 +7214,174 @@ object Http4s600 {
     registerBatch8()
     registerBatch9()
     registerRegulatedEntityCertificateDocs()
+    registerSupervisoryReportingDocs()
+
+    // The docs of the per-Consumer figures a regulator asks for: calls and Consent changes
+    private def registerSupervisoryReportingDocs(): Unit = {
+      val maxDays = code.metrics.MetricsProps.aggregateMetricsMaxDays
+      val dateRangeNote =
+        s"""**Date range.** `from_date` and `to_date` use the format $DateWithMsExampleString.
+        |`to_date` defaults to now.
+        |One call covers at most $maxDays days on this instance.
+        |A longer range is refused with HTTP 400 (OBP-10069).
+        |To report on a longer period, make one call for each part of it.
+        |""".stripMargin
+      resourceDocs += ResourceDoc(
+        implementedInApiVersion,
+        nameOf(getAggregateMetricsByConsumer),
+        "GET",
+        "/management/aggregate-metrics/consumers",
+        "Get Aggregate Metrics by Consumer",
+        s"""Get the API calls made in a period, with one row for each Consumer that made calls.
+        |
+        |Use it to report on each participant, for example to a regulator.
+        |The busiest Consumer comes first. Calls made without a Consumer are left out.
+        |
+        |Each row has:
+        |
+        |- `consumer_id` - the Consumer that made the calls.
+        |- `count` - the number of calls.
+        |- `error_count` - the calls answered with HTTP status 400 or above.
+        |- `average_response_time` - the average response time in ms.
+        |- `percentile_95_response_time` - the response time, in ms, that 95 in every 100 calls were within.
+        |
+        |**Who may call it.** A User with the Role CanReadAggregateMetrics, or an application whose Consumer holds it as a Scope.
+        |
+        |$dateRangeNote
+        |Without `from_date`, the period starts ${(APIUtil.getPropsValue("MappedMetrics.stable.boundary.seconds", "600").toInt - 1) / 60} minutes before now.
+        |
+        |**Filters.** These are optional and work as they do for `GET /management/aggregate-metrics`:
+        |`consumer_id`, `user_id`, `anon`, `url`, `app_name`, `implemented_by_partial_function`, `implemented_in_version`,
+        |`verb`, `correlation_id`, `http_status_code`, `include_app_names`, `include_url_patterns` and
+        |`include_implemented_by_partial_functions`.
+        |The `exclude_*` parameters are refused, as they are there.
+        |
+        |eg: /management/aggregate-metrics/consumers?from_date=$DateWithMsExampleString&to_date=$DateWithMsExampleString&verb=GET
+        |
+        |The answer is cached in the same way as `GET /management/aggregate-metrics`.
+        |See [API Metrics](/glossary#API-Metrics).
+        |""".stripMargin,
+        EmptyBody,
+        ConsumerAggregateMetricsJsonV600(List(ConsumerAggregateMetricJsonV600(
+          consumer_id = "7uy8a7e4-6d02-40e3-a129-0b2bf89de8uh",
+          count = 7076,
+          error_count = 212,
+          average_response_time = 65.21,
+          percentile_95_response_time = 310
+        ))),
+        List(
+          AuthenticatedUserIsRequired,
+          UserHasMissingRoles,
+          ExcludeParametersNotSupported,
+          AggregateMetricsDateRangeTooLong,
+          InvalidFilterParameterFormat,
+          GetAggregateMetricsError,
+          UnknownError
+        ),
+        List(apiTagMetric, apiTagAggregateMetrics),
+        Some(canReadAggregateMetrics :: Nil),
+        http4sPartialFunction = Some(getAggregateMetricsByConsumer)
+      )
+      resourceDocs += ResourceDoc(
+        implementedInApiVersion,
+        nameOf(getAggregateMetricsErrorsAndResponseTimes),
+        "GET",
+        "/management/aggregate-metrics/errors-and-response-times",
+        "Get Aggregate Metrics Errors and Response Times",
+        s"""Get the errors and the 95th percentile response time of the API calls made in a period.
+        |
+        |- `error_count` - the calls answered with HTTP status 400 or above.
+        |- `percentile_95_response_time` - the response time, in ms, that 95 in every 100 calls were within.
+        |
+        |Both are 0 when there were no calls.
+        |
+        |It covers the same calls as `GET /management/aggregate-metrics`, which gives their count and average response time.
+        |It is a separate endpoint because it puts every call in the period in order of duration.
+        |That takes far longer than counting them, so a client can show the counts without waiting for it.
+        |
+        |**Who may call it.** A User with the Role CanReadAggregateMetrics, or an application whose Consumer holds it as a Scope.
+        |
+        |$dateRangeNote
+        |Without `from_date`, the period starts ${(APIUtil.getPropsValue("MappedMetrics.stable.boundary.seconds", "600").toInt - 1) / 60} minutes before now.
+        |
+        |**Filters.** These are optional and work as they do for `GET /management/aggregate-metrics`:
+        |`consumer_id`, `user_id`, `anon`, `url`, `app_name`, `implemented_by_partial_function`, `implemented_in_version`,
+        |`verb`, `correlation_id`, `http_status_code`, `include_app_names`, `include_url_patterns` and
+        |`include_implemented_by_partial_functions`.
+        |The `exclude_*` parameters are refused, as they are there.
+        |
+        |eg: /management/aggregate-metrics/errors-and-response-times?from_date=$DateWithMsExampleString&to_date=$DateWithMsExampleString&verb=GET
+        |
+        |The answer is cached in the same way as `GET /management/aggregate-metrics`.
+        |See [API Metrics](/glossary#API-Metrics).
+        |""".stripMargin,
+        EmptyBody,
+        AggregateMetricsErrorsAndResponseTimesJsonV600(error_count = 212, percentile_95_response_time = 310),
+        List(
+          AuthenticatedUserIsRequired,
+          UserHasMissingRoles,
+          ExcludeParametersNotSupported,
+          AggregateMetricsDateRangeTooLong,
+          InvalidFilterParameterFormat,
+          GetAggregateMetricsError,
+          UnknownError
+        ),
+        List(apiTagMetric, apiTagAggregateMetrics),
+        Some(canReadAggregateMetrics :: Nil),
+        http4sPartialFunction = Some(getAggregateMetricsErrorsAndResponseTimes)
+      )
+      resourceDocs += ResourceDoc(
+        implementedInApiVersion,
+        nameOf(getConsentCounts),
+        "GET",
+        "/management/consents/counts",
+        "Get Consent Counts by Consumer",
+        s"""Get the number of Consents created, revoked and expired in a period, with one row for each Consumer.
+        |
+        |Use it to report on each participant, for example to a regulator.
+        |A Consumer with none of the three in the period has no row.
+        |
+        |Each row has:
+        |
+        |- `consumer_id` - the Consumer the Consents were given to.
+        |- `consents_created` - the Consents created in the period.
+        |- `consents_revoked` - the Consents revoked in the period, by the User or by the application.
+        |- `consents_expired` - the Consents that passed their end date and were marked expired in the period.
+        |
+        |OBP-API keeps the time of a Consent's latest change, not a history of its statuses.
+        |So a Consent counts as revoked or expired only under the status it has now.
+        |A Consent created and revoked in the same period counts in both columns.
+        |
+        |**Who may call it.** A User with the Role CanGetConsentCounts, or an application whose Consumer holds it as a Scope.
+        |
+        |$dateRangeNote
+        |Without `from_date`, the period starts $maxDays days before `to_date`.
+        |
+        |**Filter.** `consumer_id` is optional and gives the row of one Consumer.
+        |
+        |eg: /management/consents/counts?from_date=$DateWithMsExampleString&to_date=$DateWithMsExampleString
+        |
+        |See [Consent](/glossary#Consent).
+        |""".stripMargin,
+        EmptyBody,
+        ConsentCountsJsonV600(List(ConsentCountJsonV600(
+          consumer_id = "7uy8a7e4-6d02-40e3-a129-0b2bf89de8uh",
+          consents_created = 120,
+          consents_revoked = 14,
+          consents_expired = 31
+        ))),
+        List(
+          AuthenticatedUserIsRequired,
+          UserHasMissingRoles,
+          AggregateMetricsDateRangeTooLong,
+          InvalidFilterParameterFormat,
+          UnknownError
+        ),
+        List(apiTagConsent, apiTagMetric),
+        Some(canGetConsentCounts :: Nil),
+        http4sPartialFunction = Some(getConsentCounts)
+      )
+    }
 
     // The docs of the endpoints that manage a Regulated Entity's several certificates
     private def registerRegulatedEntityCertificateDocs(): Unit = {
@@ -7229,6 +7474,42 @@ object Http4s600 {
         List(apiTagDirectory, apiTagApi),
         Some(List(canDeleteRegulatedEntityCertificate)),
         http4sPartialFunction = Some(deleteRegulatedEntityCertificate)
+      )
+      // An example key set, as JSON, because a JWK has a member named x5t#S256
+      val exampleJwks = com.openbankproject.commons.util.JsonAliases.parse(
+        """{"keys": [{
+          |  "kty": "RSA",
+          |  "use": "sig",
+          |  "kid": "Xyu4DpafQTaxyOLwSp18O24fCi1MuL6fOh1cK-T2qsg",
+          |  "n": "hrB0OWqg6AeNU3WCnhheG18R5EbQtdNYGOaSeylTjkj2lZr0_vkhNVYvase-CroxO4HOT06InxTYwLnmJiyv2cZxReuoVjTlk",
+          |  "e": "AQAB",
+          |  "x5c": ["MIIDdzCCAl+gAwIBAgIE..."],
+          |  "x5t#S256": "Xyu4DpafQTaxyOLwSp18O24fCi1MuL6fOh1cK-T2qsg"
+          |}]}""".stripMargin)
+      resourceDocs += ResourceDoc(
+        implementedInApiVersion,
+        nameOf(getRegulatedEntityJwks),
+        "GET",
+        "/regulated-entities/REGULATED_ENTITY_ID/jwks",
+        "Get Regulated Entity JWKS",
+        s"""Get the current public keys of a Regulated Entity as a JSON Web Key Set (JWKS).
+        |
+        |Anyone can call this endpoint, without logging in. Other parties use it to check the entity's signatures.
+        |
+        |The key set holds one key for each certificate of the entity that is current now.
+        |A certificate is current while the time is between its valid-from and valid-to dates.
+        |An entity with no current certificate gives an empty key set.
+        |
+        |Each key carries its certificate in `x5c`. Its `kid` and `x5t#S256` are the certificate's SHA-256 thumbprint.
+        |During a renewal the old and the new certificate are both current, so the key set holds both keys.
+        |See [Regulated Entities](/glossary#Regulated-Entities).
+        |""".stripMargin,
+        EmptyBody,
+        exampleJwks,
+        List(RegulatedEntityNotFound, UnknownError),
+        List(apiTagDirectory, apiTagApi),
+        None,
+        http4sPartialFunction = Some(getRegulatedEntityJwks)
       )
     }
 
@@ -8369,8 +8650,8 @@ object Http4s600 {
         "Get Aggregate Metrics",
         s"""Returns aggregate metrics on api usage eg. total count, response time (in ms), etc.
            |
-           |**Who may call it.** A User with the Role CanReadAggregateMetrics, or an application whose Consumer holds it
-           |as a Scope, such as a monitoring service run as a Platform App (see ${Glossary.getGlossaryItemLink("Platform Apps")}).
+           |**Who may call it.** A User with the Role CanReadAggregateMetrics, or an application whose Consumer holds it as a Scope.
+           |One example is a monitoring service run as a Platform App (see ${Glossary.getGlossaryItemLink("Platform Apps")}).
            |
            |**NOTE: Automatic from_date Default**
            |
@@ -8419,9 +8700,9 @@ object Http4s600 {
            |- `include_url_patterns` - Optional - include only URLs matching these patterns
            |- `include_implemented_by_partial_functions` - Optional - include only these functions
            |
-           |1 from_date e.g.:from_date=$DateWithMsExampleString
-           |   **DEFAULT**: If not provided, automatically set to now - ${(APIUtil.getPropsValue("MappedMetrics.stable.boundary.seconds", "600").toInt - 1) / 60} minutes (keeps queries in recent data zone)
-           |   **IMPORTANT**: Including from_date enables long-term caching for historical data queries!
+           |1 from_date e.g.:from_date=$DateWithMsExampleString.
+           |   When it is not provided, it is set to now - ${(APIUtil.getPropsValue("MappedMetrics.stable.boundary.seconds", "600").toInt - 1) / 60} minutes, which keeps queries in the recent data zone.
+           |   Including from_date enables long-term caching for historical data queries.
            |
            |2 to_date (defaults to the current date) eg:to_date=$DateWithMsExampleString
            |
@@ -8454,8 +8735,8 @@ object Http4s600 {
            |**Response fields added in v6.0.0:**
            |
            |- `distinct_user_count` - distinct humans behind the calls. Calls made under a Consent
-           |(e.g. by an agent or TPP) are attributed to the granting (on-behalf-of) user resolved via
-           |the consent table, not to the consent's technical shadow user. Anonymous calls are excluded.
+           |(for example by an agent or TPP) are attributed to the User who granted it, found through the consent table.
+           |They are not attributed to the consent's technical shadow user. Anonymous calls are excluded.
            |- `distinct_consumer_count` - distinct Consumers (apps) that made calls.
            |- `consent_call_count` - calls that arrived under a Consent.
            |- `distinct_consent_count` - distinct Consents exercised in the window.
@@ -13412,6 +13693,7 @@ object Http4s600 {
             NotPositiveAmount,
             InvalidTransactionRequestCurrency,
             TransactionDisabled,
+            NoExistingAccountHolders,
             UnknownError
           ),
           List(apiTagTransactionRequest, apiTagPSD2PIS, apiTagPsd2),
@@ -13743,7 +14025,7 @@ object Http4s600 {
           |
           |""".stripMargin,
           EmptyBody,
-          JSONFactory600.createTokenJSON("eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczpcL1wvd3d3Lm9wZW5iYW5rcHJvamVjdC5jb20iLCJpYXQiOjE0NTU4OTQyNzYsImV4cCI6MTQ1NTg5Nzg3NiwiYXVkIjoib2JwLWFwaSIsInN1YiI6IjA2Zjc0YjUwLTA5OGYtNDYwNi1hOGNjLTBjNDc5MjAyNmI5ZCIsImNvbnN1bWVyX2tleSI6IjYwNGY3ZTAyNGQ5MWU2MzMwNGMzOGM0YzRmZjc0MjMwZGU5NDk4NTEwNjgxZWNjM2Q5MzViNWQ5MGEwOTI3ODciLCJyb2xlIjoiY2FuX2FjY2Vzc19hcGkifQ.f8xHvXP5fDxo5-LlfTj1OQS9oqHNZfFd7N-WkV2o4Cc"),
+          JSONFactory600.createTokenJSON("<your DirectLogin token>"),
           List(
             DirectLoginIsDisabled,
             InvalidDirectLoginParameters,
@@ -14057,45 +14339,45 @@ object Http4s600 {
     }
 
     private def registerBatch7(): Unit = {
-        resourceDocs += ResourceDoc(
-          implementedInApiVersion,
-          nameOf(deleteSystemDynamicEntityCascade),
-          "DELETE",
-          "/management/system-dynamic-entities/cascade/DYNAMIC_ENTITY_ID",
-          "Delete System Level Dynamic Entity Cascade",
-          s"""Delete a DynamicEntity specified by DYNAMIC_ENTITY_ID and all its data records.
-           |
-           |This endpoint performs a cascade delete:
-           |1. Automatically backs up the entity definition and all data records to a ZZ_BAK_ prefixed entity (e.g. my_entity is backed up to ZZ_BAK_my_entity). If a previous ZZ_BAK_ backup exists, it is overwritten.
-           |2. Deletes all data records associated with the dynamic entity
-           |3. Deletes the dynamic entity definition itself
-           |
-           |Note: Entities whose name already starts with ZZ_BAK_ are not backed up again (to avoid infinite backup chains).
-           |
-           |This operation is only allowed for non-personal entities (hasPersonalEntity=false).
-           |For personal entities (hasPersonalEntity=true), you must delete the records and definition separately.
-           |
-           |
-           |
-           |For more information see ${Glossary.getGlossaryItemLink(
-            "Dynamic-Entities"
-          )}/
-           |
-           |${userAuthenticationMessage(true)}
-           |
-           |""",
-          EmptyBody,
-          EmptyBody,
-          List(
-            $AuthenticatedUserIsRequired,
-            UserHasMissingRoles,
-            DynamicEntityHasAuditChain,
-            UnknownError
-          ),
-          apiTagManageDynamicEntity :: apiTagApi :: Nil,
-          Some(canDeleteCascadeDynamicEntityDefinition :: Nil),
-          http4sPartialFunction = Some(deleteSystemDynamicEntityCascade)
-        ).disableAutoValidateRoles() // checked in the handler at SYS: this URL names no bank
+      resourceDocs += ResourceDoc(
+        implementedInApiVersion,
+        nameOf(deleteSystemDynamicEntityCascade),
+        "DELETE",
+        "/management/system-dynamic-entities/cascade/DYNAMIC_ENTITY_ID",
+        "Delete System Level Dynamic Entity Cascade",
+        s"""Delete a DynamicEntity specified by DYNAMIC_ENTITY_ID and all its data records.
+         |
+         |This endpoint performs a cascade delete:
+         |1. Automatically backs up the entity definition and all data records to a ZZ_BAK_ prefixed entity (e.g. my_entity is backed up to ZZ_BAK_my_entity). If a previous ZZ_BAK_ backup exists, it is overwritten.
+         |2. Deletes all data records associated with the dynamic entity
+         |3. Deletes the dynamic entity definition itself
+         |
+         |Note: Entities whose name already starts with ZZ_BAK_ are not backed up again (to avoid infinite backup chains).
+         |
+         |This operation is only allowed for non-personal entities (hasPersonalEntity=false).
+         |For personal entities (hasPersonalEntity=true), you must delete the records and definition separately.
+         |
+         |
+         |
+         |For more information see ${Glossary.getGlossaryItemLink(
+          "Dynamic-Entities"
+        )}/
+         |
+         |${userAuthenticationMessage(true)}
+         |
+         |""",
+        EmptyBody,
+        EmptyBody,
+        List(
+          $AuthenticatedUserIsRequired,
+          UserHasMissingRoles,
+          DynamicEntityHasAuditChain,
+          UnknownError
+        ),
+        apiTagManageDynamicEntity :: apiTagApi :: Nil,
+        Some(canDeleteCascadeDynamicEntityDefinition :: Nil),
+        http4sPartialFunction = Some(deleteSystemDynamicEntityCascade)
+      ).disableAutoValidateRoles() // checked in the handler at SYS: this URL names no bank
       resourceDocs += ResourceDoc(
         implementedInApiVersion,
         nameOf(getCustomerInvestigationReport),

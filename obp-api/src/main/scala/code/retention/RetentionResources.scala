@@ -40,6 +40,7 @@ import com.openbankproject.commons.util.JsonAliases
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import org.json4s._
 import org.json4s.JsonDSL._
 
@@ -676,7 +677,7 @@ object ConsentRetention extends RetentionResourceHandler {
 
   private type Row = (Long, Option[String], Option[String], Option[String], Option[String], Option[String],
     Option[String], Option[java.sql.Timestamp], Option[java.sql.Timestamp], Option[java.sql.Timestamp],
-    Option[java.sql.Timestamp], Option[java.sql.Date], Option[java.sql.Timestamp], Option[Boolean], Option[Int],
+    Option[java.sql.Timestamp], Option[java.sql.Timestamp], Option[java.sql.Timestamp], Option[Boolean], Option[Int],
     Option[String], Option[String])
 
   private def page(dateFilter: Fragment)(lastId: Long): List[ConsentRow] =
@@ -689,7 +690,7 @@ object ConsentRetention extends RetentionResourceHandler {
             statusUpdatedAt, validUntil, expirationDateTime, recurring, frequency, note, referenceId) =>
         ConsentRow(id, consentId.orNull, userId.orNull, consumerId.orNull, status.orNull, apiStandard.orNull,
           apiVersion.orNull, readDate(createdAt), readDate(updatedAt), readDate(jwtExpiresAt), readDate(statusUpdatedAt),
-          validUntil.map(d => new Date(d.getTime)).orNull, readDate(expirationDateTime), recurring.getOrElse(false),
+          readDate(validUntil), readDate(expirationDateTime), recurring.getOrElse(false),
           frequency.getOrElse(0), note.orNull, referenceId.orNull)
     }
 

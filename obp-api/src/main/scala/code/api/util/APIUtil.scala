@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.util
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import bootstrap.liftweb.CustomDBVendor
 import cats.effect.IO
 import code.abacrule.AbacRuleEngine
@@ -794,7 +795,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
             None
         val codeText = BerlinGroupError.translateToBerlinGroupError(code.toString, message)
         val errorMessagesBG = ErrorMessagesBG(tppMessages = List(ErrorMessageBG(category = "ERROR", code = codeText, path = path,
-          text = BerlinGroupError.withoutBackendDetails(message))))
+          text = BerlinGroupError.tppMessageText(message))))
         Extraction.decompose(errorMessagesBG)
       } else {
         Extraction.decompose(ErrorMessage(message = message, code = code))
@@ -1529,7 +1530,6 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
         case DoubleBody(v) => JDouble(v)
         case BigDecimalBody(v) => JDouble(v.doubleValue)
         case JArrayBody(v) => v
-        case _ => throw new RuntimeException(s"$value is not supported, please add a case for it.")
       }
     }
   }
@@ -2739,7 +2739,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
 
   def extractAPIFailureNewStyle(msg: String): Option[APIFailureNewStyle] = {
     try {
-      parse(msg).extractOpt[APIFailureNewStyle] match {
+      parse(msg).extractOptAs[APIFailureNewStyle] match {
         case Some(af) =>
           Some(af)
         case _ =>
@@ -2831,7 +2831,8 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
         // Consumer key found BUT system is configured for certificate validation
         // Ignore the consumer key and return Empty (will rely on certificate validation instead)
         // This prevents MatchError when consumer key is present but method != "CONSUMER_KEY_VALUE"
-        logger.warn(s"Consumer key provided in request but consumer_validation_method_for_consent is $method, so the key does not identify the Consumer of a consent. Ignoring it.")
+        // Normal for an app that sends its Consumer-Key on every call, so not a warning
+        logger.debug(s"Consumer key provided in request but consumer_validation_method_for_consent is $method, so the key does not identify the Consumer of a consent. Ignoring it.")
         Empty
         
       case None =>
@@ -3324,8 +3325,6 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
       case obj@Failure(_, _, _) =>
         val failuresMsg = filterMessage(obj)
         throw new Exception(failuresMsg)
-      case _ =>
-        throw new Exception(UnknownError)
     }
   }
 
@@ -3933,6 +3932,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
     "public_obp_cohort_url" -> getPropsValue("public_obp_cohort_url").openOr("http://localhost:5183"),
     "public_obp_sandbox_populator_url" -> getPropsValue("public_obp_sandbox_populator_url").openOr("http://localhost:5178"),
     "public_obp_conformator_url" -> getPropsValue("public_obp_conformator_url").openOr("http://localhost:5185"),
+    "public_obp_hub_url" -> getPropsValue("public_obp_hub_url").openOr("http://localhost:5186"),
     "public_obp_oidc_url" -> getPropsValue("public_obp_oidc_url").openOr("http://localhost:9000"),
     "public_keycloak_url" -> getPropsValue("public_keycloak_url").openOr("http://localhost:7787"),
     "public_obp_hola_url" -> getPropsValue("public_obp_hola_url").openOr("http://localhost:48123"),
@@ -4134,7 +4134,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
   def parseDate(date: String): Option[Date] = {
     val currentSupportFormats = List(DateWithDayFormat, DateWithSecondsFormat, DateWithMsFormat, DateWithMsRollbackFormat)
     val parsePosition = new ParsePosition(0)
-    currentSupportFormats.toStream.map(_.parse(date, parsePosition)).find(null.!=)
+    currentSupportFormats.iterator.map(_.parse(date, parsePosition)).find(null.!=)
   }
 
   /**
@@ -4980,7 +4980,7 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
           Empty
         } else {
 
-          val Some(errorName) = forceError
+          val errorName = forceError.get // not empty: checked above
           val errorNamePrefix = if(errorName.endsWith(":")) errorName else errorName + ":"
           val correlationId = callContext.correlationId
           val resourceDoc = callContext.resourceDocument
@@ -4992,9 +4992,13 @@ object APIUtil extends MdcLoggable with CustomJsonFormats{
             } else if(resourceDoc.isDefined && !resourceDoc.exists(_.errorResponseBodies.exists(_.startsWith(errorNamePrefix)))) {
               createErrorJsonResponse(s"$ForceErrorInvalid Invalid Force Error Code: $errorName", 400, correlationId)
             } else {
-              val Some(errorValue) = ErrorMessages.getValueMatches(_.startsWith(errorNamePrefix))
-              val statusCode = responseCode.map(_.toInt).getOrElse(ErrorMessages.getCode(errorValue))
-              createErrorJsonResponse(errorValue, statusCode, correlationId)
+              ErrorMessages.getValueMatches(_.startsWith(errorNamePrefix)) match {
+                case Some(errorValue) =>
+                  val statusCode = responseCode.map(_.toInt).getOrElse(ErrorMessages.getCode(errorValue))
+                  createErrorJsonResponse(errorValue, statusCode, correlationId)
+                case None =>
+                  createErrorJsonResponse(s"$ForceErrorInvalid Invalid Force Error Code: $errorName", 400, correlationId)
+              }
             }
           }
         }

@@ -7,6 +7,7 @@ import com.openbankproject.commons.model.{BankId, Customer, CustomerAttribute, C
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -20,7 +21,7 @@ case class CustomerAttributeRow(
   attributeType: CustomerAttributeType.Value,
   name: String,
   value: String
-) extends CustomerAttribute
+) extends CustomerAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the customer-attribute store, replacing the Lift
@@ -46,7 +47,7 @@ object DoobieCustomerAttributeProvider extends CustomerAttributeProvider {
       bankId = BankId(r._1.orNull),
       customerId = CustomerId(r._2.orNull),
       customerAttributeId = r._3.orNull,
-      attributeType = CustomerAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(CustomerAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull
     )

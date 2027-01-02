@@ -55,7 +55,9 @@ trait DynamicCompileEndpoint {
     override def isDefinedAt(x: Request[IO]): Boolean = true
 
     override def apply(request: Request[IO]): CallContext => IO[Response[IO]] = { cc =>
-      val Some(pathParams) = cc.resourceDocument.map(_.getPathParams(request.uri.path.segments.toList.map(_.encoded)))
+      val pathParams = cc.resourceDocument
+        .map(_.getPathParams(request.uri.path.segments.toList.map(_.encoded)))
+        .getOrElse(Map.empty[String, String])
 
       validateDependencies()
 
@@ -94,7 +96,7 @@ object DynamicCompileEndpoint {
    * comes from `CallContext.httpCode` (set by `NewStyle.HttpCode.xxx`), defaulting to 200; the
    * value is rendered as JSON via Lift-json, matching the previous response shape.
    */
-  implicit def obpReturnTypeToIOResponse[T](scf: OBPReturnType[T])(implicit m: Manifest[T]): IO[Response[IO]] =
+  implicit def obpReturnTypeToIOResponse[T](scf: OBPReturnType[T]): IO[Response[IO]] =
     IO.fromFuture(IO(scf)).map { case (value, ccOpt) =>
       val code = ccOpt.flatMap(_.httpCode).getOrElse(200)
       val jsonString = prettyRender(Extraction.decompose(value)(CustomJsonFormats.formats))

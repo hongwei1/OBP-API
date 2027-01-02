@@ -1,0 +1,94 @@
+# mappedconsent.mvaliduntil keeps the time of day, not only the date.
+#
+# A separate file rather than appended to the baseline: the baseline is generated and regenerating it
+# would drop anything written into it by hand.
+databaseChangeLog:
+
+  # A Scala 2 build kept the last day a consent may be used, and its expiry jobs compared dates, so that
+  # day counted to its end. The two steps below keep that for the rows that are already stored: the first
+  # converts the column, which leaves midnight at the start of the day, and the second moves each value to
+  # the end of it. They are two steps because MySQL commits a column change on its own: a start that stops
+  # between them carries on with the second. The third step, which builds that ran before these two have
+  # run, then finds nothing to do. A database that ran only the third is left as it is, because there a
+  # value may also be the exact time a newer consent ends.
+  - changeSet:
+      id: mappedconsent-mvaliduntil-date-to-timestamp
+      author: obp
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - sqlCheck:
+                expectedResult: 0
+                sql: >-
+                  SELECT COUNT(*) FROM ${column.catalog}
+                  WHERE LOWER(table_name) = 'mappedconsent'
+                  AND LOWER(column_name) = 'mvaliduntil'
+                  AND LOWER(data_type) = 'date'
+      changes:
+        - modifyDataType:
+            tableName: mappedconsent
+            columnName: mvaliduntil
+            newDataType: ${timestamp.type}
+
+  - changeSet:
+      id: mappedconsent-mvaliduntil-end-of-day
+      author: obp
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 1
+            sql: >-
+              SELECT COUNT(*) FROM DATABASECHANGELOG
+              WHERE id = 'mappedconsent-mvaliduntil-date-to-timestamp' AND author = 'obp' AND exectype = 'EXECUTED'
+      changes:
+        # 86399 seconds after midnight is 23:59:59. A DATE of Oracle can carry a time of day, hence TRUNC.
+        - sql:
+            dbms: h2
+            sql: >-
+              UPDATE mappedconsent SET mvaliduntil = DATEADD('SECOND', 86399, CAST(CAST(mvaliduntil AS DATE) AS TIMESTAMP))
+              WHERE mvaliduntil IS NOT NULL
+        - sql:
+            dbms: postgresql
+            sql: >-
+              UPDATE mappedconsent SET mvaliduntil = date_trunc('day', mvaliduntil) + INTERVAL '86399 seconds'
+              WHERE mvaliduntil IS NOT NULL
+        - sql:
+            dbms: mysql,mariadb
+            sql: >-
+              UPDATE mappedconsent SET mvaliduntil = DATE_ADD(CAST(DATE(mvaliduntil) AS DATETIME), INTERVAL 86399 SECOND)
+              WHERE mvaliduntil IS NOT NULL
+        - sql:
+            dbms: mssql
+            sql: >-
+              UPDATE mappedconsent SET mvaliduntil = DATEADD(second, 86399, CAST(CAST(mvaliduntil AS DATE) AS DATETIME2))
+              WHERE mvaliduntil IS NOT NULL
+        - sql:
+            dbms: oracle
+            sql: >-
+              UPDATE mappedconsent SET mvaliduntil = CAST(TRUNC(mvaliduntil) AS TIMESTAMP) + NUMTODSINTERVAL(86399, 'SECOND')
+              WHERE mvaliduntil IS NOT NULL
+
+  - changeSet:
+      id: mappedconsent-mvaliduntil-to-timestamp
+      author: obp
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - sqlCheck:
+                expectedResult: 0
+                sql: >-
+                  SELECT COUNT(*) FROM ${column.catalog}
+                  WHERE LOWER(table_name) = 'mappedconsent'
+                  AND LOWER(column_name) = 'mvaliduntil'
+                  AND LOWER(data_type) = 'date'
+      comment: >-
+        The column was a date, so the time a consent's validity ends was lost. An OBP consent valid
+        for an hour was kept as midnight at the start of today, and the expiry job, which compares
+        the column with the current time, set it to EXPIRED at its next run. A Berlin Group consent,
+        valid to the end of its last day, was kept as the start of that day and lost the day. Rows
+        already stored keep midnight of their date.
+      changes:
+        - modifyDataType:
+            tableName: mappedconsent
+            columnName: mvaliduntil
+            newDataType: ${timestamp.type}

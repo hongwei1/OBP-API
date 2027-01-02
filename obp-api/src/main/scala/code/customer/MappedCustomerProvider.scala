@@ -32,6 +32,7 @@ import java.util.Date
 
 import code.CustomerDependants.CustomerDependants
 import code.api.util._
+import code.model.dataAccess.ResourceUser
 import code.api.util.migration.Migration.DbFunction
 import code.usercustomerlinks.{DoobieUserCustomerLinkProvider, UserCustomerLink}
 import code.users.Users
@@ -41,6 +42,7 @@ import com.openbankproject.commons.model.{User, _}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -224,7 +226,7 @@ object MappedCustomerProvider extends CustomerProvider with MdcLoggable {
     MappedCustomer.findByCustomerId(customerId) map { c =>
       MappedCustomer.update(c.customerId, List(
         mobileNumber.map(value => fr"mmobilenumber = ${Option(value)}"),
-        email.map(value => fr"memail = ${Option(value)}"),
+        email.map(value => fr"memail = ${Option(ResourceUser.normalizeEmail(value))}"),
         customerNumber.map(value => fr"mnumber = ${Option(value)}")
       ).flatten)
     }
@@ -349,7 +351,7 @@ case class MappedCustomer(
   parentCustomerIdValue: String,
   isPendingAgent: Boolean,
   isConfirmedAgent: Boolean
-) extends Customer with Agent {
+) extends Customer with Agent with code.api.util.StoredRow {
 
   override def faceImage: CustomerFaceImageTrait = new CustomerFaceImageTrait {
     override def date: Date = faceImageTime
@@ -502,6 +504,7 @@ object MappedCustomer {
              isConfirmedAgent: Boolean): MappedCustomer = {
     val customerId = APIUtil.generateUUID()
     val now = new java.sql.Timestamp(System.currentTimeMillis())
+    val storedEmail = ResourceUser.normalizeEmail(email)
     val id = DoobieUtil.runUpdate(
       sql"""INSERT INTO mappedcustomer
             (mcustomerid, mbank, mnumber, mmobilenumber, mlegalname, memail, mfaceimageurl,
@@ -511,7 +514,7 @@ object MappedCustomer {
              mnamesuffix, mcustomertype, mparentcustomerid, mispendingagent, misconfirmedagent,
              createdat, updatedat)
             VALUES ($customerId, ${opt(bankIdValue)}, ${opt(number)}, ${opt(mobileNumber)},
-             ${opt(legalName)}, ${opt(email)}, ${opt(faceImageUrl)}, ${timestamp(faceImageTime)},
+             ${opt(legalName)}, ${opt(storedEmail)}, ${opt(faceImageUrl)}, ${timestamp(faceImageTime)},
              ${timestamp(dateOfBirth)}, ${opt(relationshipStatus)}, $dependents,
              ${opt(highestEducationAttained)}, ${opt(employmentStatus)}, ${opt(creditRating)},
              ${opt(creditSource)}, ${opt(creditLimitCurrency)}, ${opt(creditLimitAmount)},
@@ -519,7 +522,7 @@ object MappedCustomer {
              ${opt(nameSuffix)}, ${opt(customerType)}, ${opt(parentCustomerId)}, $isPendingAgent,
              $isConfirmedAgent, $now, $now)"""
         .update.withUniqueGeneratedKeys[Long]("id"))
-    MappedCustomer(id, customerId, bankIdValue, number, mobileNumber, legalName, email,
+    MappedCustomer(id, customerId, bankIdValue, number, mobileNumber, legalName, storedEmail,
       faceImageUrl, faceImageTime, dateOfBirth, relationshipStatus, dependents,
       highestEducationAttained, employmentStatus, creditRating, creditSource, creditLimitCurrency,
       creditLimitAmount, kycStatus, lastOkDate, title, branchId, nameSuffix, customerType,

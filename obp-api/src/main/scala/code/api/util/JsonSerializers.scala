@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.util
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import com.openbankproject.commons.model.enums.{SimpleEnum, SimpleEnumCollection}
 import com.openbankproject.commons.model.{JsonFieldReName, ListResult}
 import com.openbankproject.commons.util.Functions.Implicits._
@@ -41,6 +42,7 @@ import com.openbankproject.commons.util.JsonAliases._
 import net.liftweb.util.StringHelpers
 
 import java.lang.reflect.{Constructor, Modifier, Parameter}
+import scala.collection.immutable.ListMap
 import scala.jdk.CollectionConverters._
 import scala.reflect.{ManifestFactory, NameTransformer}
 
@@ -75,6 +77,7 @@ object JsonSerializers {
       FiledRenameSerializer :: EnumValueSerializer ::
       JsonAbleSerializer :: ListResultSerializer.asInstanceOf[Serializer[_]] :: // here must do class cast, or it cause compile error, looks like a bug of scala.
       JavaMathBigDecimalSerializer ::
+      StoredRowSerializer ::
       ObpCommonsProductSerializer :: ObpCommonsProductDeserializer :: Nil
 
   implicit val commonFormats: Formats =  CustomFormats ++ serializers
@@ -131,7 +134,7 @@ object AbstractTypeDeserializer extends ObpDeSerializer[AnyRef] {
       val commonClass = ReflectUtils.findImplementedClass(clazz).get
 
       implicit val manifest = ManifestFactory.classType[AnyRef](commonClass)
-      json.extract[AnyRef](format, manifest)
+      json.extractAs[AnyRef](format, manifest)
   }
 }
 
@@ -286,7 +289,7 @@ object FiledRenameSerializer extends Serializer[JsonFieldReName] {
     val isJsonFieldRename = clazz.isAssignableFrom(entityType)
 
     if(isJsonFieldRename && jValue.isInstanceOf[JObject] && (jValue \ resetCamelizeFieldNames) == JNothing) {
-      val JObject(obj) = jValue
+      val obj = jValue.asInstanceOf[JObject].obj // checked just above
       val fieldNames = obj.map(_.name)
       fieldNames.map(StringHelpers.camelifyMethod(_)).exists(fieldName => !fieldNames.contains(fieldName))
     } else {
@@ -514,6 +517,44 @@ object ListResultSerializer extends Serializer[ListResult[_]] {
 
 
 /**
+ * A row read from the database that stands for an obp-commons model, such as a BankAccount.
+ *
+ * Its JSON carries the names of the model's members (accountId, balance), not the names of the
+ * columns the row is read from (theAccountId, accountBalance). Connectors send these objects to a
+ * bank, so the names are part of the message format.
+ */
+trait StoredRow
+
+/**
+ * Writes a StoredRow as the members of its obp-commons traits that the row's class defines itself.
+ * A member the class only inherits from the trait, with a default, is left out.
+ */
+object StoredRowSerializer extends ObpSerializer[StoredRow] {
+  private val ModelPackagePrefix = "com.openbankproject.commons.model."
+
+  private val members = new Memo[Class[_], List[java.lang.reflect.Method]]
+
+  private def interfaces(clazz: Class[_]): List[Class[_]] =
+    (Option(clazz.getSuperclass).toList ++ clazz.getInterfaces.toList).flatMap(it => it :: interfaces(it))
+
+  private def modelMembers(clazz: Class[_]): List[java.lang.reflect.Method] = {
+    val declaredByModel = interfaces(clazz).filter(_.getName.startsWith(ModelPackagePrefix))
+      .flatMap(_.getDeclaredMethods.toList).filter(_.getParameterCount == 0).map(_.getName).toSet
+    JavaReflectUtils.sourceMethodsAndVals(clazz)
+      .filter(it => it.getParameterCount == 0 && declaredByModel.contains(it.getName))
+  }
+
+  override def serialize(implicit format: Formats): PartialFunction[Any, JValue] = {
+    case row: StoredRow =>
+      val values: Map[String, Any] = members.memoize(row.getClass)(modelMembers(row.getClass)).map { method =>
+        method.setAccessible(true)
+        NameTransformer.decode(method.getName) -> method.invoke(row)
+      }.toMap
+      Extraction.decompose(values)
+  }
+}
+
+/**
  * Serializes an obp-commons case class from the values of its primary constructor's parameters.
  *
  * A case class writes the fields of its primary constructor, through scala.Product, so a case class
@@ -529,7 +570,8 @@ object ObpCommonsProductSerializer extends ObpSerializer[Product] {
   override def serialize(implicit format: Formats): PartialFunction[Any, json.JValue] = {
     // An object has no constructor parameters, so it is written as {}.
     case x: Product if x.getClass.getName.startsWith(ObpCommonsPackagePrefix) =>
-      json.Extraction.decompose(JavaReflectUtils.constructorArgs(x.asInstanceOf[AnyRef]).toMap)
+      // A ListMap, so that the fields are written in the order the class declares them.
+      json.Extraction.decompose(ListMap.from(JavaReflectUtils.constructorArgs(x.asInstanceOf[AnyRef])))
   }
 }
 
@@ -548,7 +590,7 @@ object ObpCommonsProductSerializer extends ObpSerializer[Product] {
  * The constructor used is the primary one, the one ObpCommonsProductSerializer writes.
  */
 object ObpCommonsProductDeserializer extends ObpDeSerializer[AnyRef] {
-  import org.json4s.reflect.{ClassDescriptor, ConstructorDescriptor, Reflector, SingletonDescriptor}
+  import org.json4s.reflect.{ClassDescriptor, ConstructorDescriptor, ConstructorParamDescriptor, Reflector, ScalaType, SingletonDescriptor}
 
   private val ObpCommonsPackagePrefix = "com.openbankproject.commons."
   private val enumValueClass = classOf[EnumValue]
@@ -601,10 +643,34 @@ object ObpCommonsProductDeserializer extends ObpDeSerializer[AnyRef] {
       val value =
         if (jv == JNothing && info.optionalNames.contains(param.name))
           param.defaultValue.map(_()).getOrElse(if (param.isOptional) None else null)
-        else json.Extraction.extract(jv, param.argType)
+        else argument(jv, param)
       value.asInstanceOf[AnyRef]
     }
     info.constructor.constructor.invoke(info.companion, args).asInstanceOf[AnyRef]
+  }
+
+  // json4s's own rules for a constructor parameter (Extraction.ClassInstanceBuilder.buildCtorArg), which
+  // is how these classes were read before this deserializer. An Option whose value cannot be read is empty,
+  // so that one field a bank sends in another form does not lose the whole answer. A missing value or a
+  // null takes the default of the parameter.
+  private def argument(jv: JValue, param: ConstructorParamDescriptor)(implicit format: Formats): Any = {
+    def default: Option[Any] = param.defaultValue.map(_())
+    def empty: Any = default.getOrElse(None)
+    def read: Any = json.Extraction.extract(jv, param.argType)
+    try
+      if (param.isOptional)
+        if (jv == JNothing) empty else Option(read).getOrElse(empty)
+      else if (jv == JNothing) default.getOrElse(read)
+      else Option(read).getOrElse {
+        if (default.isEmpty && param.argType <:< ScalaType(Manifest.AnyVal))
+          throw new MappingException("Null invalid value for a sub-type of AnyVal")
+        default.orNull
+      }
+    catch {
+      case e: MappingException =>
+        if (param.isOptional && !format.strictOptionParsing) empty
+        else throw new MappingException("No usable value for " + param.name + "\n" + e.msg, e)
+    }
   }
 }
 // The optional annotation is in optional.java.

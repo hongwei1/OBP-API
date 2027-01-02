@@ -32,6 +32,7 @@ import code.util.Helper.MdcLoggable
 import com.openbankproject.commons.model.CounterpartyBespoke
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 import scala.collection.immutable.List
 

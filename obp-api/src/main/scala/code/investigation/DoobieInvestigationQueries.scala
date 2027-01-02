@@ -34,6 +34,7 @@ import code.util.Helper.MdcLoggable
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /**
  * Doobie queries for the Customer Investigation Report endpoint.

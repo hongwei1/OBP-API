@@ -34,6 +34,7 @@ import code.api.util.{APIUtil, DoobieUtil}
 import code.api.util.migration.Migration.{DbFunction, saveLog}
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 object MigrationOfProductAttribute {
 

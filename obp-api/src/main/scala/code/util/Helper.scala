@@ -289,14 +289,7 @@ object Helper extends Loggable {
   // logging setup makes (Logback's own AsyncAppender, Log4j2's AsyncLogger); this was never a
   // strict global ordering guarantee to begin with once Redis shipping (already async) was in
   // the picture.
-  // lazy, not val: Helper's own static initializer transitively touches other objects
-  // (APIUtil/Constant among them) that log during THEIR initialization, which can re-enter
-  // here before a plain val declared at this point in the object body would have run yet --
-  // observed as a NullPointerException on this executor during Helper's own <clinit>, caught
-  // by MdcLoggableDispatchTest. `lazy val` computes on first real use instead of at a fixed
-  // point in top-to-bottom initialization order, which is what this needs given how
-  // entangled this codebase's early object initialization already is (not something
-  // introduced here).
+
   // Bounded on purpose. An unbounded queue in front of this pool would turn a burst of log
   // calls -- each one holding the message closure and everything it captured -- into heap
   // growth, i.e. the failure this pool exists to avoid. Failure mode when the queue is full,
@@ -320,12 +313,43 @@ object Helper extends Loggable {
   private[util] def dispatchPoolSettings(configuredPoolSize: Int, configuredQueueSize: Int): (Int, Int) =
     (math.max(1, configuredPoolSize), math.max(1, configuredQueueSize))
 
-  private lazy val mdcLoggingExecutor: java.util.concurrent.ThreadPoolExecutor = {
+  // The pool is not a lazy val. Making it reads props, which initialises APIUtil, and what APIUtil and
+  // Constant log meanwhile comes back here on the same thread. A Scala 3 lazy val then waits for itself
+  // for ever, and reading a size that is set in the environment logs too, which would make another pool
+  // and so on. So what this thread logs while it makes the pool is held and handed to the pool after.
+  // Objects, so that they are there whenever the first log call comes, also while Helper is initialised.
+  private object MadeDispatchPool extends java.util.concurrent.atomic.AtomicReference[java.util.concurrent.ThreadPoolExecutor]
+  private object HeldWhileMaking extends ThreadLocal[scala.collection.mutable.ListBuffer[java.util.concurrent.Executor => Unit]]
+
+  private def mdcLoggingExecutor: java.util.concurrent.ThreadPoolExecutor =
+    Option(MadeDispatchPool.get()).getOrElse(makeDispatchPool())
+
+  private def makeDispatchPool(): java.util.concurrent.ThreadPoolExecutor = {
+    val held = scala.collection.mutable.ListBuffer.empty[java.util.concurrent.Executor => Unit]
+    HeldWhileMaking.set(held)
+    val made =
+      try newDispatchPool()
+      catch { case e: Throwable => HeldWhileMaking.remove(); writeWithoutProps(held.toList); throw e }
+    HeldWhileMaking.remove()
+    if (MadeDispatchPool.compareAndSet(null, made)) drainOnExit(made) else made.shutdown()
+    val pool = MadeDispatchPool.get()
+    held.foreach(_(pool))
+    pool
+  }
+
+  // Where the props cannot be read, what was held says why: write it here, masked without props.
+  private def writeWithoutProps(held: List[java.util.concurrent.Executor => Unit]): Unit = {
+    SecureLogging.computingSensitivePatterns.set(true)
+    try held.foreach(_((task: Runnable) => task.run()))
+    finally SecureLogging.computingSensitivePatterns.set(false)
+  }
+
+  private def newDispatchPool(): java.util.concurrent.ThreadPoolExecutor = {
     val threadCount = new java.util.concurrent.atomic.AtomicInteger(0)
     val (poolSize, queueSize) = dispatchPoolSettings(
       APIUtil.getPropsAsIntValue("mdc_logging_dispatch_thread_pool_size", 2),
       APIUtil.getPropsAsIntValue("mdc_logging_dispatch_queue_size", 10000))
-    val executor = new java.util.concurrent.ThreadPoolExecutor(
+    new java.util.concurrent.ThreadPoolExecutor(
       poolSize, poolSize, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
       new java.util.concurrent.ArrayBlockingQueue[Runnable](queueSize),
       (r: Runnable) => {
@@ -335,18 +359,20 @@ object Helper extends Loggable {
       },
       new java.util.concurrent.ThreadPoolExecutor.AbortPolicy()
     )
+  }
+
+  private def drainOnExit(executor: java.util.concurrent.ThreadPoolExecutor): Unit = {
     // The threads are daemons so they never hold the JVM open, which also means anything
     // still queued at exit would be lost. Give the queue a short, bounded chance to drain.
     // Registration is refused once the JVM is already shutting down. That must not make the
     // first log call of a dying process throw, so the pool simply runs without a hook then.
-    val drainOnExit: Runnable = () => {
+    val drain: Runnable = () => {
       executor.shutdown()
       try { executor.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS); () }
       catch { case _: InterruptedException => () }
     }
-    try Runtime.getRuntime.addShutdownHook(new Thread(drainOnExit, "mdc-log-dispatch-shutdown"))
+    try Runtime.getRuntime.addShutdownHook(new Thread(drain, "mdc-log-dispatch-shutdown"))
     catch { case _: IllegalStateException => () }
-    executor
   }
 
   /** Entries dropped because the dispatch queue was full since start-up. */
@@ -366,7 +392,10 @@ object Helper extends Loggable {
    * caller and anything else is dropped and counted. `body` never throws to the caller.
    */
   private[util] def dispatchLog(clazzName: String, critical: Boolean)(body: => Unit): Unit =
-    dispatchOn(mdcLoggingExecutor, clazzName, critical)(body)
+    Option(HeldWhileMaking.get()) match {
+      case Some(held) => held += (pool => dispatchOn(pool, clazzName, critical)(body)); ()
+      case None => dispatchOn(mdcLoggingExecutor, clazzName, critical)(body)
+    }
 
   /** MDC key carrying the name of the thread that logged, set while a dispatched entry is written. */
   val MdcCallerThreadKey = "callerThread"
@@ -428,119 +457,119 @@ object Helper extends Loggable {
           s"[$ts] [$thread] [$clazzName] ${msg.toString}"
         }
 
-      // Every level below builds `maskedMsg` by running the message through ~19 regex
-      // passes in SecureLogging.maskSensitive. That cost must only be paid when the
-      // result is actually going to be consumed (by the local logger and/or Redis
-      // shipping) -- not unconditionally on every call site, which is what made this a
-      // hot path under high request volume with DEBUG enabled. And once it is going to be
-      // paid, it's dispatched onto mdcLoggingExecutor (see the failure-mode note above it)
-      // rather than run inline on whatever thread called into this logger.
-      private def dispatch(critical: Boolean)(body: => Unit): Unit = dispatchLog(clazzName, critical)(body)
+        // Every level below builds `maskedMsg` by running the message through ~19 regex
+        // passes in SecureLogging.maskSensitive. That cost must only be paid when the
+        // result is actually going to be consumed (by the local logger and/or Redis
+        // shipping) -- not unconditionally on every call site, which is what made this a
+        // hot path under high request volume with DEBUG enabled. And once it is going to be
+        // paid, it's dispatched onto mdcLoggingExecutor (see the failure-mode note above it)
+        // rather than run inline on whatever thread called into this logger.
+        private def dispatch(critical: Boolean)(body: => Unit): Unit = dispatchLog(clazzName, critical)(body)
 
-      // INFO
-      override def info(msg: => AnyRef): Unit = {
-        if (underlyingLogger.isInfoEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.INFO)) {
-          dispatch(critical = false) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isInfoEnabled) underlyingLogger.info(maskedMsg)
-            RedisLogger.logAsync(RedisLogger.LogLevel.INFO, toRedisFormat(maskedMsg))
+        // INFO
+        override def info(msg: => AnyRef): Unit = {
+          if (underlyingLogger.isInfoEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.INFO)) {
+            dispatch(critical = false) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isInfoEnabled) underlyingLogger.info(maskedMsg)
+              RedisLogger.logAsync(RedisLogger.LogLevel.INFO, toRedisFormat(maskedMsg))
+            }
           }
         }
-      }
 
-      override def info(msg: => AnyRef, t: => Throwable): Unit = {
-        if (underlyingLogger.isInfoEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.INFO)) {
-          dispatch(critical = false) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            val capturedT = t
-            if (underlyingLogger.isInfoEnabled) underlyingLogger.info(maskedMsg, capturedT)
-            RedisLogger.logAsync(RedisLogger.LogLevel.INFO, toRedisFormat(maskedMsg) + "\n" + capturedT.toString)
+        override def info(msg: => AnyRef, t: => Throwable): Unit = {
+          if (underlyingLogger.isInfoEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.INFO)) {
+            dispatch(critical = false) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              val capturedT = t
+              if (underlyingLogger.isInfoEnabled) underlyingLogger.info(maskedMsg, capturedT)
+              RedisLogger.logAsync(RedisLogger.LogLevel.INFO, toRedisFormat(maskedMsg) + "\n" + capturedT.toString)
+            }
           }
         }
-      }
 
-      // WARN
-      override def warn(msg: => AnyRef): Unit = {
-        if (underlyingLogger.isWarnEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.WARNING)) {
-          dispatch(critical = true) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isWarnEnabled) underlyingLogger.warn(maskedMsg)
-            RedisLogger.logAsync(RedisLogger.LogLevel.WARNING, toRedisFormat(maskedMsg))
+        // WARN
+        override def warn(msg: => AnyRef): Unit = {
+          if (underlyingLogger.isWarnEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.WARNING)) {
+            dispatch(critical = true) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isWarnEnabled) underlyingLogger.warn(maskedMsg)
+              RedisLogger.logAsync(RedisLogger.LogLevel.WARNING, toRedisFormat(maskedMsg))
+            }
           }
         }
-      }
 
-      override def warn(msg: => AnyRef, t: Throwable): Unit = {
-        if (underlyingLogger.isWarnEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.WARNING)) {
-          dispatch(critical = true) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isWarnEnabled) underlyingLogger.warn(maskedMsg, t)
-            RedisLogger.logAsync(RedisLogger.LogLevel.WARNING, toRedisFormat(maskedMsg) + "\n" + t.toString)
+        override def warn(msg: => AnyRef, t: Throwable): Unit = {
+          if (underlyingLogger.isWarnEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.WARNING)) {
+            dispatch(critical = true) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isWarnEnabled) underlyingLogger.warn(maskedMsg, t)
+              RedisLogger.logAsync(RedisLogger.LogLevel.WARNING, toRedisFormat(maskedMsg) + "\n" + t.toString)
+            }
           }
         }
-      }
 
-      // ERROR
-      override def error(msg: => AnyRef): Unit = {
-        if (underlyingLogger.isErrorEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.ERROR)) {
-          dispatch(critical = true) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isErrorEnabled) underlyingLogger.error(maskedMsg)
-            RedisLogger.logAsync(RedisLogger.LogLevel.ERROR, toRedisFormat(maskedMsg))
+        // ERROR
+        override def error(msg: => AnyRef): Unit = {
+          if (underlyingLogger.isErrorEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.ERROR)) {
+            dispatch(critical = true) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isErrorEnabled) underlyingLogger.error(maskedMsg)
+              RedisLogger.logAsync(RedisLogger.LogLevel.ERROR, toRedisFormat(maskedMsg))
+            }
           }
         }
-      }
 
-      override def error(msg: => AnyRef, t: Throwable): Unit = {
-        if (underlyingLogger.isErrorEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.ERROR)) {
-          dispatch(critical = true) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isErrorEnabled) underlyingLogger.error(maskedMsg, t)
-            RedisLogger.logAsync(RedisLogger.LogLevel.ERROR, toRedisFormat(maskedMsg) + "\n" + t.toString)
+        override def error(msg: => AnyRef, t: Throwable): Unit = {
+          if (underlyingLogger.isErrorEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.ERROR)) {
+            dispatch(critical = true) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isErrorEnabled) underlyingLogger.error(maskedMsg, t)
+              RedisLogger.logAsync(RedisLogger.LogLevel.ERROR, toRedisFormat(maskedMsg) + "\n" + t.toString)
+            }
           }
         }
-      }
 
-      // DEBUG
-      override def debug(msg: => AnyRef): Unit = {
-        if (underlyingLogger.isDebugEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.DEBUG)) {
-          dispatch(critical = false) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isDebugEnabled) underlyingLogger.debug(maskedMsg)
-            RedisLogger.logAsync(RedisLogger.LogLevel.DEBUG, toRedisFormat(maskedMsg))
+        // DEBUG
+        override def debug(msg: => AnyRef): Unit = {
+          if (underlyingLogger.isDebugEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.DEBUG)) {
+            dispatch(critical = false) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isDebugEnabled) underlyingLogger.debug(maskedMsg)
+              RedisLogger.logAsync(RedisLogger.LogLevel.DEBUG, toRedisFormat(maskedMsg))
+            }
           }
         }
-      }
 
-      override def debug(msg: => AnyRef, t: Throwable): Unit = {
-        if (underlyingLogger.isDebugEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.DEBUG)) {
-          dispatch(critical = false) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isDebugEnabled) underlyingLogger.debug(maskedMsg, t)
-            RedisLogger.logAsync(RedisLogger.LogLevel.DEBUG, toRedisFormat(maskedMsg) + "\n" + t.toString)
+        override def debug(msg: => AnyRef, t: Throwable): Unit = {
+          if (underlyingLogger.isDebugEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.DEBUG)) {
+            dispatch(critical = false) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isDebugEnabled) underlyingLogger.debug(maskedMsg, t)
+              RedisLogger.logAsync(RedisLogger.LogLevel.DEBUG, toRedisFormat(maskedMsg) + "\n" + t.toString)
+            }
           }
         }
-      }
 
-      // TRACE
-      override def trace(msg: => AnyRef): Unit = {
-        if (underlyingLogger.isTraceEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.TRACE)) {
-          dispatch(critical = false) {
-            val maskedMsg = SecureLogging.maskSensitive(msg)
-            if (underlyingLogger.isTraceEnabled) underlyingLogger.trace(maskedMsg)
-            RedisLogger.logAsync(RedisLogger.LogLevel.TRACE, toRedisFormat(maskedMsg))
+        // TRACE
+        override def trace(msg: => AnyRef): Unit = {
+          if (underlyingLogger.isTraceEnabled || RedisLogger.shouldShip(RedisLogger.LogLevel.TRACE)) {
+            dispatch(critical = false) {
+              val maskedMsg = SecureLogging.maskSensitive(msg)
+              if (underlyingLogger.isTraceEnabled) underlyingLogger.trace(maskedMsg)
+              RedisLogger.logAsync(RedisLogger.LogLevel.TRACE, toRedisFormat(maskedMsg))
+            }
           }
         }
-      }
 
-      // Delegate enabled checks
-      override def isDebugEnabled: Boolean = underlyingLogger.isDebugEnabled
-      override def isErrorEnabled: Boolean = underlyingLogger.isErrorEnabled
-      override def isInfoEnabled: Boolean = underlyingLogger.isInfoEnabled
-      override def isTraceEnabled: Boolean = underlyingLogger.isTraceEnabled
-      override def isWarnEnabled: Boolean = underlyingLogger.isWarnEnabled
+        // Delegate enabled checks
+        override def isDebugEnabled: Boolean = underlyingLogger.isDebugEnabled
+        override def isErrorEnabled: Boolean = underlyingLogger.isErrorEnabled
+        override def isInfoEnabled: Boolean = underlyingLogger.isInfoEnabled
+        override def isTraceEnabled: Boolean = underlyingLogger.isTraceEnabled
+        override def isWarnEnabled: Boolean = underlyingLogger.isWarnEnabled
+      }
     }
-  }
 
     protected def initiate(): Unit = ()
 

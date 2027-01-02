@@ -32,6 +32,7 @@ import code.api.util.migration.Migration.{DbFunction, saveLog}
 import code.bankconnectors.DoobieBankAccountRoutingQueries
 import code.model.dataAccess.MappedBankAccount
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * An account's number belongs in an account number routing (scheme ACCOUNT_NUMBER, or another

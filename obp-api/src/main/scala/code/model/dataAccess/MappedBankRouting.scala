@@ -32,6 +32,7 @@ import com.openbankproject.commons.model.BankRoutingJson
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /**
  * One bank routing of a bank stored by the local database connector, such as its BIC or its BLZ.

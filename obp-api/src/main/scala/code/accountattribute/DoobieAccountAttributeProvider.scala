@@ -9,6 +9,7 @@ import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.Fragments
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -24,7 +25,7 @@ case class AccountAttributeRow(
   name: String,
   value: String,
   productInstanceCode: Option[String]
-) extends AccountAttribute
+) extends AccountAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the account-attribute store, replacing the Lift MappedAccountAttribute
@@ -59,7 +60,7 @@ object DoobieAccountAttributeProvider extends AccountAttributeProvider {
       accountId = AccountId(r._2.orNull),
       productCode = ProductCode(r._3.orNull),
       accountAttributeId = r._4.orNull,
-      attributeType = AccountAttributeType.withName(r._5.orNull),
+      attributeType = parsedOrNull(r._5)(AccountAttributeType.withName),
       name = r._6.orNull,
       value = r._7.orNull,
       // Already an Option field: a NULL column is None, not Some(null) as the bare bind produced.

@@ -25,6 +25,7 @@ TESOBE (http://www.tesobe.com/)
 */
 package code.api.v5_1_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.api.Constant
 import code.api.util.ErrorMessages._
@@ -65,7 +66,7 @@ class TransactionRequestTest extends V510ServerSetup {
       Then("We should get a 401")
       response510.code should equal(401)
       And("error should be " + AuthenticatedUserIsRequired)
-      response510.body.extract[ErrorMessage].message should equal (AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal (AuthenticatedUserIsRequired)
     }
     Scenario("We will Get Transaction Requests - user is logged in", GetTransactionRequests, VersionOfApi) {
       When("We make a request v5.1.0")
@@ -73,7 +74,7 @@ class TransactionRequestTest extends V510ServerSetup {
       val response510 = makeGetRequest(request510)
       Then("We should get a 200")
       response510.code should equal(200)
-      response510.body.extract[TransactionRequestsJsonV510]
+      response510.body.extractAs[TransactionRequestsJsonV510]
     }
     Scenario("We will try to Get Transaction Requests for someone else account - user is logged in", GetTransactionRequests, VersionOfApi) {
       When("We make a request v5.1.0")
@@ -83,7 +84,29 @@ class TransactionRequestTest extends V510ServerSetup {
       Then("We should get a 403")
       response510.code should equal(403)
       And("error should be " + UserNoPermissionAccessView)
-      response510.body.extract[ErrorMessage].message contains (UserNoPermissionAccessView) shouldBe (true)
+      response510.body.extractAs[ErrorMessage].message contains (UserNoPermissionAccessView) shouldBe (true)
+    }
+
+    Scenario("A Transaction Request cannot be created with an attribute name kept for OBP itself", CreateTransactionRequestCounterparty, VersionOfApi) {
+      val bankId = testBankId1.value
+      val accountId = testAccountId1.value
+      val counterparty = createCounterparty(bankId, accountId, accountId, true, UUID.randomUUID.toString)
+      val createTransReqRequest = (v4_0_0_Request / "banks" / bankId / "accounts" / accountId /
+        Constant.SYSTEM_OWNER_VIEW_ID / "transaction-request-types" / "COUNTERPARTY" / "transaction-requests").POST <@ (user1)
+
+      List("open_corridor_commitment", "TPP-Redirect-URI", " tpp-nok-redirect-uri ").foreach { name =>
+        When(s"We create a Transaction Request with an attribute named '$name'")
+        val response = makePostRequest(createTransReqRequest, write(TransactionRequestBodyCounterpartyJSON(
+          to = CounterpartyIdJson(counterparty.counterpartyId),
+          value = AmountOfMoneyJsonV121("EUR", "11"),
+          description = "an attribute with a reserved name",
+          charge_policy = "SHARED",
+          future_date = None,
+          attributes = Some(List(TransactionRequestAttributeJsonV400(name = name, attribute_type = "STRING", value = "1"))))))
+        Then("We should get a 400")
+        response.code should equal(400)
+        response.body.extractAs[ErrorMessage].message should equal(TransactionRequestAttributeNameReserved)
+      }
     }
 
     Scenario("We will try to Get Transaction Requests with Attributes", GetTransactionRequests, CreateTransactionRequestCounterparty, VersionOfApi) {
@@ -133,9 +156,9 @@ class TransactionRequestTest extends V510ServerSetup {
         val response510 = makeGetRequest(request510)
         Then("We should get a 200")
         response510.code should equal(200)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.length > 3 shouldBe (true)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Invoice_Number") shouldBe (true)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Reference_Number") shouldBe (true)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.length > 3 shouldBe (true)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Invoice_Number") shouldBe (true)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Reference_Number") shouldBe (true)
       }
       
       {
@@ -144,9 +167,9 @@ class TransactionRequestTest extends V510ServerSetup {
         val response510 = makeGetRequest(request510)
         Then("We should get a 200")
         response510.code should equal(200)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.length == 1 shouldBe (true)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Invoice_Number") shouldBe (false)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Reference_Number") shouldBe (true)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.length == 1 shouldBe (true)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Invoice_Number") shouldBe (false)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.map(_.attributes).toString().contains("Reference_Number") shouldBe (true)
       }
       
       {
@@ -155,7 +178,7 @@ class TransactionRequestTest extends V510ServerSetup {
         val response510 = makeGetRequest(request510)
         Then("We should get a 200")
         response510.code should equal(200)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.length == 0 shouldBe (true)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.length == 0 shouldBe (true)
       }
       
       {
@@ -164,7 +187,7 @@ class TransactionRequestTest extends V510ServerSetup {
         val response510 = makeGetRequest(request510)
         Then("We should get a 200")
         response510.code should equal(200)
-        response510.body.extract[TransactionRequestsJsonV510].transaction_requests.length == 0 shouldBe (true)
+        response510.body.extractAs[TransactionRequestsJsonV510].transaction_requests.length == 0 shouldBe (true)
       }
       
     }
@@ -178,7 +201,7 @@ class TransactionRequestTest extends V510ServerSetup {
       Then("We should get a 401")
       response510.code should equal(401)
       And("error should be " + AuthenticatedUserIsRequired)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
     Scenario(s"We will $GetTransactionRequestById - user is logged in", GetTransactionRequestById, VersionOfApi) {
       When("We make a request v5.1.0")
@@ -187,7 +210,7 @@ class TransactionRequestTest extends V510ServerSetup {
       Then("We should get a 403")
       Then("error should start " + UserHasMissingRoles + CanGetTransactionRequestAtOneBank + " or " + CanGetTransactionRequestAtAnyBank)
       response510.code should equal(403)
-      response510.body.extract[ErrorMessage].message should startWith(UserHasMissingRoles + CanGetTransactionRequestAtOneBank + " or " + CanGetTransactionRequestAtAnyBank)
+      response510.body.extractAs[ErrorMessage].message should startWith(UserHasMissingRoles + CanGetTransactionRequestAtOneBank + " or " + CanGetTransactionRequestAtAnyBank)
     }
   }
 
@@ -202,7 +225,7 @@ class TransactionRequestTest extends V510ServerSetup {
       Then("We should get a 401")
       response510.code should equal(401)
       And("error should be " + AuthenticatedUserIsRequired)
-      response510.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response510.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
     Scenario(s"We will $UpdateTransactionRequestStatus - user is logged in", UpdateTransactionRequestStatus, VersionOfApi) {
       When("We make a request v5.1.0")
@@ -212,7 +235,7 @@ class TransactionRequestTest extends V510ServerSetup {
       Then("We should get a 403")
       Then("error should start with " + UserHasMissingRoles + CanUpdateTransactionRequestStatusAtOneBank + " or " + CanUpdateTransactionRequestStatusAtAnyBank)
       response510.code should equal(403)
-      response510.body.extract[ErrorMessage].message should startWith(UserHasMissingRoles + CanUpdateTransactionRequestStatusAtOneBank + " or " + CanUpdateTransactionRequestStatusAtAnyBank)
+      response510.body.extractAs[ErrorMessage].message should startWith(UserHasMissingRoles + CanUpdateTransactionRequestStatusAtOneBank + " or " + CanUpdateTransactionRequestStatusAtAnyBank)
     }
   }
 

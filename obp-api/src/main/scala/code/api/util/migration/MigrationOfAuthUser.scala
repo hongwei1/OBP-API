@@ -129,7 +129,7 @@ object MigrationOfAuthUser {
             user <- AuthUser.findAll()
             providerValue = Option(user.provider).map(_.trim).getOrElse("") if providerValue.isEmpty
           } yield {
-            AuthUser.update(user.copy(provider = Constant.localIdentityProvider))
+            AuthUser.update(user, user.copy(provider = Constant.localIdentityProvider))
           }
 
         val endDate = System.currentTimeMillis()

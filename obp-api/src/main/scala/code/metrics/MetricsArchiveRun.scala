@@ -33,6 +33,7 @@ import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 
 /**
  * Append-only audit log of `MetricsArchiveScheduler` runs.

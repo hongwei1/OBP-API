@@ -8,6 +8,7 @@ import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.Fragments
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -21,7 +22,7 @@ case class TransactionAttributeRow(
   attributeType: TransactionAttributeType.Value,
   name: String,
   value: String
-) extends TransactionAttribute
+) extends TransactionAttribute with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the transaction-attribute store, replacing the Lift
@@ -47,7 +48,7 @@ object DoobieTransactionAttributeProvider extends TransactionAttributeProvider {
       bankId = BankId(r._1.orNull),
       transactionId = TransactionId(r._2.orNull),
       transactionAttributeId = r._3.orNull,
-      attributeType = TransactionAttributeType.withName(r._4.orNull),
+      attributeType = parsedOrNull(r._4)(TransactionAttributeType.withName),
       name = r._5.orNull,
       value = r._6.orNull
     )

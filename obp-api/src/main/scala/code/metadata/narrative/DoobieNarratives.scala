@@ -4,6 +4,8 @@ import code.api.util.DoobieUtil
 import com.openbankproject.commons.model.{AccountId, BankId, TransactionId}
 import doobie._
 import doobie.implicits._
+import doobie.implicits.javasql._  // Meta instances for java.sql.Timestamp
+import code.util.NullSafeSql._
 import net.liftweb.util.Helpers.tryo
 
 object DoobieNarratives extends Narrative {
@@ -27,9 +29,10 @@ object DoobieNarratives extends Narrative {
   }
 
   override def getNarrative(bankId: BankId, accountId: AccountId, transactionId: TransactionId)(): String =
-    findRow(bankId, accountId, transactionId).flatMap(_.narrative).getOrElse("")
+    findRow(bankId, accountId, transactionId).map(_.narrative.orNull).getOrElse("")
 
   override def setNarrative(bankId: BankId, accountId: AccountId, transactionId: TransactionId)(narrative: String): Boolean = {
+    val now = new java.sql.Timestamp(System.currentTimeMillis())
     if (narrative.isEmpty) {
       tryo {
         DoobieUtil.runUpdate(
@@ -43,13 +46,13 @@ object DoobieNarratives extends Narrative {
         existing match {
           case Some(row) =>
             DoobieUtil.runUpdate(
-              sql"""UPDATE mappednarrative SET narrative = $narrative
+              sql"""UPDATE mappednarrative SET narrative = $narrative, updatedat = $now
                     WHERE id = ${row.id}""".update.run
             )
           case None =>
             DoobieUtil.runUpdate(
-              sql"""INSERT INTO mappednarrative (account, narrative, bank, transaction_c)
-                    VALUES (${accountId.value}, $narrative, ${bankId.value}, ${transactionId.value})"""
+              sql"""INSERT INTO mappednarrative (account, narrative, bank, transaction_c, createdat, updatedat)
+                    VALUES (${accountId.value}, $narrative, ${bankId.value}, ${transactionId.value}, $now, $now)"""
                 .update.run
             )
         }

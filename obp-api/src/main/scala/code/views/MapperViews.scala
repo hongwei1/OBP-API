@@ -87,7 +87,8 @@ object MapperViews extends Views with MdcLoggable {
    * These are unsaved in-memory objects with fields populated from the row data.
    */
   private def rowToAccountAccess(row: AccountAccessWithViewRow): AccountAccess = {
-    AccountAccess(row.resourceUserPrimaryKey, row.bankId, row.accountId, row.viewId, row.consumerId)
+    AccountAccess(row.resourceUserPrimaryKey, row.bankId, row.accountId, row.viewId, row.consumerId,
+      row.accountAccessId)
   }
 
   /**
@@ -223,9 +224,11 @@ object MapperViews extends Views with MdcLoggable {
       Failure(failMsg) ~>
         APIFailure(s"One or more views not found", 404) //TODO: this should probably be a 400, but would break existing behaviour
       //TODO: APIFailures with http response codes belong at a higher level in the code
+    } else if (!allowPublicViews && viewDefinitions.exists(_._1.isPublic)) {
+      // checked before changing any view, so a refused request changes nothing
+      Failure(PublicViewsNotAllowedOnThisInstance)
     } else {
       viewDefinitions.foreach(v => {
-        if(v._1.isPublic && !allowPublicViews) return Failure(PublicViewsNotAllowedOnThisInstance)
         val viewDefinition = v._1
         val bankIdAccountIdViewId = v._2
         // This is idempotent 
@@ -246,9 +249,11 @@ object MapperViews extends Views with MdcLoggable {
       Failure(failMsg) ~>
         APIFailure(s"One or more views not found", 404) //TODO: this should probably be a 400, but would break existing behaviour
       //TODO: APIFailures with http response codes belong at a higher level in the code
+    } else if (!allowPublicViews && viewDefinitions.exists(_._1.isPublic)) {
+      // checked before changing any view, so a refused request changes nothing
+      Failure(PublicViewsNotAllowedOnThisInstance)
     } else {
       viewDefinitions.foreach(v => {
-        if(v._1.isPublic && !allowPublicViews) return Failure(PublicViewsNotAllowedOnThisInstance)
         // This is idempotent 
         revokeAccess(v._2, user)
       })
@@ -502,7 +507,7 @@ object MapperViews extends Views with MdcLoggable {
     for {
       view <- ViewDefinition.findCustomView(bankAccountId.bankId.value, bankAccountId.accountId.value, viewId.value)
     } yield {
-      ViewDefinition.update(view.withViewData(viewUpdateJson))
+      ViewDefinition.update(view, view.withViewData(viewUpdateJson))
     }
   }
   /* Update the specification of the system view (what data/actions are allowed) */
@@ -510,7 +515,7 @@ object MapperViews extends Views with MdcLoggable {
     for {
       view <- ViewDefinition.findSystemView(viewId.value)
     } yield {
-      ViewDefinition.update(view.withViewData(viewUpdateJson))
+      ViewDefinition.update(view, view.withViewData(viewUpdateJson))
     }
   }
 
@@ -670,7 +675,7 @@ object MapperViews extends Views with MdcLoggable {
       entity <- ViewDefinition.findSystemView(viewId) ?~! s"$SystemViewNotFound $viewId"
     } yield {
       val before = entity.allowed_actions.toSet
-      val saved = ViewDefinition.update(applyDefaultsForSystemView(entity, viewId))
+      val saved = ViewDefinition.update(entity, applyDefaultsForSystemView(entity, viewId))
       val after = saved.allowed_actions.toSet
       if (after != before) {
         logger.warn(
@@ -948,7 +953,7 @@ object MapperViews extends Views with MdcLoggable {
           usePrivateAliasIfOneExists_ = false,
           usePublicAliasIfOneExists_ = false,
           hideOtherAccountMetadataIfAlias_ = false)
-        Full(ViewDefinition.update(applyDefaultsForSystemView(reset, viewId.value)))
+        Full(ViewDefinition.update(existing, applyDefaultsForSystemView(reset, viewId.value)))
       case Empty =>
         Empty
       case f: Failure => f

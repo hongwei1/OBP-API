@@ -34,6 +34,7 @@ import com.openbankproject.commons.model.{AccountId, BalanceId, BankAccountBalan
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 import java.util.Date
@@ -65,7 +66,7 @@ case class BankAccountBalance(
   // currency unit, and writes need it back in that form.
   balanceAmountSmallestUnit: Long,
   currency: String
-) extends BankAccountBalanceTrait with MdcLoggable
+) extends BankAccountBalanceTrait with MdcLoggable with code.api.util.StoredRow
 
 object BankAccountBalance {
 

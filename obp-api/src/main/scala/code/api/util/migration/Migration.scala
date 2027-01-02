@@ -52,8 +52,7 @@ import scala.collection.mutable.HashMap
  * Postgres refuses `ALTER COLUMN ... TYPE` on a column a view references:
  * `ERROR: cannot alter type of a column used by a view or rule`. This is the recurring "schema drift"
  * that aborts boot. It bites whenever a view (e.g. `v_consent`,
- * `v_metric`) pins a column that a migration — or Lift Schemifier matching a changed model field width —
- * wants to alter.
+ * `v_metric`) pins a column that a migration, or a Liquibase changelog step, wants to alter.
  *
  * DO NOT fix this by dropping all views on boot/migrate: in a multi-node deployment another node may be
  * live and querying those views, so a global drop (even transient) errors the serving node.
@@ -62,9 +61,9 @@ import scala.collection.mutable.HashMap
  * DO: when you add a migration that alters a column a view references, make that single `runOnce`
  * migration do, as one unit (Postgres DDL is transactional, so other nodes never see the view missing):
  *   DROP VIEW <only the dependent view(s)>  ->  ALTER COLUMN ...  ->  CREATE [OR REPLACE] VIEW ...
- * Only drop a view when you must (to alter a column it pins). For a Schemifier-driven width change on a
- * viewed column, drop the view in the pre-Schemifier pass (`startedBeforeSchemifier == true`) and
- * recreate it in the post-Schemifier pass.
+ * Only drop a view when you must (to alter a column it pins). A width change to a column now belongs in a
+ * new Liquibase changelog step, not in a migration: when the column is one a view pins, that step drops the
+ * view, alters the column and creates the view again.
  *
  * To REPAIR an already-drifted DB forward-only, do NOT edit/duplicate the original migration — `runOnce`
  * skips it once logged (`isExecuted`). Add a NEW migration (new name) doing DROP+ALTER+CREATE; it runs
@@ -129,32 +128,21 @@ object Migration extends MdcLoggable {
   object database {
 
     /**
-     * Runs the migration scripts. Called twice from Boot, both times after `createDefaultChatRoom()`
-     * (the schema-building call that used to run there - `schemifyAll()`, before Schemifier was
-     * removed - has no schema work left in it any more; the name changed, the position didn't).
-     *
-     * `startedBeforeSchemifier` does NOT mean "this pass runs before Schemifier" — despite the name
-     * and the historical Boot comments, both passes run after it (Schemifier itself is gone, but the
-     * flag's naming and semantics predate that and were left as-is). It selects which pass this is:
-     *  - `true`  = the existing-DB pass (only invoked when `DbFunction.tableExistsByName("resourceuser")`
-     *              is true): migrations that require post-Schemifier schema guard on this flag and
-     *              skip themselves here.
-     *  - `false` = the catch-all pass that runs for every DB; the guarded migrations run in this one.
-     * `runOnce` (tracked in `MigrationScriptLog`) guarantees each named migration executes exactly
-     * once across both passes.
+     * Runs the code migrations, once, after Liquibase has brought the tables up to date. `runOnce`
+     * (tracked in `MigrationScriptLog`) makes each named migration run only once on a database.
      */
-    def executeScripts(startedBeforeSchemifier: Boolean): Boolean = executeScript {
+    def executeScripts(): Boolean = executeScript {
       dummyScript()
       addAccountAccessConsumerId()
-      generateAndPopulateMissingCustomerUUIDs(startedBeforeSchemifier)
-      generateAndPopulateMissingConsumersUUIDs(startedBeforeSchemifier)
+      generateAndPopulateMissingCustomerUUIDs()
+      generateAndPopulateMissingConsumersUUIDs()
       populateTableRateLimiting()
       updateTableViewDefinition()
-      bankAccountHoldersAndOwnerViewAccessInfo(startedBeforeSchemifier)
+      bankAccountHoldersAndOwnerViewAccessInfo()
       alterTableMappedConsent()
       alterColumnChallengeAtTableMappedConsent()
       alterTableOpenIDConnectToken()
-      alterTableMappedUserAuthContext(startedBeforeSchemifier)
+      alterTableMappedUserAuthContext()
       alterTableMappedUserAuthContextUpdate()
       populateNameAndAppTypeFieldsAtConsumerTable()
       populateAzpAndSubFieldsAtConsumerTable()
@@ -163,18 +151,18 @@ object Migration extends MdcLoggable {
       copyAccountNumberRoutingsIntoNumberField()
       alterColumnStatusAtTableMappedConsent()
       alterColumnDetailsAtTableTransactionRequest()
-      deleteDuplicatedRowsInTheTableUserAuthContext(startedBeforeSchemifier)
-      populateTheFieldDeletedAtResourceUser(startedBeforeSchemifier)
-      populateTheFieldIsActiveAtProductAttribute(startedBeforeSchemifier)
-      alterColumnUsernameProviderFirstnameAndLastnameAtAuthUser(startedBeforeSchemifier)
-      populateMissingProviderAtAuthUser(startedBeforeSchemifier)
-      alterColumnEmailAtResourceUser(startedBeforeSchemifier)
-      alterColumnNameAtProductFee(startedBeforeSchemifier)
-      addFastFirehoseAccountsView(startedBeforeSchemifier)
-      addFastFirehoseAccountsMaterializedView(startedBeforeSchemifier)
-      alterUserAuthContextColumnKeyAndValueLength(startedBeforeSchemifier)
-      alterMappedTransactionRequestFieldsLengthMigration(startedBeforeSchemifier)
-      dropIndexAtColumnUsernameAtTableAuthUser(startedBeforeSchemifier)
+      deleteDuplicatedRowsInTheTableUserAuthContext()
+      populateTheFieldDeletedAtResourceUser()
+      populateTheFieldIsActiveAtProductAttribute()
+      alterColumnUsernameProviderFirstnameAndLastnameAtAuthUser()
+      populateMissingProviderAtAuthUser()
+      alterColumnEmailAtResourceUser()
+      alterColumnNameAtProductFee()
+      addFastFirehoseAccountsView()
+      addFastFirehoseAccountsMaterializedView()
+      alterUserAuthContextColumnKeyAndValueLength()
+      alterMappedTransactionRequestFieldsLengthMigration()
+      dropIndexAtColumnUsernameAtTableAuthUser()
       dropIndexAtUserAuthContext()
       alterWebhookColumnUrlLength()
       alterMappedCounterpartyDescriptionLength()
@@ -182,7 +170,7 @@ object Migration extends MdcLoggable {
       alterMappedExpectedChallengeAnswerChallengeTypeLength()
       alterTransactionRequestChallengeChallengeTypeLength()
       alterUserAttributeNameLength()
-      alterMappedCustomerAttribute(startedBeforeSchemifier)
+      alterMappedCustomerAttribute()
       dropMappedBadLoginAttemptIndex()
       alterMetricColumnUrlLength()
       alterMetricArchiveColumnCorrelationidLength()
@@ -196,29 +184,29 @@ object Migration extends MdcLoggable {
       alterConsentRequestColumnConsumerIdLength()
       alterMappedConsentColumnConsumerIdLength()
       alterMetricColumnConsumerIdLength()
-      addAccountAccessWithViewsView(startedBeforeSchemifier)
-      addMetricView(startedBeforeSchemifier)
-      addConsentView(startedBeforeSchemifier)
-      updateConsentViewAddJwtPayload(startedBeforeSchemifier)
-      updateConsentViewAddJwtExpiresAt(startedBeforeSchemifier)
-      updateAccountAccessWithViewsViewUnionAll(startedBeforeSchemifier)
+      addAccountAccessWithViewsView()
+      addMetricView()
+      addConsentView()
+      updateConsentViewAddJwtPayload()
+      updateConsentViewAddJwtExpiresAt()
+      updateAccountAccessWithViewsViewUnionAll()
       migrateChatRoomIsOpenRoom()
       migrateChatRoomCreatedByAndLastMessageSender()
-      migrateConsentReferenceIdToUuid(startedBeforeSchemifier)
-      migrateMetricConsentReferenceId(startedBeforeSchemifier)
-      migrateMetricCertificateTrust(startedBeforeSchemifier)
+      migrateConsentReferenceIdToUuid()
+      migrateMetricConsentReferenceId()
+      migrateMetricCertificateTrust()
       // Removed with the develop merge: the schema these produced now comes from
       // db.changelog-develop-merge.yaml. They read Lift Mapper metadata
       // (MappedMetric._dbTableNameLC and friends) that no longer exists on this branch,
       // and Schemifier - their other half - creates nothing here (ToSchemify.models = Nil).
-      dropFastFirehoseAccountsViews(startedBeforeSchemifier)
-      dropAccountAccessWithViewsView(startedBeforeSchemifier)
+      dropFastFirehoseAccountsViews()
+      dropAccountAccessWithViewsView()
       renameDynamicEntityRoles()
       renameDynamicEntityDefinitionRoles()
       upperCaseStoredCurrencyCodes()
-      renameOrganisationsToTenants(startedBeforeSchemifier)
-      markSelfServiceBanks(startedBeforeSchemifier)
-      restoreUniqueIndexesOnSqlServer(startedBeforeSchemifier)
+      renameOrganisationsToTenants()
+      markSelfServiceBanks()
+      restoreUniqueIndexesOnSqlServer()
       ensureConsentViewExists()
     }
 
@@ -236,48 +224,40 @@ object Migration extends MdcLoggable {
     }
     
     
-    private def generateAndPopulateMissingCustomerUUIDs(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.generateAndPopulateMissingCustomerUUIDs(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(generateAndPopulateMissingCustomerUUIDs(startedBeforeSchemifier))
-        runOnce(name) {
-          val startDate = System.currentTimeMillis()
-          val commitId: String = APIUtil.gitCommit
-          val isSuccessful = CustomerX.customerProvider.vend.populateMissingUUIDs()
-          val endDate = System.currentTimeMillis()
+    private def generateAndPopulateMissingCustomerUUIDs(): Boolean = {
+      val name = nameOf(generateAndPopulateMissingCustomerUUIDs())
+      runOnce(name) {
+        val startDate = System.currentTimeMillis()
+        val commitId: String = APIUtil.gitCommit
+        val isSuccessful = CustomerX.customerProvider.vend.populateMissingUUIDs()
+        val endDate = System.currentTimeMillis()
 
-          val comment: String =
-            s"""Execute `generateAndPopulateMissingCustomerUUIDs` 
-               |Duration: ${endDate - startDate} ms;
-             """.stripMargin
-          saveLog(name, commitId, isSuccessful, startDate, endDate, comment)
-          isSuccessful
-        }
+        val comment: String =
+          s"""Execute `generateAndPopulateMissingCustomerUUIDs` 
+             |Duration: ${endDate - startDate} ms;
+           """.stripMargin
+        saveLog(name, commitId, isSuccessful, startDate, endDate, comment)
+        isSuccessful
       }
+      
       
     }
 
-    private def generateAndPopulateMissingConsumersUUIDs(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.generateAndPopulateMissingConsumersUUIDs(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(generateAndPopulateMissingConsumersUUIDs(startedBeforeSchemifier))
-        runOnce(name) {
-          val startDate = System.currentTimeMillis()
-          val commitId: String = APIUtil.gitCommit
-          val isSuccessful = Consumers.consumers.vend.populateMissingUUIDs()
-          val endDate = System.currentTimeMillis()
-          val comment: String =
-            s"""Execute `generateAndPopulateMissingConsumersUUIDs` 
-               |Duration: ${endDate - startDate} ms;
-             """.stripMargin
-          saveLog(name, commitId, isSuccessful, startDate, endDate, comment)
-          isSuccessful
-        }
+    private def generateAndPopulateMissingConsumersUUIDs(): Boolean = {
+      val name = nameOf(generateAndPopulateMissingConsumersUUIDs())
+      runOnce(name) {
+        val startDate = System.currentTimeMillis()
+        val commitId: String = APIUtil.gitCommit
+        val isSuccessful = Consumers.consumers.vend.populateMissingUUIDs()
+        val endDate = System.currentTimeMillis()
+        val comment: String =
+          s"""Execute `generateAndPopulateMissingConsumersUUIDs` 
+             |Duration: ${endDate - startDate} ms;
+           """.stripMargin
+        saveLog(name, commitId, isSuccessful, startDate, endDate, comment)
+        isSuccessful
       }
+      
     }
 
     private def populateTableRateLimiting(): Boolean = {
@@ -294,16 +274,12 @@ object Migration extends MdcLoggable {
       }
     }
 
-    private def bankAccountHoldersAndOwnerViewAccessInfo(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.bankAccountHoldersAndOwnerViewAccessInfo(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(bankAccountHoldersAndOwnerViewAccessInfo(startedBeforeSchemifier))
-        runOnce(name) {
-          BankAccountHoldersAndOwnerViewAccess.saveInfoBankAccountHoldersAndOwnerViewAccessInfo(name)
-        }
+    private def bankAccountHoldersAndOwnerViewAccessInfo(): Boolean = {
+      val name = nameOf(bankAccountHoldersAndOwnerViewAccessInfo())
+      runOnce(name) {
+        BankAccountHoldersAndOwnerViewAccess.saveInfoBankAccountHoldersAndOwnerViewAccessInfo(name)
       }
+      
     }
     private def alterTableMappedConsent(): Boolean = {
       val name = nameOf(alterTableMappedConsent())
@@ -342,16 +318,12 @@ object Migration extends MdcLoggable {
         MigrationOfConsumer.alterTypeofAud(name)
       }
     }
-    private def alterTableMappedUserAuthContext(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.alterTableMappedUserAuthContext(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(alterTableMappedUserAuthContext(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfMappedUserAuthContext.dropUniqueIndex(name)
-        }
+    private def alterTableMappedUserAuthContext(): Boolean = {
+      val name = nameOf(alterTableMappedUserAuthContext())
+      runOnce(name) {
+        MigrationOfMappedUserAuthContext.dropUniqueIndex(name)
       }
+      
     }
     private def alterTableMappedUserAuthContextUpdate(): Boolean = {
       // Was nameOf(MappedUserAuthContextUpdate) before that Lift entity was deleted - this is the
@@ -392,169 +364,113 @@ object Migration extends MdcLoggable {
         MigrationOfTransactionRequerst.alterColumnDetails(name)
       }
     }
-    private def deleteDuplicatedRowsInTheTableUserAuthContext(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.deleteDuplicatedRowsInTheTableUserAuthContext(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(deleteDuplicatedRowsInTheTableUserAuthContext(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfUserAuthContext.removeDuplicates(name)
-        }
+    private def deleteDuplicatedRowsInTheTableUserAuthContext(): Boolean = {
+      val name = nameOf(deleteDuplicatedRowsInTheTableUserAuthContext())
+      runOnce(name) {
+        MigrationOfUserAuthContext.removeDuplicates(name)
       }
+      
     }
-    private def populateTheFieldDeletedAtResourceUser(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.populateTheFieldDeletedAtResourceUser(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(populateTheFieldDeletedAtResourceUser(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfResourceUser.populateNewFieldIsDeleted(name)
-        }
+    private def populateTheFieldDeletedAtResourceUser(): Boolean = {
+      val name = nameOf(populateTheFieldDeletedAtResourceUser())
+      runOnce(name) {
+        MigrationOfResourceUser.populateNewFieldIsDeleted(name)
       }
+      
     }
-    private def populateTheFieldIsActiveAtProductAttribute(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.populateTheFieldIsActiveAtProductAttribute(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(populateTheFieldIsActiveAtProductAttribute(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfProductAttribute.populateTheFieldIsActive(name)
-        }
+    private def populateTheFieldIsActiveAtProductAttribute(): Boolean = {
+      val name = nameOf(populateTheFieldIsActiveAtProductAttribute())
+      runOnce(name) {
+        MigrationOfProductAttribute.populateTheFieldIsActive(name)
       }
+      
     }
-    private def alterColumnUsernameProviderFirstnameAndLastnameAtAuthUser(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.alterColumnUsernameProviderFirstnameAndLastnameAtAuthUser(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(alterColumnUsernameProviderFirstnameAndLastnameAtAuthUser(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfAuthUser.alterColumnUsernameProviderEmailFirstnameAndLastname(name)
-        }
+    private def alterColumnUsernameProviderFirstnameAndLastnameAtAuthUser(): Boolean = {
+      val name = nameOf(alterColumnUsernameProviderFirstnameAndLastnameAtAuthUser())
+      runOnce(name) {
+        MigrationOfAuthUser.alterColumnUsernameProviderEmailFirstnameAndLastname(name)
       }
+      
     }
-    private def populateMissingProviderAtAuthUser(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.populateMissingProviderAtAuthUser(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(populateMissingProviderAtAuthUser(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfAuthUser.populateMissingProviderWithLocalIdentity(name)
-        }
+    private def populateMissingProviderAtAuthUser(): Boolean = {
+      val name = nameOf(populateMissingProviderAtAuthUser())
+      runOnce(name) {
+        MigrationOfAuthUser.populateMissingProviderWithLocalIdentity(name)
       }
+      
     }
-    private def alterColumnEmailAtResourceUser(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.alterColumnEmailAtResourceUser(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(alterColumnEmailAtResourceUser(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfResourceUser.alterColumnEmail(name)
-        }
+    private def alterColumnEmailAtResourceUser(): Boolean = {
+      val name = nameOf(alterColumnEmailAtResourceUser())
+      runOnce(name) {
+        MigrationOfResourceUser.alterColumnEmail(name)
       }
+      
     }
-    private def alterColumnNameAtProductFee(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.alterColumnNameAtProductFee(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(alterColumnNameAtProductFee(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfProductFee.alterColumnProductFeeName(name)
-        }
+    private def alterColumnNameAtProductFee(): Boolean = {
+      val name = nameOf(alterColumnNameAtProductFee())
+      runOnce(name) {
+        MigrationOfProductFee.alterColumnProductFeeName(name)
       }
+      
     }
-    private def addFastFirehoseAccountsView(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.addfastFirehoseAccountsView(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(addFastFirehoseAccountsView(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfFastFireHoseView.addFastFireHoseView(name)
-        }
+    private def addFastFirehoseAccountsView(): Boolean = {
+      val name = nameOf(addFastFirehoseAccountsView())
+      runOnce(name) {
+        MigrationOfFastFireHoseView.addFastFireHoseView(name)
       }
+      
     }
     
-    private def addFastFirehoseAccountsMaterializedView(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.addfastFirehoseAccountsMaterializedView(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(addFastFirehoseAccountsMaterializedView(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfFastFireHoseMaterializedView.addFastFireHoseMaterializedView(name)
-        }
+    private def addFastFirehoseAccountsMaterializedView(): Boolean = {
+      val name = nameOf(addFastFirehoseAccountsMaterializedView())
+      runOnce(name) {
+        MigrationOfFastFireHoseMaterializedView.addFastFireHoseMaterializedView(name)
       }
+      
     }
 
     // Retire the fast-firehose SQL views (firehose -> account directory + ABAC). Runs after the create
     // migrations above, so a fresh DB creates-then-drops them and an existing DB just drops them. See
     // MigrationOfDropFastFireHoseViews.
 
-    private def dropFastFirehoseAccountsViews(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.dropFastFirehoseAccountsViews(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(dropFastFirehoseAccountsViews(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfDropFastFireHoseViews.dropFastFireHoseViews(name)
-        }
+    private def dropFastFirehoseAccountsViews(): Boolean = {
+      val name = nameOf(dropFastFirehoseAccountsViews())
+      runOnce(name) {
+        MigrationOfDropFastFireHoseViews.dropFastFireHoseViews(name)
       }
+      
     }
     
-    private def dropAccountAccessWithViewsView(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.dropAccountAccessWithViewsView(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(dropAccountAccessWithViewsView(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfAccountAccessWithViewsView.dropAccountAccessWithViewsView(name)
-        }
+    private def dropAccountAccessWithViewsView(): Boolean = {
+      val name = nameOf(dropAccountAccessWithViewsView())
+      runOnce(name) {
+        MigrationOfAccountAccessWithViewsView.dropAccountAccessWithViewsView(name)
       }
+      
     }
 
-    private def alterUserAuthContextColumnKeyAndValueLength(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.alterUserAuthContextColumnKeyAndValueLength(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(alterUserAuthContextColumnKeyAndValueLength(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfUserAuthContextFieldLength.alterColumnKeyAndValueLength(name)
-        }
+    private def alterUserAuthContextColumnKeyAndValueLength(): Boolean = {
+      val name = nameOf(alterUserAuthContextColumnKeyAndValueLength())
+      runOnce(name) {
+        MigrationOfUserAuthContextFieldLength.alterColumnKeyAndValueLength(name)
       }
+      
     }    
     
-    private def alterMappedTransactionRequestFieldsLengthMigration(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.alterMappedTransactionRequestFieldsLengthMigration(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(alterMappedTransactionRequestFieldsLengthMigration(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfMappedTransactionRequestFieldsLength.alterMappedTransactionRequestFieldsLength(name)
-        }
+    private def alterMappedTransactionRequestFieldsLengthMigration(): Boolean = {
+      val name = nameOf(alterMappedTransactionRequestFieldsLengthMigration())
+      runOnce(name) {
+        MigrationOfMappedTransactionRequestFieldsLength.alterMappedTransactionRequestFieldsLength(name)
       }
+      
     }
     
-    private def dropIndexAtColumnUsernameAtTableAuthUser(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.dropIndexAtColumnUsernameAtTableAuthUser(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(dropIndexAtColumnUsernameAtTableAuthUser(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfAuthUser.dropIndexAtColumnUsername(name)
-        }
+    private def dropIndexAtColumnUsernameAtTableAuthUser(): Boolean = {
+      val name = nameOf(dropIndexAtColumnUsernameAtTableAuthUser())
+      runOnce(name) {
+        MigrationOfAuthUser.dropIndexAtColumnUsername(name)
       }
+      
     }
 
     private def dropIndexAtUserAuthContext(): Boolean = {
@@ -633,16 +549,12 @@ object Migration extends MdcLoggable {
         MigrationOfUserAttributeNameFieldLength.alterNameLength(name)
       }
     }  
-    private def alterMappedCustomerAttribute(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.alterMappedCustomerAttribute(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(alterMappedCustomerAttribute(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfCustomerAttributes.alterColumnValue(name)
-        }
+    private def alterMappedCustomerAttribute(): Boolean = {
+      val name = nameOf(alterMappedCustomerAttribute())
+      runOnce(name) {
+        MigrationOfCustomerAttributes.alterColumnValue(name)
       }
+      
     }
 
     private def dropMappedBadLoginAttemptIndex(): Boolean = {
@@ -749,16 +661,12 @@ object Migration extends MdcLoggable {
      * Roles. It must run after Schemifier, which creates the Tenant tables. The details are in
      * [[MigrationOfOrganisationToTenant]].
      */
-    private def renameOrganisationsToTenants(startedBeforeSchemifier: Boolean): Boolean = {
-      if (startedBeforeSchemifier) {
-        logger.warn(s"Migration.database.renameOrganisationsToTenants(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(renameOrganisationsToTenants(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfOrganisationToTenant.migrate(name)
-        }
+    private def renameOrganisationsToTenants(): Boolean = {
+      val name = nameOf(renameOrganisationsToTenants())
+      runOnce(name) {
+        MigrationOfOrganisationToTenant.migrate(name)
       }
+      
     }
 
     /**
@@ -766,29 +674,21 @@ object Migration extends MdcLoggable {
      * after Schemifier, which creates SelfServiceBank and adds the ScanStatus column. The details are in
      * [[MigrationOfSelfServiceBanks]].
      */
-    private def markSelfServiceBanks(startedBeforeSchemifier: Boolean): Boolean = {
-      if (startedBeforeSchemifier) {
-        logger.warn(s"Migration.database.markSelfServiceBanks(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(markSelfServiceBanks(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfSelfServiceBanks.markAndHoldFiles(name)
-        }
+    private def markSelfServiceBanks(): Boolean = {
+      val name = nameOf(markSelfServiceBanks())
+      runOnce(name) {
+        MigrationOfSelfServiceBanks.markAndHoldFiles(name)
       }
+      
     }
 
     /** Comes after the two migrations that used to create these indexes again without UNIQUE. */
-    private def restoreUniqueIndexesOnSqlServer(startedBeforeSchemifier: Boolean): Boolean = {
-      if (startedBeforeSchemifier) {
-        logger.warn(s"Migration.database.restoreUniqueIndexesOnSqlServer(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(restoreUniqueIndexesOnSqlServer(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfSqlServerUniqueIndexes.makeUniqueAgain(name)
-        }
+    private def restoreUniqueIndexesOnSqlServer(): Boolean = {
+      val name = nameOf(restoreUniqueIndexesOnSqlServer())
+      runOnce(name) {
+        MigrationOfSqlServerUniqueIndexes.makeUniqueAgain(name)
       }
+      
     }
 
     private def upperCaseStoredCurrencyCodes(): Boolean = {
@@ -817,115 +717,79 @@ object Migration extends MdcLoggable {
       }
     }
 
-    private def addMetricView(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.addMetricView(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(addMetricView(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfMetricView.addMetricView(name)
-        }
+    private def addMetricView(): Boolean = {
+      val name = nameOf(addMetricView())
+      runOnce(name) {
+        MigrationOfMetricView.addMetricView(name)
       }
+      
     }
 
-    private def addConsentView(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.addConsentView(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(addConsentView(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfConsentView.addConsentView(name)
-        }
+    private def addConsentView(): Boolean = {
+      val name = nameOf(addConsentView())
+      runOnce(name) {
+        MigrationOfConsentView.addConsentView(name)
       }
+      
     }
 
-    private def updateConsentViewAddJwtPayload(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.updateConsentViewAddJwtPayload(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(updateConsentViewAddJwtPayload(startedBeforeSchemifier))
-        runOnce(name) {
-          val viewResult = MigrationOfConsentView.addConsentView(name)
-          MigrationOfConsentJwtPayload.backfillJwtPayload(name)
-          viewResult
-        }
+    private def updateConsentViewAddJwtPayload(): Boolean = {
+      val name = nameOf(updateConsentViewAddJwtPayload())
+      runOnce(name) {
+        val viewResult = MigrationOfConsentView.addConsentView(name)
+        MigrationOfConsentJwtPayload.backfillJwtPayload(name)
+        viewResult
       }
+      
     }
 
-    private def updateConsentViewAddJwtExpiresAt(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.updateConsentViewAddJwtExpiresAt(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(updateConsentViewAddJwtExpiresAt(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfConsentView.addConsentView(name)
-        }
+    private def updateConsentViewAddJwtExpiresAt(): Boolean = {
+      val name = nameOf(updateConsentViewAddJwtExpiresAt())
+      runOnce(name) {
+        MigrationOfConsentView.addConsentView(name)
       }
+      
     }
 
-    private def migrateConsentReferenceIdToUuid(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.migrateConsentReferenceIdToUuid(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(migrateConsentReferenceIdToUuid(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfConsentReferenceIdUuid.migrate(name)
-        }
+    private def migrateConsentReferenceIdToUuid(): Boolean = {
+      val name = nameOf(migrateConsentReferenceIdToUuid())
+      runOnce(name) {
+        MigrationOfConsentReferenceIdUuid.migrate(name)
       }
+      
     }
 
-    private def migrateMetricConsentReferenceId(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.migrateMetricConsentReferenceId(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(migrateMetricConsentReferenceId(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfMetricConsentReferenceId.migrate(name)
-        }
+    private def migrateMetricConsentReferenceId(): Boolean = {
+      val name = nameOf(migrateMetricConsentReferenceId())
+      runOnce(name) {
+        MigrationOfMetricConsentReferenceId.migrate(name)
       }
+      
     }
 
 
-    private def migrateMetricCertificateTrust(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.migrateMetricCertificateTrust(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(migrateMetricCertificateTrust(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfMetricCertificateTrust.migrate(name)
-        }
+    private def migrateMetricCertificateTrust(): Boolean = {
+      val name = nameOf(migrateMetricCertificateTrust())
+      runOnce(name) {
+        MigrationOfMetricCertificateTrust.migrate(name)
       }
+      
     }
 
-    private def addAccountAccessWithViewsView(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.addAccountAccessWithViewsView(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(addAccountAccessWithViewsView(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfAccountAccessWithViewsView.addAccountAccessWithViewsView(name)
-        }
+    private def addAccountAccessWithViewsView(): Boolean = {
+      val name = nameOf(addAccountAccessWithViewsView())
+      runOnce(name) {
+        MigrationOfAccountAccessWithViewsView.addAccountAccessWithViewsView(name)
       }
+      
     }
 
-    private def updateAccountAccessWithViewsViewUnionAll(startedBeforeSchemifier: Boolean): Boolean = {
-      if(startedBeforeSchemifier == true) {
-        logger.warn(s"Migration.database.updateAccountAccessWithViewsViewUnionAll(true) cannot be run before Schemifier.")
-        true
-      } else {
-        val name = nameOf(updateAccountAccessWithViewsViewUnionAll(startedBeforeSchemifier))
-        runOnce(name) {
-          MigrationOfAccountAccessWithViewsView.addAccountAccessWithViewsView(name)
-        }
+    private def updateAccountAccessWithViewsViewUnionAll(): Boolean = {
+      val name = nameOf(updateAccountAccessWithViewsViewUnionAll())
+      runOnce(name) {
+        MigrationOfAccountAccessWithViewsView.addAccountAccessWithViewsView(name)
       }
+      
     }
 
     private def migrateChatRoomIsOpenRoom(): Boolean = {
@@ -971,11 +835,14 @@ object Migration extends MdcLoggable {
         .or(DB.globalDefaultSchemaName)
         .openOr(conn.getMetaData.getUserName)
 
+    // Every metadata lookup names the current database. MySQL calls a schema a database, and its
+    // driver ignores the schema and searches every database the login can see unless one is named.
+
     def tableExistsByName(tableName: String): Boolean = {
       DB.use(net.liftweb.util.DefaultConnectionIdentifier) { conn =>
         val md = conn.getMetaData
         val schema = getDefaultSchemaName(conn)
-        using(md.getTables(null, schema, null, null)) { rs =>
+        using(md.getTables(conn.getCatalog, schema, null, null)) { rs =>
           def check(): Boolean =
             if (!rs.next) false
             else if (rs.getString(3).toLowerCase == tableName.toLowerCase) true
@@ -997,7 +864,7 @@ object Migration extends MdcLoggable {
       DB.use(net.liftweb.util.DefaultConnectionIdentifier) { conn =>
         val md = conn.getMetaData
         val schema = getDefaultSchemaName(conn)
-        using(md.getIndexInfo(null, schema, tableName, false, true)) { rs =>
+        using(md.getIndexInfo(conn.getCatalog, schema, tableName, false, true)) { rs =>
           def check(): Boolean =
             if (!rs.next) false
             else Option(rs.getString(6)) match {
@@ -1020,7 +887,7 @@ object Migration extends MdcLoggable {
         val md = conn.getMetaData
         val schema = getDefaultSchemaName(conn)
         List(tableName, tableName.toUpperCase).distinct.exists { name =>
-          using(md.getColumns(null, schema, name, null)) { rs =>
+          using(md.getColumns(conn.getCatalog, schema, name, null)) { rs =>
             def check(): Boolean =
               if (!rs.next) false
               else if (rs.getString(4).equalsIgnoreCase(columnName)) true
@@ -1042,7 +909,7 @@ object Migration extends MdcLoggable {
         conn =>
           val md = conn.getMetaData
           val schema = getDefaultSchemaName(conn)
-          using(md.getColumns(null, schema, null, null)) { rs =>
+          using(md.getColumns(conn.getCatalog, schema, null, null)) { rs =>
             def find(): Option[Int] =
               if (!rs.next) None
               else if (rs.getString(3).toLowerCase == tableNameLC.toLowerCase &&

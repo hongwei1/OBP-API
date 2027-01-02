@@ -33,6 +33,7 @@ import com.openbankproject.commons.model.{AccountId, BankId, UserPrimaryKey, Vie
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 
 /*
@@ -56,29 +57,32 @@ case class AccountAccess(
   bankId: String,
   accountId: String,
   viewId: String,
-  consumerId: String
+  consumerId: String,
+  id: Long
 )
 
 object AccountAccess {
 
+  private val oldestFirst = fr"ORDER BY id ASC"
+
   // view_fk is deliberately absent: it is deprecated in favour of bank_id/account_id/view_id and no
   // code path writes it.
   private val selectColumns =
-    fr"SELECT user_fk, bank_id, account_id, view_id, consumer_id FROM accountaccess"
+    fr"SELECT user_fk, bank_id, account_id, view_id, consumer_id, id FROM accountaccess"
 
-  private type Row = (Option[Long], Option[String], Option[String], Option[String], Option[String])
+  private type Row = (Option[Long], Option[String], Option[String], Option[String], Option[String], Long)
 
   private def fromRow(row: Row): AccountAccess = row match {
-    case (userPrimaryKey, bankId, accountId, viewId, consumerId) =>
+    case (userPrimaryKey, bankId, accountId, viewId, consumerId, id) =>
       AccountAccess(userPrimaryKey.getOrElse(0L), bankId.orNull, accountId.orNull, viewId.orNull,
-        consumerId.orNull)
+        consumerId.orNull, id)
   }
 
   private def query(condition: Fragment): List[AccountAccess] =
     DoobieUtil.runQuery((selectColumns ++ condition).query[Row].to[List]).map(fromRow)
 
   private def one(condition: Fragment): Box[AccountAccess] =
-    query(condition ++ DoobieUtil.firstRowOf(fr"ORDER BY id ASC")).headOption match {
+    query(condition ++ DoobieUtil.firstRowOf(oldestFirst)).headOption match {
       case Some(row) => Full(row)
       case None => Empty
     }
@@ -133,6 +137,15 @@ object AccountAccess {
     one(fr"""WHERE bank_id = ${opt(bankId.value)} AND account_id = ${opt(accountId.value)}
              AND view_id = ${opt(viewId.value)} AND user_fk = ${userPrimaryKey.value}""")
 
+  /** The `id` of the row the lookup above returns. The API reports it as `account_access_id`. */
+  def findRowIdByBankIdAccountIdViewIdUserPrimaryKey(bankId: BankId, accountId: AccountId, viewId: ViewId,
+                                                     userPrimaryKey: UserPrimaryKey): Option[Long] =
+    DoobieUtil.runQuery(
+      (fr"""SELECT id FROM accountaccess
+            WHERE bank_id = ${opt(bankId.value)} AND account_id = ${opt(accountId.value)}
+            AND view_id = ${opt(viewId.value)} AND user_fk = ${userPrimaryKey.value}""" ++
+        DoobieUtil.firstRowOf(oldestFirst)).query[Long].to[List]).headOption
+
   def findByBankIdAccountIdViewIdConsumerId(bankId: BankId, accountId: AccountId, viewId: ViewId,
                                             consumerId: String): Box[AccountAccess] =
     one(fr"""WHERE bank_id = ${opt(bankId.value)} AND account_id = ${opt(accountId.value)}
@@ -155,7 +168,7 @@ object AccountAccess {
     if (viewIds.isEmpty) Nil
     else {
       val in = Fragments.in(fr"view_id", cats.data.NonEmptyList.fromListUnsafe(viewIds.distinct))
-      query(fr"WHERE " ++ in ++ fr"ORDER BY id ASC")
+      query(fr"WHERE " ++ in ++ oldestFirst)
     }
 
   def findAllByBankAccountViewIdLists(bankIds: List[String], accountIds: List[String],
@@ -166,29 +179,27 @@ object AccountAccess {
       val inAccount = Fragments.in(fr"account_id", cats.data.NonEmptyList.fromListUnsafe(accountIds.distinct))
       val inView = Fragments.in(fr"view_id", cats.data.NonEmptyList.fromListUnsafe(viewIds.distinct))
       query(fr"WHERE " ++ inBank ++ fr"AND " ++ inAccount ++ fr"AND " ++ inView ++
-        fr"ORDER BY id ASC")
+        oldestFirst)
     }
 
   def insert(userPrimaryKey: Long, bankId: String, accountId: String, viewId: String,
              consumerId: String = ALL_CONSUMERS): AccountAccess = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    DoobieUtil.runUpdate(
+    val id = DoobieUtil.runUpdate(
       sql"""INSERT INTO accountaccess
             (user_fk, bank_id, account_id, view_id, consumer_id, createdat, updatedat)
             VALUES ($userPrimaryKey, ${opt(bankId)}, ${opt(accountId)}, ${opt(viewId)},
              ${opt(consumerId)}, $now, $now)"""
-        .update.run)
-    AccountAccess(userPrimaryKey, bankId, accountId, viewId, consumerId)
+        .update.withUniqueGeneratedKeys[Long]("id"))
+    AccountAccess(userPrimaryKey, bankId, accountId, viewId, consumerId, id)
   }
 
-  /** Deletes exactly this row, addressed by the five columns of the unique index. */
+  /**
+   * Deletes exactly this row, by its primary key. Matching the columns of the unique index instead
+   * would miss a row that holds NULL in one of them.
+   */
   def deleteRow(row: AccountAccess): Boolean =
-    DoobieUtil.runUpdate(
-      sql"""DELETE FROM accountaccess
-            WHERE bank_id = ${opt(row.bankId)} AND account_id = ${opt(row.accountId)}
-              AND view_id = ${opt(row.viewId)} AND user_fk = ${row.userPrimaryKey}
-              AND consumer_id = ${opt(row.consumerId)}"""
-        .update.run) > 0
+    DoobieUtil.runUpdate(sql"DELETE FROM accountaccess WHERE id = ${row.id}".update.run) > 0
 
   def deleteByBankIdAccountId(bankId: BankId, accountId: AccountId): Boolean = {
     DoobieUtil.runUpdate(
@@ -224,7 +235,7 @@ object AccountAccess {
               AND view_id = ${opt(viewId.value)}"""
         .query[Long].unique)
 
-  def findAll(): List[AccountAccess] = query(fr"ORDER BY id ASC")
+  def findAll(): List[AccountAccess] = query(oldestFirst)
 
   def deleteAll(): Unit = {
     DoobieUtil.runUpdate(sql"DELETE FROM accountaccess".update.run)

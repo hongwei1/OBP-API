@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.util
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.accountholders.AccountHolders
 import code.api.berlin.group.ConstantsBG
@@ -424,9 +425,6 @@ object Consent extends MdcLoggable {
       case Failure(msg, _, _) =>
         logger.info(s"ConsentNotFound: Failed to retrieve consent from database. error=$msg")
         Failure(ErrorMessages.ConsentNotFound)
-      case _ =>
-        logger.info("ConsentNotFound: Unexpected error retrieving consent.")
-        Failure(ErrorMessages.ConsentNotFound)
     }
     logger.debug(s"code.api.util.Consent.checkConsent.result: result($result)")
     result
@@ -589,6 +587,7 @@ object Consent extends MdcLoggable {
     val errorMessages: List[String] = result.filterNot(_.isDefined).map {
       case ParamFailure(_, _, _, APIFailure(msg, httpCode)) => msg
       case Failure(message, _, _) => message
+      case _ => "no reason given"
     }
     if (errorMessages.isEmpty) Full(user) else Failure(CouldNotAssignAccountAccess + errorMessages.mkString(", "))
   }
@@ -617,7 +616,7 @@ object Consent extends MdcLoggable {
       case Full(jsonAsString) =>
         try {
           logger.debug("applyConsentRulesCommonOldStyle.getSignedPayloadAsJson.Start of com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]")
-          val consent = com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]
+          val consent = com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extractAs[ConsentJWT]
           logger.debug("applyConsentRulesCommonOldStyle.getSignedPayloadAsJson.End of com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]")
           checkConsent(consent, consentIdAsJwt, calContext) match { // Check is it Consent-JWT expired
             case (Full(true)) => // OK
@@ -707,7 +706,7 @@ object Consent extends MdcLoggable {
       case Full(jsonAsString) =>
         try {
           logger.debug("applyConsentRulesCommon.Start of com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]")
-          val consent = com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]
+          val consent = com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extractAs[ConsentJWT]
           logger.debug("applyConsentRulesCommon.End of com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]")
           checkConsent(consent, consentAsJwt, callContext) match { // Check is it Consent-JWT expired
             case (Full(true)) => // OK
@@ -745,6 +744,30 @@ object Consent extends MdcLoggable {
    * consents.allowed is off, before any challenge is sent or anything is stored. */
   def checkConsentsAllowed(callContext: Option[CallContext]): Future[Box[Unit]] =
     Helper.booleanToFuture(ErrorMessages.ConsentDisabled, 401, callContext)(consentsAllowed)
+
+  // the challenge goes only to an address or number held for the user
+  def checkChallengeRecipient(scaMethod: String, httpBody: Option[String], user: User, callContext: Option[CallContext]): Future[Box[Unit]] =
+    Helper.booleanToFuture(ErrorMessages.ChallengeRecipientNotHeldForUser, 400, callContext) {
+      import com.openbankproject.commons.model.enums.StrongCustomerAuthentication
+      val body = scala.util.Try(com.openbankproject.commons.util.JsonAliases.parse(httpBody.getOrElse(""))).getOrElse(JNothing)
+      def named(field: String): Option[String] = body \ field match {
+        case JString(value) => Some(value)
+        case _ => None
+      }
+      def held(values: List[String], comparable: String => String)(recipient: String): Boolean =
+        values.flatMap(Option(_)).map(comparable).filter(_.nonEmpty).contains(comparable(recipient))
+      // the user's own number counts once validated: any login can set it
+      val ownPhoneNumbers = if (user.mobilePhoneNumberIsValidated.contains(true)) user.mobilePhoneNumber.toList else Nil
+      scaMethod match {
+        case v if v == StrongCustomerAuthentication.EMAIL.toString =>
+          named("email").forall(held(
+            user.emailAddress :: APIUtil.getEmailsByUserId(user.userId).map(_._2), _.trim.toLowerCase))
+        case v if v == StrongCustomerAuthentication.SMS.toString =>
+          named("phone_number").forall(held(
+            ownPhoneNumbers ::: APIUtil.getPhoneNumbersByUserId(user.userId).map(_._2), _.filter(c => c.isDigit || c == '+')))
+        case _ => true
+      }
+    }
 
   def applyRules(consentJwt: Option[String], callContext: CallContext): Future[(Box[User], Option[CallContext])] = {
     val allowed = APIUtil.getPropsAsBoolValue(nameOfProperty="consents.allowed", defaultValue=false)
@@ -843,10 +866,12 @@ object Consent extends MdcLoggable {
     def isTheServingPass: Boolean = callContext.resourceDocument.isDefined
 
     // Whether this request spends one of the consent's daily accesses: it is the serving pass of a
-    // request made without the PSU, and the header checks that follow authentication will not refuse it.
+    // request made without the PSU, and the header and signature checks that follow authentication
+    // will not refuse it.
     lazy val spendsAnAccess: Boolean = isTheServingPass &&
       BerlinGroupCheck.isTppRequestsWithoutPsuInvolvement(callContext.requestHeaders) &&
-      !BerlinGroupCheck.refusedByHeaderChecks(callContext.verb, callContext.url, callContext.requestHeaders)
+      !BerlinGroupCheck.refusedByHeaderChecks(callContext.verb, callContext.url, callContext.requestHeaders) &&
+      !BerlinGroupCheck.refusedBySignatureCheck(callContext)
 
     def checkFrequencyPerDay(storedConsent: consent.ConsentTrait) = {
       if(spendsAnAccess) {
@@ -892,7 +917,7 @@ object Consent extends MdcLoggable {
             case Full(jsonAsString) =>
               try {
                 logger.debug(s"applyBerlinGroupConsentRulesCommon.Start of com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]: consent reference id ${storedConsent.consentReferenceId}")
-                val consent = com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]
+                val consent = com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extractAs[ConsentJWT]
                 logger.debug("applyBerlinGroupConsentRulesCommon.End of com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT]")
                 val consentBox = checkConsent(consent, storedConsent.jsonWebToken, updatedCallContext)
                 logger.debug(s"End of com.openbankproject.commons.util.JsonAliases.parse(jsonAsString).extract[ConsentJWT].checkConsent.consentBox: $consentBox")
@@ -1013,7 +1038,7 @@ object Consent extends MdcLoggable {
              else Failure(ErrorMessages.ConsentVerificationIssue)
         consentJwt <- {
           implicit val dateFormats = CustomJsonFormats.formats
-          JwtUtil.getSignedPayloadAsJson(storedConsent.jsonWebToken).map(parse(_).extract[ConsentJWT])
+          JwtUtil.getSignedPayloadAsJson(storedConsent.jsonWebToken).map(parse(_).extractAs[ConsentJWT])
         } ?~! ErrorMessages.ConsentNotFound
         // Where only a client-credentials token proves the Consumer, a certificate or Consumer-Key header does not.
         _ <- if (callContext.consumerAuthenticatedByToken ||
@@ -1066,7 +1091,7 @@ object Consent extends MdcLoggable {
    */
   def revokeConsentAccountAccess(consent: code.consent.ConsentTrait): Unit = {
     implicit val dateFormats = CustomJsonFormats.formats
-    val consentJwtBox = JwtUtil.getSignedPayloadAsJson(consent.jsonWebToken).map(parse(_).extract[ConsentJWT])
+    val consentJwtBox = JwtUtil.getSignedPayloadAsJson(consent.jsonWebToken).map(parse(_).extractAs[ConsentJWT])
 
     val revoked = for {
       consentJwt <- consentJwtBox
@@ -1289,7 +1314,7 @@ object Consent extends MdcLoggable {
     def resolve(tokenUser: User, storedConsent: MappedConsent): Box[(User, User)] = for {
       consentJwt <- {
         implicit val dateFormats = CustomJsonFormats.formats
-        JwtUtil.getSignedPayloadAsJson(storedConsent.jsonWebToken).map(parse(_).extract[ConsentJWT])
+        JwtUtil.getSignedPayloadAsJson(storedConsent.jsonWebToken).map(parse(_).extractAs[ConsentJWT])
       } ?~! ErrorMessages.ConsentNotFound
       psuId <- ukTokenPathPsuId(storedConsent.userId, tokenUser.userId) match {
         case Right(id) => Full(id)
@@ -1686,7 +1711,7 @@ object Consent extends MdcLoggable {
                                                  knownAccounts: Map[String, BankAccount] = Map.empty): Future[Box[String]] = {
     implicit val dateFormats = CustomJsonFormats.formats
     val payloadToUpdate: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(consent.jsonWebToken) // Payload as JSON string
-      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extract[ConsentJWT]) // Extract case class
+      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extractAs[ConsentJWT]) // Extract case class
 
 
     // 1. Add access
@@ -1769,7 +1794,7 @@ object Consent extends MdcLoggable {
                                               callContext: Option[CallContext]): Future[Box[consent.ConsentTrait]] = {
     implicit val dateFormats: Formats = CustomJsonFormats.formats
     val payload: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(storedConsent.jsonWebToken)
-      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extract[ConsentJWT])
+      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extractAs[ConsentJWT])
 
     payload match {
       case Full(consentJwt) if allAccountsViewIds(consentJwt).isEmpty =>
@@ -1859,7 +1884,7 @@ object Consent extends MdcLoggable {
                                           callContext: Option[CallContext]): Box[String] = {
     implicit val dateFormats = CustomJsonFormats.formats
     val payloadToUpdate: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(consent.jsonWebToken) // Payload as JSON string
-      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extract[ConsentJWT]) // Extract case class
+      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extractAs[ConsentJWT]) // Extract case class
 
     val updatedPayload = payloadToUpdate.map(i => i.copy(createdByUserId = createdByUserId)) // Update only the field "createdByUserId"
     val jwtPayloadAsJson = compactRender(Extraction.decompose(updatedPayload))
@@ -2289,7 +2314,7 @@ object Consent extends MdcLoggable {
     // what this consent covers -- and both now reach it as a refusal rather than one as a 500.
     val consentAccounts: Box[List[(String, String)]] = tryo {
       JwtUtil.getSignedPayloadAsJson(storedConsent.jsonWebToken)
-        .map(com.openbankproject.commons.util.JsonAliases.parse(_).extract[ConsentJWT])
+        .map(com.openbankproject.commons.util.JsonAliases.parse(_).extractAs[ConsentJWT])
     }.flatMap(box => box)
       .map(_.views.map(v => (v.bank_id, v.account_id)).distinct
         .filter { case (bankId, accountId) => bankId != null && accountId != null })
@@ -2578,7 +2603,7 @@ object Consent extends MdcLoggable {
                                    callContext: Option[CallContext]): Future[Box[MappedConsent]] = {
     implicit val dateFormats = CustomJsonFormats.formats
     val payloadToUpdate: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(consent.jsonWebToken)
-      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extract[ConsentJWT])
+      .map(com.openbankproject.commons.util.JsonAliases.parse(_).extractAs[ConsentJWT])
 
     val permissions: List[String] = payloadToUpdate match {
       case Full(consentJwt) => consentJwt.views.map(_.view_id).distinct
@@ -2766,7 +2791,7 @@ object Consent extends MdcLoggable {
                 val consumerIdOfLoggedInUser: Option[String] = calContext.flatMap(_.consumer.map(_.consumerId))
                 implicit val dateFormats = CustomJsonFormats.formats
                 val consent: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(c.jsonWebToken)
-                  .map(parse(_).extract[ConsentJWT])
+                  .map(parse(_).extractAs[ConsentJWT])
                 checkConsumerIsActiveAndMatchedUK(
                   consent.openOrThrowException("Parsing of the consent failed."),
                   consumerIdOfLoggedInUser
@@ -2787,7 +2812,7 @@ object Consent extends MdcLoggable {
     val consentsOfBank =
       consents.filter { consent =>
         val jsonWebTokenAsCaseClass: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(consent.jsonWebToken)
-          .map(parse(_).extract[ConsentJWT])
+          .map(parse(_).extractAs[ConsentJWT])
         jsonWebTokenAsCaseClass match {
           // Views
           case Full(consentJWT) if consentJWT.views.isEmpty => true // There is no IAM
@@ -2806,7 +2831,7 @@ object Consent extends MdcLoggable {
     val consentsOfBank =
       consents.filter { consent =>
         val jsonWebTokenAsCaseClass: Box[ConsentJWT] = JwtUtil.getSignedPayloadAsJson(consent.jsonWebToken)
-          .map(parse(_).extract[ConsentJWT])
+          .map(parse(_).extractAs[ConsentJWT])
         jsonWebTokenAsCaseClass match {
           // There is a View related to Bank ID
           case Full(consentJWT) if consentJWT.views.map(_.bank_id).contains(bankId) => true

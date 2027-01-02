@@ -817,7 +817,7 @@ object Http4s700Organisations {
             case None => Future.successful(())
           }
           updated <- Future {
-            net.liftweb.util.Helpers.tryo(Consumer.update(consumer.copy(organisationId = targetOrganisationId.getOrElse(""))))
+            net.liftweb.util.Helpers.tryo(Consumer.update(consumer, consumer.copy(organisationId = targetOrganisationId.getOrElse(""))))
           }.map(unboxFullOrFail(_, Some(cc), UpdateConsumerOrganisationError, 400))
         } yield JSONFactory700Organisations.createMyConsumerJson(updated)
       }

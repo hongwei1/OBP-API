@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.bankconnectors
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.accountattribute.AccountAttributeX
 import code.api.ChargePolicy
@@ -920,7 +921,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         case CARD =>
           for{
             transactionRequestBodyCard <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $CARD json format", 400, callContext) {
-              json.extract[TransactionRequestBodyCardJsonV400]
+              json.extractAs[TransactionRequestBodyCardJsonV400]
             }
             //   1.1 get Card from card_number
             (cardBox, callContext) <- Connector.connector.vend.getPhysicalCardByCardNumber(transactionRequestBodyCard.card.card_number, callContext)
@@ -1006,7 +1007,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
             400,
             callContext
           ) {
-            json.extract[TransactionRequestBodyEthSendRawTransactionJsonV600]
+            json.extractAs[TransactionRequestBodyEthSendRawTransactionJsonV600]
           }
           // Decode raw transaction to extract 'from' address
           decodedTx <- NewStyle.function.tryons(
@@ -1033,11 +1034,11 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         } yield (transactionRequestBodyEthereum)
         case HOLD =>
           NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the $TransactionRequestBodyHoldJsonV600 ", 400, callContext) {
-            json.extract[TransactionRequestBodyHoldJsonV600]
+            json.extractAs[TransactionRequestBodyHoldJsonV600]
           }
         case _ =>
           NewStyle.function.tryons(s"$InvalidJsonFormat The Json body should be the $TransactionRequestBodyCommonJSON ", 400, callContext) {
-            json.extract[TransactionRequestBodyCommonJSON]
+            json.extractAs[TransactionRequestBodyCommonJSON]
           }
       }
 
@@ -1060,7 +1061,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         case HOLD => {
           for {
             holdBody <- NewStyle.function.tryons(s"$InvalidJsonFormat It should be $TransactionRequestBodyHoldJsonV600 json format", 400, callContext) {
-              json.extract[TransactionRequestBodyHoldJsonV600]
+              json.extractAs[TransactionRequestBodyHoldJsonV600]
             }
             releaserAccount = fromAccount
             (holdingAccount, callContext) <- getOrCreateHoldingAccount(bankId, releaserAccount, callContext)
@@ -1085,7 +1086,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         case REFUND => {
           for {
             transactionRequestBodyRefundJson <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $ACCOUNT json format", 400, callContext) {
-              json.extract[TransactionRequestBodyRefundJsonV400]
+              json.extractAs[TransactionRequestBodyRefundJsonV400]
             }
 
             transactionId = TransactionId(transactionRequestBodyRefundJson.refund.transaction_id)
@@ -1121,6 +1122,9 @@ object LocalMappedConnectorInternal extends MdcLoggable {
                   }
                   (transaction, callContext) <- NewStyle.function.getTransaction(toAccount.bankId, toAccount.accountId, transactionId, callContext)
                 } yield (fromAccount, toAccount, transaction, callContext)
+              case _ =>
+                Future(unboxFullOrFail[(BankAccount, BankAccount, Transaction, Option[CallContext])](Empty, callContext,
+                  s"$InvalidJsonFormat A refund needs `to` with bank_id and account_id, or with counterparty_id, or else `from`", 400))
             }
 
             transDetailsSerialized <- NewStyle.function.tryons(UnknownError, 400, callContext) {
@@ -1223,7 +1227,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         case ACCOUNT | SANDBOX_TAN => {
           for {
             transactionRequestBodySandboxTan <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $ACCOUNT json format", 400, callContext) {
-              json.extract[TransactionRequestBodySandBoxTanJSON]
+              json.extractAs[TransactionRequestBodySandBoxTanJSON]
             }
 
             toBankId = BankId(transactionRequestBodySandboxTan.to.bank_id)
@@ -1254,7 +1258,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         case ACCOUNT_OTP => {
           for {
             transactionRequestBodySandboxTan <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $ACCOUNT json format", 400, callContext) {
-              json.extract[TransactionRequestBodySandBoxTanJSON]
+              json.extractAs[TransactionRequestBodySandBoxTanJSON]
             }
 
             toBankId = BankId(transactionRequestBodySandboxTan.to.bank_id)
@@ -1286,7 +1290,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
             _ <- Future { logger.debug(s"Before extracting counterparty id") }
             //For COUNTERPARTY, Use the counterpartyId to find the toCounterparty and set up the toAccount
             transactionRequestBodyCounterparty <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $COUNTERPARTY json format", 400, callContext) {
-              json.extract[TransactionRequestBodyCounterpartyJSON]
+              json.extractAs[TransactionRequestBodyCounterpartyJSON]
             }
             toCounterpartyId = transactionRequestBodyCounterparty.to.counterparty_id
             _ <- Future { logger.debug(s"After extracting counterparty id: $toCounterpartyId") }
@@ -1300,6 +1304,9 @@ object LocalMappedConnectorInternal extends MdcLoggable {
                 AttributeTypeDocs.typesWithExamples
 
               for{
+                // the payer cannot give an attribute a name only OBP itself writes
+                _ <- code.transactionRequestAttribute.ReservedTransactionRequestAttributeNames.refuse(
+                  attributes.map(_.name), callContext)
                 _ <- NewStyle.function.tryons(failMsg, 400, callContext) {
                   attributes.map(attribute => TransactionRequestAttributeType.withName(attribute.attribute_type))
                 }
@@ -1355,7 +1362,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
           for {
             //For Agent, Use the agentId to find the agent and set up the toAccount
             transactionRequestBodyAgent <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $AGENT_CASH_WITHDRAWAL json format", 400, callContext) {
-              json.extract[TransactionRequestBodyAgentJsonV400]
+              json.extractAs[TransactionRequestBodyAgentJsonV400]
             }
             (agent, callContext) <- NewStyle.function.getAgentByAgentNumber(BankId(transactionRequestBodyAgent.to.bank_id),transactionRequestBodyAgent.to.agent_number, callContext)
             (agentAccountLinks, callContext) <-  NewStyle.function.getAgentAccountLinksByAgentId(agent.agentId, callContext)
@@ -1392,7 +1399,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
           for {
             //2rd: get toAccount from counterpartyId
             transactionRequestBodyCard <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $CARD json format", 400, callContext) {
-              json.extract[TransactionRequestBodyCardJsonV400]
+              json.extractAs[TransactionRequestBodyCardJsonV400]
             }
             toCounterpartyId = transactionRequestBodyCard.to.counterparty_id
             // The payee must be a counterparty of the card's account, as for COUNTERPARTY. Otherwise whoever
@@ -1429,7 +1436,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
           for {
             //For SAMPLE, we will create/get toCounterparty on site and set up the toAccount
             transactionRequestBodySimple <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $SIMPLE json format", 400, callContext) {
-              json.extract[TransactionRequestBodySimpleJsonV400]
+              json.extractAs[TransactionRequestBodySimpleJsonV400]
             }
             payee <- beneficiaryPaid(onlyBeneficiaries, viewId, fromAccount, transactionRequestBodySimple.value, callContext)(hasRouting(transactionRequestBodySimple.to))
             // a view that may pay only its beneficiaries never saves a new payee
@@ -1483,7 +1490,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
           for {
             //For SEPA, Use the IBAN to find the toCounterparty and set up the toAccount
             transDetailsSEPAJson <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $SEPA json format", 400, callContext) {
-              json.extract[TransactionRequestBodySEPAJsonV400]
+              json.extractAs[TransactionRequestBodySEPAJsonV400]
             }
             toIban = transDetailsSEPAJson.to.iban
             (toCounterparty, callContext) <- NewStyle.function.getCounterpartyByIbanAndBankAccountId(toIban, fromAccount.bankId, fromAccount.accountId, callContext)
@@ -1518,7 +1525,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         case FREE_FORM => {
           for {
             transactionRequestBodyFreeForm <- NewStyle.function.tryons(s"${InvalidJsonFormat}, it should be $FREE_FORM json format", 400, callContext) {
-              json.extract[TransactionRequestBodyFreeFormJSON]
+              json.extractAs[TransactionRequestBodyFreeFormJSON]
             }
             // Following lines: just transfer the details body, add Bank_Id and Account_Id in the Detail part. This is for persistence and 'answerTransactionRequestChallenge'
             transactionRequestAccountJSON = TransactionRequestAccountJsonV140(bankId.value, accountId.value)
@@ -1544,7 +1551,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
           for {
             //For CARDANO, we will create/get toCounterparty on site and set up the toAccount, fromAccount we need to prepare before .
             transactionRequestBodyCardano <- NewStyle.function.tryons(s"${InvalidJsonFormat} It should be $TransactionRequestBodyCardanoJsonV600 json format", 400, callContext) {
-              json.extract[TransactionRequestBodyCardanoJsonV600]
+              json.extractAs[TransactionRequestBodyCardanoJsonV600]
             }
             
             // Validate Cardano specific fields
@@ -1654,7 +1661,7 @@ object LocalMappedConnectorInternal extends MdcLoggable {
                     400,
                     callContext
                   ) {
-                    json.extract[TransactionRequestBodyEthereumJsonV600]
+                    json.extractAs[TransactionRequestBodyEthereumJsonV600]
                   }
                 } yield (transactionRequestBodyEthereum, ETH_SEND_TRANSACTION.toString)
               } 
@@ -1712,6 +1719,9 @@ object LocalMappedConnectorInternal extends MdcLoggable {
               callContext)
           } yield (createdTransactionRequest, callContext)
         }
+        case other =>
+          Future(unboxFullOrFail[(TransactionRequest, Option[CallContext])](
+            Empty, callContext, s"$InvalidTransactionRequestType $other can't be created here", 400))
       }
       (challenges, callContext) <-  NewStyle.function.getChallengesByTransactionRequestId(createdTransactionRequest.id.value, callContext)
       (transactionRequestAttributes, callContext) <- NewStyle.function.getTransactionRequestAttributes(
@@ -1758,7 +1768,13 @@ object LocalMappedConnectorInternal extends MdcLoggable {
         case Some((acc, cc)) => Future.successful((acc, cc))
         case None =>
           val newAccountId = AccountId(APIUtil.generateUUID())
+          // the holding account belongs to whoever holds the releaser account
+          val releaserHolders = code.accountholders.AccountHolders.accountHolders.vend
+            .getAccountHolders(bankId, releaserAccount.accountId).toList
           for {
+            _ <- Helper.booleanToFuture(NoExistingAccountHolders, 404, callContext) {
+              releaserHolders.nonEmpty
+            }
             // Create holding account with same currency and zero balance
             (holding, cc) <- NewStyle.function.createBankAccount(
               bankId = bankId,
@@ -1772,13 +1788,10 @@ object LocalMappedConnectorInternal extends MdcLoggable {
               accountRoutings = Nil,
               callContext = callContext
             )
-            // Holder is the HUMAN: under a Consent cc.user is the per-consent shadow, and a
-            // holding account held by it would strand when the consent dies. For non-consent
-            // callers onBehalfOfUserId is the caller, so this is a no-op for them.
-            holdingAccountHolder = cc.flatMap(c =>
-              code.users.Users.users.vend.getUserByUserId(c.onBehalfOfUserId).toOption
-            ).getOrElse(cc.get.user.head)
-            _ <- code.model.dataAccess.BankAccountCreation.setAccountHolderAndRefreshUserAccountAccess(bankId, newAccountId, holdingAccountHolder, callContext)
+            // one holder at a time, so each one's access is refreshed in turn
+            _ <- releaserHolders.foldLeft(Future.successful(())) { (done, holder) =>
+              done.flatMap(_ => code.model.dataAccess.BankAccountCreation.setAccountHolderAndRefreshUserAccountAccess(bankId, newAccountId, holder, callContext).map(_ => ()))
+            }
             // create attribute on holding account to link to releaser account
             _ <- NewStyle.function.createOrUpdateAccountAttribute(
               bankId = bankId,

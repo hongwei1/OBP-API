@@ -54,15 +54,15 @@ case class SaveableBranch(branchId: String, bankId: String, name: String, line1:
     .openOrThrowException("the branch just saved must be readable")
   def save(): Unit = {
     // The importer supplies no opening times, routing, accessibility or contact details. Lobby
-    // times default to "00:00" as the connector does; everything else is left null, which is what
-    // Mapper's untouched fields stored.
+    // times default to "00:00" as the connector does. Routing is left empty, which Mapper's
+    // untouched string fields stored and which reads back as BRANCH_ID; the rest is left null.
     MappedBranch.createOrUpdate(
       branchIdRaw = branchId, bankIdRaw = bankId, nameRaw = name,
       line1 = line1, line2 = line2, line3 = line3, city = city, county = county, state = state,
       postCode = postCode, countryCode = countryCode, latitude = latitude, longitude = longitude,
       licenseId = licenseId, licenseName = licenseName,
       lobbyHours = lobbyHours, driveUpHours = driveUpHours,
-      branchRoutingSchemeRaw = null, branchRoutingAddressRaw = null,
+      branchRoutingSchemeRaw = "", branchRoutingAddressRaw = "",
       lobbyOpenMonday = "00:00", lobbyCloseMonday = "00:00",
       lobbyOpenTuesday = "00:00", lobbyCloseTuesday = "00:00",
       lobbyOpenWednesday = "00:00", lobbyCloseWednesday = "00:00",
@@ -335,32 +335,32 @@ object LocalMappedConnectorDataImport extends OBPDataImport with CreateAuthUsers
   protected def createSaveableCrmEvents(data : List[SandboxCrmEventImport]) : Box[List[Saveable[CrmEventType]]] = {
 
 
-      val events = data.map(event => {
-        // TODO Make so we can return any boxed error as below
-        //scheduledDate <- tryo{dateFormat.parse(crmEvent.scheduled_date)} ?~ s"Invalid date format: ${crmEvent.scheduled_date}. Expected pattern $datePattern"
-        //actualDate <- tryo{dateFormat.parse(crmEvent.actual_date)} ?~ s"Invalid date format: ${crmEvent.actual_date}. Expected pattern $datePattern"
-        //val scheduledDate = dateFormat.parse(event.scheduled_date)
-        val actualDate = dateFormat.parse(event.actual_date)
+    val events = data.map(event => {
+      // TODO Make so we can return any boxed error as below
+      //scheduledDate <- tryo{dateFormat.parse(crmEvent.scheduled_date)} ?~ s"Invalid date format: ${crmEvent.scheduled_date}. Expected pattern $datePattern"
+      //actualDate <- tryo{dateFormat.parse(crmEvent.actual_date)} ?~ s"Invalid date format: ${crmEvent.actual_date}. Expected pattern $datePattern"
+      //val scheduledDate = dateFormat.parse(event.scheduled_date)
+      val actualDate = dateFormat.parse(event.actual_date)
 
-        logger.warn(s"Note: We are not saving API User, Result or Scheduled Date")
+      logger.warn(s"Note: We are not saving API User, Result or Scheduled Date")
 
-        val crmEvent = CrmEventCreateParams(
-          bankIdValue = event.bank_id,
-          crmEventIdValue = event.id,
-          // UserId is a long - not set here, same as the Mapper version
-          category = event.category,
-          detail = event.detail,
-          channel = event.channel,
-          actualDate = actualDate,
-          customerName = event.customer.name,
-          customerNumber = event.customer.number
-        )
-
-        logger.debug(s"Saved CrmEvent id: ${crmEvent.crmEventId} customer name: ${crmEvent.customerName}")
-
-        crmEvent
-        }
+      val crmEvent = CrmEventCreateParams(
+        bankIdValue = event.bank_id,
+        crmEventIdValue = event.id,
+        // UserId is a long - not set here, same as the Mapper version
+        category = event.category,
+        detail = event.detail,
+        channel = event.channel,
+        actualDate = actualDate,
+        customerName = event.customer.name,
+        customerNumber = event.customer.number
       )
+
+      logger.debug(s"Saved CrmEvent id: ${crmEvent.crmEventId} customer name: ${crmEvent.customerName}")
+
+      crmEvent
+      }
+    )
 
     Full(events.map(SaveableCrmEvent(_)))
 

@@ -30,6 +30,7 @@ package code.api.dynamic.entity.projection
 import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 
 /**
  * Registry of per-entity projection state (DE_indexing, Approach A). One row per declared `indexed`

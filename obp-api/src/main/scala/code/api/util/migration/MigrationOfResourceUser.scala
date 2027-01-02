@@ -56,7 +56,7 @@ object MigrationOfResourceUser {
           for {
             user <- ResourceUser.findAll() if user.isDeleted.getOrElse(false) == false
           } yield {
-            ResourceUser.update(user.copy(isDeleted = Some(false)))
+            ResourceUser.update(user, user.copy(isDeleted = Some(false)))
           }
         
         val endDate = System.currentTimeMillis()

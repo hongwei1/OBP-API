@@ -27,13 +27,14 @@ TESOBE (http://www.tesobe.com/)
 
 package code.api.v6_0_0
 
+import com.openbankproject.commons.util.ClassTagExtraction.*
 import org.json4s._
 import code.api.util.APIUtil.OAuth._
 import code.api.util.ApiRole.CanReadAggregateMetrics
 import code.api.util.APIUtil
 import code.api.util.ErrorMessages.{AggregateMetricsDateRangeTooLong, AuthenticatedUserIsRequired, UserHasMissingRoles}
 import code.entitlement.Entitlement
-import code.metrics.{MetricBatchWriter, MetricsProps}
+import code.metrics.{APIMetrics, MetricBatchWriter, MetricsProps}
 import code.scope.Scope
 import com.openbankproject.commons.model.ErrorMessage
 import com.openbankproject.commons.util.ApiVersion
@@ -43,6 +44,7 @@ import org.json4s.jvalue2extractable
 /**
  * Tests GET /obp/v6.0.0/management/aggregate-metrics, in particular the fields added in v6.0.0:
  * distinct_user_count, distinct_consumer_count, consent_call_count, distinct_consent_count.
+ * Also tests GET /obp/v6.0.0/management/aggregate-metrics/errors-and-response-times.
  *
  * distinct_user_count is on-behalf-of aware: consent-borne rows are attributed to the granting
  * human via the consent table (see MappedMetrics.getAllAggregateMetricsBox). The consent path is
@@ -54,6 +56,7 @@ class AggregateMetricsTest extends V600ServerSetup {
 
   object VersionOfApi extends Tag(ApiVersion.v6_0_0.toString)
   object ApiEndpoint1 extends Tag("getAggregateMetrics")
+  object ApiEndpoint2 extends Tag("getAggregateMetricsErrorsAndResponseTimes")
 
   Feature(s"test $ApiEndpoint1 version $VersionOfApi - Unauthorized access") {
     Scenario("We will call the endpoint without user credentials", ApiEndpoint1, VersionOfApi) {
@@ -62,7 +65,7 @@ class AggregateMetricsTest extends V600ServerSetup {
       val response = makeGetRequest(request)
       Then("We should get a 401")
       response.code should equal(401)
-      response.body.extract[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      response.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
     }
   }
 
@@ -73,7 +76,7 @@ class AggregateMetricsTest extends V600ServerSetup {
       val response = makeGetRequest(request)
       Then("error should be " + UserHasMissingRoles + CanReadAggregateMetrics)
       response.code should equal(403)
-      response.body.extract[ErrorMessage].message should be(UserHasMissingRoles + CanReadAggregateMetrics)
+      response.body.extractAs[ErrorMessage].message should be(UserHasMissingRoles + CanReadAggregateMetrics)
     }
   }
 
@@ -162,7 +165,7 @@ class AggregateMetricsTest extends V600ServerSetup {
       val tooLongResponse = makeGetRequest(tooLong)
       Then("We get a 400 naming the limit")
       tooLongResponse.code should equal(400)
-      tooLongResponse.body.extract[ErrorMessage].message should startWith(AggregateMetricsDateRangeTooLong)
+      tooLongResponse.body.extractAs[ErrorMessage].message should startWith(AggregateMetricsDateRangeTooLong)
 
       When(s"We ask for ${maxDays - 1} days")
       val withinLimit = (v6_0_0_Request / "management" / "aggregate-metrics").GET <@ (user1) <<? List(
@@ -176,6 +179,57 @@ class AggregateMetricsTest extends V600ServerSetup {
         ("to_date", metricsDate(390 * oneDayInMillis)))
       Then("We get an answer, because only the length of the range is limited")
       makeGetRequest(oldButShort).code should equal(200)
+    }
+  }
+
+  Feature(s"test $ApiEndpoint2 version $VersionOfApi - Unauthorized access and missing role") {
+    Scenario("We call the endpoint without user credentials, then without the Role", ApiEndpoint2, VersionOfApi) {
+      val request = (v6_0_0_Request / "management" / "aggregate-metrics" / "errors-and-response-times").GET
+      val anonymous = makeGetRequest(request)
+      Then("We should get a 401")
+      anonymous.code should equal(401)
+      anonymous.body.extractAs[ErrorMessage].message should equal(AuthenticatedUserIsRequired)
+      val withoutRole = makeGetRequest(request <@ (user1))
+      Then("We should get a 403")
+      withoutRole.code should equal(403)
+      withoutRole.body.extractAs[ErrorMessage].message should be(UserHasMissingRoles + CanReadAggregateMetrics)
+    }
+  }
+
+  Feature(s"test $ApiEndpoint2 version $VersionOfApi - Error count and 95th percentile") {
+    Scenario("Calls answered with 400 or above are counted, and the 95th percentile is a real duration", ApiEndpoint2, VersionOfApi) {
+      Entitlement.entitlement.vend.addEntitlement("", resourceUser1.userId, CanReadAggregateMetrics.toString)
+      // 20 calls of 10 ms to 200 ms under a Consumer id of their own; the last 3 are errors.
+      val consumerId = APIUtil.generateUUID()
+      val errorCodes = Map(18 -> 400, 19 -> 404, 20 -> 500)
+      (1 to 20).foreach { i =>
+        APIMetrics.apiMetrics.vend.saveMetric(
+          userId = resourceUser1.userId, url = "/obp/v6.0.0/sol22", date = new java.util.Date(), duration = i * 10L,
+          userName = "", appName = "sol22", developerEmail = "", consumerId = consumerId,
+          implementedByPartialFunction = "sol22", implementedInVersion = "v6.0.0", verb = "GET",
+          httpCode = Some(errorCodes.getOrElse(i, 200)), correlationId = APIUtil.generateUUID(), responseBody = "",
+          sourceIp = "", targetIp = "", forwardedFor = "", apiInstanceId = "", consentReferenceId = "",
+          certificateTrust = "", certificateTrustDetail = "", authType = "")
+      }
+      MetricBatchWriter.flush()
+
+      When("We query errors-and-response-times for that Consumer")
+      val request = (v6_0_0_Request / "management" / "aggregate-metrics" / "errors-and-response-times").GET <@ (user1) <<? List(
+        ("consumer_id", consumerId))
+      val response = makeGetRequest(request)
+      Then("We get the error count and the duration that 95 in every 100 calls were within")
+      response.code should equal(200)
+      val aggregateMetric = response.body.extractAs[AggregateMetricsErrorsAndResponseTimesJsonV600]
+      aggregateMetric.error_count shouldBe 3
+      aggregateMetric.percentile_95_response_time shouldBe 190.0
+
+      When("We query errors-and-response-times for a Consumer that made no calls")
+      val noCalls = (v6_0_0_Request / "management" / "aggregate-metrics" / "errors-and-response-times").GET <@ (user1) <<? List(
+        ("consumer_id", APIUtil.generateUUID()))
+      val noCallsMetric = makeGetRequest(noCalls).body.extractAs[AggregateMetricsErrorsAndResponseTimesJsonV600]
+      Then("Both figures are 0")
+      noCallsMetric.error_count shouldBe 0
+      noCallsMetric.percentile_95_response_time shouldBe 0.0
     }
   }
 

@@ -8,6 +8,7 @@ import com.openbankproject.commons.model.{BankId => BankIdCommonModel}
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Failure, Full}
 
 import scala.collection.immutable.List
@@ -50,15 +51,15 @@ object AttributeDefinition {
         attributeDefinitionId = attributeDefinitionId.orNull,
         bankId = BankIdCommonModel(bankId.orNull),
         name = name.orNull,
-        category = AttributeCategory.withName(category.orNull),
-        `type` = AttributeType.withName(typeOfValue.orNull),
+        category = parsedOrNull(category)(AttributeCategory.withName),
+        `type` = parsedOrNull(typeOfValue)(AttributeType.withName),
         description = description.orNull,
         alias = alias.orNull,
         // Mapper stored this as a ";"-joined string and read it back with a bare split, so an
         // empty column yields List("") rather than Nil. Preserved: callers filter this list by
         // membership, and the empty-string element is inert there, but changing the shape would
         // be a behaviour change smuggled in with a storage swap.
-        canBeSeenOnViews = canBeSeenOnViews.orNull.split(";").toList,
+        canBeSeenOnViews = canBeSeenOnViews.map(_.split(";").toList).orNull,
         // MappedBoolean read a NULL column as false, never as the declared defaultValue.
         isActive = isActive.getOrElse(false))
   }

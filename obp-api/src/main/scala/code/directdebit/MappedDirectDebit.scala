@@ -34,6 +34,7 @@ import com.openbankproject.commons.model.DirectDebitTrait
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.Box
 
 /**
@@ -55,7 +56,7 @@ case class DirectDebit(
   dateStarts: Date,
   dateExpires: Date,
   active: Boolean
-) extends DirectDebitTrait
+) extends DirectDebitTrait with code.api.util.StoredRow
 
 object DirectDebit {
 
@@ -89,9 +90,9 @@ object DirectDebit {
              dateExpires: Option[Date]): DirectDebit = {
     val directDebitId = APIUtil.generateUUID()
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    val signed = new java.sql.Timestamp(dateSigned.getTime)
-    val starts = new java.sql.Timestamp(dateStarts.getTime)
-    val expires = dateExpires.map(d => new java.sql.Timestamp(d.getTime))
+    val signed = code.util.NullSafeSql.sqlTimestamp(dateSigned)
+    val starts = code.util.NullSafeSql.sqlTimestamp(dateStarts)
+    val expires = dateExpires.map(d => code.util.NullSafeSql.sqlTimestamp(d))
     DoobieUtil.runUpdate(
       sql"""INSERT INTO directdebit
             (directdebitid, bankid, accountid, customerid, userid, counterpartyid, datesigned,

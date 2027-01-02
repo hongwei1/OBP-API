@@ -176,6 +176,9 @@ databaseChangeLog:
         - not:
             - indexExists:
                 indexName: dynamicdataorganisationaccess_bankid_entityname_dynamicdataid_o
+            - indexExists:
+                indexName: dynamicdataorganisationaccess_bankid_entityname_dynamicdataid_organisationid
+                tableName: dynamicdataorganisationaccess
       comment: >-
         One grant per (space, entity, record, Organisation), in the same order as the dynamicdataaccess index. The name Schemifier gives it is longer than Postgres allows; this is the 63-character name Postgres cuts it to, used on every database so the guard finds an index Schemifier already built.
       changes:

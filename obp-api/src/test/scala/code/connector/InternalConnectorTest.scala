@@ -29,7 +29,7 @@ package code.connector
 
 import code.api.util.{CallContext, DynamicUtil}
 import code.bankconnectors.InternalConnector
-import com.openbankproject.commons.model.{Bank, BankId}
+import com.openbankproject.commons.model.{Bank, BankId, Product}
 import net.liftweb.common.{Box,Full}
 
 import scala.concurrent.duration._
@@ -163,6 +163,24 @@ class InternalConnectorTest extends AnyFlatSpec with Matchers {
     
   }
   
+  "a JavaScript connector method" should "return its data when the method is declared with OBPReturnType" in {
+    val function = InternalConnector.createFunction(
+      methodName = "getProducts",
+      methodBody = """const [bankId] = args;
+                     |return [{"bankId": {"value": "bank"}, "code": {"value": "js-product"}, "parentProductCode": {"value": ""},
+                     |  "name": "from js", "category": "c", "family": "f", "superFamily": "s", "moreInfoUrl": "m",
+                     |  "termsAndConditionsUrl": "t", "details": "d", "description": "d",
+                     |  "meta": {"license": {"id": "l", "name": "n"}}}];""".stripMargin,
+      programmingLang = "js"
+    )
+
+    val answer = DynamicUtil.executeFunction("getProducts", function, Array(BankId("bank"), Nil, Some(CallContext())))
+      .asInstanceOf[Future[(Box[List[Product]], Option[CallContext])]]
+    val products = scala.concurrent.Await.result(answer, 5.minutes)._1
+
+    products.map(_.map(_.name)) shouldBe Full(List("from js"))
+  }
+
   "methodNameToSignature" should "write each type as the source declares it, with its aliases expanded" in {
     val signatures = InternalConnector.methodNameToSignature
     signatures("getBank") shouldBe "(bankId: com.openbankproject.commons.model.BankId, callContext: Option[code.api.util.CallContext])" +

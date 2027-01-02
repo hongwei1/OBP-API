@@ -34,6 +34,7 @@ import com.openbankproject.commons.model.BankId
 import doobie._
 import doobie.implicits._
 import doobie.implicits.javasql._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers
 import net.liftweb.util.Helpers.tryo

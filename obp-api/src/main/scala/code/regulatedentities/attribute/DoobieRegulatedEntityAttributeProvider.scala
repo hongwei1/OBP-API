@@ -6,6 +6,7 @@ import com.openbankproject.commons.model.{RegulatedEntityAttributeTrait, Regulat
 import com.openbankproject.commons.ExecutionContext.Implicits.global
 import doobie._
 import doobie.implicits._
+import code.util.NullSafeSql._
 import net.liftweb.common.{Box, Empty, Full}
 import net.liftweb.util.Helpers.tryo
 
@@ -19,7 +20,7 @@ case class RegulatedEntityAttributeRow(
   name: String,
   value: String,
   isActive: Option[Boolean]
-) extends RegulatedEntityAttributeTrait
+) extends RegulatedEntityAttributeTrait with code.api.util.StoredRow
 
 /**
  * Doobie implementation of the regulated-entity-attribute store, replacing the Lift
@@ -38,7 +39,7 @@ object DoobieRegulatedEntityAttributeProvider extends RegulatedEntityAttributePr
     RegulatedEntityAttributeRow(
       regulatedEntityId = RegulatedEntityId(r._1.orNull),
       regulatedEntityAttributeId = r._2.orNull,
-      attributeType = RegulatedEntityAttributeType.withName(r._3.orNull),
+      attributeType = parsedOrNull(r._3)(RegulatedEntityAttributeType.withName),
       name = r._4.orNull,
       value = r._5.orNull,
       isActive = r._6
