@@ -7,7 +7,7 @@ SELECT left(concat_ws('-', s.name, s.status, v.name, u.name), 36), (SELECT useri
   s.status, s.standard, '1.3', current_date + v.days, now() + v.days * interval '1 day' + interval '1 minute' * sign(v.days - 0.5),
   CASE u.name WHEN 'old' THEN now() - interval '3 days' WHEN 'new' THEN now() + interval '1 hour' END, now() - interval '5 days',
   CASE u.name WHEN 'old' THEN 'kept note' END, gen_random_uuid()::text, NULLIF(u.name = 'old', false), NULL, NULL, NULL
-FROM (VALUES ('bg', 'received', 'BG'), ('bg', 'valid', 'BG'), ('bg', 'VALID', 'BG'), ('obp', 'ACCEPTED', 'OBP'), ('obp', 'INITIATED', 'OBP'),
+FROM (VALUES ('bg', 'received', 'BG'), ('bg', 'valid', 'BG'), ('bg', 'VALID', 'BG'), ('obp', 'ACCEPTED', 'obp'), ('obp', 'INITIATED', 'obp'),
              ('uk', 'AUTHORISED', 'UKOpenBanking'), ('no', 'valid', NULL)) AS s(name, status, standard),
      (VALUES ('past', -2), ('today', 0), ('next', 2), ('none', NULL)) AS v(name, days),
      (VALUES ('old'), ('new'), ('null')) AS u(name);

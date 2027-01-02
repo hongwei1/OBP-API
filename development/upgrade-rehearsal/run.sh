@@ -670,7 +670,8 @@ if [ "$JOBS" = true ]; then
       UNION ALL SELECT 'lock', jobid, name, NULL, apiinstanceid FROM jobscheduler ORDER BY 1, 2, 3" \
       > "$LOG_DIR/due-${side%%:*}.txt" || fail "could not read the due rows"
     { echo "--- errors and warnings of ${side%%:*}"
-      grep -E ' (ERROR|WARN) ' "$LOG_DIR/boot-${side%%:*}-jobs.log" | sed -E 's/^.{0,40}(ERROR|WARN)/\1/; s/[0-9]+/N/g' | cut -c1-260 | sort | uniq -c | sort -rn | head -40
+      { grep -E '\[(ERROR|WARN)\]|Exception|^Caused by' "$LOG_DIR/boot-${side%%:*}-jobs.log" || true; } | grep -vE 'Migration\\$|main Boot ' \
+        | sed -E 's/^[0-9: -]+mdc-log-dispatch-[0-9]+ //; s/dispatcher-[0-9]+//; s/[0-9]+/N/g' | cut -c1-260 | sort | uniq -c | sort -rn | sed -n '1,60p'
     } >> "$LOG_DIR/job-logs.txt"
   done
   python3 "$HERE/dbtool.py" compare-rows --first "$LOG_DIR/rows-from.json" --new "$LOG_DIR/rows-to.json" \
