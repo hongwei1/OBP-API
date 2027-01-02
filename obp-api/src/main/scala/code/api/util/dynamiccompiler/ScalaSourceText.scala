@@ -424,6 +424,7 @@ private[dynamiccompiler] object ScalaSourceText {
   private val Import: Regex = "(?m)(^|[;{])[ \\t]*(import\\b(?:[^;\\n{}]|\\{[^{}]*\\})*)".r
   private val TypeAlias: Regex =
     "(?m)(^|[;{])[ \\t]*(type[ \\t]+\\w+(?:\\[[^\\]\\n]*\\])?[ \\t]*=[^;\\n{}]+)".r
+  private val CaseClassName: Regex = "^case[ \\t]+class[ \\t]+(\\w+)".r
   private val CaseClass: Regex = "(?m)(^|[;{])[ \\t]*(case[ \\t]+class[ \\t]+\\w+)".r
 
   /**
@@ -436,10 +437,12 @@ private[dynamiccompiler] object ScalaSourceText {
    * so the first of the results also moves the type aliases and repeats in front the imports that apply
    * where a class stood. The second moves the classes alone, for when an import or alias needs a value of
    * the method. None of the results compiles when a class itself uses such a value.
+   *
+   * With the results come the names of the classes that they move.
    */
-  def liftCaseClasses(source: String): List[String] = {
+  def liftCaseClasses(source: String): (Set[String], List[String]) = {
     val code = blanked(source)
-    if (Extraction.findFirstIn(code).isEmpty) Nil
+    if (Extraction.findFirstIn(code).isEmpty) (Set.empty, Nil)
     else {
       def insideBlock(position: Int): Boolean =
         code.substring(0, position).count(_ == '{') > code.substring(0, position).count(_ == '}')
@@ -486,7 +489,7 @@ private[dynamiccompiler] object ScalaSourceText {
         code.substring(from, to).scanLeft(0)((depth, c) => depth + (if (c == '{') 1 else if (c == '}') -1 else 0))
           .forall(_ >= 0)
 
-      if (classes.isEmpty) Nil
+      if (classes.isEmpty) (Set.empty, Nil)
       else {
         val aliases = TypeAlias.findAllMatchIn(code)
           .filter(found => insideBlock(found.start(2)))
@@ -497,7 +500,9 @@ private[dynamiccompiler] object ScalaSourceText {
           // On one line, so that `wrap` sees the whole of it as an import.
           .map(found => source.substring(found.start(2), found.end(2)).replaceAll("\\s*\\n\\s*", " "))
           .toList
-        List(moved((classes ++ aliases).sortBy(_._1), imports), moved(classes, Nil)).distinct
+        val names = classes.map { case (start, end) => source.substring(start, end) }
+          .flatMap(definition => CaseClassName.findFirstMatchIn(definition).map(_.group(1)))
+        (names.toSet, List(moved((classes ++ aliases).sortBy(_._1), imports), moved(classes, Nil)).distinct)
       }
     }
   }

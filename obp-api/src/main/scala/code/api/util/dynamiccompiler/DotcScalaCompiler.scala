@@ -322,12 +322,15 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   }
 
   // Code that compiles can still fail when it runs: see `ScalaSourceText.liftCaseClasses`.
-  private def withExtractableClasses(code: String, dialect: Dialect, classes: CompiledClasses): CompiledClasses =
-    ScalaSourceText.liftCaseClasses(code).iterator
-      .flatMap(lifted => compileToClasses(lifted, dialect).toOption).nextOption().getOrElse(classes)
+  private def withExtractableClasses(code: String, dialect: Dialect, classes: CompiledClasses): CompiledClasses = {
+    val (moved, sources) = ScalaSourceText.liftCaseClasses(code)
+    sources.iterator.flatMap(lifted => compileToClasses(lifted, dialect).toOption).nextOption()
+      .fold(classes)(lifted => lifted.copy(moved = moved.map(name => s"${lifted.wrapperName.replace('.', '/')}$$$name")))
+  }
 
   /** What the compiler wrote, by path relative to its output directory, e.g. `DynCompiled_1$.class`. */
-  private case class CompiledClasses(wrapperName: String, files: Map[String, Array[Byte]])
+  private case class CompiledClasses(wrapperName: String, files: Map[String, Array[Byte]],
+                                     moved: Set[String] = Set.empty)
 
   private def readFiles(directory: Path): Map[String, Array[Byte]] = {
     val walk = Files.walk(directory)
@@ -590,7 +593,7 @@ object DotcScalaCompiler extends DynamicScalaCompiler with MdcLoggable {
   private def evaluate(classes: CompiledClasses): Either[DynamicCompileFailure, Any] = {
     try {
       val parent = Thread.currentThread().getContextClassLoader
-      val loader = new CompiledClassLoader(Scala2ClassNames(classes.files), parent)
+      val loader = new CompiledClassLoader(Scala2ClassNames(classes.files, classes.moved), parent)
       val moduleClass = Class.forName(s"${classes.wrapperName}$$", true, loader)
       val moduleInstance = moduleClass.getField("MODULE$").get(null)
       val resultMethod = moduleClass.getMethod("result")

@@ -96,6 +96,62 @@ class Scala2ClassNamesTest extends AnyFlatSpec with Matchers {
     compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(nestedOnScala2)
   }
 
+  private val moved =
+    """
+      |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + (if (x.getClass.getName.endsWith("$")) "$" else "")
+      |trait T { def f: String }
+      |val out = scala.collection.mutable.ListBuffer.empty[String]
+      |def run(): Unit = {
+      |  out += "A " + { object W { def f = { object W { def f = { object W; n(W) } }; n(W) + " / " + W.f } }; n(W) + " / " + W.f }
+      |  out += "B " + { object W { def f = { class W; n(new W) } }; n(W) + " / " + W.f }
+      |  out += "C " + { class W { def f = { object W { def f = { class W; n(new W) } }; n(W) + " / " + W.f } }; n(new W) + " / " + (new W).f }
+      |  out += "D " + { class W { def f = { def g() = { val t = new T { def f = "" }; n(t) }; g() } }; (new W).f }
+      |  out += "E " + { class W { def f = List(1).map { _ => val t = new T { def f = "" }; n(t) }.head }; (new W).f }
+      |  out += "F " + { object O { def f = List(1).map { _ => List(2).map { _ => val t = new T { def f = "" }; n(t) }.head }.head }; O.f }
+      |  out += "G " + { class W { def f = { lazy val z = { val t = new T { def f = "" }; n(t) }; z } }; (new W).f }
+      |  out += "H " + { class W { def f = List(1).map { _ => def g() = { val t = new T { def f = "" }; n(t) }; g() }.head }; (new W).f }
+      |  out += "I " + { object O { val v = { def g() = { val t = new T { def f = "" }; n(t) }; g() } }; O.v }
+      |  out += "J " + { class W { def f = List(1).map { _ => val t = new T { def f = { class V; n(new V) } }; n(t) + " / " + t.f }.head }; (new W).f }
+      |}
+      |run()
+      |out.mkString(" ;; ")
+      |""".stripMargin
+
+  private val movedOnScala2 = List(
+      "A W$1$ / W$1$W$2$ / W$1$W$2$W$3$",
+      "B W$7$ / W$7$W$8",
+      "C W$10 / W$10$W$11$ / W$10$W$11$W$12",
+      "D W$14$$anon$1",
+      "E W$15$$anon$2",
+      "F O$1$$anon$3",
+      "G W$16$$anon$4",
+      "H W$17$$anon$5",
+      "I O$3$$anon$6",
+      "J W$18$$anon$7 / W$18$$anon$7$V$1")
+
+  // Scala 3 numbers objects of one name differently, and moves local methods and function literals outwards.
+  it should "have them also for objects in objects of the same name, and in local methods and function literals" in {
+    val compiled = DynamicUtil.compileScalaCode[Any](moved)
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(movedOnScala2)
+  }
+
+  it should "have the simple name also when the class is moved out of the method to be extracted into" in {
+    val moved =
+      """def run(): String = {
+        |  implicit val formats: org.json4s.Formats = org.json4s.DefaultFormats
+        |  case class Q(n: Int)
+        |  case class P(q: Q, other: List[String])
+        |  case class NeverRead(a: Int)
+        |  val p = org.json4s.native.JsonMethods.parse("{\"q\":{\"n\":2},\"other\":[\"x\"]}").extract[P]
+        |  List(p, p.q, NeverRead(1)).map(_.getClass.getSimpleName).mkString(" ") + " " + p.q.n + p.other.mkString
+        |}
+        |run()
+        |""".stripMargin
+
+    DynamicUtil.compileScalaCode[Any](moved) shouldBe net.liftweb.common.Full("P$1 Q$1 NeverRead$1 2x")
+  }
+
   private val anonymous =
     """
       |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + (if (x.getClass.getName.endsWith("$")) "$" else "")
