@@ -31,7 +31,8 @@ private[dynamiccompiler] object Scala2ClassNames {
    * A class declared in a method, and the class whose code declares it: its name, the last part of it, and
    * what that part says, which an anonymous class keeps as it is.
    */
-  private case class LocalClass(name: String, segment: String, numbered: Option[Numbered], enclosing: Option[String])
+  private case class LocalClass(name: String, segment: String, numbered: Option[Numbered], enclosing: Option[String],
+                                isPartialFunction: Boolean = false)
 
   private case class Method(owner: String, name: String, descriptor: String)
 
@@ -90,14 +91,14 @@ private[dynamiccompiler] object Scala2ClassNames {
 
     // Scala 3 numbers the classes of a `val` or statement before those of a `def` or member object, Scala 2
     // numbered all of one name as they are written. So the numbers are given out again in that order.
-    val inWrittenOrder: Map[String, Int] = locals.groupBy(local => local.numbered.fold("$anon")(_.simpleName))
+    val inWrittenOrder: Map[String, Int] = locals.groupBy(local => local.numbered.fold(anonymousName(local))(_.simpleName))
       .values.filter(_.forall(local => positions.contains(local.name)))
       .flatMap(renumbered(_, positions)).toMap
 
     // The numbers that Scala 3 had given out and Scala 2 had not yet: the second number of an object
     // itself, and of every object of the same name that it is declared in.
     def segment(local: LocalClass): String = local.numbered.fold(
-      inWrittenOrder.get(local.name).fold(local.segment)(number => "$anon$" + number)) { numbered =>
+      inWrittenOrder.get(local.name).fold(local.segment)(number => anonymousName(local) + "$" + number)) { numbered =>
       val open = (local :: around(local, Set(local.name))).count(_.numbered.exists(other =>
         other.isObject && other.simpleName == numbered.simpleName))
       numbered.segment(inWrittenOrder.getOrElse(local.name, numbered.number) - open)
@@ -126,6 +127,9 @@ private[dynamiccompiler] object Scala2ClassNames {
 
   private val Anonymous = Pattern.compile(".*\\$(\\$anon\\$\\d+)")
 
+  /** `{ case ... }` as a PartialFunction is an anonymous class to Scala 3, and has a name of its own in Scala 2. */
+  private def anonymousName(local: LocalClass): String = if (local.isPartialFunction) "$anonfun" else "$anon"
+
   private def numberOf(local: LocalClass): Int =
     local.numbered.fold(local.segment.substring(local.segment.lastIndexOf('$') + 1).toInt)(_.number)
 
@@ -135,9 +139,15 @@ private[dynamiccompiler] object Scala2ClassNames {
    */
   private def renumbered(same: List[LocalClass], positions: Map[String, Int]): List[(String, Int)] = {
     def width(local: LocalClass): Int = if (local.numbered.exists(_.isObject)) 2 else 1
-    val taken = same.flatMap(local => (numberOf(local) - width(local) + 1) to numberOf(local)).distinct.sorted
+    val all = same.map(width).sum
+    // The first number of an object is not always the one before its second: other classes can come between
+    // them. Nothing else took a number of this name if the last one is the number of them all. Only
+    // classes take the numbers of anonymous ones.
+    val taken =
+      if (same.forall(_.numbered.isEmpty) || same.map(numberOf).max == all) (1 to all).toList
+      else same.flatMap(local => (numberOf(local) - width(local) + 1) to numberOf(local)).distinct.sorted
     // Where the numbers are not given out like this, they stay as they are.
-    if (taken.size != same.map(width).sum) Nil
+    if (taken.size != all) Nil
     else {
       val ordered = same.sortBy(local => (positions(local.name), numberOf(local)))
       val ends = ordered.scanLeft(0)(_ + width(_)).tail
@@ -227,7 +237,8 @@ private[dynamiccompiler] object Scala2ClassNames {
           case None =>
             val anonymous = Anonymous.matcher(name)
             Option.when(anonymous.matches())(
-              LocalClass(name, anonymous.group(1), None, declaredIn(model, true)))
+              LocalClass(name, anonymous.group(1), None, declaredIn(model, true),
+                model.superclass().toScala.exists(_.asInternalName() == "scala/runtime/AbstractPartialFunction")))
         }
       }
   }

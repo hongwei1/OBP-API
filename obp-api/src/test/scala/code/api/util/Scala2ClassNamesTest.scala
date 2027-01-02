@@ -273,4 +273,61 @@ class Scala2ClassNamesTest extends AnyFlatSpec with Matchers {
 
     compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(withTypesOnScala2)
   }
+
+  // Scala 2 numbered a companion object that the code does not write after what is in its class.
+  private val companions =
+    """
+      |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + (if (x.getClass.getName.endsWith("$")) "$" else "")
+      |val a = { case class P(k: Int) { def m = { case class P(k: Int); n(P(1)) + " " + n(P) } }; n(P(1)) + " " + P(1).m + " " + n(P) }
+      |def b = { case class P(k: Int) { def m = { object P; n(P) } }; object P; n(new P(1)) + " " + new P(1).m + " " + n(P) }
+      |val c = { case class P(k: Int); class Q { def m = { class P; n(new P) } }; n(P(1)) + " " + n(P) + " " + (new Q).m }
+      |def d = { class P(val k: Int = 1) { def m = { class P; n(new P) } }; n(new P) + " " + (new P).m }
+      |val e = { class P; n(new P) }
+      |def f = { object R; case class R(k: Int) { def m = { class R; n(new R) } }; n(R) + " " + n(new R(1)) + " " + new R(1).m }
+      |List(a, b, c, d, e, f).mkString(" ;; ")
+      |""".stripMargin
+
+  private val companionsOnScala2 = List(
+      "P$1 P$1$P$2 P$1$P$3$ P$5$",
+      "P$7 P$7$P$8$ P$10$",
+      "P$12 P$13$ Q$1$P$15",
+      "P$16 P$16$P$17",
+      "P$20",
+      "R$1$ R$3 R$3$R$4")
+
+  it should "number a companion object after the classes in its class" in {
+    val compiled = DynamicUtil.compileScalaCode[Any]("val result = {\n" + companions + "}\nresult\n")
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(companionsOnScala2)
+  }
+
+  // Scala 2 had a name of its own for the class of `{ case ... }` where a PartialFunction is expected.
+  private val partialFunctions =
+    """
+      |def n(x: Any) = x.getClass.getName.split('$').drop(1).mkString("$") + "/" + x.getClass.getSimpleName
+      |def p(f: PartialFunction[Int, Any]) = f
+      |def a = { val f = p { case 1 => class P; n(new P) + " " + n(new Runnable { def run() = () }) }; n(f) + " " + f(1) }
+      |val b = n(new Runnable { def run() = () })
+      |val c = n(p { case 2 => 1 })
+      |class K { val g = p { case 3 => 1 }; def h = p { case 4 => 1 }; def i = n(new Runnable { def run() = () }) }
+      |def d = n(new PartialFunction[Int, Int] { def isDefinedAt(x: Int) = true; def apply(x: Int) = x })
+      |val k = new K
+      |val e = List(1).map { x => p { case 5 => x }; n(new Runnable { def run() = () }) }.head
+      |List(a, b, c, n(k.g), k.i, d, e).mkString(" ;; ")
+      |""".stripMargin
+
+  private val partialFunctionsOnScala2 = List(
+      "$anonfun$1/ $anonfun$1$P$1/P$1 $anonfun$1$$anon$1/",
+      "$anon$2/",
+      "$anonfun$2/",
+      "K$1$$anonfun$3/",
+      "K$1$$anon$3/",
+      "$anon$4/",
+      "$anon$5/")
+
+  "Partial functions written with `case`" should "have a name of their own, and take no number of an anonymous class" in {
+    val compiled = DynamicUtil.compileScalaCode[Any]("val result = {\n" + partialFunctions + "}\nresult\n")
+
+    compiled.map(_.toString.split(" ;; ").toList) shouldBe net.liftweb.common.Full(partialFunctionsOnScala2)
+  }
 }

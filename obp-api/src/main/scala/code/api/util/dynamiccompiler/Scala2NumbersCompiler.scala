@@ -16,6 +16,7 @@ import dotty.tools.dotc.core.Types.{AppliedType, MethodType, NoType, PolyType, P
 import dotty.tools.dotc.typer.ProtoTypes.{FunProto, wildApprox}
 import dotty.tools.dotc.typer.{ForceDegree, Inferencing, Typer}
 import dotty.tools.dotc.util.{Property, SimpleIdentitySet}
+import dotty.tools.dotc.util.Spans.Span
 
 private[dynamiccompiler] object Scala2NumbersTyper {
   // Marks an `if` that stands as a statement, whose value nothing reads.
@@ -843,21 +844,26 @@ private[dynamiccompiler] class ClassPositions extends Phase {
   override def phaseName: String = "obpClassPositions"
 
   protected def run(using Context): Unit = {
-    val found = scala.collection.mutable.ListBuffer.empty[String]
+    val found = scala.collection.mutable.ListBuffer.empty[(String, Span)]
     val traverser = new tpd.TreeTraverser {
       override def traverse(tree: tpd.Tree)(using Context): Unit = {
         tree match {
           case definition: tpd.TypeDef if definition.symbol.isClass =>
-            found += definition.symbol.fullName.mangledString.replace('.', '/') + " " + definition.span.start
+            found += definition.symbol.fullName.mangledString.replace('.', '/') -> definition.span
           case _ =>
         }
         traverseChildren(tree)
       }
     }
     traverser.traverse(ctx.compilationUnit.tpdTree)
+    // A companion object that the code does not write starts where its class does. Scala 2 put it after the class.
+    val (objects, classes) = found.toList.partition { case (name, _) => name.endsWith("$") }
+    val ends = classes.map { case (_, span) => span.start -> (span.end - 1) }.toMap
+    val positions = classes.map { case (name, span) => name -> span.start } ++
+      objects.map { case (name, span) => name -> ends.getOrElse(span.start, span.start) }
     val output = new java.io.PrintWriter(
       ctx.settings.outputDir.value.fileNamed(Scala2ClassNames.PositionsFile).output, false, java.nio.charset.StandardCharsets.UTF_8)
-    try found.foreach(output.println) finally output.close()
+    try positions.foreach { case (name, position) => output.println(s"$name $position") } finally output.close()
   }
 }
 
