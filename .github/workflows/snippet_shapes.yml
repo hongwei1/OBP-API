@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: scala2p, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-breakstop}
-          - {name: beforep, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-breakstop}
+          - {name: scala2g, ref: 5cf322eee41e5f5231e42101dc103079830a66f5, set: snippets-margin}
+          - {name: beforeg, ref: bd9d808d76a6514c0201c9f5c8ef49dc895eb487, set: snippets-margin}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}

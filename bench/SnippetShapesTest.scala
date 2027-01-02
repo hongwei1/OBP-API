@@ -33,13 +33,15 @@ class SnippetShapesTest extends AnyFlatSpec {
           case other => String.valueOf(other)
         } catch { case e: Throwable => "threw " + e.toString.replaceAll("\\s+", " ").take(140) }
       val imports = DynamicUtil.importStatements
+      // As the product does: its templates end in stripMargin in these three places, and not for an endpoint.
+      def asTemplate(source: String) = if (name.startsWith("mg-")) source.stripMargin else source
       if (!name.startsWith("top-only-")) {
       // The places where the four kinds of stored code stand.
-      val connector = outcomeOf(s"$imports\n\nval fn = new ((Array[AnyRef], Option[String]) => Any) (){\n  override def apply(args: Array[AnyRef], callContext: Option[String]): Any = {\n    $code\n  }\n}\n\nfn\n")(
+      val connector = outcomeOf(asTemplate(s"$imports\n\nval fn = new ((Array[AnyRef], Option[String]) => Any) (){\n  override def apply(args: Array[AnyRef], callContext: Option[String]): Any = {\n    $code\n  }\n}\n\nfn\n"))(
         _.asInstanceOf[(Array[AnyRef], scala.Option[String]) => Any].apply(Array.empty[AnyRef], None))
-      val internal = outcomeOf(s"$imports\n\ndef getThing (callContext: Option[String]): Any = {\n\n  val _$$result$$_ = {$code}\n   _$$result$$_\n}\n\ngetThing _\n")(
+      val internal = outcomeOf(asTemplate(s"$imports\n\ndef getThing (callContext: Option[String]): Any = {\n\n  val _$$result$$_ = {$code}\n   _$$result$$_\n}\n\ngetThing _\n"))(
         _.asInstanceOf[scala.Option[String] => Any].apply(None))
-      val abac = outcomeOf(s"\nimport net.liftweb.common._\nimport code.api.util.CallContext\n\n// ABAC Rule Function\n(user: String, callContext: Option[CallContext]) => {\n  $code\n}\n")(
+      val abac = outcomeOf(asTemplate(s"\nimport net.liftweb.common._\nimport code.api.util.CallContext\n\n// ABAC Rule Function\n(user: String, callContext: Option[CallContext]) => {\n  $code\n}\n"))(
         _.asInstanceOf[(String, scala.Option[Any]) => Any].apply("u", None))
       val endpoint = outcomeOf(s"\nimport scala.concurrent.Future\n\nimplicit val formats = code.api.util.CustomJsonFormats.formats\n\ncase class RequestRootJsonClass(name: String)\n\ncase class ResponseRootJsonClass(name: String)\n\nval endpoint: PartialFunction[Int, String => Any] = {\n  case request => { callContext =>\n    val Some(pathParams) = Option(request)\n    $code\n  }\n}\n\nendpoint\n\n")(
         _.asInstanceOf[PartialFunction[Int, String => Any]].apply(1).apply("c"))

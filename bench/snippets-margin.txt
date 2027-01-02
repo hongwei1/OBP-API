@@ -1,0 +1,1373 @@
+### mg-paren-ttor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+|| t("b", true))
+r + log
+### mg-paren-ttor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  || t("b", true))
+r + log
+### mg-paren-ttor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	|| t("b", true))
+r + log
+### mg-end-ttor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) ||
+  t("b", true)
+r + log
+### mg-lead-ttor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  || t("b", true)
+r + log
+### mg-three-ttor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  || t("b", true)
+  || t("c", true))
+r + log
+### mg-if-ttor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    || t("b", true)) "yes" + log else "no" + log
+### mg-result-ttor
+(1 > 0
+  || true).toString
+### mg-value-ttor
+val a = true; val b = true
+a
+  || b
+### mg-paren-ttbar-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+| t("b", true))
+r + log
+### mg-paren-ttbar-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  | t("b", true))
+r + log
+### mg-paren-ttbar-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	| t("b", true))
+r + log
+### mg-end-ttbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) |
+  t("b", true)
+r + log
+### mg-lead-ttbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  | t("b", true)
+r + log
+### mg-three-ttbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  | t("b", true)
+  | t("c", true))
+r + log
+### mg-if-ttbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    | t("b", true)) "yes" + log else "no" + log
+### mg-result-ttbar
+(1 > 0
+  | true).toString
+### mg-value-ttbar
+val a = true; val b = true
+a
+  | b
+### mg-paren-ttand-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+&& t("b", true))
+r + log
+### mg-paren-ttand-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  && t("b", true))
+r + log
+### mg-paren-ttand-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	&& t("b", true))
+r + log
+### mg-end-ttand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) &&
+  t("b", true)
+r + log
+### mg-lead-ttand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  && t("b", true)
+r + log
+### mg-three-ttand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  && t("b", true)
+  && t("c", true))
+r + log
+### mg-if-ttand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    && t("b", true)) "yes" + log else "no" + log
+### mg-result-ttand
+(1 > 0
+  && true).toString
+### mg-value-ttand
+val a = true; val b = true
+a
+  && b
+### mg-paren-ttxor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+^ t("b", true))
+r + log
+### mg-paren-ttxor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  ^ t("b", true))
+r + log
+### mg-paren-ttxor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	^ t("b", true))
+r + log
+### mg-end-ttxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) ^
+  t("b", true)
+r + log
+### mg-lead-ttxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  ^ t("b", true)
+r + log
+### mg-three-ttxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  ^ t("b", true)
+  ^ t("c", true))
+r + log
+### mg-if-ttxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    ^ t("b", true)) "yes" + log else "no" + log
+### mg-result-ttxor
+(1 > 0
+  ^ true).toString
+### mg-value-ttxor
+val a = true; val b = true
+a
+  ^ b
+### mg-paren-ttamp-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+& t("b", true))
+r + log
+### mg-paren-ttamp-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  & t("b", true))
+r + log
+### mg-paren-ttamp-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	& t("b", true))
+r + log
+### mg-end-ttamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) &
+  t("b", true)
+r + log
+### mg-lead-ttamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  & t("b", true)
+r + log
+### mg-three-ttamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  & t("b", true)
+  & t("c", true))
+r + log
+### mg-if-ttamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    & t("b", true)) "yes" + log else "no" + log
+### mg-result-ttamp
+(1 > 0
+  & true).toString
+### mg-value-ttamp
+val a = true; val b = true
+a
+  & b
+### mg-paren-tfor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+|| t("b", false))
+r + log
+### mg-paren-tfor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  || t("b", false))
+r + log
+### mg-paren-tfor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	|| t("b", false))
+r + log
+### mg-end-tfor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) ||
+  t("b", false)
+r + log
+### mg-lead-tfor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  || t("b", false)
+r + log
+### mg-three-tfor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  || t("b", false)
+  || t("c", true))
+r + log
+### mg-if-tfor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    || t("b", false)) "yes" + log else "no" + log
+### mg-result-tfor
+(1 > 0
+  || false).toString
+### mg-value-tfor
+val a = true; val b = false
+a
+  || b
+### mg-paren-tfbar-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+| t("b", false))
+r + log
+### mg-paren-tfbar-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  | t("b", false))
+r + log
+### mg-paren-tfbar-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	| t("b", false))
+r + log
+### mg-end-tfbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) |
+  t("b", false)
+r + log
+### mg-lead-tfbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  | t("b", false)
+r + log
+### mg-three-tfbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  | t("b", false)
+  | t("c", true))
+r + log
+### mg-if-tfbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    | t("b", false)) "yes" + log else "no" + log
+### mg-result-tfbar
+(1 > 0
+  | false).toString
+### mg-value-tfbar
+val a = true; val b = false
+a
+  | b
+### mg-paren-tfand-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+&& t("b", false))
+r + log
+### mg-paren-tfand-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  && t("b", false))
+r + log
+### mg-paren-tfand-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	&& t("b", false))
+r + log
+### mg-end-tfand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) &&
+  t("b", false)
+r + log
+### mg-lead-tfand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  && t("b", false)
+r + log
+### mg-three-tfand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  && t("b", false)
+  && t("c", true))
+r + log
+### mg-if-tfand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    && t("b", false)) "yes" + log else "no" + log
+### mg-result-tfand
+(1 > 0
+  && false).toString
+### mg-value-tfand
+val a = true; val b = false
+a
+  && b
+### mg-paren-tfxor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+^ t("b", false))
+r + log
+### mg-paren-tfxor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  ^ t("b", false))
+r + log
+### mg-paren-tfxor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	^ t("b", false))
+r + log
+### mg-end-tfxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) ^
+  t("b", false)
+r + log
+### mg-lead-tfxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  ^ t("b", false)
+r + log
+### mg-three-tfxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  ^ t("b", false)
+  ^ t("c", true))
+r + log
+### mg-if-tfxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    ^ t("b", false)) "yes" + log else "no" + log
+### mg-result-tfxor
+(1 > 0
+  ^ false).toString
+### mg-value-tfxor
+val a = true; val b = false
+a
+  ^ b
+### mg-paren-tfamp-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+& t("b", false))
+r + log
+### mg-paren-tfamp-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  & t("b", false))
+r + log
+### mg-paren-tfamp-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+	& t("b", false))
+r + log
+### mg-end-tfamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true) &
+  t("b", false)
+r + log
+### mg-lead-tfamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", true)
+  & t("b", false)
+r + log
+### mg-three-tfamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  & t("b", false)
+  & t("c", true))
+r + log
+### mg-if-tfamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", true)
+    & t("b", false)) "yes" + log else "no" + log
+### mg-result-tfamp
+(1 > 0
+  & false).toString
+### mg-value-tfamp
+val a = true; val b = false
+a
+  & b
+### mg-paren-ftor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+|| t("b", true))
+r + log
+### mg-paren-ftor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  || t("b", true))
+r + log
+### mg-paren-ftor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	|| t("b", true))
+r + log
+### mg-end-ftor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) ||
+  t("b", true)
+r + log
+### mg-lead-ftor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  || t("b", true)
+r + log
+### mg-three-ftor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  || t("b", true)
+  || t("c", true))
+r + log
+### mg-if-ftor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    || t("b", true)) "yes" + log else "no" + log
+### mg-result-ftor
+(1 > 2
+  || true).toString
+### mg-value-ftor
+val a = false; val b = true
+a
+  || b
+### mg-paren-ftbar-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+| t("b", true))
+r + log
+### mg-paren-ftbar-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  | t("b", true))
+r + log
+### mg-paren-ftbar-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	| t("b", true))
+r + log
+### mg-end-ftbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) |
+  t("b", true)
+r + log
+### mg-lead-ftbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  | t("b", true)
+r + log
+### mg-three-ftbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  | t("b", true)
+  | t("c", true))
+r + log
+### mg-if-ftbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    | t("b", true)) "yes" + log else "no" + log
+### mg-result-ftbar
+(1 > 2
+  | true).toString
+### mg-value-ftbar
+val a = false; val b = true
+a
+  | b
+### mg-paren-ftand-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+&& t("b", true))
+r + log
+### mg-paren-ftand-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  && t("b", true))
+r + log
+### mg-paren-ftand-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	&& t("b", true))
+r + log
+### mg-end-ftand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) &&
+  t("b", true)
+r + log
+### mg-lead-ftand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  && t("b", true)
+r + log
+### mg-three-ftand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  && t("b", true)
+  && t("c", true))
+r + log
+### mg-if-ftand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    && t("b", true)) "yes" + log else "no" + log
+### mg-result-ftand
+(1 > 2
+  && true).toString
+### mg-value-ftand
+val a = false; val b = true
+a
+  && b
+### mg-paren-ftxor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+^ t("b", true))
+r + log
+### mg-paren-ftxor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  ^ t("b", true))
+r + log
+### mg-paren-ftxor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	^ t("b", true))
+r + log
+### mg-end-ftxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) ^
+  t("b", true)
+r + log
+### mg-lead-ftxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  ^ t("b", true)
+r + log
+### mg-three-ftxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  ^ t("b", true)
+  ^ t("c", true))
+r + log
+### mg-if-ftxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    ^ t("b", true)) "yes" + log else "no" + log
+### mg-result-ftxor
+(1 > 2
+  ^ true).toString
+### mg-value-ftxor
+val a = false; val b = true
+a
+  ^ b
+### mg-paren-ftamp-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+& t("b", true))
+r + log
+### mg-paren-ftamp-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  & t("b", true))
+r + log
+### mg-paren-ftamp-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	& t("b", true))
+r + log
+### mg-end-ftamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) &
+  t("b", true)
+r + log
+### mg-lead-ftamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  & t("b", true)
+r + log
+### mg-three-ftamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  & t("b", true)
+  & t("c", true))
+r + log
+### mg-if-ftamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    & t("b", true)) "yes" + log else "no" + log
+### mg-result-ftamp
+(1 > 2
+  & true).toString
+### mg-value-ftamp
+val a = false; val b = true
+a
+  & b
+### mg-paren-ffor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+|| t("b", false))
+r + log
+### mg-paren-ffor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  || t("b", false))
+r + log
+### mg-paren-ffor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	|| t("b", false))
+r + log
+### mg-end-ffor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) ||
+  t("b", false)
+r + log
+### mg-lead-ffor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  || t("b", false)
+r + log
+### mg-three-ffor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  || t("b", false)
+  || t("c", true))
+r + log
+### mg-if-ffor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    || t("b", false)) "yes" + log else "no" + log
+### mg-result-ffor
+(1 > 2
+  || false).toString
+### mg-value-ffor
+val a = false; val b = false
+a
+  || b
+### mg-paren-ffbar-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+| t("b", false))
+r + log
+### mg-paren-ffbar-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  | t("b", false))
+r + log
+### mg-paren-ffbar-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	| t("b", false))
+r + log
+### mg-end-ffbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) |
+  t("b", false)
+r + log
+### mg-lead-ffbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  | t("b", false)
+r + log
+### mg-three-ffbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  | t("b", false)
+  | t("c", true))
+r + log
+### mg-if-ffbar
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    | t("b", false)) "yes" + log else "no" + log
+### mg-result-ffbar
+(1 > 2
+  | false).toString
+### mg-value-ffbar
+val a = false; val b = false
+a
+  | b
+### mg-paren-ffand-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+&& t("b", false))
+r + log
+### mg-paren-ffand-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  && t("b", false))
+r + log
+### mg-paren-ffand-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	&& t("b", false))
+r + log
+### mg-end-ffand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) &&
+  t("b", false)
+r + log
+### mg-lead-ffand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  && t("b", false)
+r + log
+### mg-three-ffand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  && t("b", false)
+  && t("c", true))
+r + log
+### mg-if-ffand
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    && t("b", false)) "yes" + log else "no" + log
+### mg-result-ffand
+(1 > 2
+  && false).toString
+### mg-value-ffand
+val a = false; val b = false
+a
+  && b
+### mg-paren-ffxor-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+^ t("b", false))
+r + log
+### mg-paren-ffxor-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  ^ t("b", false))
+r + log
+### mg-paren-ffxor-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	^ t("b", false))
+r + log
+### mg-end-ffxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) ^
+  t("b", false)
+r + log
+### mg-lead-ffxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  ^ t("b", false)
+r + log
+### mg-three-ffxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  ^ t("b", false)
+  ^ t("c", true))
+r + log
+### mg-if-ffxor
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    ^ t("b", false)) "yes" + log else "no" + log
+### mg-result-ffxor
+(1 > 2
+  ^ false).toString
+### mg-value-ffxor
+val a = false; val b = false
+a
+  ^ b
+### mg-paren-ffamp-0
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+& t("b", false))
+r + log
+### mg-paren-ffamp-2
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  & t("b", false))
+r + log
+### mg-paren-ffamp-t
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+	& t("b", false))
+r + log
+### mg-end-ffamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false) &
+  t("b", false)
+r + log
+### mg-lead-ffamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = t("a", false)
+  & t("b", false)
+r + log
+### mg-three-ffamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", false)
+  & t("b", false)
+  & t("c", true))
+r + log
+### mg-if-ffamp
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+if (t("a", false)
+    & t("b", false)) "yes" + log else "no" + log
+### mg-result-ffamp
+(1 > 2
+  & false).toString
+### mg-value-ffamp
+val a = false; val b = false
+a
+  & b
+### mg-null-or
+val s: String = null
+(s == null
+  || s.length > 3).toString
+### mg-null-and
+val s: String = null
+(s != null
+  && s.length > 3).toString
+### mg-empty-or
+val l = List[Int]()
+(l.isEmpty
+  || l.head > 3).toString
+### mg-bits
+(1
+  | 2
+  | 4).toString
+### mg-no-space
+var log = ""; def t(n: String, v: Boolean) = { log += n; v }; def num(n: String, v: Int) = { log += n; v }
+val r = (t("a", true)
+  ||t("b", false))
+r + log
+### mg-own-operator
+class P(val s: String) { def |(o: P) = new P(s + "1" + o.s); def ||(o: P) = new P(s + "2" + o.s); def |>(o: P) = new P(s + ">" + o.s); def |+|(o: P) = new P(s + "+" + o.s) }
+val p = new P("p"); val q = new P("q")
+(p
+  | q).s + (p
+  || q).s + (p
+  |> q).s + (p
+  |+| q).s
+### mg-pattern
+def f(x: Int) = x match {
+  case 1
+     | 2 => "a"
+  case 3 |
+     4 => "b"
+  case _ => "c"
+}
+f(1) + f(2) + f(3) + f(4) + f(5)
+### mg-pattern-string
+"b" match {
+  case "a"
+    | "b"
+    | "c" => "hit"
+  case _ => "miss"
+}
+### mg-text-one-raw
+"""a
+|b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-one-strip
+"""a
+|b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-one-strip2
+"""a
+|b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-one-hash
+"""a
+|b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-one-s
+val k = 7
+s"""a
+|b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-one-s-strip
+val k = 7
+s"""a
+|b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-one-len
+"""a
+|b""".length.toString + """a
+|b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-two-raw
+"""a
+||b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-two-strip
+"""a
+||b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-two-strip2
+"""a
+||b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-two-hash
+"""a
+||b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-two-s
+val k = 7
+s"""a
+||b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-two-s-strip
+val k = 7
+s"""a
+||b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-two-len
+"""a
+||b""".length.toString + """a
+||b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-three-raw
+"""a
+|||b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-three-strip
+"""a
+|||b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-three-strip2
+"""a
+|||b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-three-hash
+"""a
+|||b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-three-s
+val k = 7
+s"""a
+|||b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-three-s-strip
+val k = 7
+s"""a
+|||b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-three-len
+"""a
+|||b""".length.toString + """a
+|||b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-indent-raw
+"""a
+   |b
+   |  c""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-strip
+"""a
+   |b
+   |  c""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-strip2
+"""a
+   |b
+   |  c""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-hash
+"""a
+   |b
+   |  c""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-s
+val k = 7
+s"""a
+   |b
+   |  c$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-s-strip
+val k = 7
+s"""a
+   |b
+   |  c$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-len
+"""a
+   |b
+   |  c""".length.toString + """a
+   |b
+   |  c""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-indent-two-raw
+"""a
+   ||b
+   || c""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-two-strip
+"""a
+   ||b
+   || c""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-two-strip2
+"""a
+   ||b
+   || c""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-two-hash
+"""a
+   ||b
+   || c""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-two-s
+val k = 7
+s"""a
+   ||b
+   || c$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-two-s-strip
+val k = 7
+s"""a
+   ||b
+   || c$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-indent-two-len
+"""a
+   ||b
+   || c""".length.toString + """a
+   ||b
+   || c""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-table-raw
+"""| a | b |
+| - | - |
+| 1 | 2 |""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-strip
+"""| a | b |
+| - | - |
+| 1 | 2 |""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-strip2
+"""| a | b |
+| - | - |
+| 1 | 2 |""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-hash
+"""| a | b |
+| - | - |
+| 1 | 2 |""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-s
+val k = 7
+s"""| a | b |
+| - | - |
+| 1 | 2 |$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-s-strip
+val k = 7
+s"""| a | b |
+| - | - |
+| 1 | 2 |$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-len
+"""| a | b |
+| - | - |
+| 1 | 2 |""".length.toString + """| a | b |
+| - | - |
+| 1 | 2 |""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-table-open-raw
+"""
+|| a || b ||
+|| 1 || 2 ||""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-open-strip
+"""
+|| a || b ||
+|| 1 || 2 ||""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-open-strip2
+"""
+|| a || b ||
+|| 1 || 2 ||""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-open-hash
+"""
+|| a || b ||
+|| 1 || 2 ||""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-open-s
+val k = 7
+s"""
+|| a || b ||
+|| 1 || 2 ||$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-open-s-strip
+val k = 7
+s"""
+|| a || b ||
+|| 1 || 2 ||$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-table-open-len
+"""
+|| a || b ||
+|| 1 || 2 ||""".length.toString + """
+|| a || b ||
+|| 1 || 2 ||""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-space-raw
+"""a
+ | b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-space-strip
+"""a
+ | b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-space-strip2
+"""a
+ | b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-space-hash
+"""a
+ | b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-space-s
+val k = 7
+s"""a
+ | b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-space-s-strip
+val k = 7
+s"""a
+ | b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-space-len
+"""a
+ | b""".length.toString + """a
+ | b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-first-raw
+"""|a
+|b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-strip
+"""|a
+|b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-strip2
+"""|a
+|b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-hash
+"""|a
+|b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-s
+val k = 7
+s"""|a
+|b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-s-strip
+val k = 7
+s"""|a
+|b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-len
+"""|a
+|b""".length.toString + """|a
+|b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-first-two-raw
+"""||a
+||b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-two-strip
+"""||a
+||b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-two-strip2
+"""||a
+||b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-two-hash
+"""||a
+||b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-two-s
+val k = 7
+s"""||a
+||b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-two-s-strip
+val k = 7
+s"""||a
+||b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-first-two-len
+"""||a
+||b""".length.toString + """||a
+||b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-json-raw
+"""{
+  |"a": "|x|",
+  |"b": 1
+  |}""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-json-strip
+"""{
+  |"a": "|x|",
+  |"b": 1
+  |}""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-json-strip2
+"""{
+  |"a": "|x|",
+  |"b": 1
+  |}""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-json-hash
+"""{
+  |"a": "|x|",
+  |"b": 1
+  |}""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-json-s
+val k = 7
+s"""{
+  |"a": "|x|",
+  |"b": 1
+  |}$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-json-s-strip
+val k = 7
+s"""{
+  |"a": "|x|",
+  |"b": 1
+  |}$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-json-len
+"""{
+  |"a": "|x|",
+  |"b": 1
+  |}""".length.toString + """{
+  |"a": "|x|",
+  |"b": 1
+  |}""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-tab-raw
+"""a
+	|b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-tab-strip
+"""a
+	|b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-tab-strip2
+"""a
+	|b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-tab-hash
+"""a
+	|b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-tab-s
+val k = 7
+s"""a
+	|b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-tab-s-strip
+val k = 7
+s"""a
+	|b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-tab-len
+"""a
+	|b""".length.toString + """a
+	|b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-empty-raw
+"""a
+|
+|b""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-empty-strip
+"""a
+|
+|b""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-empty-strip2
+"""a
+|
+|b""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-empty-hash
+"""a
+|
+|b""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-empty-s
+val k = 7
+s"""a
+|
+|b$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-empty-s-strip
+val k = 7
+s"""a
+|
+|b$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-empty-len
+"""a
+|
+|b""".length.toString + """a
+|
+|b""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-only-raw
+"""
+|
+||
+|||""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-only-strip
+"""
+|
+||
+|||""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-only-strip2
+"""
+|
+||
+|||""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-only-hash
+"""
+|
+||
+|||""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-only-s
+val k = 7
+s"""
+|
+||
+|||$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-only-s-strip
+val k = 7
+s"""
+|
+||
+|||$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-only-len
+"""
+|
+||
+|||""".length.toString + """
+|
+||
+|||""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-plain-raw
+"""a
+b|c
+d""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-plain-strip
+"""a
+b|c
+d""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-plain-strip2
+"""a
+b|c
+d""".stripMargin.stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-plain-hash
+"""a
+b|c
+d""".stripMargin('#').replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-plain-s
+val k = 7
+s"""a
+b|c
+d$k""".replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-plain-s-strip
+val k = 7
+s"""a
+b|c
+d$k""".stripMargin.replace("\n", "/").replace("\t", "~").replace(" ", "_")
+### mg-text-plain-len
+"""a
+b|c
+d""".length.toString + """a
+b|c
+d""".stripMargin.linesIterator.toList.map(_.length)
+### mg-text-value
+val m = "x\n|y\n||z"
+m.stripMargin.replace("\n", "/") + m.replace("\n", "/")
+### mg-text-insert
+val m = "x\n|y"
+s"""a
+|$m
+||b""".stripMargin.replace("\n", "/")
+### mg-text-split
+"""a|b
+|c|d""".split("\\|").toList.map(_.trim).toString
+### mg-text-regex
+"xaby".replaceAll("""(a
+|b)""".replace("\n", ""), "-")
+### mg-text-sql
+"""select a
+  |from t
+  |where x = 1 || y""".stripMargin.replace("\n", " ")
+### mg-comment
+/*
+ | a
+ || b
+ */
+val x = 1 // | c
+//| d
+x.toString
+### mg-scaladoc
+/**
+  | a
+  */
+def f = 3
+f.toString
+### mg-for-guard
+(for (i <- 1 to 6
+  if i == 2
+    || i == 5) yield i).mkString
+### mg-filter
+List(1, 2, 3, 4).filter(x =>
+  (x == 1
+    || x == 4)).mkString
+### mg-lambda-throw
+def boom: Boolean = throw new RuntimeException("boom")
+scala.util.Try((true
+  || boom)).toString
+### mg-lambda-throw-and
+def boom: Boolean = throw new RuntimeException("boom")
+scala.util.Try((false
+  && boom)).toString
