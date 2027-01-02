@@ -32,7 +32,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros._
 import com.openbankproject.commons.model
 import com.openbankproject.commons.model.enums
 import com.openbankproject.commons.model.enums.SimpleEnumCollection
-import org.json4s.{JObject, JValue}
+import org.json4s.{JArray, JObject, JValue}
 import org.json4s.native.JsonMethods
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -119,7 +119,11 @@ object JsonCodecs {
 
   // A json4s tree is written and read as it is.
   given jValueCodec: JsonValueCodec[JValue] = new JsonValueCodec[JValue] {
-    def decodeValue(in: JsonReader, default: JValue): JValue = JsonMethods.parse(new String(in.readRawValAsBytes(), UTF_8))
+    // JsonMethods.parse takes only an object or a list at the top, so the value is parsed as the one element of a list.
+    def decodeValue(in: JsonReader, default: JValue): JValue = JsonMethods.parse("[" + new String(in.readRawValAsBytes(), UTF_8) + "]") match {
+      case JArray(value :: Nil) => value
+      case _ => in.decodeError("expected a JSON value")
+    }
     def encodeValue(x: JValue, out: JsonWriter): Unit = if (x == null) out.writeNull() else out.writeRawVal(JsonMethods.compact(JsonMethods.render(x)).getBytes(UTF_8))
     def nullValue: JValue = null
   }

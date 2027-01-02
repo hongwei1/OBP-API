@@ -6,7 +6,9 @@ import code.setup.ServerSetup
 import com.github.plokhotnyuk.jsoniter_scala.core.{readFromString, writeToString}
 import com.openbankproject.commons.util.EnumValue
 import com.openbankproject.commons.util.JsonCodecs
-import net.liftweb.common.Empty
+import com.openbankproject.commons.dto.InBoundDynamicEntityProcess
+import com.openbankproject.commons.model.TopicTrait
+import net.liftweb.common.{Empty, Full}
 import org.json4s._
 import org.json4s.native.JsonMethods.{compact, parse, render}
 import org.json4s.native.Serialization.write
@@ -98,6 +100,33 @@ class ConnectorJsonTest extends ServerSetup {
           val withNull = constructor.newInstance(args.updated(index, null).map(_.asInstanceOf[AnyRef]): _*).asInstanceOf[AnyRef]
           val written = writeToString[AnyRef](withNull)(JsonCodecs.forClass(example.getClass).get)
           withClue(s"${example.getClass.getSimpleName} with argument $index null: ")(sameJson(write(withNull), written) shouldBe Nil)
+        }
+      }
+    }
+
+    Scenario("an OutBound message with any one optional argument null is written as json4s writes it") {
+      // Only a message with a topic is written with a codec.
+      outBoundExamples.filter(_.isInstanceOf[TopicTrait]).foreach { example =>
+        val constructor = example.getClass.getConstructors.maxBy(_.getParameterCount)
+        val args = example.productIterator.toArray
+        args.indices.filter(index => args(index).isInstanceOf[Option[?]]).foreach { index =>
+          val withNull = constructor.newInstance(args.updated(index, null).map(_.asInstanceOf[AnyRef]): _*).asInstanceOf[TopicTrait]
+          withClue(s"${example.getClass.getSimpleName} with argument $index null: ")(
+            sameJson(write(withNull), Connector.writeOutBound(withNull)) shouldBe Nil)
+        }
+      }
+    }
+
+    Scenario("an answer whose data is any JSON value is read") {
+      val tag = ClassTag[InBoundDynamicEntityProcess](classOf[InBoundDynamicEntityProcess])
+      setPropsValues("connector.is_strict" -> "true")
+      for (data <- List("true", "false", "null", "7", "\"a text\"", "[1, 2]", """{"a": null}""")) {
+        val answer = s"""{"inboundAdapterCallContext": {"correlationId": "c1"}, "status": {"errorCode": "", "backendMessages": []}, "data": $data}"""
+        withClue(s"data $data: ") {
+          Connector.extractAdapterResponse[InBoundDynamicEntityProcess](answer, Empty, "obp_dynamic_entity_process")(using tag) match {
+            case Full(inBound) => inBound.data shouldBe parse(s"[$data]").asInstanceOf[JArray].arr.head
+            case other => fail(s"expected the answer, got $other")
+          }
         }
       }
     }

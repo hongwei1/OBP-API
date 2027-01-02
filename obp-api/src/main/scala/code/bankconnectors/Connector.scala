@@ -32,6 +32,7 @@ import org.json4s.MappingException
 import com.openbankproject.commons.model.TopicTrait
 import com.openbankproject.commons.util.JsonCodecs
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReaderException, readFromString, writeToString}
+import scala.util.control.NonFatal
 import scala.reflect.{ClassTag, ManifestFactory}
 import java.util.concurrent.ConcurrentHashMap
 import code.util.Inject
@@ -171,9 +172,10 @@ object Connector extends MdcLoggable {
       case Some(codec) =>
         try readFromString[AnyRef](answerJson)(codec).asInstanceOf[T]
         catch {
-          case e: JsonReaderException if !APIUtil.getPropsAsBoolValue("connector.is_strict", false) =>
+          // json4s decides about an answer the codec cannot read, also where the codec fails in its own way.
+          case NonFatal(e) if !APIUtil.getPropsAsBoolValue("connector.is_strict", false) =>
             if (messagesReadAsBefore.add(messageName))
-              logger.warn(s"$messageName: the adapter's answer does not follow the message doc (${e.getMessage.takeWhile(_ != ',')}), so it was read with each missing field null, zero or false. This is logged once for each message. Set connector.is_strict=true to reject such answers.")
+              logger.warn(s"$messageName: the adapter's answer does not follow the message doc (${String.valueOf(e.getMessage).takeWhile(_ != ',')}), so it was read with each missing field null, zero or false. This is logged once for each message. Set connector.is_strict=true to reject such answers.")
             jValue.extract[T](CustomJsonFormats.nullTolerateFormats, inBoundManifest)
           case e: JsonReaderException =>
             throw new MappingException(e.getMessage.takeWhile(_ != ','))
@@ -184,9 +186,15 @@ object Connector extends MdcLoggable {
   /** Writes a message to an adapter. */
   def writeOutBound(outBound: TopicTrait): String =
     JsonCodecs.forClass(outBound.getClass) match {
-      case Some(codec) => writeToString[AnyRef](outBound)(codec)
-      case None => org.json4s.native.Serialization.write(outBound)(CustomJsonFormats.nullTolerateFormats)
+      case Some(codec) =>
+        // A codec cannot write a null Option, which json4s writes as null.
+        try writeToString[AnyRef](outBound)(codec)
+        catch { case _: NullPointerException => writeAsJson4s(outBound) }
+      case None => writeAsJson4s(outBound)
     }
+
+  private def writeAsJson4s(outBound: TopicTrait): String =
+    org.json4s.native.Serialization.write(outBound)(CustomJsonFormats.nullTolerateFormats)
 }
 
 trait Connector extends MdcLoggable {
