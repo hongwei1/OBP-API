@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.dynamicentitywebhook
 
+import code.util.ChangedColumns
 import code.util.Inject
 
 import java.util.Date
@@ -207,7 +208,7 @@ object DynamicEntityWebhookDbProvider extends DynamicEntityWebhookProvider {
                       deactivatedReason: Option[String], description: String): Box[DynamicEntityWebhookTrait] =
     find(bankId, dynamicEntityId, webhookId).flatMap { row =>
       tryo {
-        DynamicEntityWebhook.update(row.copy(
+        DynamicEntityWebhook.update(row, row.copy(
           url = url,
           eventsRaw = events.mkString(","),
           fieldConditionsRaw = DynamicEntityWebhookFieldCondition.toJsonString(fieldConditions),
@@ -334,15 +335,23 @@ object DynamicEntityWebhook {
   }
 
   /** Rewrites the settings of the row with this webhook id; the creator and creation time never change. */
-  def update(w: DynamicEntityWebhook): DynamicEntityWebhook = {
-    DoobieUtil.runUpdate(
-      sql"""UPDATE dynamic_entity_webhook SET bank_id = ${Option(w.bankId)},
-              dynamic_entity_id = ${Option(w.dynamicEntityId)}, entity_name = ${Option(w.entityName)},
-              url = ${Option(w.url)}, events = ${Option(w.eventsRaw)}, field_conditions = ${Option(w.fieldConditionsRaw)},
-              is_active = ${w.isActive}, deactivated_reason = ${Option(w.deactivatedReasonRaw)},
-              description = ${Option(w.descriptionRaw)}, updated_at = ${ts(w.updatedAt)}
-            WHERE webhook_id = ${Option(w.webhookId)}""".update.run)
-    w
+  /** Writes what differs between `row` and `before`, the row as it was read. */
+  def update(before: DynamicEntityWebhook, row: DynamicEntityWebhook): DynamicEntityWebhook = {
+    ChangedColumns.assignments(before, row)(columns).foreach { set =>
+      DoobieUtil.runUpdate(
+        (fr"UPDATE dynamic_entity_webhook SET" ++ set ++ fr"WHERE webhook_id = ${Option(before.webhookId)}").update.run)
+    }
+    row
+  }
+
+  private def columns(row: DynamicEntityWebhook): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("bank_id", Option(row.bankId)), column("dynamic_entity_id", Option(row.dynamicEntityId)),
+      column("entity_name", Option(row.entityName)), column("url", Option(row.url)),
+      column("events", Option(row.eventsRaw)), column("field_conditions", Option(row.fieldConditionsRaw)),
+      column("is_active", row.isActive), column("deactivated_reason", Option(row.deactivatedReasonRaw)),
+      column("description", Option(row.descriptionRaw)), column("updated_at", ts(row.updatedAt)))
   }
 
   /** Switches the webhook off and records why; nothing else about it changes. */

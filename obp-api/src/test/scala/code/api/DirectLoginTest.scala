@@ -82,7 +82,7 @@ class DirectLoginTest extends ServerSetup with BeforeAndAfter {
     // an earlier JVM carries a password this run does not know: reset it instead of skipping.
     AuthUser.findByUsername(USERNAME) match {
       case net.liftweb.common.Full(existing) =>
-        AuthUser.update(existing.withPassword(VALID_PW).copy(validated = true))
+        AuthUser.update(existing, existing.withPassword(VALID_PW).copy(validated = true))
       case _ =>
         AuthUser(
           email = EMAIL,

@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.domainapi
 
+import code.util.ChangedColumns
 import code.util.Inject
 
 import java.util.Date
@@ -161,7 +162,7 @@ object DomainApiDbProvider extends DomainApiProvider {
                       description: String, isPubliclyDiscoverable: Boolean): Box[DomainApiTrait] = {
     val updated = DomainApi.find(bankId, domainApiId).flatMap { row =>
       tryo {
-        DomainApi.update(row.copy(basePath = basePath, version = version, title = title, descriptionRaw = description,
+        DomainApi.update(row, row.copy(basePath = basePath, version = version, title = title, descriptionRaw = description,
           isPubliclyDiscoverable = isPubliclyDiscoverable, updatedAt = new Date()))
       }
     }
@@ -239,13 +240,22 @@ object DomainApi {
     d
   }
 
-  def update(d: DomainApi): DomainApi = {
-    DoobieUtil.runUpdate(
-      sql"""UPDATE domain_api SET bank_id = ${Option(d.bankId)}, base_path = ${Option(d.basePath)},
-              version = ${Option(d.version)}, title = ${Option(d.title)}, description = ${Option(d.descriptionRaw)},
-              is_publicly_discoverable = ${d.isPubliclyDiscoverable}, updated_at = ${ts(d.updatedAt)}
-            WHERE domain_api_id = ${Option(d.domainApiId)}""".update.run)
-    d
+  /** Writes what differs between `row` and `before`, the row as it was read. */
+  def update(before: DomainApi, row: DomainApi): DomainApi = {
+    ChangedColumns.assignments(before, row)(columns).foreach { set =>
+      DoobieUtil.runUpdate(
+        (fr"UPDATE domain_api SET" ++ set ++ fr"WHERE domain_api_id = ${Option(before.domainApiId)}").update.run)
+    }
+    row
+  }
+
+  private def columns(row: DomainApi): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("bank_id", Option(row.bankId)), column("base_path", Option(row.basePath)),
+      column("version", Option(row.version)), column("title", Option(row.title)),
+      column("description", Option(row.descriptionRaw)),
+      column("is_publicly_discoverable", row.isPubliclyDiscoverable), column("updated_at", ts(row.updatedAt)))
   }
 
   def delete(domainApiId: String): Boolean =

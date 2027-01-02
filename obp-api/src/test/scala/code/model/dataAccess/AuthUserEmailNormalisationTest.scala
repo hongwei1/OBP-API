@@ -71,7 +71,7 @@ class AuthUserEmailNormalisationTest extends ServerSetup {
         user = newResourceUserKey("ann-normalise-update"),
         validated = true))
 
-      AuthUser.update(created.copy(email = "  Ann.NEW@Example.COM  "))
+      AuthUser.update(created, created.copy(email = "  Ann.NEW@Example.COM  "))
 
       val reloaded = AuthUser.findByUsernameAndProvider("ann-normalise-update", "http://127.0.0.1:8080")
       withClue("an update writes through the same column and must normalise the same way: ") {

@@ -230,7 +230,7 @@ class JavaWebSignatureTest extends V400ServerSetup {
   private val echoPath = "/obp/v4.0.0/development/echo/jws-verified-request-jws-signed-response"
 
   private def registerCertificate(consumer: Consumer, pem: String): Unit =
-    Consumer.update(consumer.copy(clientCertificate = pem))
+    Consumer.update(consumer, consumer.copy(clientCertificate = pem))
 
   /** Trust the test CA, check revocation, register the certificates, then call the echo endpoint. */
   private def callEchoSignedWith(signedWith: (KeyPair, X509Certificate),

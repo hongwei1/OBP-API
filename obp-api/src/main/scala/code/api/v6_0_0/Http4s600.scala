@@ -1238,7 +1238,7 @@ object Http4s600 {
             resetLink <- Future {
               val user: AuthUser = authUser.copy(
                 uniqueId = java.util.UUID.randomUUID().toString.replace("-", ""))
-              user.save
+              user.saveOver(authUser)
               val expiryMinutes = APIUtil.getPropsAsIntValue("password_reset_token_expiry_minutes", 120)
               val claimsSet = new com.nimbusds.jwt.JWTClaimsSet.Builder()
                 .subject(user.uniqueId)
@@ -4795,7 +4795,7 @@ object Http4s600 {
           } yield {
             user.withPassword(postedData.new_password)
               .copy(uniqueId = java.util.UUID.randomUUID().toString.replace("-", ""))
-              .save
+              .saveOver(user)
             JSONFactory600.ResetPasswordCompleteResponseJsonV600("Password has been reset successfully.")
           }
         }
@@ -4822,7 +4822,7 @@ object Http4s600 {
               case (Full(found), false, false) if found.validated && found.email == postedData.email =>
                 val portalUrl = portalUrlBox.openOr("")
                 val u = found.copy(uniqueId = java.util.UUID.randomUUID().toString.replace("-", ""))
-                u.save
+                u.saveOver(found)
                 val expiryMinutes = APIUtil.getPropsAsIntValue("password_reset_token_expiry_minutes", 120)
                 val claimsSet = new com.nimbusds.jwt.JWTClaimsSet.Builder()
                   .subject(u.uniqueId)

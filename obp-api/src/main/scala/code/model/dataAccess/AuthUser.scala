@@ -26,6 +26,7 @@ TESOBE (http://www.tesobe.com/)
   */
 package code.model.dataAccess
 
+import code.util.ChangedColumns
 import code.UserRefreshes.UserRefreshes
 import code.accountholders.AccountHolders
 import code.api._
@@ -157,6 +158,12 @@ case class AuthUser(
   def saveMe(): AuthUser = AuthUser.saveWithResourceUser(this)
 
   def save: Boolean = { AuthUser.saveWithResourceUser(this); true }
+
+  /**
+   * Saves a row that was copied from `asRead`, writing only what differs from it, so that a change another request
+   * made meanwhile, such as to the password, stays. Use this, not `save`, to change an existing user.
+   */
+  def saveOver(asRead: AuthUser): AuthUser = AuthUser.saveWithResourceUser(this, Some(asRead))
 
   def delete_! : Boolean = {
     ResourceUser.findByPrimaryKey(user).map(u => Users.users.vend.deleteResourceUser(u.id))
@@ -445,21 +452,26 @@ import net.liftweb.util.Helpers._
       createdAt = new java.util.Date(now.getTime), updatedAt = new java.util.Date(now.getTime))
   }
 
-  def update(row: AuthUser): AuthUser = {
+  /** Writes what differs between `row` and `before`, the row as it was read. */
+  def update(before: AuthUser, row: AuthUser): AuthUser = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    DoobieUtil.runUpdate(
-      sql"""UPDATE authuser
-            SET firstname = ${opt(row.firstName)}, lastname = ${opt(row.lastName)},
-                email = ${opt(normalisedEmail(row))}, username = ${opt(row.username)},
-                password_pw = ${opt(row.passwordPw)}, password_slt = ${opt(row.passwordSlt)},
-                provider = ${opt(row.provider)}, uniqueid = ${opt(row.uniqueId)},
-                superuser = ${row.superUser}, validated = ${row.validated},
-                passwordshouldbechanged = ${row.passwordShouldBeChanged},
-                locale = ${opt(row.locale)}, timezone = ${opt(row.timezone)},
-                user_c = ${userFk(row)}, updatedat = $now
-            WHERE id = ${row.id}"""
-        .update.run)
+    ChangedColumns.assignments(before, row, fr"updatedat = $now")(columns).foreach { set =>
+      DoobieUtil.runUpdate((fr"UPDATE authuser SET" ++ set ++ fr"WHERE id = ${before.id}").update.run)
+    }
     row.copy(email = normalisedEmail(row), updatedAt = new java.util.Date(now.getTime))
+  }
+
+  private def columns(row: AuthUser): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("firstname", opt(row.firstName)), column("lastname", opt(row.lastName)),
+      column("email", opt(normalisedEmail(row))), column("username", opt(row.username)),
+      column("password_pw", opt(row.passwordPw)), column("password_slt", opt(row.passwordSlt)),
+      column("provider", opt(row.provider)), column("uniqueid", opt(row.uniqueId)),
+      column("superuser", row.superUser), column("validated", row.validated),
+      column("passwordshouldbechanged", row.passwordShouldBeChanged),
+      column("locale", opt(row.locale)), column("timezone", opt(row.timezone)),
+      column("user_c", userFk(row)))
   }
 
   def delete(id: Long): Boolean =
@@ -478,7 +490,7 @@ import net.liftweb.util.Helpers._
    * a ResourceUser gets it created and its key stored, one that has it gets that user's name, email
    * and provider id refreshed from these credentials.
    */
-  def saveWithResourceUser(row: AuthUser): AuthUser = {
+  def saveWithResourceUser(row: AuthUser, asRead: Option[AuthUser] = None): AuthUser = {
     val withResourceUser =
       if (row.user == 0L) {
         logger.info("user reference is null. We will create a ResourceUser")
@@ -490,14 +502,15 @@ import net.liftweb.util.Helpers._
       } else {
         logger.info("user reference is not null. Trying to update the ResourceUser")
         Users.users.vend.getResourceUserByResourceUserId(row.user).map { u =>
-          Users.users.vend.saveResourceUser(u.copy(
+          ResourceUser.update(u, u.copy(
             name = row.username,
             emailAddress = ResourceUser.normalizeEmail(row.email),
             idGivenByProvider = row.username))
         }
         row
       }
-    if (withResourceUser.id == 0L) insert(withResourceUser) else update(withResourceUser)
+    if (withResourceUser.id == 0L) insert(withResourceUser)
+    else update(asRead.getOrElse(findByPrimaryKey(withResourceUser.id).openOr(withResourceUser)), withResourceUser)
   }
 
 
@@ -512,7 +525,7 @@ import net.liftweb.util.Helpers._
         case Full(id) =>
           Users.users.vend.getResourceUserByResourceUserId(id).map {
             u =>
-              ResourceUser.update(u.copy(lastUsedLocale = Option(computedLocale)))
+              ResourceUser.update(u, u.copy(lastUsedLocale = Option(computedLocale)))
               logger.debug(s"ResourceUser.LastUsedLocale is saved for the resource user id: $id")
           }.isDefined
         case _ => true// There is no current user
@@ -672,7 +685,7 @@ import net.liftweb.util.Helpers._
 
     userBox match {
       case Full(user) if !user.validated_? =>
-        val validated = user.setValidated(true).resetUniqueId().saveMe()
+        val validated = user.setValidated(true).resetUniqueId().saveOver(user)
         grantDefaultEntitlementsToAuthUser(validated)
       case _ =>
         logger.warn("validateUser: invalid or expired token")
@@ -1294,7 +1307,7 @@ def restoreSomeSessions(): Unit = {
       case Full(authUser) if authUser.validated_? && authUser.email == email =>
         Users.users.vend.getUserByUserId(userId) match {
           case Full(u) if u.name == name && u.emailAddress == email =>
-            val withNewToken = authUser.resetUniqueId().saveMe()
+            val withNewToken = authUser.resetUniqueId().saveOver(authUser)
             val resetLink = Constant.HostName+
               passwordResetPath.mkString("/", "/", "/")+java.net.URLEncoder.encode(withNewToken.getUniqueId(), "UTF-8")
             logger.warn(s"Password reset url is created for this user: $email")
@@ -1321,7 +1334,8 @@ def restoreSomeSessions(): Unit = {
           firstName = Helpers.randomString(16),
           lastName = Helpers.randomString(16),
           validated = false).withPassword(Helpers.randomString(40))
-        scrambledUser.save
+        scrambledUser.saveOver(user)
+        true
       case Empty => true // There is a resource user but no the correlated Auth user 
       case _ => false // Error case
     }
@@ -1329,7 +1343,7 @@ def restoreSomeSessions(): Unit = {
 
   // Empty when there is no such user: the caller answers 404
   def validateAuthUser(userPrimaryKey: UserPrimaryKey): Box[AuthUser] =
-    AuthUser.findByResourceUserPrimaryKey(userPrimaryKey.value).flatMap(user => tryo(user.setValidated(true).saveMe()))
+    AuthUser.findByResourceUserPrimaryKey(userPrimaryKey.value).flatMap(user => tryo(user.setValidated(true).saveOver(user)))
   
   /**
    * Find a user by their unique validation token.
@@ -1350,6 +1364,6 @@ def restoreSomeSessions(): Unit = {
    * @return The validated AuthUser with reset unique ID
    */
   def validateAndResetToken(user: AuthUser): AuthUser =
-    user.setValidated(true).resetUniqueId().saveMe()
+    user.setValidated(true).resetUniqueId().saveOver(user)
   
 }

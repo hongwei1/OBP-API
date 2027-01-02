@@ -25,6 +25,7 @@ TESOBE (http://www.tesobe.com/)
 
   */
 package code.model
+import code.util.ChangedColumns
 import code.api.util.migration.Migration.DbFunction
 import code.api.util._
 import code.consumer.{Consumers, ConsumersProvider}
@@ -214,7 +215,7 @@ object MappedConsumersProvider extends ConsumersProvider with MdcLoggable {
           // updateConsumer does not run Consumer.validate, so the redirect URL rules are applied here.
           RedirectUrlValidation.consumerRedirectUrlError(v, applyHostList = false).foreach(error => throw new Error(error))
         }
-        Consumer.update(c.copy(
+        Consumer.update(c, c.copy(
           key = key.getOrElse(c.key),
           secret = secret.getOrElse(c.secret),
           isActive = isActive.getOrElse(c.isActive),
@@ -249,7 +250,7 @@ object MappedConsumersProvider extends ConsumersProvider with MdcLoggable {
   }
 
   override def updateConsumerGrantTypes(id: Long, grantTypes: List[String]): Future[Box[Consumer]] = Future {
-    Consumer.findByPrimaryKey(id).flatMap(c => tryo(Consumer.update(c.copy(grantTypes = grantTypes.mkString(",")))))
+    Consumer.findByPrimaryKey(id).flatMap(c => tryo(Consumer.update(c, c.copy(grantTypes = grantTypes.mkString(",")))))
   }
 
   def updateConsumerCallLimitsRemote(id: Long,
@@ -262,7 +263,7 @@ object MappedConsumersProvider extends ConsumersProvider with MdcLoggable {
     val consumer = Consumer.findByPrimaryKey(id)
     consumer match {
       case Full(c) => tryo {
-        Consumer.update(c.copy(
+        Consumer.update(c, c.copy(
           perSecondCallLimit = perSecond.map(_.toLong).getOrElse(c.perSecondCallLimit),
           perMinuteCallLimit = perMinute.map(_.toLong).getOrElse(c.perMinuteCallLimit),
           perHourCallLimit = perHour.map(_.toLong).getOrElse(c.perHourCallLimit),
@@ -317,7 +318,7 @@ object MappedConsumersProvider extends ConsumersProvider with MdcLoggable {
         for (stale <- conflicting) {
           if (stale.id != c.id) {
             logger.info(s"getOrCreateConsumer says: Found CONFLICTING auto-created consumer holding the same (azp, iss). Clearing its azp/iss/sub to avoid unique constraint violation. Stale consumer: consumerId=${stale.consumerId}, key=${stale.key}, azp=${stale.azp}, iss=${stale.iss}, sub=${stale.sub}")
-            val cleared = Consumer.update(stale.copy(
+            val cleared = Consumer.update(stale, stale.copy(
               azp = APIUtil.generateUUID(), sub = APIUtil.generateUUID()))
             logger.info(s"getOrCreateConsumer says: Cleared stale consumer. Now: consumerId=${cleared.consumerId}, azp=${cleared.azp}, sub=${cleared.sub}")
           }
@@ -326,7 +327,7 @@ object MappedConsumersProvider extends ConsumersProvider with MdcLoggable {
         logger.info(s"getOrCreateConsumer says: Updating azp/iss/sub on pre-registered consumer so future lookups also match by (azp, iss)...")
         // Populate azp, iss, sub on the existing consumer so future lookups can also find it by (azp, iss)
         val updatedPreRegistered = byKeyMatchingAzp.map { found =>
-          val updated = Consumer.update(found.copy(
+          val updated = Consumer.update(found, found.copy(
             azp = azp.getOrElse(found.azp),
             iss = iss.getOrElse(found.iss),
             sub = sub.getOrElse(found.sub)))
@@ -699,30 +700,35 @@ object Consumer extends MdcLoggable {
   }
 
   /** Rewrites an existing consumer by its surrogate key. */
-  def update(row: Consumer): Consumer = {
+  /** Writes what differs between `row` and `before`, the row as it was read. */
+  def update(before: Consumer, row: Consumer): Consumer = {
     val now = new java.sql.Timestamp(System.currentTimeMillis())
-    DoobieUtil.runUpdate(
-      sql"""UPDATE consumer
-            SET consumerid = ${opt(row.consumerId)}, key_c = ${opt(row.key)},
-                secret = ${opt(row.secret)}, azp = ${opt(row.azp)}, aud = ${opt(row.aud)},
-                iss = ${opt(row.iss)}, sub = ${opt(row.sub)}, isactive = ${row.isActive},
-                name = ${opt(row.name)}, apptype = ${opt(row.appType)},
-                description = ${opt(row.description)}, developeremail = ${opt(row.developerEmail)},
-                redirecturl = ${opt(row.redirectURL)}, logourl = ${opt(row.logoUrl)},
-                userauthenticationurl = ${opt(row.userAuthenticationURL)},
-                createdbyuserid = ${opt(row.createdByUserId)},
-                persecondcalllimit = ${row.perSecondCallLimit},
-                perminutecalllimit = ${row.perMinuteCallLimit},
-                perhourcalllimit = ${row.perHourCallLimit},
-                perdaycalllimit = ${row.perDayCallLimit},
-                perweekcalllimit = ${row.perWeekCallLimit},
-                permonthcalllimit = ${row.perMonthCallLimit},
-                clientcertificate = ${opt(row.clientCertificate)}, jwksuri = ${opt(row.jwksUri)},
-                company = ${opt(row.company)}, organisationid = ${opt(row.organisationId)},
-                granttypes = ${opt(row.grantTypes)}, updatedat = $now
-            WHERE id = ${row.id}"""
-        .update.run)
+    ChangedColumns.assignments(before, row, fr"updatedat = $now")(columns).foreach { set =>
+      DoobieUtil.runUpdate((fr"UPDATE consumer SET" ++ set ++ fr"WHERE id = ${before.id}").update.run)
+    }
     row.copy(updatedAt = new Date(now.getTime))
+  }
+
+  private def columns(row: Consumer): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("consumerid", opt(row.consumerId)), column("key_c", opt(row.key)),
+      column("secret", opt(row.secret)), column("azp", opt(row.azp)), column("aud", opt(row.aud)),
+      column("iss", opt(row.iss)), column("sub", opt(row.sub)), column("isactive", row.isActive),
+      column("name", opt(row.name)), column("apptype", opt(row.appType)),
+      column("description", opt(row.description)), column("developeremail", opt(row.developerEmail)),
+      column("redirecturl", opt(row.redirectURL)), column("logourl", opt(row.logoUrl)),
+      column("userauthenticationurl", opt(row.userAuthenticationURL)),
+      column("createdbyuserid", opt(row.createdByUserId)),
+      column("persecondcalllimit", row.perSecondCallLimit),
+      column("perminutecalllimit", row.perMinuteCallLimit),
+      column("perhourcalllimit", row.perHourCallLimit),
+      column("perdaycalllimit", row.perDayCallLimit),
+      column("perweekcalllimit", row.perWeekCallLimit),
+      column("permonthcalllimit", row.perMonthCallLimit),
+      column("clientcertificate", opt(row.clientCertificate)), column("jwksuri", opt(row.jwksUri)),
+      column("company", opt(row.company)), column("organisationid", opt(row.organisationId)),
+      column("granttypes", opt(row.grantTypes)))
   }
 
   def setConsumerId(id: Long, consumerId: String): Boolean =

@@ -553,7 +553,8 @@ object LiftUsers extends Users with MdcLoggable{
   override def saveResourceUser(ru: ResourceUser): Box[ResourceUser] = {
     // saveMe() inserted a transient row and updated a persisted one; id == 0 is what tells them
     // apart, exactly as Mapper's saved_? did.
-    Full(if (ru.id == 0L) ResourceUser.insert(ru) else ResourceUser.update(ru))
+    Full(if (ru.id == 0L) ResourceUser.insert(ru)
+      else ResourceUser.update(ResourceUser.findByPrimaryKey(ru.id).openOr(ru), ru))
   }
 
   override def bulkDeleteAllResourceUsers(): Box[Boolean] = {
@@ -585,7 +586,7 @@ object LiftUsers extends Users with MdcLoggable{
         case _ =>
           u.copy(company = Helpers.randomString(16), isDeleted = Some(true))
       }
-      ResourceUser.update(scrambled)
+      ResourceUser.update(u, scrambled)
       true
     }
   }

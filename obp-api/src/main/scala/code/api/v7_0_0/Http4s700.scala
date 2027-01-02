@@ -1532,7 +1532,7 @@ object Http4s700 {
               // mobilePhoneNumberValidatedDate as the audit trail of the last successful
               // validation. ResourceUser is a case class here, so this is a copy rather than
               // the chained setters develop's Mapper entity used.
-              code.model.dataAccess.ResourceUser.update(resourceUser.copy(
+              code.model.dataAccess.ResourceUser.update(resourceUser, resourceUser.copy(
                 mobilePhoneNumber = Some(mobilePhoneNumber),
                 mobilePhoneNumberIsValidated =
                   if (numberChanged) Some(false) else resourceUser.mobilePhoneNumberIsValidated))
@@ -1601,7 +1601,7 @@ object Http4s700 {
               mobilePhoneNumber match {
                 case Some(number) =>
                   // A number supplied at creation starts unvalidated.
-                  code.model.dataAccess.ResourceUser.update(resourceUser.copy(
+                  code.model.dataAccess.ResourceUser.update(resourceUser, resourceUser.copy(
                     mobilePhoneNumber = Some(number),
                     mobilePhoneNumberIsValidated = Some(false)))
                 case None => resourceUser

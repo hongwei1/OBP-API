@@ -100,14 +100,14 @@ object MigrationOfCustomerAttributes {
           for {
             consumer <- Consumer.findAll() if comparesTheFieldObject(consumer)
           } yield {
-            Consumer.update(consumer.copy(azp = APIUtil.generateUUID()))
+            Consumer.update(consumer, consumer.copy(azp = APIUtil.generateUUID()))
           }
 
         val emptyAppTypeConsumers =
           for {
             consumer <- Consumer.findAll() if comparesTheFieldObject(consumer)
           } yield {
-            Consumer.update(consumer.copy(sub = APIUtil.generateUUID()))
+            Consumer.update(consumer, consumer.copy(sub = APIUtil.generateUUID()))
           }
         
         val consumersAll = (emptyNameConsumers++emptyAppTypeConsumers).distinct

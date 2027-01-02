@@ -26,6 +26,7 @@ TESOBE (http://www.tesobe.com/)
   */
 package code.model.dataAccess
 
+import code.util.ChangedColumns
 import java.util.Date
 
 import code.api.Constant
@@ -231,26 +232,30 @@ object ResourceUser {
     row.copy(id = id)
   }
 
-  def update(row: ResourceUser): ResourceUser = {
-    DoobieUtil.runUpdate(
-      sql"""UPDATE resourceuser
-            SET userid_ = ${opt(row.userId)}, email = ${opt(row.emailAddress)},
-                name_ = ${opt(row.name)}, provider_ = ${opt(row.provider)},
-                providerid = ${opt(row.idGivenByProvider)}, company = ${opt(row.company)},
-                createdbyconsentid = ${row.createdByConsentId.flatMap(Option(_))},
-                createdbyuserinvitationid = ${row.createdByUserInvitationId.flatMap(Option(_))},
-                isdeleted = ${row.isDeleted},
-                lastmarketingagreementsigneddate =
-                  ${row.lastMarketingAgreementSignedDate.map(d => new java.sql.Date(d.getTime))},
-                lastusedlocale = ${row.lastUsedLocale.flatMap(Option(_))},
-
-                mobilephonenumber = ${row.mobilePhoneNumber.flatMap(Option(_))},
-                mobilephonenumberisvalidated = ${row.mobilePhoneNumberIsValidated},
-                mobilephonenumbervalidateddate =
-                  ${row.mobilePhoneNumberValidatedDate.map(d => new java.sql.Timestamp(d.getTime))}
-            WHERE id = ${row.id}"""
-        .update.run)
+  /** Writes what differs between `row` and `before`, the row as it was read. */
+  def update(before: ResourceUser, row: ResourceUser): ResourceUser = {
+    ChangedColumns.assignments(before, row)(columns).foreach { set =>
+      DoobieUtil.runUpdate((fr"UPDATE resourceuser SET" ++ set ++ fr"WHERE id = ${before.id}").update.run)
+    }
     row
+  }
+
+  private def columns(row: ResourceUser): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("userid_", opt(row.userId)), column("email", opt(row.emailAddress)),
+      column("name_", opt(row.name)), column("provider_", opt(row.provider)),
+      column("providerid", opt(row.idGivenByProvider)), column("company", opt(row.company)),
+      column("createdbyconsentid", row.createdByConsentId.flatMap(Option(_))),
+      column("createdbyuserinvitationid", row.createdByUserInvitationId.flatMap(Option(_))),
+      column("isdeleted", row.isDeleted),
+      column("lastmarketingagreementsigneddate",
+        row.lastMarketingAgreementSignedDate.map(d => new java.sql.Date(d.getTime))),
+      column("lastusedlocale", row.lastUsedLocale.flatMap(Option(_))),
+      column("mobilephonenumber", row.mobilePhoneNumber.flatMap(Option(_))),
+      column("mobilephonenumberisvalidated", row.mobilePhoneNumberIsValidated),
+      column("mobilephonenumbervalidateddate",
+        row.mobilePhoneNumberValidatedDate.map(d => new java.sql.Timestamp(d.getTime))))
   }
 
   def countByProviderAndProviderId(provider: String, providerId: String): Long =

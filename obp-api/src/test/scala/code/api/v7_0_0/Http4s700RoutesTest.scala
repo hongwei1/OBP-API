@@ -1354,7 +1354,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
       val ruWithPhone = code.model.dataAccess.ResourceUser
         .findByUserId(resourceUser1.userId)
         .openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ruWithPhone.copy(
+      code.model.dataAccess.ResourceUser.update(ruWithPhone, ruWithPhone.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))
@@ -1429,7 +1429,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
     Scenario("Return 200 with mobile phone fields served natively by v7", Http4s700RoutesTag) {
       Given("resourceUser1 has a validated mobile phone number")
       val ru = code.model.dataAccess.ResourceUser.findByUserId(resourceUser1.userId).openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ru.copy(
+      code.model.dataAccess.ResourceUser.update(ru, ru.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))
@@ -1621,7 +1621,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
     Scenario("Setting a different number resets the validated flag but keeps the validated date", Http4s700RoutesTag) {
       Given("resourceUser1 has a validated mobile phone number")
       val ru = code.model.dataAccess.ResourceUser.findByUserId(resourceUser1.userId).openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ru.copy(
+      code.model.dataAccess.ResourceUser.update(ru, ru.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))
@@ -1655,7 +1655,7 @@ class Http4s700RoutesTest extends ServerSetupWithTestData {
     Scenario("Re-submitting the same number keeps the validated flag", Http4s700RoutesTag) {
       Given("resourceUser1 has a validated mobile phone number")
       val ru = code.model.dataAccess.ResourceUser.findByUserId(resourceUser1.userId).openOrThrowException("resourceUser1 must exist")
-      code.model.dataAccess.ResourceUser.update(ru.copy(
+      code.model.dataAccess.ResourceUser.update(ru, ru.copy(
         mobilePhoneNumber = Some("+49123456789"),
         mobilePhoneNumberIsValidated = Some(true),
         mobilePhoneNumberValidatedDate = Some(new Date())))

@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.organisation
 
+import code.util.ChangedColumns
 import code.api.util.{APIUtil, DoobieUtil}
 import doobie._
 import doobie.implicits._
@@ -98,7 +99,7 @@ object Organisations {
   def updateOrganisation(organisationId: String, name: Option[String], description: Option[String], website: Option[String]): Box[OrganisationTrait] =
     Organisation.findByOrganisationId(organisationId).flatMap { organisation =>
       tryo {
-        Organisation.update(organisation.copy(
+        Organisation.update(organisation, organisation.copy(
           name = name.getOrElse(organisation.name),
           description = description.getOrElse(organisation.description),
           websiteRaw = website.getOrElse(organisation.websiteRaw),
@@ -108,7 +109,7 @@ object Organisations {
 
   def updateStatus(organisationId: String, status: String): Box[OrganisationTrait] =
     Organisation.findByOrganisationId(organisationId).flatMap { organisation =>
-      tryo { Organisation.update(organisation.copy(status = status, updatedAt = new Date())) }
+      tryo { Organisation.update(organisation, organisation.copy(status = status, updatedAt = new Date())) }
     }
 
   /** Deletes the Organisation and its memberships. The caller checks first that it has no Consumers. */
@@ -212,12 +213,20 @@ object Organisation {
     Organisation(organisationId, bankId, name, Option(description).getOrElse(""), website, status, createdByUserId, now, now)
   }
 
-  def update(o: Organisation): Organisation = {
-    DoobieUtil.runUpdate(
-      sql"""UPDATE obporganisation SET name = ${Option(o.name)}, description = ${Option(o.description)},
-              website = ${Option(o.websiteRaw)}, status = ${Option(o.status)}, lastupdate = ${ts(o.updatedAt)}
-            WHERE organisationid = ${Option(o.organisationId)}""".update.run)
-    o
+  /** Writes what differs between `row` and `before`, the row as it was read. */
+  def update(before: Organisation, row: Organisation): Organisation = {
+    ChangedColumns.assignments(before, row)(columns).foreach { set =>
+      DoobieUtil.runUpdate((fr"UPDATE obporganisation SET" ++ set ++ fr"WHERE organisationid = ${Option(before.organisationId)}").update.run)
+    }
+    row
+  }
+
+  private def columns(row: Organisation): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("name", Option(row.name)), column("description", Option(row.description)),
+      column("website", Option(row.websiteRaw)), column("status", Option(row.status)),
+      column("lastupdate", ts(row.updatedAt)))
   }
 
   def delete(organisationId: String): Boolean =

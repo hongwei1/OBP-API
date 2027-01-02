@@ -507,7 +507,7 @@ object MapperViews extends Views with MdcLoggable {
     for {
       view <- ViewDefinition.findCustomView(bankAccountId.bankId.value, bankAccountId.accountId.value, viewId.value)
     } yield {
-      ViewDefinition.update(view.withViewData(viewUpdateJson))
+      ViewDefinition.update(view, view.withViewData(viewUpdateJson))
     }
   }
   /* Update the specification of the system view (what data/actions are allowed) */
@@ -515,7 +515,7 @@ object MapperViews extends Views with MdcLoggable {
     for {
       view <- ViewDefinition.findSystemView(viewId.value)
     } yield {
-      ViewDefinition.update(view.withViewData(viewUpdateJson))
+      ViewDefinition.update(view, view.withViewData(viewUpdateJson))
     }
   }
 
@@ -675,7 +675,7 @@ object MapperViews extends Views with MdcLoggable {
       entity <- ViewDefinition.findSystemView(viewId) ?~! s"$SystemViewNotFound $viewId"
     } yield {
       val before = entity.allowed_actions.toSet
-      val saved = ViewDefinition.update(applyDefaultsForSystemView(entity, viewId))
+      val saved = ViewDefinition.update(entity, applyDefaultsForSystemView(entity, viewId))
       val after = saved.allowed_actions.toSet
       if (after != before) {
         logger.warn(
@@ -953,7 +953,7 @@ object MapperViews extends Views with MdcLoggable {
           usePrivateAliasIfOneExists_ = false,
           usePublicAliasIfOneExists_ = false,
           hideOtherAccountMetadataIfAlias_ = false)
-        Full(ViewDefinition.update(applyDefaultsForSystemView(reset, viewId.value)))
+        Full(ViewDefinition.update(existing, applyDefaultsForSystemView(reset, viewId.value)))
       case Empty =>
         Empty
       case f: Failure => f

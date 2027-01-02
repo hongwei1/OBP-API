@@ -27,6 +27,7 @@ TESOBE (http://www.tesobe.com/)
 
 package code.tenant
 
+import code.util.ChangedColumns
 import code.api.util.DoobieUtil
 import doobie._
 import doobie.implicits._
@@ -67,7 +68,7 @@ object MappedTenantProvider extends TenantProvider {
   ): Box[TenantTrait] =
     Tenant.findByTenantId(tenantId).flatMap { tenant =>
       tryo {
-        Tenant.update(tenant.copy(
+        Tenant.update(tenant, tenant.copy(
           name = name.getOrElse(tenant.name),
           websiteRaw = website.getOrElse(tenant.websiteRaw),
           logoUrlRaw = logoUrl.getOrElse(tenant.logoUrlRaw),
@@ -137,13 +138,20 @@ object Tenant {
     Tenant(tenantId, name, website, logoUrl, status, visibility, createdByUserId, now, now)
   }
 
-  def update(t: Tenant): Tenant = {
-    DoobieUtil.runUpdate(
-      sql"""UPDATE tenant SET name = ${Option(t.name)}, website = ${Option(t.websiteRaw)},
-              logourl = ${Option(t.logoUrlRaw)}, status = ${Option(t.status)},
-              visibility = ${Option(t.visibility)}, lastupdate = ${ts(t.updatedAt)}
-            WHERE tenantid = ${Option(t.tenantId)}""".update.run)
-    t
+  /** Writes what differs between `row` and `before`, the row as it was read. */
+  def update(before: Tenant, row: Tenant): Tenant = {
+    ChangedColumns.assignments(before, row)(columns).foreach { set =>
+      DoobieUtil.runUpdate((fr"UPDATE tenant SET" ++ set ++ fr"WHERE tenantid = ${Option(before.tenantId)}").update.run)
+    }
+    row
+  }
+
+  private def columns(row: Tenant): List[ChangedColumns.Column] = {
+    import ChangedColumns.column
+    List(
+      column("name", Option(row.name)), column("website", Option(row.websiteRaw)),
+      column("logourl", Option(row.logoUrlRaw)), column("status", Option(row.status)),
+      column("visibility", Option(row.visibility)), column("lastupdate", ts(row.updatedAt)))
   }
 
   def setCreationDate(tenantId: String, creationDate: java.util.Date): Unit = {

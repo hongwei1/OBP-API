@@ -52,14 +52,14 @@ object MigrationOfConsumer {
           for {
             consumer <- Consumer.findAll() if consumer.name.isEmpty()
           } yield {
-            Consumer.update(consumer.copy(name = Helpers.randomString(10).toLowerCase()))
+            Consumer.update(consumer, consumer.copy(name = Helpers.randomString(10).toLowerCase()))
           }
 
         val emptyAppTypeConsumers =
           for {
             consumer <- Consumer.findAll() if consumer.appType.isEmpty()
           } yield {
-            Consumer.update(consumer.copy(appType = AppType.Confidential.toString()))
+            Consumer.update(consumer, consumer.copy(appType = AppType.Confidential.toString()))
           }
         
         val consumersAll = (emptyNameConsumers++emptyAppTypeConsumers).distinct
@@ -100,14 +100,14 @@ object MigrationOfConsumer {
           for {
             consumer <- Consumer.findAll() if comparesTheFieldObject(consumer)
           } yield {
-            Consumer.update(consumer.copy(azp = APIUtil.generateUUID()))
+            Consumer.update(consumer, consumer.copy(azp = APIUtil.generateUUID()))
           }
 
         val emptyAppTypeConsumers =
           for {
             consumer <- Consumer.findAll() if comparesTheFieldObject(consumer)
           } yield {
-            Consumer.update(consumer.copy(sub = APIUtil.generateUUID()))
+            Consumer.update(consumer, consumer.copy(sub = APIUtil.generateUUID()))
           }
         
         val consumersAll = (emptyNameConsumers++emptyAppTypeConsumers).distinct
