@@ -168,6 +168,15 @@ class ConnectorMessagesTest extends AnyFlatSpec {
         line(s"IN\t${clazz.getSimpleName}\t$what\t$result")
       }
     }
+    // The dynamic entity answer that the connectors read holds any JSON; its message doc shows another class.
+    val dynamic = classOf[com.openbankproject.commons.dto.InBoundDynamicEntityProcess]
+    val envelope = """{"inboundAdapterCallContext":{"correlationId":"c"},"status":{"errorCode":"ERR","backendMessages":[]}"""
+    line(s"IN\t${dynamic.getSimpleName}\t.data/left out\t${read(dynamic, envelope + "}")}")
+    List("null", "true", "false", "42", "12.5", "1E+3", "12345678901234567890", "\"\"", "\"a text\"", "\"2026-01-02\"", "[]", "[1,null]", "[{\"a\":1}]", "{}",
+      "{\"a\":null,\"b\":1.10,\"b\":2}", " { \"a\" : [ true ] } ").foreach { data =>
+      line(s"IN\t${dynamic.getSimpleName}\t.data/$data\t${read(dynamic, envelope + ",\"data\":" + data + "}")}")
+      line(s"IN\t${dynamic.getSimpleName}\t.data first/$data\t${read(dynamic, "{\"data\":" + data + "," + envelope.drop(1) + "}")}")
+    }
     out.close()
     println(s"COUNT $reads answers read")
   }
