@@ -279,6 +279,28 @@ class Scala2TypeTagTest extends AnyFlatSpec with Matchers {
       "typeOf[(Int, String)].typeArgs" -> "List(Int, String)"))
   }
 
+  // `T` is not solved yet where the call is an argument of another one.
+  it should "be made for the type that the value of an argument has" in {
+    val code = "import scala.reflect.runtime.universe._\n" +
+      "def name[T: TypeTag](x: T): String = typeOf[T].toString\n" +
+      "def symbol[T](x: T)(implicit t: TypeTag[T]): String = t.tpe.typeSymbol.name.toString\n" +
+      "def pair[A: TypeTag, B: TypeTag](a: A, b: B): String = typeOf[A] + \"-\" + typeOf[B]\n" +
+      "def weak[T: WeakTypeTag](x: T): String = weakTypeOf[T].toString\n" +
+      "def same[T: TypeTag](x: T): T = x\n" +
+      "def caller[T: TypeTag](x: T): String = name(\"a\") + name(x) + name(List(x))\n" +
+      "val text: Any = name(\"a\")\n"
+    def gives(value: String, expected: String) =
+      withClue(value)(DotcScalaCompiler.compile(code + value) shouldBe Right(expected))
+    gives("name(List(1)) + name(\"a\") + name((1, 2.5)) + name(Map(1 -> \"b\"))",
+      "List[Int]String(Int, Double)scala.collection.immutable.Map[Int,String]")
+    gives("symbol(Seq(1)) + symbol(Some(2)) + symbol(\"a\")", "SeqSomeString")
+    gives("\"\" + pair(1, \"a\") + weak(2L) + weak(Option(1))", "Int-StringLongOption[Int]")
+    gives("List(name(1), name(\"a\"), name(true)).mkString(\",\") + text", "Int,String,BooleanString")
+    gives("String.valueOf(name(2.5)) + List(1, 2).map(i => name(i)).mkString + same(3)", "DoubleIntInt3")
+    gives("\"\" + caller(1) + caller(\"x\")", "StringIntList[Int]StringStringList[String]")
+    gives("println(name(1)); (name(Nil), name(None), name(null)).toString", "(scala.collection.immutable.Nil.type,None.type,Null)")
+  }
+
   private def refusal(code: String): String =
     DotcScalaCompiler.compile("import scala.reflect.runtime.universe._\n" + code) match {
       case Left(failure) => failure.toString

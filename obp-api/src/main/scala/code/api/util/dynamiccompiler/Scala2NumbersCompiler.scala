@@ -584,8 +584,11 @@ private[dynamiccompiler] class Scala2NumbersTyper(nestingLevel: Int) extends Typ
   // Scala 2 had `Any` or `AnyVal` for what a value of one of several types is, as an `Int` or a `String`, and a
   // ClassTag says so. Scala 3 has the union of the types, which has a ClassTag of `Object`.
   override def inferImplicitArg(formal: Type, span: Span)(using Context): tpd.Tree = {
+    val isTypeTag = !ctx.isAfterTyper && Scala2TypeTags.isWanted(formal)
+    // The `T` of `name[T: TypeTag](x: T)` is what the values gave before the tag for it is made, as for a ClassTag.
+    if (isTypeTag) Inferencing.isFullyDefined(formal, ForceDegree.failBottom)
     val found = super.inferImplicitArg(formal, span)
-    if (!ctx.isAfterTyper && found.tpe.isError && Scala2TypeTags.isWanted(formal))
+    if (isTypeTag && found.tpe.isError && Inferencing.isFullyDefined(formal, ForceDegree.all))
       Scala2TypeTags.make(formal, span) { parameter =>
         val tag = inferImplicitArg(formal.dealias.typeConstructor.appliedTo(parameter), span)
         Option.when(!tag.tpe.isError)(tag)
